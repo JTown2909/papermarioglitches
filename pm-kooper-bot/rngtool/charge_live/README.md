@@ -5503,6 +5503,22 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v187: no coin read over fire; the T6 narrow lock on the proven seed's best pictures (console 11-29 14:00, the first full win)
+
+The runner: "turn 4 seed lost the lock and it took 10+ seconds to relock it at a low %, and then turn 7 bounce did not lock either"
+(v186; Phase 1 beeped: 521 planned, pressed 522.7).
+- T4: the T4 Charge's narrowed read locked on the carried stream and 2776 carried states drew its rays, but the coin had already ruled
+  them all out (fb14CarryWeak, fb14AllOut): a fresh lock, its plan 11.5 s after the Charge at 0.72. The clip: one "shine" (page 327783)
+  sits at the height of T3's dodged Fire Breath (fire 25-27% of the picture from 281.0 to 283.5 s of the clip; the shines before and
+  after are outside it). addShine now drops a Final Bowser shine onset with FB_SHINE_FIRE (8%, fbAtkFrame's own fire level) of the
+  game picture in Fire Breath colours (shineFire); the Phase 1 guard's star (v186) was the same thing.
+- T6 -> T7: the narrowed T6 read found a62e5405 unshifted at 5189 (no runner-up off its stream: not proven), at +1 at 4413 (likewise),
+  at -1 at 3670 with a runner-up (proven): v186 kept the -1 pictures, so its states sat a frame early; the plan dodged (Close Call) but
+  called Bowser's attack Fire Breath 97% and it was a Body Slam / Claw (clip), every state then fell and the backup T7 had no plan
+  (a 6 cap by luck). Now the runner-up test proves the seed and the placement is the one where that seed scores best
+  (chargeNarrowBestShift; window.__noNarrowBest: the old pick). test_v187.
+Not replayed end to end (the T4 carry with the fire shine dropped, T7 on the unshifted T6 states): the next console fights will tell.
+
 ## v186: Phase 1 after a guarded Fire Breath (console 11-29 11:24, on v185: "still doesnt work turn 2")
 
 The Phase 1 Charge locked 9f2636f4 (388 states); Lakilester's Spiny Flip; Bowser's Fire Breath guarded (Mario 10 -> 1). The coin to the T2

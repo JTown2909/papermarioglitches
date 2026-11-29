@@ -1836,6 +1836,9 @@ function makePlan() {
 
 /* ---------- input ---------- */
 function addShine(t, auto) {
+  // v186 (console 11-29 14:00 T3 and 11:24 Phase 1: a "shine" on Bowser's Fire Breath - the fire, or the guard's star on it - ruled out the true
+  // states: T4's carry gone, a 10 s fresh lock; Phase 1 no beep): on Final Bowser a shine onset with fire on the game picture is not the coin
+  if (auto && fbStepNow() && typeof fbFireFrac === 'function') { const ff = fbFireFrac(); if (ff >= FB_SHINE_FIRE) { slog('shineFire', { at: Math.round(t), fire: +ff.toFixed(3) }); return; } }
   if (auto) rateShine(t);
   if (auto) chgTap(t);
   if (auto && typeof fb2Tap === 'function') fb2Tap(t);
@@ -1989,7 +1992,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v186';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v187';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the

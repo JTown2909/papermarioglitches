@@ -931,6 +931,10 @@ function fb14TurnOver(turn) {
  * fire) or FB14_CLSW (claw / slam) of its weight. */
 const FB14_FIRE = { px: 0.08, run: 20, seen: 240, none: 0.05 }, FB14_ATKW = 0.003, FB14_CLSW = 0.15, FB14_CLS = { slam: 0.24, claw: 0.30 };
 function fbVisGrid(box, w, h) { try { return sample(box, w, h); } catch (e) { return null; } }
+/* v186: the share of the game picture in Fire Breath colours now (addShine: a shine onset over fire is not the coin) */
+const FB_SHINE_FIRE = 0.08;
+function fbFireFrac() { const g = window.__fbVisTest ? window.__fbVisTest('game') : fbVisGrid(chgGame(), 32, 24); if (!g) return 0; let nf = 0; const n = g.length / 4;
+  for (let i = 0; i < g.length; i += 4) { const R = g[i], G = g[i + 1], B = g[i + 2]; if (R > 190 && R - G > 90 && B < 90) nf++; } return nf / n; }
 function fbAtkFrame(t, present) {
   if (!FB14.pT || !present) return;
   const k = [4, 3, 2, 1].find(j => FB14.pT[j] != null && !(FB14.atk && FB14.atk[j]) && t > FB14.pT[j] && t - FB14.pT[j] < 25000);

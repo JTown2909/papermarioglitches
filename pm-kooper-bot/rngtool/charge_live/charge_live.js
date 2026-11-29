@@ -585,6 +585,7 @@ function chgEarly() {
     if (!CHG.replay) slog('chargeEarly', { mapsMs: CHG.early.mapsMs, frames: G.slice(0, CHG_EARLY_N).filter(Boolean).length });
   } catch (e) { slog('chargeError', { msg: 'early: ' + String(e && e.message || e) }); CHG.early = { failed: true }; }
 }
+const fb2NarrowBestOn = () => !window.__noNarrowBest;     // v187 (tests: the old pick)
 async function chgSolve() {
   try {
     const t0 = performance.now(), G = CHG.Gfix || chgGameFrames(window.__chgBan0 ? new Set(window.__chgBan0) : null);   // __chgBan0: tests only; Gfix: a replayed v1 capture
@@ -699,9 +700,14 @@ if (window.__chgDebug) {
       let lone = null, nOk = 0;
       const okOf = r => { const first = nOk++ === 0; const T = r.top; if (!T[0] || T[0].sc < CHG_MIN) return false; const N0 = near(T[0].seed); const b = T.slice(1).find(x => x.sc > -1e29 && !N0.has(x.seed >>> 0));
         if (!b) { if (!first) return false; if (chgP().id === 'fb2' && typeof chgFb2Wide === 'function' && chgFb2Wide()) return true; lone = r; return false; } return T[0].sc / b.sc >= CHG_RATIO; };     // the backup T7's candidates come from the T6 lock by the gap rule (README v120): not checked again     // (the unshifted pictures' pick only: a shifted one would need its trigger moved)
-      res = await chgSearch(maps, { cands }); let ok = okOf(res), sh = 0;
+      res = await chgSearch(maps, { cands }); let ok = okOf(res), sh = 0; const tries = [[0, res]];
       // (a second's work each: the pictures one frame earlier / later, before the full search)
-      for (const d of [1, -1]) { if (ok || typeof fbShiftG !== 'function') break; const r2 = await chgSearch(await chgMapsA(fbShiftG(G, d), cen, CHG_N), { cands }); slog('chargeNarrowShift', { d, best: r2.top[0] && Math.round(r2.top[0].sc), seed: r2.top[0] && (r2.top[0].seed >>> 0).toString(16) }); if (okOf(r2)) { res = r2; ok = true; sh = d; if (chgP().id !== 'fb2') CHG.trig.t += d * FRAME; } }     /* v183 (e2e: 8 T6 locks on the shifted pictures, the harness pressing on the planned frame: the Do Nothing read 1-2 frames late on 7, the ones not shifted -0.5 +- 0.3; the true seeds on their frames, fb2TruthOff 0): T6's clock stays on the trigger as seen (moved, its beeps would come a frame early on console) */
+      for (const d of [1, -1]) { if (ok || typeof fbShiftG !== 'function') break; const r2 = await chgSearch(await chgMapsA(fbShiftG(G, d), cen, CHG_N), { cands }); tries.push([d, r2]); slog('chargeNarrowShift', { d, best: r2.top[0] && Math.round(r2.top[0].sc), seed: r2.top[0] && (r2.top[0].seed >>> 0).toString(16) }); if (okOf(r2)) { res = r2; ok = true; sh = d; if (chgP().id !== 'fb2') CHG.trig.t += d * FRAME; } }
+      // v187 (console 11-29 14:00 T6: +1 scored a62e5405 4606 with no runner-up, -1 the same seed 3842 with one: the lock took -1, its states 2
+      // frames off - the plan's T6 attack Fire Breath 97%, Bowser's was a Body Slam / Claw - and the backup T7 had no state): the runner-up
+      // test proves the seed; the pictures' placement is the one where that seed scores best
+      if (ok && sh !== 0 && fb2NarrowBestOn()) { const sd = res.top[0].seed >>> 0; let bd = sh, br = res; for (const [d, r] of tries) if (r.top[0] && (r.top[0].seed >>> 0) === sd && r.top[0].sc > br.top[0].sc) { bd = d; br = r; }
+        if (bd !== sh) { slog('chargeNarrowBestShift', { from: sh, to: bd, seed: sd.toString(16), sc: [Math.round(res.top[0].sc), Math.round(br.top[0].sc)] }); if (chgP().id !== 'fb2') CHG.trig.t += (bd - sh) * FRAME; res = br; sh = bd; } }     /* v183 (e2e: 8 T6 locks on the shifted pictures, the harness pressing on the planned frame: the Do Nothing read 1-2 frames late on 7, the ones not shifted -0.5 +- 0.3; the true seeds on their frames, fb2TruthOff 0): T6's clock stays on the trigger as seen (moved, its beeps would come a frame early on console) */
       CHG.info.narrow = { cands: cands.length, ms: Math.round(performance.now() - CHG.tSearch), locked: !!ok, shift: sh };
       if (ok) { const N0 = near(res.top[0].seed); res.top = [res.top[0]].concat(res.top.slice(1).filter(x => !N0.has(x.seed >>> 0))); }
       slog('chargeNarrow', CHG.info.narrow);
