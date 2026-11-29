@@ -41,7 +41,7 @@ async function startCam() {
   track.addEventListener('ended', () => { V.camEnded = 'the capture track ended'; stopCam(); });     // v109: the page's watchdog says so
   V.camOn = true; V.camEnded = null; V.camT = performance.now();
   V.video.srcObject = V.stream; await V.video.play().catch(() => {});
-  $('cam-start').disabled = true; $('cam-stop').disabled = false; $('cap-target').disabled = false;
+  $('cam-start').disabled = true; $('cam-stop').disabled = false; $('cap-target').disabled = false; if ($('cap-menu')) $('cap-menu').disabled = false;
   const st0 = track.getSettings ? track.getSettings() : {};
   camMsg('Watching ' + (track.label || (win ? 'a window' : 'the camera')) + (st0.width ? ' (' + st0.width + '×' + st0.height + (st0.frameRate ? ' at ' + Math.round(st0.frameRate) + ' fps' : '') + ')' : '') + '. Drag the boxes on the preview if they are not on the coin and the target name.');
   if (!win) listCams();

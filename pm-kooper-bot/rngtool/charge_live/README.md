@@ -5503,6 +5503,16 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v193: "Start the countdown at the menu" (setting, off by default)
+
+The runner: "the countdown timer only starts after i click and it notices the hand over some enemies. can this time be started earlier".
+The status bar is no menu signal (it is up through Bowser's attack in the Hallway, ~10 s before the menu), so the battle menu is a saved
+picture per fight, as the target screens: Draw menu box, Save menu screen (localStorage tot-menus). With the setting on and that picture
+seen on a target-screen lever step (Time Out, the Hallway / Phase 1 Power Bounces, the Duplighosts; not Final Bowser's Do Nothing turns,
+which plan from their lock, nor Jr. Troopa, which has its own early plan), the plan is made at once (menuPlan, plan.early: not cancelled
+before its target screen shows); its earliest press is the lead + what is left of the menu allowance (setting, 3 s) since the menu was
+seen, none once the target screen shows (menuLeftMs). Time Out's "too soon" check waits while the allowance runs. test_v193.
+
 ## v192: a thin fit list is widened; the route moves to Phase 1 at the Hallway's last press (console 11-29 16:27: "no phase 1 turn 2 bounce lock")
 
 The route moved from the Hallway into Phase 1 by itself (v189's arena read, chargeArena phase1). Phase 1's Charge locked 82caa6e1 (6734,

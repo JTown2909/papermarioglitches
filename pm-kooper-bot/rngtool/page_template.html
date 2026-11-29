@@ -109,7 +109,7 @@ ol.steps b { font-weight: 600; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; }
 .seg button[aria-pressed="true"] { background: var(--gold-soft); }
-.box-coin { color: var(--gold); } .box-target { color: #3d7bd9; }
+.box-coin { color: var(--gold); } .box-target { color: #3d7bd9; } .box-menu { color: #2e9e5b; }
 .strip-state { margin: 6px 0 0; font-family: var(--mono); font-size: .82rem; font-weight: 700; letter-spacing: .02em; padding: 4px 10px; border-radius: 6px; border-left: 4px solid var(--line); background: color-mix(in srgb, var(--line) 30%, transparent); color: var(--ink); }
 .strip-state.live { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
 .strip-state.plan { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); }
@@ -221,6 +221,8 @@ details[open] summary { margin-bottom: 10px; }
       <div class="grid2">
         <label class="f">Max extra wait for the window (s)<input id="s-zwwin" type="number" step="0.5" min="0" value="1"><small>How far past the lead the page may look for the window (1 s = 30 frames; 0 = off on Hallway T2).</small></label>
         <label class="f">Wider window up to (s)<input id="s-zwlater" type="number" step="0.5" min="0" value="1.5"><small>A wider window up to this far past the lead is beeped instead when it makes your press more likely to land (Close Calls, Do Nothing, Time Out).</small></label>
+        <label class="f">Start the countdown at the menu<select id="s-menustart"><option value="0" selected>Off (at the target screen)</option><option value="1">On (when the battle menu opens)</option></select><small>On: the beeps start when the page sees the battle menu (save it with Draw menu box + Save menu screen, per fight), so you go to the target screen during the countdown. The first press is at least the menu allowance + lead away.</small></label>
+        <label class="f">Menu allowance (s)<input id="s-menums" type="number" step="0.25" min="0" value="3"><small>With the countdown starting at the menu: the time you need from the menu to the target screen (Jump, Power Bounce, the enemy).</small></label>
         <label class="f">Duplighosts goal<select id="s-dupgoal"><option value="auto">Auto: 4 when it's free (Ultra Boots), 4 first (Normal Boots)</option><option value="free">4 when it's free</option><option value="safe3">3+ safe</option><option value="run2" selected>4 if 2+ frame window</option><option value="four">4 first (widest all-4 window)</option></select><small>Which Do Nothing frame to beep (v83: always a frame that gives the goal with a perfect press, the centre of the widest run of such frames): the widest 3+ window, an all-4 frame whenever one is in reach (inside the widest 3+ window it can be), an all-4 window only if 2+ frames wide, or the widest all-4 window (Normal Boots' default).</small></label>
         <label class="f">Normal Boots Close Call (Goombario's Charge)<select id="s-nbcc"><option value="wait" selected>Wait it out: the Charge confirm on the beep (default)</option><option value="cancel">Press A on the beep to close his box</option></select><small>v85: Jr. Troopa T2-T4 and Hallway T1. Wait it out (default): confirm Goombario's Charge on the beep (its target screen, hand on Goombario) and never press A in his "attack power up" box (it closes by itself 133 frames later). Press A: confirm the Charge whenever you like, then press A on the beep to close the box (the whole box, 60 frames, is the window). Both plan a perfect press; waiting is the default because the beeped press is then the confirm itself, while the box A has to be planned around the confirm as read from the status bar (-2..+1 frames): model 92-97% vs 82-93% with a perfect press, 81-86% vs 76-78% with a ±1-frame spread (test_nb_cc_page.js). Press A when the lock comes late (it can still be planned until the box closes).</small></label>
         <label class="f">Best chance: beep only from (0–1)<input id="s-zwedge" type="number" step="0.01" value="0.4"><small>Below this the page says No edge (a blind press is 0.31).</small></label>
@@ -310,8 +312,10 @@ details[open] summary { margin-bottom: 10px; }
           <span class="seg" role="group" aria-label="Box to draw">
             <button class="b" id="draw-coin" aria-pressed="true"><span class="box-coin">■</span> Draw coin box</button>
             <button class="b" id="draw-target" aria-pressed="false"><span class="box-target">■</span> <span id="target-label">Time Out's Hand on Hallway</span></button>
+            <button class="b" id="draw-menu" aria-pressed="false"><span class="box-menu">■</span> Draw menu box</button>
           </span>
           <button class="b" id="cap-target" disabled>Save target screen</button>
+          <button class="b" id="cap-menu" disabled>Save menu screen</button>
         </div>
       </div>
       <div style="display:grid; gap:10px; min-width:0">
@@ -367,7 +371,7 @@ const FRAME = R.FRAME_MS;
 const $ = id => document.getElementById(id);
 
 /* ---------- settings ---------- */
-const SET = ['react', 'lag', 'off', 'min', 'lead', 'beeps', 'gapms', 'range', 'vlag', 'wthr', 'tmatch', 'cpu', 'zoom', 'voff', 'pfix', 'jrfix', 'prof', 'chgsc', 'chgdx', 'chgdy', 'fb2t5', 'wtype', 'zwwin', 'zwlater', 'zwedge', 'chgcpu', 'crate', 'duproute', 'jrroute', 'dupgoal', 'boots', 'nbcc', 'fbhp', 'fbc9', 'fbnbroute', 'fbp1cap'];
+const SET = ['react', 'lag', 'off', 'min', 'lead', 'beeps', 'gapms', 'range', 'vlag', 'wthr', 'tmatch', 'cpu', 'zoom', 'voff', 'pfix', 'jrfix', 'prof', 'chgsc', 'chgdx', 'chgdy', 'fb2t5', 'wtype', 'zwwin', 'zwlater', 'zwedge', 'chgcpu', 'crate', 'duproute', 'jrroute', 'dupgoal', 'boots', 'nbcc', 'fbhp', 'fbc9', 'fbnbroute', 'fbp1cap', 'menustart', 'menums'];
 function loadSettings() { try { const s = JSON.parse(localStorage.getItem('tot-settings') || '{}'); if (s.lead === '4' && !localStorage.getItem('tot-lead15')) { s.lead = '1.5'; localStorage.setItem('tot-lead15', '1'); } if (!localStorage.getItem('tot-beeps3')) { if (s.beeps === '4' || s.beeps === undefined) s.beeps = '3'; localStorage.setItem('tot-beeps3', '1'); } if (!localStorage.getItem('tot-jrpl')) { if (s.jrroute === 'charge' || s.jrroute === undefined) s.jrroute = 'pl'; localStorage.setItem('tot-jrpl', '1'); } SET.forEach(k => { if (s[k] !== undefined && $('s-' + k)) { $('s-' + k).value = s[k]; if ($('s-' + k).tagName === 'SELECT' && $('s-' + k).selectedIndex < 0) $('s-' + k).selectedIndex = 0; } }); } catch (e) {} }
 function saveSettings() { try { const s = {}; SET.forEach(k => s[k] = $('s-' + k).value); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} }
 const num = k => parseFloat($('s-' + k).value) || 0;
@@ -378,7 +382,9 @@ const num = k => parseFloat($('s-' + k).value) || 0;
  * beeps at random). If the earliest frame is too soon for every beep, the plan takes a later frame instead. */
 const nBeeps = () => Math.max(1, Math.min(8, Math.round(num('beeps')) || 3));
 const BEEP_MARGIN = 150;   // ms: the first beep at least this far ahead when a plan is made
-function earliestPress(now) { return now + Math.max(num('lead') * 1000, (nBeeps() - 1) * num('gapms') + BEEP_MARGIN); }
+function earliestPress(now) { return now + Math.max(num('lead') * 1000 + menuLeftMs(now), (nBeeps() - 1) * num('gapms') + BEEP_MARGIN); }     // v193: from the menu, what is left of the menu allowance too
+// v193: the menu allowance left while the runner goes from the battle menu to the target screen (0 once the target screen shows)
+function menuLeftMs(now) { if (typeof menuStartOn !== 'function' || !menuStartOn() || V.wasOn || !V.menuSeenT || V.menuStep !== routeStep) return 0; return Math.max(0, num('menums') * 1000 - (now - V.menuSeenT)); }
 // the press for confirm frame f: the middle of its input window (f - 0.5 on this clock), moved by the beep offset
 function pressTime(tLast, rate, f) { return tLast + (f - 0.5 + num('off')) * rate; }
 /* v87: per-lever press corrections, learned in this browser (only Final Bowser's levers so far). v86 kept each Final Bowser
@@ -1620,7 +1626,7 @@ function zwPlan(why, win) {     // win (v85, nbCancelPlan): { lo, hi, h }: the f
   // v121 (console 18:58: three too-soon no-edges, then the 4th try, 0.5 s later, beeped the 68% frame once the soon window had
   // passed): the no-edge holds for the rest of this target screen (st.tooSoon, cleared on a step change)
   if (st.tooSoon && st.tooSoon.step === routeStep && PROF().id === 'timeout' && !window.__noSoon) { st.msg = st.tooSoon.msg; cancelBeeps(); render(); return true; }
-  if (!win && early == null && !C.none && PROF().id === 'timeout' && !window.__noSoon) {     // (__noSoon: tests of other rules)
+  if (!win && early == null && !C.none && PROF().id === 'timeout' && !window.__noSoon && !menuLeftMs(now)) {     /* v193: not while the runner is still in the menu */     // (__noSoon: tests of other rules)
     const back = Math.max(0, Math.min(from - S.h - 1, Math.ceil((earliestPress(now) - now) / rate)));
     if (back > 0) { const C0 = zwChoose(S.list, from - back, W + back, PD, PROF(), adj, null, null);
       if (!C0.none && C0.target < from && C0.p != null && C.p != null && C0.p >= C.p + ZW_SOON_GAIN && C.p <= ZW_SOON_BLIND) {
@@ -1993,7 +1999,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v192';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v193';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2384,6 +2390,30 @@ if (!targets.jr_B && targets.timeout && targets.timeout.ref) targets.jr_B = targ
 if (!targets.jr_S && targets.dup4 && targets.dup4.ref) targets.jr_S = targets.dup4;          // Duplighosts' screen = Bombette's Strategies
 function storeTarget() { targets[TKEY()] = { box: V.boxes.target, ref: V.ref }; try { localStorage.setItem('tot-targets', JSON.stringify(targets)); } catch (e) {} }
 function useTarget() { const T = targets[TKEY()] || {}; V.boxes.target = T.box || Object.assign({}, DEFAULT_TARGET); V.ref = T.ref || null; V.wasOn = false; V.matchSince = 0; }
+/* v193 (the runner: "the countdown timer only starts after ... it notices the hand over some enemies. can this time be started earlier"):
+ * a saved battle-menu picture per fight (box + reference, as the target screens); with Start the countdown at the menu on, the plan is
+ * made when it shows (menuStartTick) */
+const DEFAULT_MENU = { x: 0.05, y: 0.4, w: 0.3, h: 0.35 };
+let menuRefs = {}; try { menuRefs = JSON.parse(localStorage.getItem('tot-menus') || 'null') || {}; } catch (e) {}
+function storeMenu() { try { localStorage.setItem('tot-menus', JSON.stringify(menuRefs)); } catch (e) {} }
+function menuStartOn() { return num('menustart') === 1; }
+function menuStartTick(t) {
+  if (!menuStartOn() || !isRoute()) { V.menuOnSince = 0; return; }
+  const M = menuRefs[TKEY()], s0 = RT()[routeStep]; if (!M || !M.ref || !M.box || !s0) { V.menuOnSince = 0; return; }
+  // the target-screen levers only: Final Bowser's Do Nothing turns (lever / T6) plan from their lock, Jr. Troopa from its own early plan
+  if ((s0.fb14 && s0.fb14role === 'lever') || s0.turn === 'fb2_k' || s0.turn === 'fb2_pb' || (typeof jrStepNow === 'function' && jrStepNow())) return;
+  if (!(s0.fbp1pb || PROF().rolls.length)) return;
+  const g = sample(M.box, 24, 16); let d = 0; for (let i = 0, j = 0; i < g.length; i += 4, j++) d += Math.abs((g[i] + g[i + 1] + g[i + 2]) / 3 - M.ref[j]);
+  const on = 1 - d / (24 * 16 * 255) >= num('tmatch');
+  if (!on) { V.menuOnSince = 0; return; }
+  if (!V.menuOnSince) V.menuOnSince = t;
+  if (V.menuStep !== routeStep) { V.menuStep = routeStep; V.menuSeenT = performance.now(); }
+  if (t - V.menuOnSince < 200 || V.wasOn || st.plan) return;
+  if (st.planTry && performance.now() - st.planTry < 500) return;
+  st.planMenu = true; const P0 = st.plan;
+  try { autoPlan(); } finally { st.planMenu = false; }
+  if (st.plan && st.plan !== P0) { st.plan.early = true; st.plan.menu = true; slog('menuPlan', { step: routeStep, target: st.plan.target, inMs: Math.round(st.plan.tPress - performance.now()) }); }
+}
 function saveBoxes() { try { localStorage.setItem('tot-boxes', JSON.stringify(V.boxes)); } catch (e) {} storeTarget(); }
 /*@include shared/capture.js*/
 /* A confirm the target screens missed. A fast confirm never shows the hand: Whacka's Bump with A on the item and A again
@@ -2463,7 +2493,7 @@ function onFrame0(t) {
   V.lastFrameT = performance.now(); if (V.stalled) { slog('captureResumed', { afterMs: Math.round(V.lastFrameT - V.stalled) }); V.stalled = null; V.camEnded = null; }
   V.frames++; if (t - V.fpsT > 1000) { V.fps = V.frames * 1000 / (t - V.fpsT); V.frames = 0; V.fpsT = t; }
 /*@include shared/coin_detect.frag.js*/
-  coinHealth(t, steady); V.fcm.push(performance.now());
+  coinHealth(t, steady); menuStartTick(t); V.fcm.push(performance.now());
   if (steady) V.steadyT = t;
   chgFrame(t, present); V.fcm.push(performance.now());
   if (typeof jrFrame === 'function') jrFrame(t, present);
@@ -2557,7 +2587,7 @@ function drawPreview() {
   if (vw && vh) { const h = Math.round(640 * vh / vw); if (cv.height !== h) { cv.width = 640; cv.height = h; cv.style.aspectRatio = vw + ' / ' + vh; } }   // match the video's shape
   const c = cv.getContext('2d'); c.drawImage(V.src || V.video, 0, 0, cv.width, cv.height);
   const box = (b, col) => { c.strokeStyle = col; c.lineWidth = 3; c.strokeRect(b.x * cv.width, b.y * cv.height, b.w * cv.width, b.h * cv.height); };
-  box(V.boxes.coin, css('--gold')); box(V.boxes.target, '#3d7bd9');
+  box(V.boxes.coin, css('--gold')); box(V.boxes.target, '#3d7bd9'); if (V.boxes.menu) box(V.boxes.menu, '#2e9e5b');
   if (typeof chgFrameBox === 'function') { c.setLineDash([8, 6]); box(chgFrameBox(), '#a35bd6'); c.setLineDash([]); }
 }
 // drag on the preview to set the selected box
@@ -2569,13 +2599,14 @@ function drawPreview() {
   cv.addEventListener('pointerup', () => {
     if (!p0) return; p0 = null; saveBoxes(); V.peaks = []; V.shinePeaks = [];
     if (V.draw === 'target') { V.ref = null; storeTarget(); camMsg('Target box moved. Go to the target screen and press Save target screen again.'); }
+    if (V.draw === 'menu') { menuRefs[TKEY()] = null; storeMenu(); camMsg('Menu box moved. Open the battle menu and press Save menu screen again.'); }
   });
 })();
 function drawIdlePreview() {
   const cv = $('preview'), c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
   c.fillStyle = '#9aa'; c.font = '16px ' + css('--body'); c.fillText('Camera preview appears here', 20, 40);
   const box = (b, col) => { c.strokeStyle = col; c.lineWidth = 3; c.strokeRect(b.x * cv.width, b.y * cv.height, b.w * cv.width, b.h * cv.height); };
-  box(V.boxes.coin, css('--gold')); box(V.boxes.target, '#3d7bd9');
+  box(V.boxes.coin, css('--gold')); box(V.boxes.target, '#3d7bd9'); if (V.boxes.menu) box(V.boxes.menu, '#2e9e5b');
   if (typeof chgFrameBox === 'function') { c.setLineDash([8, 6]); box(chgFrameBox(), '#a35bd6'); c.setLineDash([]); }
 }
 function applyProfile() {
@@ -2707,8 +2738,14 @@ function dupStepChange(was) {
   }
   if (N && N.chg === 'dup' && zw.on && zw.fight !== 'dup') { zw.on = false; slog('trackerOffForDup', { from: was }); }
 }
-function setDraw(k) { V.draw = k; $('draw-coin').setAttribute('aria-pressed', k === 'coin'); $('draw-target').setAttribute('aria-pressed', k === 'target'); }
-$('draw-coin').onclick = () => setDraw('coin'); $('draw-target').onclick = () => setDraw('target');
+function setDraw(k) { V.draw = k; $('draw-coin').setAttribute('aria-pressed', k === 'coin'); $('draw-target').setAttribute('aria-pressed', k === 'target'); $('draw-menu').setAttribute('aria-pressed', k === 'menu'); if (k === 'menu' && !V.boxes.menu) V.boxes.menu = Object.assign({}, DEFAULT_MENU); }
+$('draw-coin').onclick = () => setDraw('coin'); $('draw-target').onclick = () => setDraw('target'); $('draw-menu').onclick = () => setDraw('menu');
+$('cap-menu').onclick = () => {
+  if (!V.stream) return; if (!V.boxes.menu) V.boxes.menu = Object.assign({}, DEFAULT_MENU); const g = sample(V.boxes.menu, 24, 16), ref = [];
+  for (let i = 0; i < g.length; i += 4) ref.push((g[i] + g[i + 1] + g[i + 2]) / 3);
+  menuRefs[TKEY()] = { box: Object.assign({}, V.boxes.menu), ref }; storeMenu(); slog('menuSaved', { key: TKEY() });
+  camMsg('Menu screen saved for this fight. With Start the countdown at the menu on, the beeps start when the page sees it.');
+};
 $('cap-target').onclick = () => {
   if (!V.stream) return; const g = sample(V.boxes.target, 24, 16); const ref = [];
   for (let i = 0; i < g.length; i += 4) ref.push((g[i] + g[i + 1] + g[i + 2]) / 3);
