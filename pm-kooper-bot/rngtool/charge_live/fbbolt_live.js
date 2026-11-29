@@ -190,6 +190,9 @@ function fbbFactor(R, ph, lag, valueAt, out) {
 }
 function fbbApply(R) {
   let w0 = 0, w1 = 0, n = 0; const lat = {}, o1 = {}; const note = f => { if (f > 0.5 && o1.back != null) { const k = (o1.back - o1.L0 + 1); lat[k] = (lat[k] || 0) + 1; } o1.back = null; }; const kind = R.kind || 'sky', want = e => kind === 'fr' ? ((e >> 9) & 7) === 5 : ((e >> 9) & 7) !== 5;
+  // v183 (e2e d7 / b7: a T1 read cut the true seed 71% -> 25% / 68% -> 6%, d7's T2 was hit; T1 reads never gained more than a few points;
+  // the same 4 fights with no reads went through T1-T5 clean): a read between the T1 lock and the T2 lock is logged, not applied
+  if (R.k === 'fb14' && FB14.on && FB14.turn === 1) return { skipped: 'T1' };
   if (R.k === 'fb14' && FB14.states && FB14.states.length) {
     for (const S of FB14.states) {
       // v129: a reading from Bowser's turn counts for a state only if all its pictures fall in that state's own window
