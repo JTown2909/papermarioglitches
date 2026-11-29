@@ -184,6 +184,42 @@ function fbp1Row(S, d0, d1) {
 }
 function fbp1RowC(S, d0, d1) { const C = S._pb; if (C && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1) return C.arr.subarray(d0 - C.lo, d1 - C.lo + 1); const W = d1 - d0 + 40, arr = fbp1Row(S, d0, d0 + W); if (!arr) return null; S._pb = { lo: d0, arr }; return arr.subarray(0, d1 - d0 + 1); }
 const fbp1HasRow = (S, d0, d1) => !!(S._pb && d0 >= S._pb.lo && d1 <= S._pb.lo + S._pb.arr.length - 1);
+/* v185 (console 11-29 10:48, and every console Phase 1 since v170: "the bounce timer never started"; 11014 states, fbP1NoPlan 'working' for
+ * 10 s, no plan): the rows were worked out on the page's thread, 60 ms each 300 ms tick, ~6 us a state-frame here, and a row reached 40 frames
+ * past the plan's first frame, so with 1500 states (the weight is flat: the heaviest 1500 of 8439 hold 71%) the first rows went stale before
+ * the last were done and the plan never came. The rows now come from workers (the model's own functions, fbsSrc), for a span that starts
+ * FBP1W.lead ahead (the last answer's time and some) and runs FBP1W_PAD past the plan's window: the plan waits for the answer, then beeps
+ * inside the span; an answer for other states (a retry, another read) is dropped. window.__fbsSync or no Worker: the old way */
+const FBP1W_PAD = 120, FBP1W_MAXW = 4, FBP1W_LEAD0 = 1500;
+const FBP1W = { w: null, ok: null, job: null, seq: 0, span: null, lead: FBP1W_LEAD0, ms: null };
+function fbp1wSrc() { return fbsSrc() + '\nconst FBP1_GOAL = ' + FBP1_GOAL + ';\n' + fbp1Row.toString()
+  + '\nonmessage = e => { const d = e.data, out = d.L.map(([S, d0, d1]) => fbp1Row(S, d0, d1)); postMessage({ id: d.id, k: d.k, out }, out.filter(Boolean).map(x => x.buffer)); };'; }
+function fbp1wOn() {
+  if (window.__fbsSync || typeof Worker === 'undefined' || FBP1W.ok === false) return false;
+  if (!FBP1W.w) { try { const url = URL.createObjectURL(new Blob([fbp1wSrc()], { type: 'text/javascript' })), n = Math.max(1, Math.min(FBP1W_MAXW, ((navigator.hardwareConcurrency || 2) - 1) | 0));
+    FBP1W.w = []; for (let i = 0; i < n; i++) { const w = new Worker(url); w.onmessage = fbp1wDone; w.onerror = e => { slog('fbP1WorkerError', { msg: String(e.message || e).slice(0, 160) }); FBP1W.ok = false; FBP1W.job = null; }; FBP1W.w.push(w); } FBP1W.ok = true; }
+    catch (e) { FBP1W.ok = false; FBP1W.w = null; return false; } }
+  return true;
+}
+const fbp1wGen = () => FBP1.t0 + ':' + FBP1.P + ':' + (FBP1.lockT || 0);
+/* rows for states L over the page frames a .. b (each state's own logic frames: minus its lag) */
+function fbp1wSend(L, a, b) {
+  const id = ++FBP1W.seq, W = FBP1W.w, parts = W.map(() => []);
+  L.forEach((S, i) => parts[i % W.length].push(S));
+  FBP1W.job = { id, a, b, L: parts, left: 0, t0: performance.now(), gen: fbp1wGen(), n: L.length };
+  parts.forEach((P, k) => { if (!P.length) return; FBP1W.job.left++; W[k].postMessage({ id, k, L: P.map(S => [fbClone(S), a - S.l, b - S.l]) }); });
+  slog('fbP1WorkerJob', { id, states: L.length, a, b, workers: FBP1W.job.left, lead: Math.round(FBP1W.lead) });
+}
+function fbp1wDone(e) {
+  const d = e.data, J = FBP1W.job; if (!J || J.id !== d.id) return;
+  if (J.gen === fbp1wGen()) J.L[d.k].forEach((S, i) => { const arr = d.out[i]; if (arr) S._pb = { lo: J.a - S.l, arr }; });
+  if (--J.left > 0) return;
+  FBP1W.job = null; const ms = performance.now() - J.t0; FBP1W.ms = ms;
+  if (J.gen !== fbp1wGen()) { slog('fbP1WorkerStale', { id: J.id, ms: Math.round(ms) }); return; }
+  FBP1W.span = { a: J.a, b: J.b, gen: J.gen }; FBP1W.lead = Math.max(600, Math.min(4000, 1.5 * ms + 400));
+  slog('fbP1WorkerRows', { id: J.id, states: J.n, ms: Math.round(ms), a: J.a, b: J.b });
+  const s = isRoute() && RT()[routeStep]; if (s && s.fbp1pb && !(st.plan && st.plan.prof === 'fbp1') && typeof makePlan === 'function') { st.planTry = performance.now(); makePlan(); }
+}
 /* the T2 Power Bounce plan (makePlan, on the Power Bounce step while its target screen is up): the target-A frame with the best
  * 5+ share (fb2PlanT7's rule: the perfect-press share must reach Settings > Best chance) */
 function fbp1Plan(cScr) {
@@ -200,15 +236,29 @@ function fbp1Plan(cScr) {
   // doubt is under FBP1_GIVEUP the page says to wait on the target screen; "Power Bounce normally" only past it or with no state left
   if (L.length && dz >= 0.5 && dz < FBP1_GIVEUP) { why1('coin-wait'); FBP1.plan = { none: 'coin wait' }; st.msg = 'WAIT on the target screen: the coin is still deciding between the Phase 1 seeds (' + Math.round(100 * dz) + '% doubt). The beeps come if it settles; it says "Power Bounce normally" if it does not.'; if (cScr == null) { if (st.plan && st.plan.prof === 'fbp1') st.plan = null; cancelBeeps(); render(); } return true; }
   if (!L.length || dz >= 0.5) { why1('coin'); FBP1.plan = { none: 'no state fits' }; st.msg = 'No edge: the coin does not fit the Phase 1 states the page kept. Power Bounce normally (aim for 4+).'; if (cScr == null) { if (st.plan && st.plan.prof === 'fbp1') st.plan = null; cancelBeeps(); render(); } return true; }
-  const G = FBP1_GOAL, W = Math.max(0, Math.round(Math.max(1, num('zwwin')) * 1000 / rate));
+  const G = FBP1_GOAL; let W = Math.max(0, Math.round(Math.max(1, num('zwwin')) * 1000 / rate));
   let from = Math.ceil(cNow + num('lead') * 1000 / rate + 1);
   if (cScr == null) for (let i = 0; i < 300 && fbp1PressT(from) < earliestPress(now); i++) from++;
   const SP = L.length > FBP1_PLANS ? L.slice().sort((x, y) => y.w * y.lw - x.w * x.lw).slice(0, FBP1_PLANS) : L, tot = SP.reduce((a, S) => a + S.w * S.lw, 0);
-  if (cScr == null) { const tb = performance.now(); let left = 0;
+  if (cScr == null && fbp1wOn()) {     // v185: the rows from the workers (FBP1W)
+    const sp = FBP1W.span && FBP1W.span.gen === fbp1wGen() ? FBP1W.span : null;
+    if (sp && from - 1 < sp.a) from = sp.a + 1;     // (the span starts ahead of the clock: the plan's first frame is its first)
+    const Wn = sp ? Math.min(W, sp.b - 1 - from) : -1, wt = x => x.w * x.lw;
+    let have = 0; if (Wn >= 0) for (const S of SP) if (fbp1HasRow(S, from - 1 - S.l, from + Wn + 1 - S.l)) have += wt(S);
+    // (the heaviest FBP1_PLANS move a little with the coin tick to tick: the job takes a quarter more, and a plan stands on 90% of them)
+    if (Wn < Math.min(W, 20) || have < 0.9 * tot) {
+      if (!FBP1W.job || FBP1W.job.gen !== fbp1wGen() || performance.now() - FBP1W.job.t0 > 15000) { const a = Math.ceil(cNow + (num('lead') * 1000 + FBP1W.lead) / rate), n = Math.round(1.25 * FBP1_PLANS);
+        fbp1wSend(L.length > n ? L.slice().sort((x, y) => y.w * y.lw - x.w * x.lw).slice(0, n) : L, a - 1, a + W + FBP1W_PAD + 1); }
+      why1('working'); if (st.plan && st.plan.prof === 'fbp1') { st.plan = null; cancelBeeps(); } FBP1.plan = { none: 'working' };
+      st.msg = 'Phase 1 Power Bounce: working out the bounces for ' + SP.length + ' seeds (about ' + Math.max(1, Math.round((FBP1W.ms || FBP1W.lead) / 1000)) + ' s). Stay on the target screen.'; render(); return true; }
+    W = Wn; }
+  else if (cScr == null) { const tb = performance.now(); let left = 0;
     for (const S of SP) { if (fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l)) continue; if (performance.now() - tb > FBP1_BUDGET) { left++; continue; } fbp1RowC(S, from - 1 - S.l, from + W + 1 - S.l); }
     if (left) { why1('working'); if (st.plan && st.plan.prof === 'fbp1') { st.plan = null; cancelBeeps(); } FBP1.plan = { none: 'working' }; st.msg = 'Phase 1 Power Bounce: working out the bounces for ' + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%). Stay on the target screen.'; render(); return true; } }
   const s5 = new Array(W + 1).fill(0), e5 = new Array(W + 3).fill(0), e4 = new Array(W + 3).fill(0);
-  for (const S of SP) { const b = fbp1RowC(S, from - 1 - S.l, from + W + 1 - S.l); if (!b) continue; const w = S.w * S.lw / tot;
+  const viaW = cScr == null && FBP1W.ok === true && !window.__fbsSync; let totU = tot;     // v185: with the workers only their rows (no row worked out here); the weight of the states that have one
+  if (viaW) { totU = 0; for (const S of SP) if (fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l)) totU += S.w * S.lw; }
+  for (const S of SP) { const b = viaW && !fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l) ? null : fbp1RowC(S, from - 1 - S.l, from + W + 1 - S.l); if (!b) continue; const w = S.w * S.lw / totU;
     for (let k = 0; k <= W; k++) for (const [d, q] of PRESS_ERR) s5[k] += w * q * (b[k + 1 + d] >= G ? 1 : 0);
     for (let i = 0; i < W + 3; i++) { if (b[i] >= G) e5[i] += w; if (b[i] >= G - 1) e4[i] += w; } }
   let k = 0; for (let i = 1; i <= W; i++) if (s5[i] > s5[k] + 1e-12) k = i;

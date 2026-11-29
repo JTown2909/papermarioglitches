@@ -5503,6 +5503,23 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v185: Phase 1's T2 Power Bounce rows from workers (the beep came on no console run since v170)
+
+Console 11-29 10:48 (log ab576000, the runner: "the bounce timer never started"): the Phase 1 Charge locked 6a0da666, the Spiny Flip
+split the states (11014 kept, doubt 0.011), and the page said "working out the bounces" for 10 s until the Power Bounce. No console
+Phase 1 since v170 made a plan (logs v170-v183: fbP1Plan 0 every time). The cause: the rows (each state's bounce count per target-A
+frame) were worked out on the page's thread, 60 ms per 300 ms tick, ~6 us a state-frame, and a row reached only 40 frames past the
+plan's first frame. With 1500 states (the weight is flat: on the 11-26 13:33 fixture the heaviest 1500 of 8439 hold 71%, the
+heaviest 300 24%, so fewer states is no fix) the first rows went stale before the last were done.
+
+v185 (fbp1_live.js FBP1W): the rows come from up to 4 workers built from the model's own functions (fbsSrc + fbp1Row), for the
+heaviest 1.25 x FBP1_PLANS states over a span that starts FBP1W.lead ahead (1.5 x the last answer's time + 0.4 s; 1.5 s at
+first) and runs FBP1W_PAD (120 frames) past the plan's window. The plan waits for the answer (makePlan on it), then beeps inside the
+span on the states that have rows (90% of the weight or a new job); an answer for another read is dropped. window.__fbsSync or no
+Worker: the old way. test_v185: the 13:33 fixture with the page's clock at the target screen, the live plan beeps 0.86 s in (3
+workers, 1875 states, 583 ms), its press 2.9 s ahead, no call over 92 ms, the workers' rows equal to the page's.
+(test_v134's 4th check fails on v183 too: not this change.)
+
 ## v183 (published Nov 29): T6's clock after a shifted lock; lightning reads cut less
 
 - **T6's clock is not moved by a shifted lock** (charge_live.js, the narrow search's pictures one frame off): the lock moved
