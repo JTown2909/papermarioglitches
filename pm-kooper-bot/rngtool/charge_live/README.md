@@ -5503,6 +5503,22 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v183 (published Nov 29): T6's clock after a shifted lock; lightning reads cut less
+
+- **T6's clock is not moved by a shifted lock** (charge_live.js, the narrow search's pictures one frame off): the lock moved
+  CHG.trig.t by the shift, so fb2Pic ran a frame ahead. The harness pressed every T6 Do Nothing on its planned frame; the page read
+  the 8 shifted locks 1-2 frames late on 7 of them (b7000002: 199 read 200.52), the unshifted ones -0.5 +- 0.3. The T7 states were
+  made on the wrong frame: the true seed 81 % at the T6 lock, 10 % at T7's plan; b7000002 lost T7 on all 4 runs of that lock. Fixed:
+  read 199.52, the true seed 21 % at T7's plan, Bowser down on T7. On console the moved clock also put the T7 beeps a frame early.
+- **One bolt read cuts less** (v182, fbbolt_core.js FBB_T 0.8, FBB_FLOOR 0.25; was 0.4 / 0.1); bolt reads while a Charge cannot come
+  (fbbChargeDue); a jump in the sky box starts an onset (FBB_JUMP).
+- **Measured, with / without bolt reads** (4 full fights each, the same seeds, the harness's true seeds: fb14Truth / fb2Truth after
+  every read): 3 / 4 down either way. With reads T7's odds were higher (72 / 42 / 75 % against 27 / 30 / 47 %) and T6 never hit; one
+  T1 read (d7000004, 71 % -> 25 %) lost T2. Reads off between the T1 and T2 locks was tried (2 / 4) and not kept: a7000001's T6 lock
+  came out worse without them. ~140 reads: ~80 % move the true seed's share little, ~12 % raise it (d7 T3 0.5 % -> 100 %), ~5 % cut it.
+- Open: the backup T7's Do Nothing read -1.57 on a7000001 (twice, no shift): its T8 planned on the true seed at 11 %.
+- Tests: the harness takes NOBOLT=1 (no bolt reads) and logs fb2TruthWhy (the true seed's weight by lag, shift and T6 attack).
+
 ## v181 (published Nov 28): the backup T7's guarded Lightning carries to T8; T5's hit frame reads Body Slam vs Claw
 
 - **Guarded Lightning Blast on the backup T7** (Mario lives at 1): its draws were the effect's 10 particles' respawns, named "aura"
