@@ -111,7 +111,7 @@ function fbp1Input(tObs) {
  * aim: its energy effect on the confirm + 39 (fbStep 'spin'), the impact's 6 x rand(359) on + imp (the runner's A throws, "ナイス": impact
  * ~ + 60..72 in the 13:33 clip; FBP1_IMPS), Bowser's AI on the impact + 43 (fb2_route/p1spiny_log.py: 13 emulator runs, every draw replayed
  * through fbStep to Mario's T2 menu, 648 frames exact). The FBP1_SPIN_IN heaviest states split by the confirm's shift and the impact. */
-const FBP1_SPINY = true, FBP1_IMPS = Array.from({ length: 29 }, (_, i) => 58 + i), FBP1_SPIN_SH = [[-2, 0.15], [-1, 0.25], [0, 0.4], [1, 0.2]], FBP1_SPIN_IN = 150, FBP1_SPIN_MAX = 18000;
+const FBP1_SPINY = true, FBP1_IMPS = Array.from({ length: 29 }, (_, i) => 58 + i), FBP1_SPIN_SH = [[-2, 0.15], [-1, 0.25], [0, 0.4], [1, 0.2]], FBP1_SPIN_IN = 500, FBP1_SPIN_MAX = 40000, FBP1_HITMASK = [30, 100];     /* v185: 500 (was 150) of the lock states through the split (11-29 11:24: the true one was past the 150th of 388) */
 function fbp1SpinyInput(tObs) {
   if (!fbp1On()) return; const c = fbp1Pic(tObs) - VAN.B(), F = Math.round(c), out = [];
   fbp1Advance(F - 3);
@@ -143,9 +143,12 @@ function fbp1Weigh(h) {
   const tapF = V.taps.map(t => fbp1Pic(t) - 4.8), Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), near = (x, f) => x - f >= -2 && x - f <= 4.5;
   let mx = 0, tot0 = 0; const out = [];
   for (const S of FBP1.states) {
-    tot0 += S.w; const sh = S.sh.map(f => f + S.l), taps = tapF.filter(x => x < h && x >= S.from + S.l); let lw = 1, err = 0;
+    // v185 (console 11-29 11:24: a guarded Fire Breath; the guard's star and the fire read as a shine on its hit, AI + ~45): the coin is not read
+    // while Bowser's T1 attack lands (FBP1_HITMASK frames from his AI), either way
+    const m0 = S.aiF != null ? S.aiF + S.l + FBP1_HITMASK[0] : null, m1 = m0 != null ? S.aiF + S.l + FBP1_HITMASK[1] : null, inM = x => m0 != null && x >= m0 && x <= m1;
+    tot0 += S.w; const sh = S.sh.map(f => f + S.l), taps = tapF.filter(x => x < h && x >= S.from + S.l && !inM(x)); let lw = 1, err = 0;
     for (const x of taps) if (sh.some(f => near(x, f))) lw *= Lm; else { lw *= Lf; err++; }
-    for (const f of sh) if (f < h - 6 && vis.some(([a, b]) => f >= a && f <= b) && !taps.some(x => near(x, f))) { lw *= FB_PMISS; err++; }
+    for (const f of sh) if (f < h - 6 && !inM(f) && vis.some(([a, b]) => f >= a && f <= b) && !taps.some(x => near(x, f))) { lw *= FB_PMISS; err++; }
     S.lw = lw; S.err = err; if (err > FB_MAXERR) continue; out.push(S); mx = Math.max(mx, S.w * lw);
   }
   const keep = out.filter(S => S.w * S.lw >= mx * ZW_CUT), sum = keep.reduce((a, S) => a + S.w * S.lw, 0);

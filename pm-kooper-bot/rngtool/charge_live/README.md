@@ -5503,6 +5503,20 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v186: Phase 1 after a guarded Fire Breath (console 11-29 11:24, on v185: "still doesnt work turn 2")
+
+The Phase 1 Charge locked 9f2636f4 (388 states); Lakilester's Spiny Flip; Bowser's Fire Breath guarded (Mario 10 -> 1). The coin to the T2
+target screen ruled out every state (doubt 1, fbP1AllOut), so no rows were asked for and no beep came. Two causes, found by replaying the log
+(fixtures/console_v185b.json) and the clip:
+- fbp1SpinyInput split only the 150 heaviest lock states (x 4 confirm shifts x 29 impacts); with all of them, a guarded Fire Breath family
+  matches 5 of the 6 shines it is scored on (best before: 3 of 6). Now FBP1_SPIN_IN 500, FBP1_SPIN_MAX 40000 (2000 / 80000 tried: a 0.28 s
+  plan call on the 11-26 fixture's 80000 states).
+- The extra "shine" at F 282.8 is the guard's star / the fire on the hit (clip). fbp1Weigh reads no coin while Bowser's T1 attack lands
+  (FBP1_HITMASK: AI + 30 .. + 100), taps or missed shines.
+The one left (a shine expected at F 471 with none read) the clip cannot settle at its size. Replayed: doubt 0.26, guarded Fire Breath
+79%, a 4+ plan at 0.74 (test_v185b). test_v175 (11-26: Body Slam / Claw guarded) still plans (0.77, was 0.93 on fewer states).
+The earlier console guarded Fire Breath (20:20, above: "best 3 of 4 shines") was likely the same two causes.
+
 ## v185: Phase 1's T2 Power Bounce rows from workers (the beep came on no console run since v170)
 
 Console 11-29 10:48 (log ab576000, the runner: "the bounce timer never started"): the Phase 1 Charge locked 6a0da666, the Spiny Flip
