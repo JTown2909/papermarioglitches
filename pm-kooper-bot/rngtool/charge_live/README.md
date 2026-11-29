@@ -5503,6 +5503,16 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v189: from the Hallway into Phase 1 by itself (console 11-29 14:54, a run from the Duplighosts)
+
+The runner left the route alone after the Hallway on purpose: after Hallway T3's Power Bounce (hallwayDone) it stayed on Hallway T3 through
+all of Phase 1 (no Phase 1 Charge read, no beep), and was moved by hand to Phase 2 T1 during the Twink fight. The Hallway T1 lock kept the
+Charge reader 'locked' (its frames go to the coin tracker only), so no bar hide reached chgArenaProf, whose Final Bowser arena read moves
+the route to Phase 1's Charge step (v116); every earlier Phase 1 had the step set by hand. chgFrame now resets a locked / no-lock reader on
+a Hallway step once hallwayDone (chargeRearmAfterHallway): the next real bar hide reads the arena (Final Bowser: Phase 1's step; the
+Hallway: a retry's Charge as before). test_v189 (the arena read stubbed; the real Phase 1 arena read is v116's, not yet seen live).
+The same run's Duplighosts: goal run2 (3+), 97% for 3+ and 19% for 4 at the beeped frame, pressed +0.45: as planned.
+
 ## v188: Phase 2 T1 on Phase 1's stream; no coin read in fire stretches (console 11-29 14:39 and 14:45: two perfect Phase 2s; T1 no lock, T4 wave hit)
 
 - T1 (14:39): three full searches, best at noise (ratio 1.01-1.06), no lock. The stream from Phase 1's lock (854dba64) was never searched:
