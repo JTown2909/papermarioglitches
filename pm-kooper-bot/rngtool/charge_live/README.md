@@ -5503,6 +5503,17 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v198: uncertain press reads stay out of the corrections (console 11-29 18:04, checked on the clip's input display)
+
+The clip's input display (the blue A under the game) and the Strategies box: the A came 214 / 224 / 213 ms after the planned beep on T2 / T3 /
+T4 and the box went 2 video frames after it every time; the page stamped the closes 84 ms late (T2: "3 frames late") and 84 ms early (T3:
+"2 early"), T4 within a video frame. Long tasks of 161 / 342 ms sat at T2's / T3's presses; frames then come from the backup feed, timed on its
+own clock, whose 30 s rebase took the delay of the picture at hand (a stall's). Now: a target screen's close seen across a gap of more than
+45 ms or on a backup-feed picture is uncertain (pressReadUncertain; closeTimingNote) and stays out of the press corrections (leverAdd, the
+global presses: pressBiasSkipped); the backup feed rebases on its window's smallest delay. test_v198.
+Same run, T4: the carry was lost again (fb14CarryWeakLate: 4104 states drew the rays, the coin had ruled them out); the plan stood on 40
+states at doubt 0.42, rose to 0.72 before the press (fb14KeptLower, p 0.56 > blind 0.39): Bowser's Body Slam. Open (the T2 -> T4 carry).
+
 ## v197: a refine keeps the refined plan's frame (console 11-29 18:04 T2: 1302 -> 1278 -> 1302 in 1.1 s)
 
 v196 run: Phase 2 beeped on every turn. T2's plan moved 1302 -> 1278 -> 1302 within 1.1 s: fb14Tick's refine sets st.plan to null before

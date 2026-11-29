@@ -94,7 +94,7 @@ function bgWorkerStart(track, viaTrack) {
     w.onmessage = e => { const d = e.data; if (d.done) { V.bgWorker = null; return; } if (d.fail) { slog('bgWorkerFail', { msg: d.fail.slice(0, 120), viaTrack }); if (V.bgWorker === w) { V.bgWorker = null; w.terminate(); if (viaTrack) bgWorkerStart(track, false); } return; } if (d.via) { V.bgVia = d.via; return; }
       const tb = bgTime(d.ts, d.at - performance.timeOrigin); bgPair(tb, null); V.bgSeen = performance.now();
       if (d.Y && typeof chgWkPic === 'function') chgWkPic(tb - (V.bgAdj || 0), d.m, d.Y, d.ms);
-      if (d.bmp) { try { const t = tb - (V.bgAdj || 0); if (bgWant() && performance.now() - t < BG_STALE) { V.src = d.bmp; frameSafe(t); V.bgFrames = (V.bgFrames || 0) + 1; frameStat('bg', t, d.ts != null); } } finally { V.src = null; d.bmp.close(); } }
+      if (d.bmp) { try { const t = tb - (V.bgAdj || 0); if (bgWant() && performance.now() - t < BG_STALE) { V.src = d.bmp; V.curSrc = 'bg'; frameSafe(t); V.bgFrames = (V.bgFrames || 0) + 1; frameStat('bg', t, d.ts != null); } } finally { V.src = null; d.bmp.close(); } }
       const fw = bgWant(); if (fw !== V.bgFwd) { V.bgFwd = fw; w.postMessage({ fwd: fw }); } };
     if (viaTrack) w.postMessage({ track: tr }, [tr]);
     else { const rs = new MediaStreamTrackProcessor({ track: V.bgTrack.clone(), maxBufferSize: 10 }).readable; w.postMessage({ rs }, [rs]); }
@@ -117,7 +117,7 @@ function startBackground(track) {
       if (r.done) break;
       const fr = r.value;
       try { const tb = bgTime(fr.timestamp, null); bgPair(tb, null);
-        if (V.force === 'bg' || performance.now() - V.lastVfc > 150) { V.src = fr; const t = tb - (V.bgAdj || 0); frameSafe(t); V.bgFrames = (V.bgFrames || 0) + 1; frameStat('bg', t, fr.timestamp != null); } }
+        if (V.force === 'bg' || performance.now() - V.lastVfc > 150) { V.src = fr; const t = tb - (V.bgAdj || 0); V.curSrc = 'bg'; frameSafe(t); V.bgFrames = (V.bgFrames || 0) + 1; frameStat('bg', t, fr.timestamp != null); } }
       finally { V.src = null; fr.close(); }
     }
   })();
@@ -137,7 +137,10 @@ function frameTime(now, meta) {
 // capture's clock) is mapped onto performance.now() by the smallest arrival delay seen, so the queue's wait no longer moves it
 function bgTime(ts, at) {
   const pn = at != null ? at : performance.now(); if (ts == null || !isFinite(ts)) return pn;
-  const d = pn - ts / 1000; if (V.bgOff == null || d < V.bgOff || pn - (V.bgOffT || 0) > 30000) { V.bgOff = d; V.bgOffT = pn; }
+  // v198: the offset is the smallest arrival delay seen; every 30 s it moves to the smallest of the last window (v124 took the delay of the
+  // picture at hand, which during a long task is the stall itself: the backup feed's pictures then read late by it)
+  const d = pn - ts / 1000; V.bgWin = V.bgWin == null ? d : Math.min(V.bgWin, d);
+  if (V.bgOff == null || d < V.bgOff) { V.bgOff = d; V.bgOffT = pn; } else if (pn - (V.bgOffT || 0) > 30000) { V.bgOff = V.bgWin; V.bgOffT = pn; V.bgWin = d; }
   const t = ts / 1000 + V.bgOff; return Math.abs(t - pn) < 500 ? t : pn;
 }
 // v126: the track's stamps against the video callbacks' capture times for the same pictures (the nearer within 8 ms, matched
@@ -150,6 +153,7 @@ function bgPair(tb, tv) {
 }
 // how the frames are timed, logged every 30 s (frameStats): the source, how many, and the spread of the gaps between frames
 function frameStat(src, t, exact) {
+  V.curSrc = src === 'bg' ? 'bg' : 'vfc';     // v198: the picture's source (closeTimingNote)
   const F = V.fstat || (V.fstat = { t0: performance.now(), n: {}, gaps: [], last: null });
   F.n[src] = (F.n[src] || 0) + 1; if (F.last != null) { const g = t - F.last; if (g > 0 && g < 100) F.gaps.push(g); } F.last = t;
   if (performance.now() - F.t0 > 30000 && typeof slog === 'function') {

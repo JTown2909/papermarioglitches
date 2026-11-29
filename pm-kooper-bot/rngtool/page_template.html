@@ -438,7 +438,17 @@ function leverShrink(L) {
   const v = L.reduce((a, x) => a + (x - m) * (x - m), 0) / (n - 1); return Math.max(base, Math.min(1, 1 - v / (n * m * m)));
 }
 function leverBias(k) { if (LEVER_LEARN[k] === false) return 0; const L = leverList(k); if (L.length < LEVER_MIN_N) return 0; const m = L.reduce((a, x) => a + x, 0) / L.length; return Math.max(-LEVER_MAX, Math.min(LEVER_MAX, -m * leverShrink(L))); }
-function leverAdd(k, e) { if (!LEVER_STORE[k]) return []; const L = leverList(k).concat([+e.toFixed(2)]).slice(-8); try { localStorage.setItem(LEVER_STORE[k], JSON.stringify(L)); } catch (x) {} return L; }
+/* v198 (console 11-29 18:04, the input display in the clip: the A on T2 / T3 / T4 came 214 / 224 / 213 ms after the planned beep - the same -
+ * but the page stamped the target screens' closes 84 ms late (T2) and 84 ms early (T3) against the clip, reading "3 frames late" and "2 early";
+ * long tasks of 161 / 342 ms sat at those presses and the backup feed's frames carry their own clock): a close seen across a gap of more than
+ * 2 pictures, or on a backup-feed picture, is an uncertain read - shown as about, and kept out of the press corrections */
+function closeTimingNote(t) {
+  const gap = V.onAt ? t - V.onAt : 0, unc = gap > 45 || V.curSrc === 'bg' || V.onSrc === 'bg';
+  V.closeUnc = unc ? { at: performance.now(), t, gap: Math.round(gap), src: V.curSrc || null, srcOn: V.onSrc || null } : null;
+  if (unc && V.wasOnT !== V.onAt) { V.wasOnT = V.onAt; slog('pressReadUncertain', { at: Math.round(t), gapMs: Math.round(gap), src: V.curSrc || null, srcOn: V.onSrc || null }); }
+}
+function pressUncertain() { return !!(V.closeUnc && performance.now() - V.closeUnc.at < 2000); }
+function leverAdd(k, e) { if (!LEVER_STORE[k]) return []; if (pressUncertain()) { slog('pressBiasSkipped', { lever: k, err: +e.toFixed(2), gapMs: V.closeUnc.gap, src: V.closeUnc.src }); return leverList(k); } const L = leverList(k).concat([+e.toFixed(2)]).slice(-8); try { localStorage.setItem(LEVER_STORE[k], JSON.stringify(L)); } catch (x) {} return L; }
 // the earliest confirm frame (on a clock with frame 0 at tLast) whose press and every beep before it are still ahead
 function earliestFrame(tLast, rate, now) { return Math.ceil((earliestPress(now) - tLast) / rate + 0.5 - num('off') - 1e-9); }
 /* v106 (console logs Nov 14: fb1006 T3 two beeps then a new series; fb0715 a Time Out series cut 0.16 s before the press): a
@@ -2003,7 +2013,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v197';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v198';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2544,8 +2554,8 @@ function onFrame0(t) {
     });
     V.onFor = on ? (V.onFor || 0) + (t - (V.lastT || t)) : 0; V.lastT = t;
     V.wasOn = on;
-    if (on) { V.onAt = t; V.lostSince = 0; if (!V.matchSince) V.matchSince = t; if (t - V.matchSince > 300) autoPlan(); }
-    else { V.matchSince = 0; if (!V.lostSince) V.lostSince = t; planScreenLost(t); }
+    if (on) { V.onAt = t; V.onSrc = V.curSrc; V.lostSince = 0; if (!V.matchSince) V.matchSince = t; if (t - V.matchSince > 300) autoPlan(); }
+    else { V.matchSince = 0; if (!V.lostSince) { V.lostSince = t; closeTimingNote(t); } planScreenLost(t); }
   }
   // readouts and preview (throttled)
   if (V.frames % 10 === 0 && st.lock && !st.plan && !st.searching) render();   // keep the 'no beeps yet' match % current
@@ -2945,7 +2955,7 @@ function measurePress(tObs) {
   let off4 = false; if (on4) { const tg = Math.round(P.target); let lo = tg, hi = tg; if (t4(tg)) { while (t4(lo - 1)) lo--; while (t4(hi + 1)) hi++; } off4 = !t4(tg) || !((f >= lo && f <= hi) || (edge4 && g0 >= lo && g0 <= hi)); }     // (another all-4 run than the beeped frame's: d1416 pressed the 4 on 202, beeps on the 4 on 204, 203 not a 4)
   const onBeeps = Math.abs(err) <= 5 && !off4;      // only presses made on the beeps calibrate the offsets (5 frames: the runner's live presses on the beeps were up to 3.3 off; the beeps are 15 frames apart)
   const lk = leverKey(PROF().id);      // v87: a lever with its own correction stays out of the global calibration (Beep offset)
-  if (onBeeps && !lk) { presses.push(err); while (presses.length > 8) presses.shift(); }
+  if (onBeeps && !lk && !pressUncertain()) { presses.push(err); while (presses.length > 8) presses.shift(); }     // v198: not an uncertain read
   st.lastGenT = performance.now();      // v102: the newer of this and a Final Bowser lever press is shown (leverPressNote)
   try { localStorage.setItem('tot-presses', JSON.stringify(presses)); } catch (e) {}
   const inWin = f >= P.w.start && f <= P.w.end, works = R.works(P.seedBL, 0, f, 0, PROF()), likely = !works && nearWorking(P.seedBL, f, PROF()).length > 0;
