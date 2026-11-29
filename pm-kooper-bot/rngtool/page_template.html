@@ -1993,7 +1993,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v191';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v192';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2854,7 +2854,11 @@ function checkPress(tObs) {
     // comes straight back to the Hallway. The route stays on Hallway T2 (nothing more is planned there, st.hwDone) until a
     // Charge burst sets T1, a long gap (hwRetry) does, or Final Bowser's arena shows at a bar hide (chgArenaProf).
     const nx = RT()[routeStep + 1];
-    if (stp && nx && /^Hallway Bowser/.test(stp.t || '') && !/^Hallway Bowser/.test(nx.t || '')) { if (!st.hwDone) slog('hallwayDone', { step: routeStep }); st.hwDone = true; }
+    if (stp && nx && /^Hallway Bowser/.test(stp.t || '') && !/^Hallway Bowser/.test(nx.t || '')) { if (!st.hwDone) slog('hallwayDone', { step: routeStep }); st.hwDone = true;
+      // v192 (the runner: "why not do it right after the hallway fight is done so that we know for a long time that we're good"): with a
+      // Phase 1 step on the route, the Hallway's last press moves the route there at once (a retry's Hallway Charge, read in the Hallway's
+      // arena, still sets Hallway T1: chgPendResolve)
+      const p1 = RT().findIndex(x => x.fbp1); if (p1 > routeStep && !window.__noHwToP1) { slog('hallwayToPhase1', { from: routeStep, to: p1 }); setStep(p1); st.lastStepClose = { t: tObs, to: routeStep }; } }
     else if (typeof fbp1KeepStep === 'function' && fbp1KeepStep(stp, tObs)) {}     // v116: Final Bowser Phase 1
     else { setStep(routeStep + 1); st.lastStepClose = { t: tObs, to: routeStep }; }
   }

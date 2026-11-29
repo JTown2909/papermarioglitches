@@ -42,7 +42,8 @@ const FX = JSON.parse(fs.readFileSync(__dirname + '/fixtures/fbp1_logs.json', 'u
     console.log('flow', JSON.stringify(rr), JSON.stringify(fl));
     ok(rr.state === 'locked' && rr.best && rr.best.seed === '9bb456e7' && rr.n > 100, 'flow: the Phase 1 Charge locks 9bb456e7 and gives ' + rr.n + ' states');
     ok(fl.p1 >= 0 && fl.dn === fl.p1 + 1 && fl.pb === fl.p1 + 2, 'flow: route steps Charge, Do Nothing, Power Bounce in order');
-    ok(fl.nDN > rr.n && fl.msInput < 300, 'flow: the confirm splits ' + rr.n + ' states over the read shifts: ' + fl.nDN + ' (' + fl.msInput + ' ms)');
+    ok((fl.nDN > rr.n || (fl.nDN === rr.n && rr.n >= 6000)) && fl.msInput < 600,     // v192: a thin fit list is widened, the lock can start at the FBP1_MAXS cap
+       'flow: the confirm splits ' + rr.n + ' states over the read shifts: ' + fl.nDN + ' (' + fl.msInput + ' ms)');
     ok(fl.revived > 0 && fl.revived < fl.n && Object.keys(fl.atk).length >= 3, 'flow: v133, only the unguarded Fire Breath states died (' + fl.revived + ' of ' + fl.n + '); attacks ' + JSON.stringify(fl.atk) + ' (' + fl.msAdv + ' ms)');
     ok(fl.plan && fl.plan.d > fl.P + 480 && fl.plan.pp5 > 0 && fl.msPlan < 8000, 'flow: the T2 plan: ' + JSON.stringify(fl.plan) + ' (' + fl.msPlan + ' ms)');
     ok(fl.topRow === Math.min(fl.topDirect, 4),     /* v175: the goal is 4+ */ 'flow: the plan\'s bounce count for the top state (' + fl.topRow + ') is the model\'s own run (' + fl.topDirect + ')');

@@ -25,7 +25,7 @@
  * and a shine is ~4 frames of a faint flash): the Final Bowser trackers' coin miss rate is the measured one, not ZW_PMISS's 2%,
  * and a state is dropped after FB_MAXERR coin errors (a 40-60 s carry sees 2-3 missed shines: ZW_MAXERR's 3 dropped the true one) */
 var FB_PMISS = 0.2, FB_MAXERR = 6;
-const FB14_TOL = 0.008, FB14_SIG = 0.004, FB14_COMBOS = 1200, FB14_MAXH = 12000, FB14_LAGS = [[0, 0.75], [1, 0.25]];
+const FB14_TOL = 0.008, FB14_TOL_WIDE = 0.04, FB14_HY_MIN = 60, FB14_SIG = 0.004, FB14_COMBOS = 1200, FB14_MAXH = 12000, FB14_LAGS = [[0, 0.75], [1, 0.25]];
 // v110 (diagnostic: tests / offline budget runs): window.__fb14cfg overrides a lock budget (combos, maxh = the lock's cap, maxc = the input cap, av)
 const fb14K = (k, d) => (typeof window !== 'undefined' && window.__fb14cfg && window.__fb14cfg[k] != null ? window.__fb14cfg[k] : d);
 // v129: Mario's death and the Life Shroom revive after a hit on T1-T4 (emulator, revive_log.py): draws at fixed offsets from
@@ -1960,7 +1960,11 @@ async function fb1Stage2(W, call, top, times, t3, narrow) {
     const same = all.filter((o, i) => i > 0 && near.has(o.seed >>> 0)); all = [all[0]].concat(all.slice(1).filter(o => !near.has(o.seed >>> 0))); times.sameStream = same.length; }
   times.stage2 = Math.round(performance.now() - t3); const t4 = performance.now();
   // v87: on the carried stream (T2 / T4 narrowed) the fits are kept wider: the carried states pick among them
-  const hy = all.length ? await call(W[0], { type: 'fb1h', s0: all[0].seed, tol: narrow ? FB14_NTOL : FB14_TOL, max: narrow ? 20000 : 4000, light: narrow && !window.__fb14full }, 'fb1h') : null;
+  let hy = all.length ? await call(W[0], { type: 'fb1h', s0: all[0].seed, tol: narrow ? FB14_NTOL : FB14_TOL, max: narrow ? 20000 : 4000, light: narrow && !window.__fb14full }, 'fb1h') : null;
+  // v192 (console 11-29 16:27, Phase 1: the fit within FB14_TOL of the best held 7 (other Phase 1 locks 120-200), 14 states, the coin ruled
+  // them out (doubt 0.59 live, 1 replayed), no beep; replayed at 0.04 the true one is in: 1242 states, doubt 0.004, a 0.96 plan): a fit list
+  // that thin is taken again FB14_TOL_WIDE wide
+  if (hy && !narrow && !window.__noWideFit && (hy.n || 0) < FB14_HY_MIN) { const h2 = await call(W[0], { type: 'fb1h', s0: all[0].seed, tol: FB14_TOL_WIDE, max: 4000 }, 'fb1h'); if (h2 && (h2.n || 0) > (hy.n || 0)) { slog('fb14FitsWidened', { n: hy.n, to: h2.n, tol: FB14_TOL_WIDE }); hy = h2; } }
   times.hyps = Math.round(performance.now() - t4);
   return { top: all.slice(0, 5), fb1: { hyps: hy, times } };
 }

@@ -5503,6 +5503,17 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v192: a thin fit list is widened; the route moves to Phase 1 at the Hallway's last press (console 11-29 16:27: "no phase 1 turn 2 bounce lock")
+
+The route moved from the Hallway into Phase 1 by itself (v189's arena read, chargeArena phase1). Phase 1's Charge locked 82caa6e1 (6734,
+2.24x) but the fits within FB14_TOL (0.8%) of the best were 7 (other Phase 1 locks: 120-200), 14 states; the coin ruled them out (doubt
+0.59 live, 1 replayed): no plan. Replayed with the fits 4% wide: 1242 states, doubt 0.004, guarded Body Slam / Claw leading, a 4+ plan at
+0.96. Now a fit list under FB14_HY_MIN (60) is taken again at FB14_TOL_WIDE (0.04) (fb14FitsWidened; window.__noWideFit: off). test_v132's
+emulator Phase 1 starts at the 6000-state cap now (its check allows it; plan 0.605, was 0.582).
+The runner: "why not do it right after the hallway fight is done so that we know for a long time that we're good": with a Phase 1 step on
+the route, the Hallway's last press (hallwayDone) moves the route there at once (hallwayToPhase1); a retry's Hallway Charge, read in the
+Hallway's arena, still sets Hallway T1 (chgPendResolve). test_v192.
+
 ## v191: the page says when the coin reads go blind (console 11-29 16:13, on v190: "beeps stopped glitch")
 
 Hallway T3's Power Bounce planned 0.91, waited for a later frame, and 3.1 s later stopped its beeps (zwDoubt 0.84, beepsStopped "no new
