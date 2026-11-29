@@ -726,7 +726,7 @@ function fbStreamCands(S) { S = S || FB14.stream; const out = new Array((S.hi ||
  * FBH_MAXC seeds. Each one is fully scored (the wide window ranks 8500 seeds by their faint initial rays and scores 300), so a
  * faint Charge on a known gap still locks; it locks only on FBS_MIN and its own ratio (FBH_RATIO for a kept lock, CHG_RATIO
  * for a weak one: wrong windows, README v119). A gap off the history is left to the wide window as before. */
-const FBH_RATE = 56.9, FBH_PAD = 40, FBH_MAXC = 1200, FBH_MAXS = 300,     /* v187: Phase 1 -> Phase 2 gaps (230-246 s) count */ FBH_KEEP = 300, FBH_RATIO = 1.5, FBH_KEY = 'tot-fbgaps';
+const FBH_RATE = 56.9, FBH_PAD = 40, FBH_PADS = 0.6, FBH_MAXC = 1200, FBH_MAXS = 300,     /* v187: Phase 1 -> Phase 2 gaps (230-246 s) count */ FBH_KEEP = 300, FBH_RATIO = 1.5, FBH_KEY = 'tot-fbgaps';
 const FBH_BUILT = [[22381,230.4],[23480,246.02],[1212,19.12],[1221,19.34],[1243,19.8],[1250,19.77],[1269,20.58],[1274,20.08],[1275,20.35],[1287,20.67],[1290,20.41],[1294,20.65],[1297,20.62],[1320,20.92],[1325,21.18],[1334,21.23],[1340,21.3],[1342,21.42],[1365,21.86],[1372,21.77],[1381,22],[1635,26.67],[1665,27.09],[1667,27.17],[1677,27.33],[1709,27.65],[1728,27.95],[1772,28.87],[1815,29.63],[1821,30.05],[1828,29.96],[1882,30.82],[1892,31.06],[1926,31.62],[2004,33.2],[2341,29.78],[2370,30.17],[2370,30.28],[2382,30.66],[2430,31.25],[2442,31.55],[2443,31.53],[2570,34],[2613,34.62],[2657,35.36],[2674,35.67],[2717,36.33],[2747,37.12],[2784,37.63],[2838,38.67],[2846,38.35],[2857,38.93],[2860,38.86],[2868,39.18],[2898,39.05],[2923,40.05],[2931,40.17],[2962,40.62],[2974,40.83],[2979,40.77],[3014,41.52],[3033,41.9],[3147,43.9],[3315,46.76],[3745,54.67],[3809,46.67],[3919,48.25],[4020,50.01],[5130,52.63],[7375,89.98],[7409,83.65],[8106,97.37],[9855,127.2],[12807,126.58],[14437,193.82],[14444,73.17],[15516,212.92],[15877,207.79],[21533,198.6],[21792,238.8],[26689,266.15],[28518,441.98],[30074,300.08]];
 function fbHistLoad() { try { const a = JSON.parse(localStorage.getItem(FBH_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => Array.isArray(x) && x[0] > 0 && x[1] > 0) : []; } catch (e) { return []; } }
 function fbHistAll() { return FBH_BUILT.concat(fbHistLoad()); }
@@ -743,7 +743,7 @@ function fbHistCands(S, sec, H) {
   if (!S || !(sec > 0)) return null;
   const lim = Math.max(30, 1.5 * sec), offs = (H || fbHistAll()).filter(x => x[1] <= Math.min(FBH_MAXS, lim)).map(x => x[0] - FBH_RATE * x[1]);
   if (!offs.length) return null;
-  const c = FBH_RATE * sec, iv = offs.map(o => [Math.max(FBS_LO, Math.round(c + o - FBH_PAD)), Math.round(c + o + FBH_PAD)]).filter(r => r[1] > r[0]).sort((a, b) => a[0] - b[0]), R = [];
+  const pad = Math.max(FBH_PAD, Math.round(FBH_PADS * sec)), c = FBH_RATE * sec, iv = offs.map(o => [Math.max(FBS_LO, Math.round(c + o - pad)), Math.round(c + o + pad)])     /* v195: the pad grows with the gap (11-29 14:39 Phase 1 -> Phase 2: 52 steps past a 40 pad at 227 s) */.filter(r => r[1] > r[0]).sort((a, b) => a[0] - b[0]), R = [];
   for (const r of iv) { const L = R[R.length - 1]; if (L && r[0] <= L[1] + 1) { L[1] = Math.max(L[1], r[1]); L.n++; } else R.push([r[0], r[1], 1]); }
   // too wide: the ranges with the most gaps behind them first
   let keep = R, tot = R.reduce((t, r) => t + r[1] - r[0] + 1, 0);

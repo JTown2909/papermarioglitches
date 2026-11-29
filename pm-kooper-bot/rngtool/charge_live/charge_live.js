@@ -636,6 +636,7 @@ if (window.__chgDebug) {
     // came after Cloud Nine's message window): past the in-fight window (FBS_HI) the full search (~4 s) goes first
     let SWlate = null;     // v157 (console 11-26 10:15: T1 and T2 no lock, the full search's best at noise; the stream skipped here held T1's seed, 1335
     // steps before T2's, and locks it at 2.23 in 2.2 s over 28k steps): a skipped window is searched after a full search that does not lock
+    if (SW && SW.how === 'p1' && !SW.histOnly && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) { SWlate = SW; SW = Object.assign({}, SW, { histOnly: true }); }     /* v195 (console 11-29 17:08, a teleport to Phase 2: the gap-history window missed and the 17308-step window took 7.8 s; T1's lock 10 s after its Charge): Phase 1's stream - its history window only first, then the full search, then the whole window */
     if (SW && SW.how !== 'p1' && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {     /* v187: Phase 1's stream goes first on Phase 2 T1 (11-29 14:39: the full search failed, the window locks in ~3 s) */ slog('fbStreamSkipped', { hi: SW.hi, why: 'past the in-fight window: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
     // v153 (console 11-25 17:14 T4 after T3's hit: the stream from T2's lock took 7.3 s, the full search ~3 s): after a hit with no fresh lock
     // since, the stream is not searched (nor the weak window below)
@@ -667,6 +668,7 @@ if (window.__chgDebug) {
           // (the pictures one frame early only after a strong miss: replays, the one shifted lock had 4405 / 1.47x as placed;
           // a weak or a same-stream miss goes straight to the wide window, ~2 s sooner)
           if (!(T0 && T0.sc >= FBS_MIN)) break; } }
+      if (!hist && SW.histOnly) { CHG.info.stream = { from: (SW.seed >>> 0).toString(16).padStart(8, '0'), hi: SW.hi, ms: Math.round(performance.now() - t0s), locked: false, histOnly: true, tries }; if (!CHG.replay) slog('chargeStream', CHG.info.stream); return null; }     // v195
       if (!hist) for (const d of fast ? [0] : [0, -1]) { if (d && typeof fbShiftG !== 'function') break;
         const r2 = await chgSearch(d ? await chgMapsA(fbShiftG(G, d), cen, CHG_N) : maps, { cands: wc, stream: true }), q = rOf(r2);
         tries.push({ d, best: r2.top[0] && Math.round(r2.top[0].sc), ratio: +q.toFixed(2), seed: r2.top[0] && (r2.top[0].seed >>> 0).toString(16) });

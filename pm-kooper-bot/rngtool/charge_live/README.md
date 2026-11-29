@@ -5503,6 +5503,16 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v195: Phase 2 T1's Phase 1 stream: history window, full search, whole window (console 11-29 17:08)
+
+The runner (v194: the route moved into Phase 1 and its T2 beeped, 519 at 0.70 / 0.63, pressed 518.3, a 3 cap: the odds' third; Time Out
+0.66 was that seed's best reach): after a teleport to Phase 2, T1 locked only 10 s after its Charge: the gap-history window had no fitting
+gap (116 s, the day's gaps 230-246 s) and v188 then searched the whole 17308-step window first (7.8 s). Now on Phase 2 T1 a Phase 1
+stream's history window goes first (fast), then the full search, then the whole window (SWlate, as v157). The history window's pad grows
+0.6 step a second (FBH_PADS; 40 missed the 14:39 run's true seed by 52 steps at 227 s). Replayed: 14:39's T1 locks in the history window
+(273 seeds, 1.5 s); 17:08's by the full search (4.4 s). chgReplay takes streamHow. test_v195.
+"Did not go to T2": the log was saved 13 s after T1's Charge (it ends 4 s after the lock): not seen.
+
 ## v194: the reader is free for Phase 1's Charge after the early move (console 11-29 16:59, on v193)
 
 The runner: "it worked, but it broke on turn 1 phase 1 so that the bounce could not be locked". v192 moved the route to Phase 1's step at the
