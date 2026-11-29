@@ -132,6 +132,7 @@ details[open] summary { margin-bottom: 10px; }
 <div class="layout">
 <main>
 <div id="cap-banner" hidden role="alert" style="position:sticky; top:0; z-index:50; background:#c62828; color:#fff; font-weight:700; padding:8px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:6px"><span id="cap-banner-msg">Not seeing the game – capture stopped (reload / restart capture).</span><button class="b" id="cap-restart" style="background:#fff; color:#c62828">Restart capture</button></div>
+<div id="coin-banner" hidden role="alert" style="position:sticky; top:0; z-index:49; background:#ef6c00; color:#fff; font-weight:700; padding:8px 14px; border-radius:6px; margin-top:4px"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
   <header>
     <h1>Paper Mario Any% <span>(No ACE)</span> (RNG Manipulation)</h1>
     <div class="tag">JP · Duplighosts · Jr. Troopa · Hallway Bowser · Final Bowser · <span id="ver">v82</span></div>
@@ -1992,14 +1993,14 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v190';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v191';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
  * last event before it, so a saved log shows where the page held up (the capture and the beeps share that thread) */
 try { let nLT = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) { if (e.duration < 150 || nLT >= 400) continue; nLT++; const last = SLOG.length ? SLOG[SLOG.length - 1].ev : null; slog('longTask', { ms: Math.round(e.duration), step: routeStep, after: last }); } }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
 function downloadLog() {
-  const blob = new Blob([JSON.stringify({ version: 1, page: VERSION, saved: new Date().toISOString(), settings: (() => { const o = {}; SET.forEach(k => o[k] = $('s-' + k).value); return o; })(), route: routeStep, more: { zwwin: num('zwwin'), zwedge: num('zwedge'), chgcpu: num('chgcpu'), presses: presses.slice(), levers: (() => { const o = {}; try { for (const k of Object.keys(LEVER_STORE)) o[k] = leverList(k); } catch (e) {} return o; })(), fbGaps: typeof fbHistLoad === 'function' ? fbHistLoad() : [] }, events: SLOG, chargeCaptures: typeof CHG_CAPS !== 'undefined' ? CHG_CAPS : [] }, null, 0)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ version: 1, page: VERSION, saved: new Date().toISOString(), settings: (() => { const o = {}; SET.forEach(k => o[k] = $('s-' + k).value); return o; })(), route: routeStep, more: { zwwin: num('zwwin'), zwedge: num('zwedge'), chgcpu: num('chgcpu'), presses: presses.slice(), levers: (() => { const o = {}; try { for (const k of Object.keys(LEVER_STORE)) o[k] = leverList(k); } catch (e) {} return o; })(), fbGaps: typeof fbHistLoad === 'function' ? fbHistLoad() : [], boxes: V.boxes, coinThr: (() => { try { return +threshold().toFixed(3); } catch (e) { return null; } })() },     /* v191: where the boxes sat */ events: SLOG, chargeCaptures: typeof CHG_CAPS !== 'undefined' ? CHG_CAPS : [] }, null, 0)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = logFileName(new Date()); document.body.appendChild(a); a.click(); a.remove();
 }
 // v106: the log's file name in local time, as OBS names its clips (pm-rng-log-2026-11-14_10-10-55.json)
@@ -2444,12 +2445,25 @@ function hudWatch(t, present) {
 function onFrame(t) {
   const a = performance.now(); V.fcm = [a]; try { onFrame0(t); } finally { if (typeof chgCostAdd === 'function') chgCostAdd(a, performance.now(), V.fcm); }
 }
+/* v191 (console 11-29 16:13, on v190: not one shine read all session - the clip shows them every ~4.8 s, the coin box's white share
+ * reaching 0.05-0.07 - so every predicted shine counted as missed, Hallway T3's doubt rose to 0.84 and its beeps stopped; nothing said
+ * why): with the coin steady on screen COIN_QUIET_MS and no shine read (about 4 expected; none by chance ~1%), the page says so */
+const COIN_QUIET_MS = 15000;
+function coinHealth(t, steady) {
+  if (!steady) { V.coinSteadyFrom = null; return; }
+  if (!V.coinSteadyFrom) V.coinSteadyFrom = t;
+  const last = V.hist && V.hist.length ? V.hist[V.hist.length - 1] : 0, quiet = t - Math.max(last, V.coinSteadyFrom), b = document.getElementById('coin-banner');
+  if (quiet > COIN_QUIET_MS) {
+    if (!V.coinQuiet) { V.coinQuiet = true; slog('coinNoShine', { quietMs: Math.round(quiet), thr: +threshold().toFixed(3), peaks: +median(V.peaks.slice(-30)).toFixed(3), box: V.boxes && V.boxes.coin });
+      if (b) { b.hidden = false; const m = document.getElementById('coin-banner-msg'); if (m) m.textContent = 'The coin box is not catching the coin\'s sparkles (none in ' + Math.round(COIN_QUIET_MS / 1000) + ' s with the coin on screen): the coin reads are blind, so plans may stop. Check that the coin box sits on the coin in the status bar.'; } } }
+  else if (V.coinQuiet && last > V.coinSteadyFrom) { V.coinQuiet = false; slog('coinShineBack', {}); if (b) b.hidden = true; }
+}
 function onFrame0(t) {
   if (!dims()[0]) return;
   V.lastFrameT = performance.now(); if (V.stalled) { slog('captureResumed', { afterMs: Math.round(V.lastFrameT - V.stalled) }); V.stalled = null; V.camEnded = null; }
   V.frames++; if (t - V.fpsT > 1000) { V.fps = V.frames * 1000 / (t - V.fpsT); V.frames = 0; V.fpsT = t; }
 /*@include shared/coin_detect.frag.js*/
-  V.fcm.push(performance.now());
+  coinHealth(t, steady); V.fcm.push(performance.now());
   if (steady) V.steadyT = t;
   chgFrame(t, present); V.fcm.push(performance.now());
   if (typeof jrFrame === 'function') jrFrame(t, present);

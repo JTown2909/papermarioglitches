@@ -5503,6 +5503,16 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v191: the page says when the coin reads go blind (console 11-29 16:13, on v190: "beeps stopped glitch")
+
+Hallway T3's Power Bounce planned 0.91, waited for a later frame, and 3.1 s later stopped its beeps (zwDoubt 0.84, beepsStopped "no new
+plan"). Not one shine was read all session (v187's 14:54 run on the same settings: 58), though the clip shows them every ~4.8 s (the coin
+box's white share 0.05-0.07 at each): every predicted shine counted as missed. The code reading them is unchanged since v126 and the
+settings are identical; the coin box (localStorage tot-boxes) is not in the log, so where it sat cannot be checked - most likely off the
+coin's sparkle (gold still read: the bar's hides and the coin's returns were). Now: coinNoShine and an orange banner when the coin has been
+steady 15 s with no shine read (about 4 expected; none by chance ~1%), cleared by the next shine; the session log's "more" carries the
+boxes and the shine threshold. test_v191.
+
 ## v190: a strong carried pick locks without a runner-up (console 11-29 14:54 T2: 8.4 s to lock, then a 100% plan)
 
 T2's narrowed read over 64 carried candidates topped 82573f0d on every placement (+1: 5690, -1: 5189), but the candidates are one stream, so
