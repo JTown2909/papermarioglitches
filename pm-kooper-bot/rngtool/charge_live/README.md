@@ -5503,6 +5503,16 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v190: a strong carried pick locks without a runner-up (console 11-29 14:54 T2: 8.4 s to lock, then a 100% plan)
+
+T2's narrowed read over 64 carried candidates topped 82573f0d on every placement (+1: 5690, -1: 5189), but the candidates are one stream, so
+no seed off it was there to be the runner-up: no lock; the stream window found the same seed 1.7 s later (lock 8.4 s after the Charge).
+The 100% after it was honest: the coin and Bowser's T1 Claw / fires left 16 states, and the ~11500 the coin had not ruled out agreed on
+1007-1009 (0.97 with the press spread; pressed 1008.35). Now on the fb1 profile a lone pick at CHG_LONE_FB1 (4500; full searches' best on
+noise 2500-2900) stands (window.__noLoneFb1: the old rule); fb14Check still checks it against the carry. Replayed: the same seed unshifted
+(6925) in 0.77 s (the old path: the full-search check, 9.2 s); with 64 wrong candidates (three random streams) the narrow read does not lock
+and the full search finds the true seed.
+
 ## v189: from the Hallway into Phase 1 by itself (console 11-29 14:54, a run from the Duplighosts)
 
 The runner left the route alone after the Hallway on purpose: after Hallway T3's Power Bounce (hallwayDone) it stayed on Hallway T3 through

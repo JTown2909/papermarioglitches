@@ -703,7 +703,8 @@ if (window.__chgDebug) {
       // runner-up the narrow pick stands only if the full search's best is on its stream (chargeNarrowCheck)
       let lone = null, nOk = 0;
       const okOf = r => { const first = nOk++ === 0; const T = r.top; if (!T[0] || T[0].sc < CHG_MIN) return false; const N0 = near(T[0].seed); const b = T.slice(1).find(x => x.sc > -1e29 && !N0.has(x.seed >>> 0));
-        if (!b) { if (!first) return false; if (chgP().id === 'fb2' && typeof chgFb2Wide === 'function' && chgFb2Wide()) return true; lone = r; return false; } return T[0].sc / b.sc >= CHG_RATIO; };     // the backup T7's candidates come from the T6 lock by the gap rule (README v120): not checked again     // (the unshifted pictures' pick only: a shifted one would need its trigger moved)
+        if (!b) { if (chgP().id === 'fb1' && T[0].sc >= CHG_LONE_FB1 && !window.__noLoneFb1) return true;     // v190 (console 11-29 14:54 T2: 82573f0d topped every placement, 5690 at +1, with no seed off its stream among the 64 carried candidates: no lock, then the stream window found it 2 s later): far over noise (full searches' best 2500-2900) the carried pick stands; fb14Check still checks it against the carry
+          if (!first) return false; if (chgP().id === 'fb2' && typeof chgFb2Wide === 'function' && chgFb2Wide()) return true; lone = r; return false; } return T[0].sc / b.sc >= CHG_RATIO; };     // the backup T7's candidates come from the T6 lock by the gap rule (README v120): not checked again     // (the unshifted pictures' pick only: a shifted one would need its trigger moved)
       res = await chgSearch(maps, { cands }); let ok = okOf(res), sh = 0; const tries = [[0, res]];
       // (a second's work each: the pictures one frame earlier / later, before the full search)
       for (const d of [1, -1]) { if (ok || typeof fbShiftG !== 'function') break; const r2 = await chgSearch(await chgMapsA(fbShiftG(G, d), cen, CHG_N), { cands }); tries.push([d, r2]); slog('chargeNarrowShift', { d, best: r2.top[0] && Math.round(r2.top[0].sc), seed: r2.top[0] && (r2.top[0].seed >>> 0).toString(16) }); if (okOf(r2)) { res = r2; ok = true; sh = d; if (chgP().id !== 'fb2') CHG.trig.t += d * FRAME; } }
@@ -956,7 +957,7 @@ function chgRetryStop(why) {
 }
 /* lock: the best seed's score must be clearly above the rest (true seeds 2900-8300 at 2.1-5.4x the runner-up on the
  * route clips, live under load included; no-lock bests 750-1500 at 1.0-1.2x) */
-const CHG_MIN = 2000, CHG_RATIO = 1.8;
+const CHG_MIN = 2000, CHG_RATIO = 1.8, CHG_LONE_FB1 = 4500;
 /* v115 (the runner's Duplighosts T1 no-locks of 11-17, both on the best seed in every placement): the runner-up was the
  * best seed one RNG step back (2aa59bf8 6387 / e25f4a2b 3680 = 1.74x; the next other seed 2150, 2.97x). A seed on the
  * best one's own stream (48 steps either way, as the Final Bowser reads already count it) is the same answer read one
