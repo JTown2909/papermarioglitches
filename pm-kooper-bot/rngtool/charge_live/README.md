@@ -5517,6 +5517,10 @@ The one left (a shine expected at F 471 with none read) the clip cannot settle a
 79%, a 4+ plan at 0.74 (test_v185b). test_v175 (11-26: Body Slam / Claw guarded) still plans (0.77, was 0.93 on fewer states).
 The earlier console guarded Fire Breath (20:20, above: "best 3 of 4 shines") was likely the same two causes.
 
+### v184 / v185 test fights (T6 / T7 read shifts, fb2ReadShifts)
+The 4 end-to-end fights: a7 won on T7 (lost at T8 on v183), c7 won on T7, b7 won on T7 (rerun on v185; the v184 run hit the 2 h limit at
+T6), d7 lost at T8 (Power Bounce short, after a revive). 3 of 4, as v182; kept.
+
 ## v185: Phase 1's T2 Power Bounce rows from workers (the beep came on no console run since v170)
 
 Console 11-29 10:48 (log ab576000, the runner: "the bounce timer never started"): the Phase 1 Charge locked 6a0da666, the Spiny Flip
