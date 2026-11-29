@@ -29,7 +29,7 @@ const fwd = (s, n) => { let x = s >>> 0; for (let i = 0; i < n; i++) x = (Math.i
   });
   console.log('1.', JSON.stringify(w));
   const c = 56.9 * 30.2, cover = (lo, hi) => w.ranges.some(r => r[0] <= c + lo && r[1] >= c + hi);
-  ok(w.built === 81 && w.rate === 56.9 && w.first, '1. 81 built-in gaps, 56.9 steps a second, the window on the kept seed\'s stream');
+  ok(w.built === 83 && w.rate === 56.9 && w.first, '1. 83 built-in gaps (v187: + the 11-29 Phase 1 -> Phase 2 two), 56.9 steps a second, the window on the kept seed\'s stream');
   ok(cover(98, 138) && cover(634, 676) && w.seeds <= w.MAXC && w.seeds < 1000, '1. at 30.2 s the window covers +98..138 and +634..676 (' + w.seeds + ' seeds, ' + w.ranges.length + ' ranges)');
   ok(w.none && w.long <= w.MAXC, '1. no window without a time; a long gap stays within FBH_MAXC (' + w.long + ')');
   // ---- 2. the browser's gaps

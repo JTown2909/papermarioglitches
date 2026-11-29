@@ -68,7 +68,7 @@ const FB14_NEXTCHG = 8000, FB14_NEWATTEMPT = 120000, FB14_HIT_N = 10, FB14_REVIV
 const FB14_MISSW = 0.01;     // v86: a state whose Bowser hit Mario on a turn the bar showed a miss (the HP read can be wrong: not 0)
 const FB14_HIDE = { jelly: 2, peach: 2 }, FB14_JSHIFTS = [[-1, 0.25], [0, 0.5], [1, 0.25]];
 var FB14 = { on: false };
-function fb14Reset(why) { Object.assign(FB14, { earlyT2: null, on: false, why: why || null, states: [], t0: null, rate: null, taps: [], vis: [], visFrom: null, turn: 0, M: {}, P: {}, plan: null, lockN: 0, log: [], pb: null, t6: null, hideWatch: null, doubt: 0, bg: 0, p4t: null, pend: [], pT: {}, charges: [], inputs: [], lastBurst: null, gone: false, allOutLogged: false, prevPlan: null, hit: null, hitT: null, hp: null, hpw: null, missed: null, hits: null, prior: null, earlyMsg: null, stream: why === 'boots' ? null : FB14.stream || null, trigStep: null, noEdge: {}, anchor: {}, hitLogged: null, routeOff: null, plans: [], decide: null, afterConf: null, pre: null, snap2: null, relock: null, relockTried: false, wide: false, atk: {}, atkW: {}, bolts: [], boltW: null, evLog: {}, sk: null, box: null, boxW: null, skTry: null, fresh: null, weak: null, cu: null, cuPlan: false }); }
+function fb14Reset(why) { Object.assign(FB14, { fireIv: [], earlyT2: null, on: false, why: why || null, states: [], t0: null, rate: null, taps: [], vis: [], visFrom: null, turn: 0, M: {}, P: {}, plan: null, lockN: 0, log: [], pb: null, t6: null, hideWatch: null, doubt: 0, bg: 0, p4t: null, pend: [], pT: {}, charges: [], inputs: [], lastBurst: null, gone: false, allOutLogged: false, prevPlan: null, hit: null, hitT: null, hp: null, hpw: null, missed: null, hits: null, prior: null, earlyMsg: null, stream: why === 'boots' ? null : FB14.stream || null, trigStep: null, noEdge: {}, anchor: {}, hitLogged: null, routeOff: null, plans: [], decide: null, afterConf: null, pre: null, snap2: null, relock: null, relockTried: false, wide: false, atk: {}, atkW: {}, bolts: [], boltW: null, evLog: {}, sk: null, box: null, boxW: null, skTry: null, fresh: null, weak: null, cu: null, cuPlan: false }); }
 fb14Reset();
 /* ---- the random numbers (fast, no arrays) ---- */
 let FBV = 0;
@@ -688,7 +688,7 @@ const FBS_LATE_Q = 1.5, FBS_LO = 500, FBS_HI = 9000, FBS_RATIO = 1.5, FBS_MIN = 
  * (2442 / 2443 steps in 31.5 s, T1 -> T2 with a death and the Life Shroom; 7409 in 83.7 s across a retry; 3745 T2 -> T4).
  * The window reaches FBS_PERS steps a second since the kept lock (x 1.3, + 2500 for a turn's draws and Bowser's hit
  * path), never under FBS_HI, at most FBS_HIMAX (beyond it, ~3.5 min, no window: the full search) */
-const FBS_PERS = 100, FBS_HIMAX = 30000;
+const FBS_PERS = 100, FBS_HIMAX = 40000;     /* v187 (console 11-29 14:39: Phase 1 -> Phase 2 T1 was 23480 steps in 246 s, the window 34480: past 30000, none; T1 no lock) */
 function fbStreamHi(S, now) { S = S || FB14.stream; if (!S) return FBS_HI; const sec = Math.max(0, ((now != null ? now : performance.now()) - S.t) / 1000); return Math.max(FBS_HI, Math.round(1.3 * FBS_PERS * sec + 2500)); }
 function fbStreamWin(now) { const S = FB14.stream; if (!S) return null; const hi = fbStreamHi(S, now); if (performance.now() - S.t > FBS_MAXMS || hi > FBS_HIMAX) return null; return Object.assign({}, S, { hi }); }
 function fbStreamNote(seed, how, proven) {
@@ -726,8 +726,8 @@ function fbStreamCands(S) { S = S || FB14.stream; const out = new Array((S.hi ||
  * FBH_MAXC seeds. Each one is fully scored (the wide window ranks 8500 seeds by their faint initial rays and scores 300), so a
  * faint Charge on a known gap still locks; it locks only on FBS_MIN and its own ratio (FBH_RATIO for a kept lock, CHG_RATIO
  * for a weak one: wrong windows, README v119). A gap off the history is left to the wide window as before. */
-const FBH_RATE = 56.9, FBH_PAD = 40, FBH_MAXC = 1200, FBH_MAXS = 150, FBH_KEEP = 300, FBH_RATIO = 1.5, FBH_KEY = 'tot-fbgaps';
-const FBH_BUILT = [[1212,19.12],[1221,19.34],[1243,19.8],[1250,19.77],[1269,20.58],[1274,20.08],[1275,20.35],[1287,20.67],[1290,20.41],[1294,20.65],[1297,20.62],[1320,20.92],[1325,21.18],[1334,21.23],[1340,21.3],[1342,21.42],[1365,21.86],[1372,21.77],[1381,22],[1635,26.67],[1665,27.09],[1667,27.17],[1677,27.33],[1709,27.65],[1728,27.95],[1772,28.87],[1815,29.63],[1821,30.05],[1828,29.96],[1882,30.82],[1892,31.06],[1926,31.62],[2004,33.2],[2341,29.78],[2370,30.17],[2370,30.28],[2382,30.66],[2430,31.25],[2442,31.55],[2443,31.53],[2570,34],[2613,34.62],[2657,35.36],[2674,35.67],[2717,36.33],[2747,37.12],[2784,37.63],[2838,38.67],[2846,38.35],[2857,38.93],[2860,38.86],[2868,39.18],[2898,39.05],[2923,40.05],[2931,40.17],[2962,40.62],[2974,40.83],[2979,40.77],[3014,41.52],[3033,41.9],[3147,43.9],[3315,46.76],[3745,54.67],[3809,46.67],[3919,48.25],[4020,50.01],[5130,52.63],[7375,89.98],[7409,83.65],[8106,97.37],[9855,127.2],[12807,126.58],[14437,193.82],[14444,73.17],[15516,212.92],[15877,207.79],[21533,198.6],[21792,238.8],[26689,266.15],[28518,441.98],[30074,300.08]];
+const FBH_RATE = 56.9, FBH_PAD = 40, FBH_MAXC = 1200, FBH_MAXS = 300,     /* v187: Phase 1 -> Phase 2 gaps (230-246 s) count */ FBH_KEEP = 300, FBH_RATIO = 1.5, FBH_KEY = 'tot-fbgaps';
+const FBH_BUILT = [[22381,230.4],[23480,246.02],[1212,19.12],[1221,19.34],[1243,19.8],[1250,19.77],[1269,20.58],[1274,20.08],[1275,20.35],[1287,20.67],[1290,20.41],[1294,20.65],[1297,20.62],[1320,20.92],[1325,21.18],[1334,21.23],[1340,21.3],[1342,21.42],[1365,21.86],[1372,21.77],[1381,22],[1635,26.67],[1665,27.09],[1667,27.17],[1677,27.33],[1709,27.65],[1728,27.95],[1772,28.87],[1815,29.63],[1821,30.05],[1828,29.96],[1882,30.82],[1892,31.06],[1926,31.62],[2004,33.2],[2341,29.78],[2370,30.17],[2370,30.28],[2382,30.66],[2430,31.25],[2442,31.55],[2443,31.53],[2570,34],[2613,34.62],[2657,35.36],[2674,35.67],[2717,36.33],[2747,37.12],[2784,37.63],[2838,38.67],[2846,38.35],[2857,38.93],[2860,38.86],[2868,39.18],[2898,39.05],[2923,40.05],[2931,40.17],[2962,40.62],[2974,40.83],[2979,40.77],[3014,41.52],[3033,41.9],[3147,43.9],[3315,46.76],[3745,54.67],[3809,46.67],[3919,48.25],[4020,50.01],[5130,52.63],[7375,89.98],[7409,83.65],[8106,97.37],[9855,127.2],[12807,126.58],[14437,193.82],[14444,73.17],[15516,212.92],[15877,207.79],[21533,198.6],[21792,238.8],[26689,266.15],[28518,441.98],[30074,300.08]];
 function fbHistLoad() { try { const a = JSON.parse(localStorage.getItem(FBH_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => Array.isArray(x) && x[0] > 0 && x[1] > 0) : []; } catch (e) { return []; } }
 function fbHistAll() { return FBH_BUILT.concat(fbHistLoad()); }
 /* a proven gap (steps, seconds trigger to trigger) into the browser's history; how: what proved it (logged) */
@@ -932,7 +932,7 @@ function fb14TurnOver(turn) {
 const FB14_FIRE = { px: 0.08, run: 20, seen: 240, none: 0.05 }, FB14_ATKW = 0.003, FB14_CLSW = 0.15, FB14_CLS = { slam: 0.24, claw: 0.30 };
 function fbVisGrid(box, w, h) { try { return sample(box, w, h); } catch (e) { return null; } }
 /* v186: the share of the game picture in Fire Breath colours now (addShine: a shine onset over fire is not the coin) */
-const FB_SHINE_FIRE = 0.08;
+const FB_SHINE_FIRE = 0.08, FB14_FIRE_PAD = 8;
 function fbFireFrac() { const g = window.__fbVisTest ? window.__fbVisTest('game') : fbVisGrid(chgGame(), 32, 24); if (!g) return 0; let nf = 0; const n = g.length / 4;
   for (let i = 0; i < g.length; i += 4) { const R = g[i], G = g[i + 1], B = g[i + 2]; if (R > 190 && R - G > 90 && B < 90) nf++; } return nf / n; }
 function fbAtkFrame(t, present) {
@@ -945,7 +945,10 @@ function fbAtkFrame(t, present) {
   for (let i = 0, j = 0; i < g.length; i += 4, j++) { const R = g[i], G = g[i + 1], B = g[i + 2];
     if (R > 190 && R - G > 90 && B < 90) nf++;
     if (R > 150 && G > 90 && R - B > 70) { nw++; sx += (j % 32) + 0.5; } }
-  const fs = nf / n; A.seen++; A.mx = Math.max(A.mx, fs); A.run = fs >= FB14_FIRE.px ? A.run + 1 : 0; A.best = Math.max(A.best, A.run);
+  const fs = nf / n;
+  // v187: the stretches with fire on the picture (fb14Weigh: no coin read there either way: a shine under the fire is not seen)
+  if (fs >= FB_SHINE_FIRE) { const L = FB14.fireIv || (FB14.fireIv = []), z = L[L.length - 1]; if (z && t - z[1] < 200) z[1] = t; else { L.push([t, t]); if (L.length > 20) L.shift(); } }
+  A.seen++; A.mx = Math.max(A.mx, fs); A.run = fs >= FB14_FIRE.px ? A.run + 1 : 0; A.best = Math.max(A.best, A.run);
   if (nw > 8 && fs < FB14_FIRE.none) { A.cs.push(sx / nw / 32); if (A.cs.length > 8) A.cs.shift(); if (A.cs.length >= 6) { const m = A.cs.reduce((a, x) => a + x, 0) / A.cs.length; A.minC = A.minC == null ? m : Math.min(A.minC, m); } }
 }
 // the turn's Bowser stretch is over (the next turn's Charge burst or the Jelly; T4: the Peach Beam): what he did
@@ -1107,7 +1110,8 @@ function fb14HideWatch(t, present) {
 function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (the before / after log)
   // a stretch counts from 1 s after the bar came up to 4 frames before it went (a shine drawn later never showed)
   const vis = FB14.vis.concat(FB14.visFrom != null ? [[FB14.visFrom, null]] : []).map(([a, b]) => [fbPic(a) + 30, Math.min(b == null ? h - 4 : fbPic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
-  const tapF = FB14.taps.map(t => fbPic(t) - 4.8);
+  const fireF = (FB14.fireIv || []).map(([a, b]) => [fbPic(a) - FB14_FIRE_PAD, fbPic(b) + FB14_FIRE_PAD]), inFire = x => fireF.some(([a, b]) => x >= a && x <= b);     // v187
+  const tapF = FB14.taps.map(t => fbPic(t) - 4.8).filter(x => !inFire(x));
   // the match window: -2 .. +4.5 frames (the capture shows a flash up to ~3 frames after the console calibration in the
   // emulator renders, and a dropped picture reads it later still; v72's Duplighost tracker takes 4)
   const Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), nlo = FB14.wide ? FB14_WIDE[0] : -2, nhi = FB14.wide ? FB14_WIDE[1] : 4.5, near = (x, f) => x - f >= nlo && x - f <= nhi;
@@ -1115,7 +1119,7 @@ function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (
   for (const S of FB14.states) {
     tot0 += S.w; const sh = S.sh.map(f => f + S.l), taps = tapF.filter(x => x < h && x >= S.from + S.l); let lw = 1, err = 0;
     for (const x of taps) if (sh.some(f => near(x, f))) lw *= Lm; else { lw *= Lf; err++; }
-    for (const f of sh) if (f < h - 6 && vis.some(([a, b]) => f >= a && f <= b) && !taps.some(x => near(x, f))) { lw *= FB_PMISS; err++; }
+    for (const f of sh) if (f < h - 6 && !inFire(f) && vis.some(([a, b]) => f >= a && f <= b) && !taps.some(x => near(x, f))) { lw *= FB_PMISS; err++; }
     if (FB14.missed) for (const k in FB14.missed) { const o = S.out[k]; if (o && (o.off || (o.v != null && !o.miss))) { lw *= FB14_MISSW; err++; } }
     if (FB14.hits) for (const k in FB14.hits) { const o = S.out[k]; if (o && (o.off || (o.v != null && o.miss))) { lw *= FB14_MISSW; err++; } }   // v129: Bowser was seen to hit that turn   // v86: Bowser was seen to miss that turn
     if (useV) lw *= fb14V100(S, h, null, cnt) * (bolts ? fb14BoltLik(S, h, bolts, cnt) : 1);     // v100: Bowser's attacks; v103: the lightning (soft)

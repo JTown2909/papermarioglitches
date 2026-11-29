@@ -5503,6 +5503,19 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v188: Phase 2 T1 on Phase 1's stream; no coin read in fire stretches (console 11-29 14:39 and 14:45: two perfect Phase 2s; T1 no lock, T4 wave hit)
+
+- T1 (14:39): three full searches, best at noise (ratio 1.01-1.06), no lock. The stream from Phase 1's lock (854dba64) was never searched:
+  246 s on, its window (1.3 x 100 x s + 2500 = 34480 steps) was past FBS_HIMAX (30000), so fbStreamWin gave none, not even after the
+  failed full search (v157). Replayed with the window: 7835293f at 22279 steps, 5497 / 2.46x (T2's seed 1201 steps on: true), ~3 s.
+  FBS_HIMAX 40000; a Phase 1 stream ('p1') is searched before the full search on Phase 2 T1; the gap history counts gaps to 300 s
+  (FBH_MAXS, was 150: Phase 1 -> Phase 2 is 230-246 s) and has the day's two built in (22381 / 230.4 s, 23480 / 246.0 s).
+- T4 (14:39): the carry was lost again (5354 states drew the rays, the coin had ruled all out), the fresh lock planned 242-245 at 0.78
+  (doubt 0.002) and the wave hit on 242. Replayed (T2 lock to T4), the states on the true RNG path to T4 (A2 -> A4 2170 steps) all miss
+  the coin by 9-15 shines and no constant offset fits them: not settled. One cause seen: T2's dodged Fire Breath (clip 264.4-266.9 s)
+  covers where they put two shines; fbAtkFrame now keeps the fire stretches (FB14.fireIv) and fb14Weigh reads no coin there (taps or
+  missed shines, FB14_FIRE_PAD 8 frames). It does not make the true-path states fit in the replay: open.
+
 ## v187: no coin read over fire; the T6 narrow lock on the proven seed's best pictures (console 11-29 14:00, the first full win)
 
 The runner: "turn 4 seed lost the lock and it took 10+ seconds to relock it at a low %, and then turn 7 bounce did not lock either"

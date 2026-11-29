@@ -630,7 +630,7 @@ if (window.__chgDebug) {
     // came after Cloud Nine's message window): past the in-fight window (FBS_HI) the full search (~4 s) goes first
     let SWlate = null;     // v157 (console 11-26 10:15: T1 and T2 no lock, the full search's best at noise; the stream skipped here held T1's seed, 1335
     // steps before T2's, and locks it at 2.23 in 2.2 s over 28k steps): a skipped window is searched after a full search that does not lock
-    if (SW && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) { slog('fbStreamSkipped', { hi: SW.hi, why: 'past the in-fight window: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
+    if (SW && SW.how !== 'p1' && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {     /* v187: Phase 1's stream goes first on Phase 2 T1 (11-29 14:39: the full search failed, the window locks in ~3 s) */ slog('fbStreamSkipped', { hi: SW.hi, why: 'past the in-fight window: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
     // v153 (console 11-25 17:14 T4 after T3's hit: the stream from T2's lock took 7.3 s, the full search ~3 s): after a hit with no fresh lock
     // since, the stream is not searched (nor the weak window below)
     const noStream = !CHG.replay && chgP().id === 'fb1' && typeof fb14AfterHitFull === 'function' && fb14AfterHitFull();
