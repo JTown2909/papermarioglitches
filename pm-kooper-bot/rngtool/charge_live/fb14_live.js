@@ -1458,7 +1458,8 @@ function fb14Anchor(C, from, W, turn, PD, nKept) {
   // v185 (console 11-29 10:55 T2: six plans in 9 s, 1281 -> 1439 -> 1352 -> 1482 -> 1439 -> 1448, each within 0.09 of the last's realistic
   // chance, the runner's countdown jumping 2 s <-> 5 s): a replan keeps the frame now beeping (st.plan) while it works, unless another
   // gains FB14_KEEP_GAIN; that frame stays in the window as long as the shares reach it (keyLater's frames are past W)
-  const K = st.plan && st.plan.fb14 === turn && st.plan.target != null ? st.plan.target : null, Dk = Math.max(...(PD || [[0, 1]]).map(x => Math.abs(x[0])));
+  const Pk = st.plan && st.plan.fb14 === turn ? st.plan : FB14.prevPlan && FB14.prevPlan.fb14 === turn ? FB14.prevPlan : null;     // v197 (console 11-29 18:04 T2: a refine clears st.plan first; 1302 -> 1278 -> 1302 in 1.1 s): the refined plan counts
+  const K = Pk && Pk.target != null ? Pk.target : null, Dk = Math.max(...(PD || [[0, 1]]).map(x => Math.abs(x[0])));
   if (K != null && K >= from && C.b != null && K + Dk <= C.b) W = Math.max(W, K - from);
   PD = PD || [[0, 1]];
   const bl = fb14Blind(turn), at = c => C.share[c - C.a] || 0, honest = c => (1 - C.doubt) * at(c) + C.doubt * bl, thr = Math.max(num('zwedge'), C.pp - FB14_ANCHOR_TOL);

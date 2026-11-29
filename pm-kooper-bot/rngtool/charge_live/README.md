@@ -5503,6 +5503,13 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v197: a refine keeps the refined plan's frame (console 11-29 18:04 T2: 1302 -> 1278 -> 1302 in 1.1 s)
+
+v196 run: Phase 2 beeped on every turn. T2's plan moved 1302 -> 1278 -> 1302 within 1.1 s: fb14Tick's refine sets st.plan to null before
+fb14Plan, so v185's keep-the-beeping-frame rule (fb14Anchor's K from st.plan) saw no frame. FB14.prevPlan (the plan being refined) now
+counts as the beeping frame. test_v185 (v197 check). The press readouts of that run (T2 +2.86, T3 -2.01 frames; the menu close 331 / 174 ms
+after the planned beep, 223-264 ms on every earlier run) are checked against the clip separately.
+
 ## v196: the Hallway's tracker leaves Final Bowser alone (console 11-29 17:37, a whole run: "phase 2 ... didnt beep even once")
 
 Phase 1 beeped (599 at 0.88, pressed 600), Phase 2 T1-T4 planned and beeped; T6 planned 234 (0.68) and the backup T7 167 (0.71), and each

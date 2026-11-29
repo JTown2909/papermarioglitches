@@ -43,6 +43,12 @@ const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_
     const C = { a, b: 1520, share, target: 1482, pp: ${v1482}, doubt: 0, p: ${v1482} }; const R = fb14Anchor(C, 1350, 60, 2, [[0, 1]], 0);
     FB14.states = S0; window.__fb14NoBroad = false; st.plan = P0; return JSON.stringify({ target: R.target }); })()`));
   const k1 = await keep(0.79), k2 = await keep(0.9);
+  // v197: during a refine st.plan is null and the refined plan is FB14.prevPlan: it counts the same
+  const k3 = JSON.parse(await E(`(() => { const a = 1300, share = []; for (let c = a; c <= 1520; c++) share.push(c >= 1301 && c <= 1304 ? 0.71 : c >= 1277 && c <= 1278 ? 0.69 : 0.05);
+    FB14.anchor = { 2: 1302 }; const S0 = FB14.states; FB14.states = []; window.__fb14NoBroad = true; const P0 = st.plan; st.plan = null; FB14.prevPlan = { fb14: 2, target: 1302 };
+    const C = { a, b: 1520, share, target: 1277, pp: 0.693, doubt: 0, p: 0.69 }; const R = fb14Anchor(C, 1255, 30, 2, [[0, 1]], 0);
+    FB14.states = S0; window.__fb14NoBroad = false; st.plan = P0; FB14.prevPlan = null; return JSON.stringify({ target: R.target }); })()`));
+  ok(k3.target >= 1301 && k3.target <= 1304, 'v197: a refine keeps the refined plan 1302 against 1277 (' + k3.target + ')');
   ok(k1.target === 1439, 'T2: the beeping 1439 (0.75) stays against 1482 at 0.79 (' + k1.target + ')');
   ok(k2.target >= 1481 && k2.target <= 1483, 'T2: it gives way to the 1481-1483 run at 0.90 (' + k2.target + ')');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
