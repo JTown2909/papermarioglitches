@@ -207,7 +207,7 @@ function fb2AtkWatch(t, present) {
   if (fire == null) return;
   T7.atkSeen = fire; let tot = 0, keep = 0;
   for (const o of T7.states) { tot += o.w; if ((o.a.atk === 'fire') === fire) keep += o.w; else o.w *= FB2_ATKW; }
-  slog('fb2T6Attack', { fire, kept: tot ? +(keep / tot).toFixed(3) : 0, states: T7.states.length, afterMs: Math.round(t - FB2.pT), fireRun: A.best, fireMax: +A.mx.toFixed(3) });
+  slog('fb2T6Attack', { fire, kept: tot ? +(keep / tot).toFixed(3) : 0, states: T7.states.length, afterMs: Math.round(t - FB2.pT), fireRun: A.best, fireMax: +A.mx.toFixed(3) }); fb2Truth('atk6');
   if (!(typeof seriesHold === 'function' && seriesHold('fb2')) && typeof makePlan === 'function') { if (st.plan && st.plan.prof === 'fb2' && st.plan.tPress - performance.now() > 1500) { cancelBeeps(); st.plan = null; } makePlan(); }
 }
 /* T6's (slamOk, clawOk, weight) from the HP after T5 (null: not read) */
@@ -379,6 +379,15 @@ function fb2Truth(at) {
   if (FB2.t7 && FB2.t7.states && FB2.t7.states.length) for (const o of FB2.t7.states) { n++; w += o.w; if ((o.a.S.s >>> 0) === ix(o.a.T + 1 + (o.l || 0))) { nt++; wt += o.w; } }
   else if (FB2.hyps) for (const h of FB2.hyps) { n++; w += h.w; if (FB2_LAGS.some(([l]) => (h.s >>> 0) === ix(61 + l))) { nt++; wt += h.w; } }
   slog('fb2Truth', { at, n, trueN: nt, trueShare: w ? +(wt / w).toFixed(4) : 0 });
+  // v183 (diagnostic, e2e b7000002: the true seed 81% at the T6 lock, 15% at T7's plan with no bolt read): where the T7 states' weight
+  // sits against the true ones', by lag, press shift and T6 attack (the seed true, its frame wrong: "seedOnly")
+  if (FB2.t7 && FB2.t7.states && FB2.t7.states.length && (at === 'planT7' || at === 'atk6' || at === 'set7')) {
+    const by = {}, add = (k, v, o, t) => { const b = by[k] || (by[k] = {}), c = b[v] || (b[v] = [0, 0]); c[0] += o.w; if (t) c[1] += o.w; };
+    const seeds = new Set(); for (const o of FB2.t7.states) if ((o.a.S.s >>> 0) === ix(o.a.T + 1 + (o.l || 0))) seeds.add(o.h);
+    let so = 0; for (const o of FB2.t7.states) { const t = (o.a.S.s >>> 0) === ix(o.a.T + 1 + (o.l || 0)); if (!t && seeds.has(o.h)) so += o.w;
+      if (seeds.has(o.h)) { add('l', o.l, o, t); add('d', o.P - Math.round(FB2.pc || 0) + o.l, o, t); add('atk', o.a.atk, o, t); } }
+    const r = b => Object.fromEntries(Object.entries(b).map(([k, [a, t]]) => [k, [+(a / w).toFixed(4), +(t / w).toFixed(4)]]));
+    slog('fb2TruthWhy', { at, seedOnly: +(so / w).toFixed(4), trueHyps: seeds.size, l: r(by.l || {}), d: r(by.d || {}), atk: r(by.atk || {}) }); }
 }
 function fb2SetP(c) {
   const b7 = fb2BackupOn(), F = fb2Flags(), out = [], shifts = typeof FB14_SHIFTS_S !== 'undefined' ? FB14_SHIFTS_S : [[0, 1]], F0 = Math.round(c);
@@ -397,6 +406,7 @@ function fb2SetP(c) {
   const hitAtk = {}, hw = out.reduce((x, o) => x + (o.a.lucky ? 0 : o.w), 0); out.forEach(o => { if (!o.a.lucky) hitAtk[o.a.atk] = (hitAtk[o.a.atk] || 0) + o.w / (hw || 1); });
   FB2.t7 = { states: out.filter(o => o.a.lucky), pLucky: luck, atk, hitAtk };
   slog('fb2P', { c: +c.toFixed(2), pLucky: +luck.toFixed(3), atk, planned: FB2.plan && FB2.plan.k }); fb2Show();
+  FB2.pc = c; fb2Truth('set7');     /* v183 (diagnostic) */
 }
 /* the K plan: lucky per hypothesis x flags for every logic K, then the best time frame k in the rest of the window */
 function fb2PlanK(kAt) {      // kAt (tests): plan as if the earliest beepable frame were kAt, no beeps
