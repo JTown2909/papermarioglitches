@@ -723,7 +723,7 @@ if (window.__chgDebug) {
       const A = { tries: [] }, t1a = performance.now();
       for (const d of [-1, 1, -2, 2]) { if (typeof fbShiftG !== 'function') break; const r2 = await chgSearch(await chgMapsA(fbShiftG(G, d), cen, CHG_N)), a2 = r2.top[0];
         A.tries.push({ d, seed: a2 ? (a2.seed >>> 0).toString(16).padStart(8, '0') : null, score: a2 ? Math.round(a2.sc) : null, ok: chgLockOk(r2) });
-        if (chgLockOk(r2)) { res = r2; A.shift = d; CHG.trig.t += d * FRAME; CHG.trig.n -= d; CHG.G = fbShiftG(G, d); break; } }
+        if (chgLockOk(r2)) { res = r2; A.shift = d; CHG.trig.n -= d; CHG.G = fbShiftG(G, d); break; } }     /* v184: the clock not moved, as T6's narrow shift (v183) */
       A.ms = Math.round(performance.now() - t1a); CHG.info.shiftAssist = A; if (!CHG.replay) slog('chargeShiftAssist', A);
     }
     CHG.res = res; CHG.tLock = performance.now(); CHG.attMs = CHG.tLock - t0; CHG.attStreamMs = CHG.info.stream && CHG.info.stream.ms ? CHG.info.stream.ms : 0; CHG.info.searchMs = Math.round(CHG.tLock - CHG.tSearch); CHG.info.lockAfterRaysMs = Math.round(CHG.tLock - CHG.tEnd);

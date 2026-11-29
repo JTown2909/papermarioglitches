@@ -389,11 +389,22 @@ function fb2Truth(at) {
     const r = b => Object.fromEntries(Object.entries(b).map(([k, [a, t]]) => [k, [+(a / w).toFixed(4), +(t / w).toFixed(4)]]));
     slog('fb2TruthWhy', { at, seedOnly: +(so / w).toFixed(4), trueHyps: seeds.size, l: r(by.l || {}), d: r(by.d || {}), atk: r(by.atk || {}) }); }
 }
+/* v184 (e2e, 31 Do Nothing reads with the harness on the planned frame: T6 read -0.55 +- 0.15 off a lock not shifted, the backup T7
+ * -0.25 .. -1.57; rounded, the true frame got 16 % of the press weight): the read's own fraction (FB2_READB on) places the shift table
+ * (FB14_SHIFTS_S, interpolated), and a beeped plan's frame weighs in as the runner's press around its beeps (PRESS_ERR, over a floor
+ * FB2_PLANW_FLOOR: a press off the beeps stays possible). Shifts are relative to round(c), as before. */
+const FB2_READB = 0.55, FB2_PLANW_FLOOR = 0.25;
+function fb2ReadShifts(c, shifts) {
+  const F0 = Math.round(c), cc = c + FB2_READB, tab = new Map(shifts), at = x => { const a = Math.floor(x), f = x - a; return (tab.get(a) || 0.005) * (1 - f) + (tab.get(a + 1) || 0.005) * f; };
+  const P = FB2.plan && FB2.plan.k != null && Math.abs(c - FB2.plan.k) <= 4 ? FB2.plan.k : null, PE = typeof PRESS_ERR !== 'undefined' ? new Map(PRESS_ERR) : new Map([[-1, 0.25], [0, 0.5], [1, 0.25]]);
+  const out = []; let tot = 0; for (let d = -4; d <= 4; d++) { let w = at(F0 + d - cc); if (P != null) w *= FB2_PLANW_FLOOR + (PE.get(F0 + d - P) || 0); out.push([d, w]); tot += w; }
+  const r = out.filter(([, w]) => w / tot >= 0.002).map(([d, w]) => [d, w / tot]); slog('fb2ReadShifts', { c: +c.toFixed(2), plan: P, w: Object.fromEntries(r.map(([d, w]) => [F0 + d, +w.toFixed(3)])) }); return r;
+}
 function fb2SetP(c) {
   const b7 = fb2BackupOn(), F = fb2Flags(), out = [], shifts = typeof FB14_SHIFTS_S !== 'undefined' ? FB14_SHIFTS_S : [[0, 1]], F0 = Math.round(c);
   // every hypothesis (not fb2TopHyps' sample: a seed dropped here is gone for T7), its idle frames run once up to the earliest P and
   // stepped on from there (they were re-run from frame 61 for every lag / shift / flag: 60866 states held the page 1.5 s)
-  const combos = []; for (const [l, wl] of FB2_LAGS) for (const [d, wd] of shifts) combos.push({ P: F0 + d - l, l, w: wl * wd });
+  const combos = []; for (const [l, wl] of FB2_LAGS) for (const [d, wd] of fb2ReadShifts(c, shifts)) combos.push({ P: F0 + d - l, l, w: wl * wd });
   combos.sort((x, y) => x.P - y.P);
   for (const h of FB2.hyps) { const S = { s: h.s, nc: h.nc, coins: [] }; let at = 61;
     for (const cb of combos) { fb2Idle(S, at, cb.P + FB2_DNAI, h.ph); at = Math.max(at, cb.P + FB2_DNAI);
