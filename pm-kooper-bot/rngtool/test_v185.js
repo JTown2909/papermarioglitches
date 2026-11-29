@@ -37,6 +37,14 @@ const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_
   ok(eq.n >= 20 && eq.bad === 0, "the workers' rows are the page's own (" + eq.n + ' states, ' + eq.bad + ' differ)');
   const lg = JSON.parse(await E(`JSON.stringify(SLOG.filter(e => /^fbP1Worker/.test(e.ev)))`)); console.log('     ' + JSON.stringify(lg).slice(0, 400));
   ok(!lg.some(e => e.ev === 'fbP1WorkerError'), 'no worker errors');
+  // (2) Phase 2 T2 (console 11-29 10:55: six plans in 9 s, the countdown jumping 2 s <-> 5 s): a replan keeps the beeping frame unless another gains FB14_KEEP_GAIN
+  const keep = async v1482 => JSON.parse(await E(`(() => { const a = 1300, share = []; for (let c = a; c <= 1520; c++) share.push(c >= 1438 && c <= 1440 ? 0.75 : c >= 1481 && c <= 1483 ? ${v1482} : 0.05);
+    FB14.anchor = { 2: 1281 }; const S0 = FB14.states; FB14.states = []; window.__fb14NoBroad = true; const P0 = st.plan; st.plan = { fb14: 2, target: 1439 };
+    const C = { a, b: 1520, share, target: 1482, pp: ${v1482}, doubt: 0, p: ${v1482} }; const R = fb14Anchor(C, 1350, 60, 2, [[0, 1]], 0);
+    FB14.states = S0; window.__fb14NoBroad = false; st.plan = P0; return JSON.stringify({ target: R.target }); })()`));
+  const k1 = await keep(0.79), k2 = await keep(0.9);
+  ok(k1.target === 1439, 'T2: the beeping 1439 (0.75) stays against 1482 at 0.79 (' + k1.target + ')');
+  ok(k2.target >= 1481 && k2.target <= 1483, 'T2: it gives way to the 1481-1483 run at 0.90 (' + k2.target + ')');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();

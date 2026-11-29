@@ -5520,6 +5520,19 @@ Worker: the old way. test_v185: the 13:33 fixture with the page's clock at the t
 workers, 1875 states, 583 ms), its press 2.9 s ahead, no call over 92 ms, the workers' rows equal to the page's.
 (test_v134's 4th check fails on v183 too: not this change.)
 
+### v185 also: Phase 2 T2's replans keep the beeping frame (console 11-29 10:55)
+
+T2 planned 1281 -> 1439 -> 1352 -> 1482 -> 1439 -> 1448 in 9 s, each new pick within ~0.09 of the last's realistic chance (the anchor,
+the turn's first frame 1281, only broke ties), so the runner's countdown jumped between ~2 s and ~5 s. fb14Anchor now keeps the frame
+st.plan is beeping while it clears the bar, unless another gains FB14_KEEP_GAIN (0.06); the window reaches it while the shares do
+(keyLater's frames lie past W). test_v185 (2): 1439 at 0.75 stays against 0.79, gives way at 0.90.
+
+Same log, Phase 2 T1 (not fixed yet): the fresh lock was the true seed (c50cac56, 22381 steps on the stream from Phase 1's lock: prior
+5%; T2's stream lock 2423 steps on confirms it), but the one shine in Lakilester's menu (F 113.9) fit almost none of its states
+(lw 0.018 each; the few that fit carry B.ok-false weights), doubt 0.68-0.72 replayed, no plan, the runner hit. T2's check matched
+0 of 12000 carried states, so the states really were off, not the coin. Open: which T1 assumption (the pre-Charge menu coin's
+back history, the fade, the placement) dropped the true timing.
+
 ## v183 (published Nov 29): T6's clock after a shifted lock; lightning reads cut less
 
 - **T6's clock is not moved by a shifted lock** (charge_live.js, the narrow search's pictures one frame off): the lock moved

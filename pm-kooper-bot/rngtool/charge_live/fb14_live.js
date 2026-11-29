@@ -1439,7 +1439,7 @@ function fb14Broad(C, Wg, turn, d, PD) {
  * pp - tol, a 1-frame window at 0.41, broad 0.49): a replan picks by the realistic chance (the press spread over the kept
  * states' share, no higher than the same over every state the coin has not ruled out, fb14Broad's states) among frames that
  * clear the perfect-press bar; nearness to the turn's first frame only breaks ties within FB14_ANCHOR_RTOL. */
-const FB14_CARRY_FRESH = true, FB14_ANCHOR_RTOL = 0.03, FB14_NARROW_GAIN = 0.1, FB14_FREEZE_MS = 1200;
+const FB14_KEEP_GAIN = 0.06, FB14_CARRY_FRESH = true, FB14_ANCHOR_RTOL = 0.03, FB14_NARROW_GAIN = 0.1, FB14_FREEZE_MS = 1200;
 function fb14Anchor(C, from, W, turn, PD, nKept) {
   FB14.anchor = FB14.anchor || {}; const A = FB14.anchor[turn];
   if (C.none || C.target == null) return C;
@@ -1447,6 +1447,11 @@ function fb14Anchor(C, from, W, turn, PD, nKept) {
   // v158 (console 11-26 10:39 T3: keyLater's 1761, 51 frames past the window's end, scored 0.17 here - the broad share stopped at the
   // window's end - and the plan moved 1.9 s before the press to a 1-frame 1710): the window reaches a later target
   W = Math.max(W, C.target - from);
+  // v185 (console 11-29 10:55 T2: six plans in 9 s, 1281 -> 1439 -> 1352 -> 1482 -> 1439 -> 1448, each within 0.09 of the last's realistic
+  // chance, the runner's countdown jumping 2 s <-> 5 s): a replan keeps the frame now beeping (st.plan) while it works, unless another
+  // gains FB14_KEEP_GAIN; that frame stays in the window as long as the shares reach it (keyLater's frames are past W)
+  const K = st.plan && st.plan.fb14 === turn && st.plan.target != null ? st.plan.target : null, Dk = Math.max(...(PD || [[0, 1]]).map(x => Math.abs(x[0])));
+  if (K != null && K >= from && C.b != null && K + Dk <= C.b) W = Math.max(W, K - from);
   PD = PD || [[0, 1]];
   const bl = fb14Blind(turn), at = c => C.share[c - C.a] || 0, honest = c => (1 - C.doubt) * at(c) + C.doubt * bl, thr = Math.max(num('zwedge'), C.pp - FB14_ANCHOR_TOL);
   const Dm = Math.max(...PD.map(x => Math.abs(x[0])));
@@ -1465,6 +1470,7 @@ function fb14Anchor(C, from, W, turn, PD, nKept) {
   // v160 (console 11-26 10:52 T3: 2.2 s before the press a replan left the runner's 3-frame 1486 for a 1-frame 1464, 0.67 against 0.62 for
   // the best 2+ run; pressed 1 late, hit): a replan keeps the anchor's frame over a narrower pick unless it gains FB14_NARROW_GAIN
   if (pick != null && A !== pick && A >= from && A <= from + W && okA(A) && runL(pick) < runL(A) && real(pick) < real(A) + FB14_NARROW_GAIN) { slog('fb14ReplanKeptWide', { turn, anchor: A, runA: runL(A), realA: +real(A).toFixed(3), pick, runP: runL(pick), realP: +real(pick).toFixed(3) }); pick = A; }
+  if (pick != null && K != null && pick !== K && K >= from && K <= from + W && okA(K) && real(pick) < real(K) + FB14_KEEP_GAIN) { slog('fb14ReplanKeptCurrent', { turn, kept: K, realK: +real(K).toFixed(3), pick, realP: +real(pick).toFixed(3) }); pick = K; }
   if (pick === C.target) { if (C.target !== A) slog('fb14ReplanMoved', { turn, anchor: A, target: C.target, pp: +C.pp.toFixed(3), real: +real(pick).toFixed(3) }); return C; }
   const okR = c => honest(c) >= thr - 1e-12; let s0 = pick, e0 = pick; while (s0 - 1 >= from && okR(s0 - 1)) s0--; while (e0 + 1 <= from + W && okR(e0 + 1)) e0++;
   slog('fb14ReplanNear', { turn, anchor: A, best: C.target, bestPP: +C.pp.toFixed(3), bestReal: +real(C.target).toFixed(3), target: pick, pp: +honest(pick).toFixed(3), real: +real(pick).toFixed(3), win: e0 - s0 + 1 });
