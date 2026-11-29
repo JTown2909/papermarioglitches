@@ -270,7 +270,9 @@ function chgFrame(t, present) {
   // v188 (console 11-29 14:54, a run from the Duplighosts: Hallway T3's Power Bounce, hallwayDone, then the route stayed on Hallway T3 through
   // Phase 1 - the Hallway lock kept the reader 'locked' (the coin tracker only), so no bar hide reached chgArenaProf and Phase 1's arena and
   // Charge were never seen): once the Hallway is done, the reader watches again (a retry's Charge, or Final Bowser's arena -> Phase 1)
-  if (st.hwDone && ['locked', 'nolock', 'failed'].includes(CHG.state) && isRoute() && chgHallStep(RT()[routeStep])) { slog('chargeRearmAfterHallway', { from: CHG.state }); chgReset(); }
+  // v194 (console 11-29 16:59, on v193: v192's move to Phase 1 at the Hallway's last press left the Hallway's lock in the reader on Phase 1's
+  // step, where this check did not run: Phase 1's Charge was never read, no beep): a Hallway lock on Phase 1's step is reset too
+  if (['locked', 'nolock', 'failed'].includes(CHG.state) && isRoute() && ((st.hwDone && chgHallStep(RT()[routeStep])) || (RT()[routeStep] && RT()[routeStep].fbp1 && CHG.prof && CHG.prof.id === 'hw'))) { slog('chargeRearmAfterHallway', { from: CHG.state, step: routeStep }); chgReset(); }
   if (CHG.state !== 'idle' && CHG.state !== 'notseen' && CHG.state !== 'armed' && CHG.state !== 'capture') { chgCoin(t, present); return; }
   if (!chgStepActive()) { if (CHG.state !== 'idle') chgReset(); return; }
   if (present && V.presentSince) CHG.menuSince = V.presentSince;            // the turn-1 menu's coin (for the q check)

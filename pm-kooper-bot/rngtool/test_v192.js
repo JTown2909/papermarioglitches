@@ -32,9 +32,11 @@ const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_
   ok(fl.plan && !fl.plan.none && fl.plan.d != null, 'a 4+ plan: ' + JSON.stringify(fl.plan) + ' (' + fl.msPlan + ' ms)');
   const p2 = await b.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto('file://' + PAGE);
   const hw = JSON.parse(await p2.evaluate(s => window.__tot.v111.ev(s), `(() => { const T = window.__tot, R = T.RT(), hw3 = R.findIndex(s => /^Hallway Bowser T3/.test(s.t)), p1 = R.findIndex(s => s.fbp1), hi = R.findIndex(s => s.turn === 'hw_spiny');
-    T.setStep(hw3); st.plan = null; T.checkPress(performance.now()); const a = T.step();
-    CHG.prof = CHG_PROF.hw; CHG.state = "search"; CHG.trig = { t: performance.now() }; CHG.pend = null; chgPendResolve(); return JSON.stringify({ hw3, p1, hi, a, b: T.step() }); })()`));
+    T.setStep(hw3); st.plan = null; CHG.prof = CHG_PROF.hw; CHG.state = 'locked'; T.checkPress(performance.now()); const a = T.step(), st1 = CHG.state;
+    CHG.prof = CHG_PROF.hw; CHG.state = 'locked'; chgFrame(performance.now(), true); const st2 = CHG.state;
+    CHG.prof = CHG_PROF.hw; CHG.state = "search"; CHG.trig = { t: performance.now() }; CHG.pend = null; chgPendResolve(); return JSON.stringify({ hw3, p1, hi, a, st1, st2, b: T.step() }); })()`));
   ok(hw.a === hw.p1, "the Hallway's last press moves the route to Phase 1's Charge step (" + JSON.stringify(hw) + ')');
+  ok(hw.st1 !== 'locked' && hw.st2 !== 'locked', "v194: the Hallway's lock leaves the reader on Phase 1's step (" + hw.st1 + ', ' + hw.st2 + ')');
   ok(hw.b === hw.hi, "a retry's Hallway Charge burst sets Hallway T1 again");
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);

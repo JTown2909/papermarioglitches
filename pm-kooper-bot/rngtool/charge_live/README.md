@@ -5503,6 +5503,13 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v194: the reader is free for Phase 1's Charge after the early move (console 11-29 16:59, on v193)
+
+The runner: "it worked, but it broke on turn 1 phase 1 so that the bounce could not be locked". v192 moved the route to Phase 1's step at the
+Hallway's last press (hallwayToPhase1: worked), but the Hallway's lock stayed in the Charge reader ('locked': frames to the coin tracker only),
+and v189's reset ran only on Hallway steps: no Phase 1 Charge trigger was logged at all, so no lock and no beep. Now hallwayToPhase1 resets the
+reader, and chgFrame resets a Hallway lock found on Phase 1's step. test_v192 checks both.
+
 ## v193: "Start the countdown at the menu" (setting, off by default)
 
 The runner: "the countdown timer only starts after i click and it notices the hand over some enemies. can this time be started earlier".
