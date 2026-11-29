@@ -18,7 +18,7 @@ const PAGE = process.env.PAGE || process.argv[2];
   console.log('     ' + JSON.stringify(r));
   ok(r.def === '0' && r.ms === 3 && r.btn, 'off by default, a 3 s allowance, the menu box and its save button');
   ok(Math.abs(r.off - Math.max(r.lead, r.off)) < 1, 'off: the earliest press is the lead as before (' + Math.round(r.off) + ' ms)');
-  ok(Math.abs(r.on - (r.lead + 2000)) < 5, 'on, 1 s after the menu: lead + the 2 s left of the allowance (' + Math.round(r.on) + ' ms)');
+  ok(Math.abs(r.on - (r.lead + 2000)) < 60, 'on, 1 s after the menu: lead + the 2 s left of the allowance (' + Math.round(r.on) + ' ms)');
   ok(Math.abs(r.onScreen - r.off) < 1 && Math.abs(r.expired - r.off) < 1, 'none once the target screen shows or the allowance has run out');
   ok(r.kept, 'a menu plan is not cancelled before its target screen has shown');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));

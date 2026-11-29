@@ -1715,8 +1715,12 @@ function zwRelockReplan(P, ch) {
 }
 function zwTick(now) {
   if (!zw.on || (ZWD.t && now - ZWD.t < 250)) return; ZWD.t = now;
+  { const P0 = st.plan; if ((zw.fight === 'hw' && fbStepNow()) || (P0 && (P0.prof === 'fb14' || P0.prof === 'fb2' || P0.prof === 'fbp1' || P0.fb14 != null))) return; }     // v196 (below)
   ZWD.S = zwStates(now);
   const P = st.plan; if (!P || !P.mix || !P.mix.zw || P.seedNote) return;
+  // v196 (console 11-29 17:37, a run from the Duplighosts: the Hallway's tracker, still on in Final Bowser, re-scored T6's and the backup T7's
+  // plans on its own states and stopped their beeps as 'late' 0.1 s after each was made: no beep in Phase 2): Final Bowser's plans are not its own
+  if (P.prof === 'fb14' || P.prof === 'fb2' || P.prof === 'fbp1' || P.fb14 != null || (zw.fight === 'hw' && fbStepNow())) return;
   // v114 (x1820 T3 / T4: pressed inside the window, dodged, judged 'failing' at 0.25): the press is read ~0.3 s after it, when the
   // states have been stepped past its frame (zwShare counts no frame before a state's g). The newest states' shares around the
   // planned frame are kept here while every one of those frames is still ahead; the Jr. press is judged on them
@@ -1999,7 +2003,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v195';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v196';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2895,7 +2899,7 @@ function checkPress(tObs) {
       // v192 (the runner: "why not do it right after the hallway fight is done so that we know for a long time that we're good"): with a
       // Phase 1 step on the route, the Hallway's last press moves the route there at once (a retry's Hallway Charge, read in the Hallway's
       // arena, still sets Hallway T1: chgPendResolve)
-      const p1 = RT().findIndex(x => x.fbp1); if (p1 > routeStep && !window.__noHwToP1) { slog('hallwayToPhase1', { from: routeStep, to: p1 }); setStep(p1); if (typeof chgReset === 'function' && !['search', 'maps', 'armed', 'capture'].includes(CHG.state)) chgReset();     /* v194: the reader watches for Phase 1's Charge at once */ st.lastStepClose = { t: tObs, to: routeStep }; } }
+      const p1 = RT().findIndex(x => x.fbp1); if (p1 > routeStep && !window.__noHwToP1) { slog('hallwayToPhase1', { from: routeStep, to: p1 }); if (zw.on && zw.fight === 'hw') { zw.on = false; slog('hwTrackerOff', { why: 'Phase 1' }); } setStep(p1); if (typeof chgReset === 'function' && !['search', 'maps', 'armed', 'capture'].includes(CHG.state)) chgReset();     /* v194: the reader watches for Phase 1's Charge at once */ st.lastStepClose = { t: tObs, to: routeStep }; } }
     else if (typeof fbp1KeepStep === 'function' && fbp1KeepStep(stp, tObs)) {}     // v116: Final Bowser Phase 1
     else { setStep(routeStep + 1); st.lastStepClose = { t: tObs, to: routeStep }; }
   }

@@ -5503,6 +5503,15 @@ new. What that means here:
 - (18:59's T2 after T1's hit: matched 70 + the hit's fresh fits, 88%, missed; T4 93%. 18:49 / 18:53's T2 carries with no hit before them
   matched 373 / 177 and the coin ruled them out: open.)
 
+## v196: the Hallway's tracker leaves Final Bowser alone (console 11-29 17:37, a whole run: "phase 2 ... didnt beep even once")
+
+Phase 1 beeped (599 at 0.88, pressed 600), Phase 2 T1-T4 planned and beeped; T6 planned 234 (0.68) and the backup T7 167 (0.71), and each
+plan's beeps were stopped 0.1-0.2 s later (beepsStopped 'late'). The Hallway's seed tracker (zw, fight 'hw') stays on after the Hallway;
+zwTick re-scores whatever plan is running on its own states, and Final Bowser's plans carry mix.zw, so it judged T6 / T7 by Hallway states
+and stopped them. Earlier full runs had the step moved by hand (or the page reloaded) before Final Bowser, which turned the tracker off;
+v189 / v192 move the route by themselves. Now zwTick skips Final Bowser's plans (fb14 / fb2 / fbp1) and any tick of the Hallway's tracker
+on a Final Bowser step, and hallwayToPhase1 turns the Hallway's tracker off. test_v196.
+
 ## v195: Phase 2 T1's Phase 1 stream: history window, full search, whole window (console 11-29 17:08)
 
 The runner (v194: the route moved into Phase 1 and its T2 beeped, 519 at 0.70 / 0.63, pressed 518.3, a 3 cap: the odds' third; Time Out
