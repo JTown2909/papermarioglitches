@@ -13,11 +13,16 @@ const PAGE = process.env.PAGE || process.argv[2];
     st.plan = { prof: 'fb2', tMade: now - 100, tPress: now + 3000, target: 234, zwAbs: 234, w: { start: 233, end: 234, length: 2 }, mix: { zw: true, p: 0.68, pp: 0.86 } };
     let err = null; try { T.v106.zwTick(now); } catch (e) { err = String(e); }
     const out = { stopped: !!st.plan.stopped, logged: SLOG.filter(e => e.ev === 'beepsStopped').length - n0, err };
+    // T1-T4's plans too (console 17:37: all of Phase 2's were stopped, 'late' / 'no new plan')
+    for (const turn of [1, 2, 3, 4]) { const k = R.findIndex(s => s.fb14 === turn && s.fb14role === 'lever'); T.setStep(k); zw.on = true; zw.fight = 'hw';
+      st.plan = { prof: 'fb14', fb14: turn, tMade: now - 100, tPress: now + 3000, target: 400, zwAbs: 400, w: { start: 399, end: 401, length: 3 }, mix: { zw: true, p: 0.8, pp: 0.9, fb14: turn } };
+      try { ZWD.t = 0; T.v106.zwTick(performance.now()); } catch (e) { out.err = String(e); } if (st.plan.stopped) out.stopped = true; }
+    out.logged = SLOG.filter(e => e.ev === 'beepsStopped').length - n0;
     // the Hallway's last press: the tracker off
     const hw3 = R.findIndex(s => /^Hallway Bowser T3/.test(s.t)); T.setStep(hw3); zw.on = true; zw.fight = 'hw'; st.plan = null; T.checkPress(performance.now()); out.zwAfter = zw.on; out.step = T.step(); out.p1 = R.findIndex(s => s.fbp1);
     st.plan = null; zw.on = false; return JSON.stringify(out); })()`));
   console.log('     ' + JSON.stringify(r));
-  ok(!r.stopped && r.logged === 0 && !r.err, "a Final Bowser plan is not stopped by the Hallway's tracker");
+  ok(!r.stopped && r.logged === 0 && !r.err, "Final Bowser's plans (T6 and T1-T4) are not stopped by the Hallway's tracker");
   ok(r.step === r.p1 && r.zwAfter === false, "the move to Phase 1 turns the Hallway's tracker off");
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
