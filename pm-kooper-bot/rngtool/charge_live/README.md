@@ -5835,3 +5835,16 @@ to localStorage 'tot-fightgaps'.
 Replayed (scratchpad gaps/batch.js, every log with both fights, first read only): Hallway T1 4 of 4 true locks in ~1.1 s (the full
 search: 2 of 4, ~3 s; 18:57 and v187's 20:08 were no-locks on their first read); Phase 1 5 of 5 as the full search, 0.8-1.5 s sooner
 (v195's 17:08 read locks in neither). From a wrong seed (the controls) the windows' best is 1.01-1.12x: no false lock. test_v201.
+
+## v202: more fight-to-fight waypoints
+
+- Duplighosts -> Jr. Troopa T1 (kind dj): the Partnerless route's 8 runs (v120-v198) sit within 15 steps of 36.6 a second + 1076. Jr.
+  Troopa T1 searches the gaps' window (~330 seeds, ~0.3 s) first: 5 of 5 replays lock the true seed in ~1.1 s (the full search ~3.4 s).
+- The waypoints survive a reload (localStorage 'tot-gapf-last', on the wall clock; at most 10 minutes old).
+- A re-read of a Charge with a waypoint searches the window on its new placement first.
+- Phase 1's window locks at GAPF_RATIO_FB 1.35 (its runner-up is a near seed of the stream: v195 17:08's true seed read 1.38 / 1.42 there;
+  wrong-seed controls 1.01-1.12): that read now locks on its first placement in 2.7 s (the re-reads: 8.9 s).
+- The wide window after a full no-lock runs only when the gaps' window found nothing strong (the seed is then outside it).
+Replays (gaps/batch.js): 14 of 14 first reads lock the true seed with the windows; wrong-seed controls never lock (windows' best: Jr. Troopa /
+Hallway 733-1109 against CHG_MIN 2000, true 5822+; Phase 1 1437-1815, true 4300+). test_v202.
+- Phase 1's seed for Phase 2 T1 survives a reload too (localStorage 'tot-p1-stream', within FBS_MAXMS; fb14_live.js fbStreamRestore).

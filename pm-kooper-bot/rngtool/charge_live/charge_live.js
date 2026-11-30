@@ -600,15 +600,22 @@ const fb2NarrowBestOn = () => !window.__noNarrowBest;     // v187 (tests: the ol
  * (GAPF_WIDE steps a second) once. Every lock with a known previous fight logs whether it is on that stream (gapfCheck) and adds its
  * gap to localStorage GAPF_KEY. */
 const GAPF_BUILT = { jh: [[5988, 143.1], [5044, 129.74], [5247, 136.55], [5152, 133.47], [4277, 99.52], [3276, 91.95], [3338, 77.18], [5750, 152], [10150, 303.57]],
-  hp: [[7329, 170.12], [7309, 168.98], [7217, 166.28], [7314, 169.58], [7397, 171.95]] };
-const GAPF_RATE = { jh: 37, hp: 43 }, GAPF_WIDE = { jh: [20, 55], hp: [25, 60] }, GAPF_MAXC = 2500, GAPF_KEY = 'tot-fightgaps', GAPF_KEEP = 40, GAPF_RATIO = 1.5;
-const GAPF = { jr: null, hw: null, p1: null };
+  hp: [[7329, 170.12], [7309, 168.98], [7217, 166.28], [7314, 169.58], [7397, 171.95]],
+  // v202: Duplighosts -> Jr. Troopa T1 (the Partnerless route, 8 runs v120-v198: 3454-3660 steps over 65-71 s, 36.6 a second + 1076, within 15)
+  dj: [[3660, 70.61], [3658, 70.59], [3470, 65.8], [3588, 68.37], [3612, 69.48], [3454, 64.98], [3595, 68.62], [3625, 69.32]] };
+const GAPF_RATE = { jh: 37, hp: 43, dj: 36.6 }, GAPF_WIDE = { jh: [20, 55], hp: [25, 60], dj: [25, 75] }, GAPF_MAXC = 2500, GAPF_KEY = 'tot-fightgaps', GAPF_KEEP = 40, GAPF_RATIO = 1.5, GAPF_RATIO_FB = 1.35;     // v202: Phase 1's window (~360 seeds): its runner-up a near seed of the stream (v195 17:08: the true seed at 1.38 / 1.42); the controls from wrong seeds 1.01-1.12
+const GAPF = { dup: null, jr: null, hw: null, p1: null }, GAPF_LAST = 'tot-gapf-last';
+// v202: the waypoints survive a reload (localStorage GAPF_LAST, on the wall clock): a page reloaded between fights still searches from them
+function gapfSave() { try { const o = {}; for (const k in GAPF) if (GAPF[k]) o[k] = { seed: GAPF[k].seed, wall: Math.round(Date.now() - (performance.now() - GAPF[k].tt)) }; localStorage.setItem(GAPF_LAST, JSON.stringify(o)); } catch (e) {} }
+function gapfRestore() { if (gapfRestore.done) return; gapfRestore.done = true; try { const o = JSON.parse(localStorage.getItem(GAPF_LAST) || '{}'); for (const k in GAPF) { const x = o && o[k]; if (!GAPF[k] && x && x.seed != null && x.wall > 0 && Date.now() - x.wall < 600000) GAPF[k] = { seed: x.seed >>> 0, tt: performance.now() - (Date.now() - x.wall), restored: true }; } } catch (e) {} }
 function gapfLoad() { try { const o = JSON.parse(localStorage.getItem(GAPF_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
 function gapfAll(kind) { const o = gapfLoad(); return GAPF_BUILT[kind].concat(Array.isArray(o[kind]) ? o[kind].filter(x => Array.isArray(x) && x[0] > 0 && x[1] > 0) : []); }
 // the previous fight's lock this Charge is searched from (null: none, or this fight already locked since)
 function gapfFrom(pid, now) {
+  if (!CHG.replay) gapfRestore();
   const t = now != null ? now : CHG.trig ? CHG.trig.t : performance.now(); let kind = null, F = null;
-  if (pid === 'hw' && GAPF.jr && !(GAPF.hw && GAPF.hw.tt > GAPF.jr.tt)) { kind = 'jh'; F = GAPF.jr; }
+  if (pid === 'jr' && GAPF.dup && !(GAPF.jr && GAPF.jr.tt > GAPF.dup.tt)) { kind = 'dj'; F = GAPF.dup; }
+  else if (pid === 'hw' && GAPF.jr && !(GAPF.hw && GAPF.hw.tt > GAPF.jr.tt)) { kind = 'jh'; F = GAPF.jr; }
   else if (pid === 'fbp1' && GAPF.hw && !(GAPF.p1 && GAPF.p1.tt > GAPF.hw.tt)) { kind = 'hp'; F = GAPF.hw; }
   if (!F) return null; const sec = (t - F.tt) / 1000; if (!(sec >= 20 && sec <= 600)) return null;
   return { kind, seed: F.seed >>> 0, sec };
@@ -624,13 +631,27 @@ function gapfCands(seed, ranges) { const out = []; for (const [lo, hi] of ranges
 function gapfSteps(a, b, max) { let x = a >>> 0; const t = b >>> 0; for (let i = 0; i <= max; i++) { if (x === t) return i; x = (Math.imul(x, 0x5D588B65) + 1) >>> 0; } return -1; }
 // a lock: kept as its fight's waypoint; with a previous fight's lock, checked against its stream and its gap learned
 function gapfNote(pid, seed, tt, GW) {
-  const k = pid === 'jr' ? 'jr' : pid === 'hw' ? 'hw' : pid === 'fbp1' ? 'p1' : null; if (!k || CHG.replay) return;
+  const k = pid === 'dup' ? 'dup' : pid === 'jr' ? 'jr' : pid === 'hw' ? 'hw' : pid === 'fbp1' ? 'p1' : null; if (!k || CHG.replay) return; gapfRestore();
   const W = GW || gapfFrom(pid, tt); if (k === 'hw' && GAPF.hw && tt - GAPF.hw.tt < 60000 && !(GAPF.jr && GAPF.jr.tt > GAPF.hw.tt)) return;     // (Hallway T1's lock: a later Hallway Charge is not the waypoint)
-  GAPF[k] = { seed: seed >>> 0, tt };
+  GAPF[k] = { seed: seed >>> 0, tt }; gapfSave();
   if (!W) return; const st = gapfSteps(W.seed, seed, Math.round(GAPF_WIDE[W.kind][1] * W.sec + 3000));
   slog('gapfCheck', { kind: W.kind, sec: +W.sec.toFixed(2), steps: st, onStream: st >= 0, off: st >= 0 ? Math.round(st - GAPF_RATE[W.kind] * W.sec) : null });
   if (st > 0) { const o = gapfLoad(); const a = Array.isArray(o[W.kind]) ? o[W.kind] : []; a.push([st, +W.sec.toFixed(2)]); while (a.length > GAPF_KEEP) a.shift(); o[W.kind] = a; try { localStorage.setItem(GAPF_KEY, JSON.stringify(o)); } catch (e) {} }
 }
+function gapfNear(a) { const S = new Set(); let x = a >>> 0, y = a >>> 0; for (let k = 0; k <= 48; k++) { S.add(x); S.add(y); x = chgFwd(x, 1); y = chgBack(y, 1); } return S; }
+async function gapfTryM(maps, GW, wide) {
+  const near = gapfNear;
+  const t0g = performance.now(), ranges = wide ? [[Math.max(1, Math.round(GAPF_WIDE[GW.kind][0] * GW.sec - 500)), Math.round(GAPF_WIDE[GW.kind][1] * GW.sec + 1500)]] : gapfRanges(GW.kind, GW.sec, GW.hist), wc = gapfCands(GW.seed, ranges); if (!wc.length) return null;
+  const r = await chgSearch(maps, wide ? { cands: wc, stream: true } : { cands: wc, stream: true, m2: wc.length }), T = r.top, T0 = T && T[0]; let q = 0;
+  if (T0) { const N0 = near(T0.seed), b = T.slice(1).find(x => x.sc > -1e29 && !N0.has(x.seed >>> 0)); q = T0.sc / (b && b.sc > 0 ? b.sc : 1); }
+  const min = r.fb1 && typeof FBS_MIN === 'number' ? FBS_MIN : CHG_MIN, ok = !!T0 && T0.sc >= min && q >= (wide ? CHG_RATIO : r.fb1 ? GAPF_RATIO_FB : GAPF_RATIO);
+  const info = { kind: GW.kind, sec: +GW.sec.toFixed(2), wide: !!wide, seeds: wc.length, ranges: ranges.length, ms: Math.round(performance.now() - t0g), locked: ok, best: T0 ? Math.round(T0.sc) : null, ratio: +q.toFixed(2), seed: T0 ? (T0.seed >>> 0).toString(16).padStart(8, '0') : null };
+  (CHG.info.gapf = CHG.info.gapf || []).push(info); if (!CHG.replay) slog('gapfSearch', info);
+  if (!ok) return null;
+  const N0 = near(T0.seed); r.top = [T0].concat(T.slice(1).filter(x => !N0.has(x.seed >>> 0)));
+  r.stream = { steps: gapfSteps(GW.seed, T0.seed, ranges[ranges.length - 1][1] + 5), ratio: +q.toFixed(2), shift: 0, gap: GW.kind }; return r;
+}
+
 async function chgSolve() {
   try {
     const t0 = performance.now(), G = CHG.Gfix || chgGameFrames(window.__chgBan0 ? new Set(window.__chgBan0) : null);   // __chgBan0: tests only; Gfix: a replayed v1 capture
@@ -730,17 +751,7 @@ if (window.__chgDebug) {
     const SWK = !SW && !cands && !E && !noStream && chgP().id === 'fb1' && typeof fbWeakWin === 'function' ? (CHG.replay ? CHG.replay.weak : fbWeakWin()) : null;
     // v201: Hallway T1 / Phase 1's Charge: the window after the previous fight's last lock (gapfFrom)
     const GW = !E && !SW && !SWK && !cands && !SWlate && typeof gapfFrom === 'function' ? (CHG.replay ? CHG.replay.gap || null : gapfFrom(chgP().id)) : null; CHG.gapW = GW;
-    const gapfTry = async (GW, wide) => {
-      const t0g = performance.now(), ranges = wide ? [[Math.max(1, Math.round(GAPF_WIDE[GW.kind][0] * GW.sec - 500)), Math.round(GAPF_WIDE[GW.kind][1] * GW.sec + 1500)]] : gapfRanges(GW.kind, GW.sec, GW.hist), wc = gapfCands(GW.seed, ranges); if (!wc.length) return null;
-      const r = await chgSearch(maps, wide ? { cands: wc, stream: true } : { cands: wc, stream: true, m2: wc.length }), T = r.top, T0 = T && T[0]; let q = 0;
-      if (T0) { const N0 = near(T0.seed), b = T.slice(1).find(x => x.sc > -1e29 && !N0.has(x.seed >>> 0)); q = T0.sc / (b && b.sc > 0 ? b.sc : 1); }
-      const min = r.fb1 && typeof FBS_MIN === 'number' ? FBS_MIN : CHG_MIN, ok = !!T0 && T0.sc >= min && q >= (wide ? CHG_RATIO : GAPF_RATIO);
-      const info = { kind: GW.kind, sec: +GW.sec.toFixed(2), wide: !!wide, seeds: wc.length, ranges: ranges.length, ms: Math.round(performance.now() - t0g), locked: ok, best: T0 ? Math.round(T0.sc) : null, ratio: +q.toFixed(2), seed: T0 ? (T0.seed >>> 0).toString(16).padStart(8, '0') : null };
-      (CHG.info.gapf = CHG.info.gapf || []).push(info); if (!CHG.replay) slog('gapfSearch', info);
-      if (!ok) return null;
-      const N0 = near(T0.seed); r.top = [T0].concat(T.slice(1).filter(x => !N0.has(x.seed >>> 0)));
-      r.stream = { steps: gapfSteps(GW.seed, T0.seed, ranges[ranges.length - 1][1] + 5), ratio: +q.toFixed(2), shift: 0, gap: GW.kind }; return r;
-    };
+    const gapfTry = (GW, wide) => gapfTryM(maps, GW, wide);
     if (CHG.rec && SWK) CHG.rec.weak = { seed: (SWK.seed >>> 0).toString(16).padStart(8, '0'), lo: FBS_LO, hi: SWK.hi || FBS_HI };
     if (SWK) {
       res = await streamTry(SWK, true);
@@ -781,8 +792,9 @@ if (window.__chgDebug) {
     } else if (E) { E.give(maps); res = await CHG.searchP; } else if (GW) {     // v201: the previous fight's stream (gapfFrom): its gaps' window, the full search, the wide window
       // Jr. Troopa -> Hallway: the gaps spread too far for their window (offsets -1080 .. +690 steps on 37 a second), and the wide window
       // (~7000 seeds) costs 0.2 s on the Hallway's reader: it goes first. Hallway -> Phase 1: the gaps' window (~400 seeds), the wide one last
-      const wideFirst = GW.kind === 'jh'; res = await gapfTry(GW, wideFirst);
-      if (!res) { CHG.tSearch = performance.now(); res = await chgSearch(maps); if (!wideFirst && !chgLockOk(res, !!res.fb1)) { const r3 = await gapfTry(GW, true); if (r3) res = r3; } }
+      const wideFirst = GW.kind === 'jh'; res = await gapfTry(GW, wideFirst);     // (dj, hp: the gaps' window first)
+      if (!res) { const h0 = CHG.info.gapf && CHG.info.gapf[CHG.info.gapf.length - 1], strong = h0 && !h0.wide && h0.best != null && h0.best >= (chgP().aura && typeof FBS_MIN === 'number' ? FBS_MIN : CHG_MIN);     // v202: a strong best in the gaps' window (the seed there, its runner-up close): the wide window cannot help (v195 17:08 Phase 1: 1.5 s more)
+        CHG.tSearch = performance.now(); res = await chgSearch(maps); if (!wideFirst && !strong && !chgLockOk(res, !!res.fb1)) { const r3 = await gapfTry(GW, true); if (r3) res = r3; } }
     } else res = await chgSearch(maps);
     // v157: the stream window skipped above, after a full search that did not lock (before the re-reads: ~2 s, where a re-read is 2-4 s and misses the same way)
     // v158 (console 11-26 10:39 T1: the full search's best was the true seed at 1.8, the late window took 8.7 s and the re-read that locked
@@ -964,7 +976,9 @@ async function chgRetry() {
     if (!CHG.replay) slog('chargeRetry', Object.assign({ alt: CHG.alt }, nx.info, { frames: nf, mapsMs: Math.round(CHG.tSearch - t1), atMs: Math.round(t1 - CHG.tEnd), lockByMs: Math.round(chgLockBy(chgP())) }));
     // v89: Final Bowser's whole-Charge shifts search stage 1 4x wider (the initial rays of a read one frame off rank 20k-60k)
     const wide = !!(chgP().shiftWide && nx.info.shift); if (wide) CHG.info.wide = true;
-    const res = await chgSearch(maps, wide ? { wide: true } : undefined); if (CHG.state !== 'search' || CHG.G !== G) return;   // reset meanwhile
+    // v202: a re-read of a Charge with a previous fight's waypoint searches its window on the new placement first
+    let res = CHG.gapW && typeof gapfTryM === 'function' ? await gapfTryM(maps, CHG.gapW, CHG.gapW.kind === 'jh') : null; if (CHG.state !== 'search' || CHG.G !== G) return;
+    if (!res) res = await chgSearch(maps, wide ? { wide: true } : undefined); if (CHG.state !== 'search' || CHG.G !== G) return;   // reset meanwhile
     CHG.res = res; CHG.tLock = performance.now(); CHG.attMs = CHG.tLock - t1;
     Object.assign(CHG.info, { alt: CHG.alt, shift: CHG.attShift, searchMs: Math.round(CHG.tLock - CHG.tSearch), lockAfterRaysMs: Math.round(CHG.tLock - CHG.tEnd), frames: nf });
     chgDecide();

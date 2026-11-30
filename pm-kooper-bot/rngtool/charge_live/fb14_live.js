@@ -690,13 +690,17 @@ const FBS_LATE_Q = 1.5, FBS_LO = 500, FBS_HI = 9000, FBS_RATIO = 1.5, FBS_MIN = 
  * path), never under FBS_HI, at most FBS_HIMAX (beyond it, ~3.5 min, no window: the full search) */
 const FBS_PERS = 100, FBS_HIMAX = 40000;     /* v187 (console 11-29 14:39: Phase 1 -> Phase 2 T1 was 23480 steps in 246 s, the window 34480: past 30000, none; T1 no lock) */
 function fbStreamHi(S, now) { S = S || FB14.stream; if (!S) return FBS_HI; const sec = Math.max(0, ((now != null ? now : performance.now()) - S.t) / 1000); return Math.max(FBS_HI, Math.round(1.3 * FBS_PERS * sec + 2500)); }
-function fbStreamWin(now) { const S = FB14.stream; if (!S) return null; const hi = fbStreamHi(S, now); if (performance.now() - S.t > FBS_MAXMS || hi > FBS_HIMAX) return null; return Object.assign({}, S, { hi }); }
+const FBS_P1KEY = 'tot-p1-stream';
+// v202: no kept lock (a reload between Phase 1 and Phase 2): Phase 1's seed from localStorage, while it is within FBS_MAXMS
+function fbStreamRestore() { if (FB14.stream || (typeof CHG === 'object' && CHG.replay)) return; try { const o = JSON.parse(localStorage.getItem(FBS_P1KEY) || 'null'); if (!o || o.seed == null || !(o.wall > 0)) return; const age = Date.now() - o.wall; if (age < 0 || age > FBS_MAXMS) return; const tt = performance.now() - age; FB14.stream = { seed: o.seed >>> 0, t: tt, tt, how: 'p1', n: 1, restored: true }; slog('fbStreamRestored', { seed: (o.seed >>> 0).toString(16).padStart(8, '0'), ageS: Math.round(age / 1000) }); } catch (e) {} }
+function fbStreamWin(now) { fbStreamRestore(); const S = FB14.stream; if (!S) return null; const hi = fbStreamHi(S, now); if (performance.now() - S.t > FBS_MAXMS || hi > FBS_HIMAX) return null; return Object.assign({}, S, { hi }); }
 function fbStreamNote(seed, how, proven) {
   const prev = FB14.stream || FB14.weak, tt = CHG.trig && CHG.trig.t != null ? CHG.trig.t : performance.now();
   // v119: a gap to the previous kept seed (or a weak one) goes into the history when this lock does not rest on that window
   // alone (a fresh lock, or a window lock that also clears the full lock ratio)
   if (prev && prev.tt != null && (how === 'fresh' || how === 'carried' || proven)) { const k = fbStreamSteps(seed, Object.assign({}, prev, { hi: FBS_HIMAX })); if (k > 0) fbHistAdd(k, (tt - prev.tt) / 1000, how); }
   FB14.stream = { seed: seed >>> 0, t: performance.now(), tt, how, n: ((FB14.stream && FB14.stream.n) || 0) + 1 };
+  if (how === 'p1' && !CHG.replay) { try { localStorage.setItem(FBS_P1KEY, JSON.stringify({ seed: seed >>> 0, wall: Math.round(Date.now() - (performance.now() - tt)) })); } catch (e) {} }     // v202: Phase 1's seed survives a reload (fbStreamRestore)
   FB14.weak = null;     // v118: a lock replaces a weak stream
   slog('fbStreamNote', { seed: (seed >>> 0).toString(16).padStart(8, '0'), how });
 }
