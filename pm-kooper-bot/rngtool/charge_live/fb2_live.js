@@ -349,6 +349,7 @@ function fb2Confirm(tObs) {
   // close before FB2_PMIN - 20 frames after the trigger is not the Do Nothing (console Do Nothing confirms: 149-392)
   if (!FB2.on && c < FB2_PMIN - 20) { slog('fb2ConfirmTooEarly', { c: +c.toFixed(2) }); return; }
   slog('fb2Confirm', { c: +c.toFixed(2), planned: P ? P.k : null, err: P ? +(c - P.k).toFixed(2) : null });
+  if (P && Math.abs(c - P.k) <= 5 && typeof calNote === 'function') { const SP = st.plan && st.plan.prof === 'fb2' && !st.plan.stopped ? st.plan : null; if (SP && SP.mix) calNote('fb2', SP.mix.p); }     // v203
   if (P && Math.abs(c - P.k) <= 5 && typeof fb14PressAdd === 'function') { const L = fb14PressAdd(c - P.k - (P.bias || 0)); slog('fb2PressBias', { n: L.length, bias: +fb2Bias().toFixed(2) }); const SP = st.plan && st.plan.prof === 'fb2' && st.plan.target === P.k ? st.plan : null, wk = typeof pressShow === 'function' ? pressShow(SP, c, 'Final Bowser T6, Do Nothing') : null; if (typeof leverPressNote === 'function') leverPressNote('Final Bowser T6, Do Nothing', c - P.k, 'fb14', wk); }
   FB2.pObs = c; FB2.pT = tObs; FB2.hpw = null; cancelBeeps(); if (st.plan && st.plan.prof === 'fb2') st.plan = null;
   // v146 (console 11-24 20:56: T6's Charge did not lock, Bowser's Fire Breath took the Life Shroom, and the page never knew: the HP watch
@@ -637,6 +638,7 @@ function fb2HitLate(info) {
 /* the T6 outcome seen (the HP watch, or tests / the runner): 'dodge' | 'hit' | 'unread' */
 function fb2Outcome(o, info) {
   const T7 = FB2.t7; if (!T7 || T7.outcome) return; T7.outcome = o; T7.outT = performance.now();
+  if ((o === 'dodge' || o === 'hit') && typeof calOutcome === 'function') calOutcome('fb2', o === 'dodge');
   slog(o === 'dodge' ? 'fb2Dodged' : o === 'hit' ? 'fb2HitSeen' : 'fb2OutcomeUnread', Object.assign({ pLucky: +(T7.pLucky || 0).toFixed(3), states: T7.states.length }, info || {}));
   if (o === 'hit') { T7.hit = true; if (st.plan && st.plan.prof === 'fb2') { cancelBeeps(); st.plan = null; } }
   // v133: on the backup T7 no HP change is Bowser's shield (the Star Rod recast: no attack); the carried states are Body Slam / Claw only,

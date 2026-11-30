@@ -636,6 +636,8 @@ function gapfNote(pid, seed, tt, GW) {
   GAPF[k] = { seed: seed >>> 0, tt }; gapfSave();
   if (!W) return; const st = gapfSteps(W.seed, seed, Math.round(GAPF_WIDE[W.kind][1] * W.sec + 3000));
   slog('gapfCheck', { kind: W.kind, sec: +W.sec.toFixed(2), steps: st, onStream: st >= 0, off: st >= 0 ? Math.round(st - GAPF_RATE[W.kind] * W.sec) : null });
+  // v203: a full-search lock off the previous fight's stream is likely a false lock (or the game was reset / a save reloaded since): said on the panel
+  if (CHG.info) CHG.info.offStream = st < 0 ? { kind: W.kind, sec: Math.round(W.sec) } : null;
   if (st > 0) { const o = gapfLoad(); const a = Array.isArray(o[W.kind]) ? o[W.kind] : []; a.push([st, +W.sec.toFixed(2)]); while (a.length > GAPF_KEEP) a.shift(); o[W.kind] = a; try { localStorage.setItem(GAPF_KEY, JSON.stringify(o)); } catch (e) {} }
 }
 function gapfNear(a) { const S = new Set(); let x = a >>> 0, y = a >>> 0; for (let k = 0; k <= 48; k++) { S.add(x); S.add(y); x = chgFwd(x, 1); y = chgBack(y, 1); } return S; }
@@ -1204,6 +1206,7 @@ function chgShow() {
     (CHG.prof && CHG.prof.id === 'dup' ? dupStatusLine(s, lost || doubt) : '') +
     (typeof JR_READY !== 'undefined' && JR_READY && ((CHG.prof && (CHG.prof.id === 'jr' || CHG.prof.id === 'nbhw')) || jrStepNow()) ? jrStatusLine(s, lost || doubt) : '') +
     (typeof fbp1Line === 'function' ? fbp1Line() : '') +
+    (s === 'locked' && I.offStream ? '<br><b style="color:var(--warn)">Check this lock: its seed is not on the RNG stream from ' + ({ dj: 'the Duplighosts\' lock', jh: 'Jr. Troopa\'s last lock', hp: 'Hallway T1\'s lock' }[I.offStream.kind] || 'the last fight\'s lock') + ' (' + I.offStream.sec + ' s ago). Unless you reset or reloaded a save since, it is probably wrong: trust its beeps less.</b>' : '') +
     (I.best ? '<br><span class="note">seed ' + I.best.seed + ', q ' + (CHG.qs || [I.best.q]).join('/') + ', score ' + I.best.score + ' (' + I.best.ratio + 'x)' + (I.dxWorld ? ', Mario +' + I.dxWorld + ' units' : '') + '</span>' : '');
 }
 /* the Duplighost line of the Charge panel: the plan's chances, or what to do without a lock (dup_charge/odds.json:

@@ -247,7 +247,7 @@ function jrHpDropWatch(t, present) {
   JRT.stratAt = tc; jrConfirm(k, tc, R.PROFILES.jrcc_nothing.vanish, 'hpdrop', JR_HPDROP_SHIFTS);
 }
 /* v112 (d1423: "on time" and then a hit): the press check gets the outcome of the press it showed */
-function jrPressOutcome(k, dodge) { const q = st.lastPress; if (!q || q.k !== k) return; q.outcome = dodge ? 'dodge' : 'hit'; if (st.plan && st.plan.measured && st.plan.measured.k === k) st.plan.measured.outcome = q.outcome; try { if (typeof showPresses === 'function') showPresses(); } catch (e) {} }
+function jrPressOutcome(k, dodge) { const q = st.lastPress; if (!q || q.k !== k) return; if (!q.outcome && q.onBeeps && q.p != null && typeof calRecord === 'function') calRecord(q.p, dodge, 'jr' + k); q.outcome = dodge ? 'dodge' : 'hit'; if (st.plan && st.plan.measured && st.plan.measured.k === k) st.plan.measured.outcome = q.outcome; try { if (typeof showPresses === 'function') showPresses(); } catch (e) {} }
 function jrSettle(by) {
   const P = JRT.ccPend; if (!P) return; JRT.ccPend = null;
   slog('jrOutcome', { k: P.k, dodge: true, by, tensMax: +(P.max || 0).toFixed(2) }); jrDodge(P.k); jrPressOutcome(P.k, true);

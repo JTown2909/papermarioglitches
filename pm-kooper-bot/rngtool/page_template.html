@@ -2013,7 +2013,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v202';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v203';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2188,6 +2188,18 @@ function lockBadgeShow() {
 /* v124 (the runner: "a % for the ideal aim frame and the frame that i actually hit ... in a box near the top and make it large, ... on the
  * right of" the lock badge): before the press the beeped plan's chance; after it the hit frame's chance (green / red as the press
  * table's badge), the aimed frame's beside it */
+/* v203: the plans' track record. The claimed chance beside how plans claiming as much did on the runner's console: CAL_BUILT from the logs
+ * (53 logs v150-v198, scratchpad tools/turn_report.py: Jr. Troopa Close Calls, Final Bowser T1-T4, T6 / the backup T7 with a result), then
+ * every beeped press of those with its outcome (localStorage CAL_KEY, the last CAL_KEEP). Shown in the % box under the plan once a
+ * 10-point band has CAL_MIN_N; the plans' own numbers are not changed. */
+const CAL_BUILT = { 4: [2, 1], 5: [13, 11], 6: [36, 24], 7: [44, 31], 8: [31, 22], 9: [12, 11] }, CAL_KEY = 'tot-calib', CAL_KEEP = 400, CAL_MIN_N = 8;
+const CAL = { pend: {} };
+function calLoad() { try { const a = JSON.parse(localStorage.getItem(CAL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function calRecord(p, ok, kind) { if (!(p >= 0 && p <= 1)) return; const a = calLoad(); a.push([+p.toFixed(3), ok ? 1 : 0]); while (a.length > CAL_KEEP) a.shift(); try { localStorage.setItem(CAL_KEY, JSON.stringify(a)); } catch (e) {} slog('calRecord', { kind, p: +p.toFixed(3), ok: !!ok, n: a.length }); }
+function calNote(kind, p) { if (p != null && p >= 0 && p <= 1) CAL.pend[kind] = { p, t: performance.now() }; }
+function calOutcome(kind, ok) { const c = CAL.pend[kind]; if (!c) return; delete CAL.pend[kind]; if (performance.now() - c.t < 90000) calRecord(c.p, ok, kind); }
+function calBand(p) { const b = Math.max(0, Math.min(9, Math.floor(p * 10 + 1e-9))); let [n, k] = CAL_BUILT[b] || [0, 0]; for (const [q, o] of calLoad()) if (Math.max(0, Math.min(9, Math.floor(q * 10 + 1e-9))) === b) { n++; k += o; } return { b, n, k }; }
+function calText(p) { if (p == null) return ''; const c = calBand(p); return c.n >= CAL_MIN_N ? ' · your runs: ' + Math.round(100 * c.k / c.n) + '% of ' + c.n + ' at ' + c.b * 10 + '-' + (c.b * 10 + 9) + '%' : ''; }
 function pctBoxShow() {
   const box = $('pct-box'); if (!box) return; const pc = x => Math.round(100 * Math.max(0, Math.min(1, x))) + '%', now = performance.now(), P = st.plan, ps = st.pressShow;
   let big = '–', small = 'no plan', cls = 'pctb';
@@ -2196,7 +2208,7 @@ function pctBoxShow() {
     // spread: the spread is in the plan's number before the press, not in a press already made)
     const arr = ps.frameP || ps.chance, at = c => (arr && arr[Math.round(c) - ps.first] != null ? +arr[Math.round(c) - ps.first] : null), qA = at(ps.target), qH = ps.pFrame != null ? ps.pFrame : ps.p != null ? ps.p : at(ps.hit);
     big = qH != null ? pc(qH) : ps.works ? '✓' : '✗'; small = 'you hit' + (qA != null ? ' · aimed ' + pc(qA) : ''); cls += ps.works ? ' good' : ' bad';
-  } else if (P && P.mix && P.mix.p != null && !P.stopped && P.tPress > now - 1500) { big = pc(P.mix.p); small = 'plan · aim frame ' + Math.round(P.target); }
+  } else if (P && P.mix && P.mix.p != null && !P.stopped && P.tPress > now - 1500) { big = pc(P.mix.p); small = 'plan · aim frame ' + Math.round(P.target) + calText(P.mix.p); }
   if (box.className !== cls) box.className = cls; if ($('pct-big').textContent !== big) $('pct-big').textContent = big; if ($('pct-small').textContent !== small) $('pct-small').textContent = small;
 }
 /* what the strip shows, in words (the strip's state line and the overlay on stale or waiting frames) */

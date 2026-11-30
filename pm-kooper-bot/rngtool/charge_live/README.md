@@ -5848,3 +5848,16 @@ search: 2 of 4, ~3 s; 18:57 and v187's 20:08 were no-locks on their first read);
 Replays (gaps/batch.js): 14 of 14 first reads lock the true seed with the windows; wrong-seed controls never lock (windows' best: Jr. Troopa /
 Hallway 733-1109 against CHG_MIN 2000, true 5822+; Phase 1 1437-1815, true 4300+). test_v202.
 - Phase 1's seed for Phase 2 T1 survives a reload too (localStorage 'tot-p1-stream', within FBS_MAXMS; fb14_live.js fbStreamRestore).
+
+## v203: a check on each lock, the plans' track record, a shorter stall after a press
+
+- A lock off the previous fight's RNG stream (gapfCheck: not within the wide window's steps of Duplighosts' / Jr. Troopa's / Hallway T1's lock)
+  says "Check this lock" on the Charge panel: unless the game was reset or a save reloaded, it is probably a false lock. The beeps are kept.
+- The % box shows the plans' track record beside the claim ("your runs: 71% of 31 at 80-89%"): CAL_BUILT from 53 logs (v150-v198,
+  tools/turn_report.py), then every beeped Final Bowser T1-T4, T6 / backup T7 and Jr. Troopa Close Call with its outcome (localStorage
+  'tot-calib'). Shown once a band has 8 plans; the plans' own numbers are unchanged (80-89% is the band that claims too much: 71%).
+- fb14Input: a round of the press's shifts that left the cap short no longer clones everything again (up to 3 rounds); it adds the pairs
+  the last round did not take, keys computed once (fb14CapK). The same states and weights (18:57 T2 / T3 replayed: identical), T3's
+  inputs 177 -> 125 ms and 114 -> 78 ms here (the 500 ms stall after 18:57 T3's press).
+- Tried and dropped: a ~270-seed core of Phase 1's window searched first. The window's time is mostly fixed (1.5-2.6 s either way).
+test_v203.

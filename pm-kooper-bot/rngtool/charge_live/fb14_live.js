@@ -588,9 +588,13 @@ function fb14Input(kind, Fc, turn, shifts, tRef, off) {
   if (skRel != null) shifts = FB14_SKSHIFTS_REL;
   const SH = shifts || [[0, 1]], MX = fb14K('maxc', FB14_MAXH); let vMin = 0, vs = null, K = MX;
   if (shifts && FB14.states.length * SH.length > MX) { vs = new Float64Array(FB14.states.length * SH.length); let i = 0; for (const S of FB14.states) { const v = S.w * (S.lw == null ? 1 : S.lw); for (const [, wd] of SH) vs[i++] = v * wd; } vs.sort(); vMin = vs[vs.length - MX]; }
-  for (;;) { out.length = 0;
+  // v203 (console 11-30 18:57: a 500 ms stall after T3's Do Nothing): a round that left the cap short (copies the cap merges) widened the
+  // threshold and cloned everything again (up to 3 rounds of 12000-84000 clones); now each round adds only the pairs the last one did not
+  // take, and the keys are computed once (fb14CapK merges without touching the states until the last round)
+  let vPrev = Infinity; const kc = new Map();
+  for (;;) { if (!shifts) out.length = 0;
   for (const S of FB14.states) for (const [d, wd] of SH) {
-    if (vMin > 0 && S.w * (S.lw == null ? 1 : S.lw) * wd < vMin) continue;
+    const vv = S.w * (S.lw == null ? 1 : S.lw) * wd; if (vMin > 0 && vv < vMin) continue; if (shifts && vv >= vPrev) continue;
     const F = (skRel != null && S.p1 != null ? S.p1 + skRel : Fc - S.l) + d; if (S.f > F + (kind === 'chg' ? 13 : kind === 'jelly' ? FB14_JELLY : kind === 'skip' ? FB14_SKIP.ai : 13)) continue;   // too late for this state (should not happen: the horizon trails the inputs)
     const T = shifts ? fbClone(S) : S; T.w = S.w * wd; if (kind === 'chg') T.mk = Fc + d;
     fbInputEv(T, kind, F, turn);
@@ -598,9 +602,9 @@ function fb14Input(kind, Fc, turn, shifts, tRef, off) {
   }
   if (window.__fb14seeds && kind === 'skip') { const v = T => T.w * (T.lw == null ? 1 : T.lw), tr = out.filter(T => fb14IsTrue(T)), trS = tr.filter(fb14IsTrueS), srt = out.map(v).sort((a, b) => b - a), rk = T => srt.findIndex(x => x <= v(T));     // (diagnostic: v178)
     slog('fb14TruthSkipIn', { out: out.length, skRel, tr: tr.length, trS: trS.length, rkS: trS.slice(0, 5).map(rk), p1S: trS.slice(0, 5).map(T => T.p1), p1T: [...new Set(tr.map(T => T.p1))].slice(0, 8), rkT: tr.slice(0, 200).map(rk).sort((a, b) => a - b).slice(0, 5) }); }
-  if (!shifts) break; const capd = fb14Cap(kind === 'chg' && turn === 4 ? fb14WaveSplit(out) : out);
-  if (vMin > 0 && capd.length < MX && K < vs.length) { K = Math.min(vs.length, 2 * K); vMin = K >= vs.length ? 0 : vs[vs.length - K]; continue; }
-  FB14.states = capd; break; }
+  if (!shifts) break; const capd = kind === 'chg' && turn === 4 ? fb14Cap(fb14WaveSplit(out)) : fb14CapK(out, kc);
+  if (vMin > 0 && capd.length < MX && K < vs.length) { vPrev = vMin; K = Math.min(vs.length, 2 * K); vMin = K >= vs.length ? 0 : vs[vs.length - K]; if (kind === 'chg' && turn === 4) { out.length = 0; vPrev = Infinity; } continue; }
+  FB14.states = kind === 'chg' && turn === 4 ? capd : capd.map(([S, w]) => { S.w = w; return S; }); break; }
   slog('fb14Input', { kind, F: Fc, turn, states: FB14.states.length });
   if (window.__fb14seeds) fb14Truth('input-' + kind + turn);     // (diagnostic: v105)
 }
@@ -638,6 +642,12 @@ function fb14Key(S) {
 function fb14Cap(L) {
   const by = new Map(); for (const S of L) { const k = fb14Key(S); const o = by.get(k); if (o) o.w += S.w; else by.set(k, S); }
   const A = [...by.values()].sort((x, y) => y.w * (y.lw || 1) - x.w * (x.lw || 1)); const MX = fb14K('maxc', FB14_MAXH); return A.length > MX ? A.slice(0, MX) : A;
+}
+// v203: fb14Cap without touching the states (the input's rounds add to the same list): [state, merged weight] pairs, the likeliest first;
+// kc keeps each state's key across rounds
+function fb14CapK(L, kc) {
+  const by = new Map(); for (const S of L) { let k = kc.get(S); if (k === undefined) { k = fb14Key(S); kc.set(S, k); } const o = by.get(k); if (o) o[1] += S.w; else by.set(k, [S, S.w]); }
+  const A = [...by.values()].sort((x, y) => y[1] * (y[0].lw || 1) - x[1] * (x[0].lw || 1)); const MX = fb14K('maxc', FB14_MAXH); return A.length > MX ? A.slice(0, MX) : A;
 }
 /* v87: T4's wave in its second particle order (FB14_WAVE_POST_B): each state not yet split becomes both */
 function fb14WaveSplit(L) {
@@ -915,15 +925,15 @@ function fb14HpWatch(t, present) {
   if (one) W.ok[open] = (W.ok[open] || 0) + 1;
   // v129: a hit on T1-T3 is modelled (the Life Shroom revive, fbStep): the states that hit Mario that turn carry on, the
   // others are weighed down (fb14Weigh, FB14.hits); only T4's hit (the route needs the wave blocked) stops the plans
-  if (W.blankRun >= FB14_HIT_N && open <= 3 && Object.keys(FB14.hits || {}).length < FB14_SHROOMS) { W.done[open] = 'hit'; (FB14.hits = FB14.hits || {})[open] = true; FB14.hitT = t - FB14_HIT_N * FRAME; slog('fb14Hit', { turn: open, afterMs: Math.round(t - pT), tens: +v.toFixed(2), revive: true }); cancelBeeps(); if (st.plan && st.plan.fb14) st.plan = null; fb14Show(); render(); return; }     // v134: hitT too (a fresh lock's menu coin skips the revive: v108)
-  if (W.blankRun >= FB14_HIT_N) { W.done[open] = 'hit'; FB14.hit = open; FB14.hitT = t - FB14_HIT_N * FRAME; if (open === 4) FB14.routeOff = 'T4\'s wave hit Mario (the route needs it blocked)'; slog('fb14Hit', { turn: open, afterMs: Math.round(t - pT), tens: +v.toFixed(2) }); cancelBeeps(); if (st.plan && st.plan.fb14) st.plan = null; fb14CarryGone(); fb14Show(); render(); }
+  if (W.blankRun >= FB14_HIT_N && open <= 3 && Object.keys(FB14.hits || {}).length < FB14_SHROOMS) { W.done[open] = 'hit'; if (typeof calOutcome === 'function') calOutcome('fb14:' + open, false); (FB14.hits = FB14.hits || {})[open] = true; FB14.hitT = t - FB14_HIT_N * FRAME; slog('fb14Hit', { turn: open, afterMs: Math.round(t - pT), tens: +v.toFixed(2), revive: true }); cancelBeeps(); if (st.plan && st.plan.fb14) st.plan = null; fb14Show(); render(); return; }     // v134: hitT too (a fresh lock's menu coin skips the revive: v108)
+  if (W.blankRun >= FB14_HIT_N) { W.done[open] = 'hit'; if (typeof calOutcome === 'function') calOutcome('fb14:' + open, false); FB14.hit = open; FB14.hitT = t - FB14_HIT_N * FRAME; if (open === 4) FB14.routeOff = 'T4\'s wave hit Mario (the route needs it blocked)'; slog('fb14Hit', { turn: open, afterMs: Math.round(t - pT), tens: +v.toFixed(2) }); cancelBeeps(); if (st.plan && st.plan.fb14) st.plan = null; fb14CarryGone(); fb14Show(); render(); }
 }
 /* v86: the turn before `turn` is over (this turn's Charge burst, or the Jelly): Bowser missed it if the bar showed Mario's
  * 10 HP through his turn and no hit was read. Weighs the states from then on (fb14Weigh). */
 function fb14TurnOver(turn) {
   fbAtkDecide(turn - 1);
   const k = turn - 1, W = FB14.hpw; if (k < 1 || k > 3 || !W || W.done[k] || FB14.hit || !FB14.pT || FB14.pT[k] == null) return;
-  if (W.seen10 && (W.ok[k] || 0) >= 30) { W.done[k] = 'miss'; FB14.missed = FB14.missed || {}; FB14.missed[k] = true; slog('fb14Missed', { turn: k, frames10: W.ok[k] }); }
+  if (W.seen10 && (W.ok[k] || 0) >= 30) { W.done[k] = 'miss'; FB14.missed = FB14.missed || {}; FB14.missed[k] = true; slog('fb14Missed', { turn: k, frames10: W.ok[k] }); if (typeof calOutcome === 'function') calOutcome('fb14:' + k, true); }
   else { W.done[k] = 'unread'; slog('fb14MissUnread', { turn: k, seen10: W.seen10, frames10: W.ok[k] || 0 }); }
 }
 /* ---- v100: the picture's evidence beyond the coin (Bowser's attack each turn, the stage lightning) ----
@@ -1676,6 +1686,7 @@ function fb14Confirm(tObs, stp, shifts, src) {
   const Ph = (FB14.plans || []).filter(x => x.turn === turn && !x.sk && x.tMade <= tObs).pop(), P = Ph && (!P0 || P0.tMade > tObs) ? Object.assign({}, P0 || {}, { target: Ph.target, tMade: Ph.tMade, tPress: Ph.tPress, bias: Ph.bias, stopped: false }) : P0;
   const A = P ? fb14AimF(P, 'fb14', turn) : null;      // v133: the beeped frame on today's clock
   slog('fb14Confirm', { turn, F, c: +c.toFixed(2), planned: P ? P.target : null, err: P ? +(c - P.target).toFixed(2) : null, aim: P && A !== P.target ? +A.toFixed(2) : undefined, errBeep: P && A !== P.target ? +(c - A).toFixed(2) : undefined, src, lever: turn === 1 && fb14SkipMode() ? 'cloud nine (not the lever: the skip is)' : undefined });
+  if (P && !P.stopped && Math.abs(c - A) <= 5 && P.mix && typeof calNote === 'function') calNote('fb14:' + turn, P.mix.p);     // v203: the track record
   if (P && !P.stopped && src !== 'bar' && Math.abs(c - A) <= 5) { const L = fb14PressAdd(c - A - (P.bias || 0), 'fb14'); slog('fb14PressBias', { n: L.length, bias: +fb14Bias().toFixed(2) }); const lb = 'Final Bowser T' + turn + ', ' + (turn === 1 ? 'Cloud Nine' : 'Do Nothing'), P1 = P0 && P0.target === P.target ? (A !== P.target ? Object.assign({}, P0, { target: A }) : P0) : null, wk = typeof pressShow === 'function' ? pressShow(P1, c, lb) : null; if (typeof leverPressNote === 'function') leverPressNote(lb + (A !== P.target ? ' (the clock moved ' + (A - P.target).toFixed(1) + ' frames after the beeps: read against the beeped frame)' : ''), c - A, 'fb14', wk); }
   if (FB14.on) { const h = fb14Horizon(performance.now()); fb14Advance(Math.min(h, F - 3)); fb14Input(fb14Kind(turn), F, turn, shifts || (stp.cat === 'S' ? FB14_SHIFTS_S : FB14_SHIFTS), tObs, fb14Van(stp.cat, src)); }
   fb14Show();
