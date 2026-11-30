@@ -5793,3 +5793,20 @@ exp(-|its seconds - this gap's| / max(5, 0.1 x seconds)) and the ranges keep by 
 
 tools/turn_report.py: a per-turn table of a session log (result, the plan's claimed chance, the wait from the Charge to the
 press, the plan's age at the press, lock time, plans, the press reading, main-thread stalls). `python3 -I tools/turn_report.py LOG.json --md`.
+
+## v200: Phase 2 T4 after a lost carry (console 11-30 18:57, checked on the clip's input display)
+
+T4's carried lock held the right seed (9920fdda), but the coin ruled its states out (doubt 0.99): the carry checks the seed only, as
+v87 chose (the rays do not pin the coin's phase). The background refine's fresh fits came in 2.5 s later, as designed, but with
+12000 states each worker job took 2.7-2.8 s (165 frames) against a 60-frame pad: every answer came back short of the plan's window,
+which had moved on meanwhile, so the plan asked again and waited again - no plan from +6.9 s to +14.4 s after the Charge, the press
+26 s after it. Now:
+- fb14_sharew.js fbsPad: the pad covers the last job's time (1.4x, + 30 frames), FBS_PAD (60) at least, FBS_PADMAX (180) at most.
+- fbsLookup: an answer of the same lock / turn / kind covering the window's start and FBS_PART (half) of it stands in (zeros past its
+  end; a fresh one is asked for soft), so a plan comes from the frames there are.
+- fb14Confirm: a Do Nothing close seen across a gap between pictures (the panel last seen 45-600 ms before) is carried over the whole
+  gap (fb14GapShifts, as the skip and the bar already were); a backup-feed picture widens it 2 frames either way (fb14Widen). The
+  clip: the A on T2 / T3 / T4 came 543 and 1042 frames apart, the planned frames' spacing exactly, while the page read +3.05 / -3 /
+  -1.87: T2's read (133 ms gap, flagged by v198) was ~4.6 frames late, outside the carry's -3 .. +3. T3 / T4 agree with each other
+  (both ~2-3 frames early: the runner, not the read).
+test_v200.

@@ -46,6 +46,10 @@ function fbsLookup(L, a, b, turn, kind) {
   // while a fresher one is being worked out; the fresh one is still asked for (soft: the plan does not wait on it)
   const g = fbsGen(), now = performance.now(), o = FBS.cache.filter(e => e.gen === g && e.turn === turn && e.kind === kind && e.a <= a && e.b >= b && (now - e.t < FBS_STALE || FBS.pend.size)).pop();
   if (o) { FBS.stale = (FBS.stale || 0) + 1; if (FBS.live && now - o.t > FBS_FRESH) fbsWant(key, a, b, kind, L, true); return o.sh.slice(a - o.a, b - o.a + 1); }
+  // v199: an answer of this lock / turn / kind that covers the window's start and FBS_PART of it stands in too (the frames past its end
+  // read 0 until the fresh one, asked for soft, is in): a plan from the frames it has instead of none while the worker catches up
+  const o2 = FBS.cache.filter(e => e.gen === g && e.turn === turn && e.kind === kind && e.a <= a && e.b >= a + FBS_PART * (b - a) && now - e.t < 2 * FBS_STALE).pop();
+  if (o2) { FBS.part = (FBS.part || 0) + 1; if (FBS.live) fbsWant(key, a, b, kind, L, true); const r = new Float64Array(Math.max(0, b - a + 1)); r.set(o2.sh.slice(a - o2.a, o2.b - o2.a + 1)); return r; }
   if (!FBS.live) return null;
   fbsWant(key, a, b, kind, L, false);
   return new Float64Array(Math.max(0, b - a + 1));
@@ -53,7 +57,12 @@ function fbsLookup(L, a, b, turn, kind) {
 // the lock the states belong to: a share of another lock's states never stands in (test_console_1107)
 const fbsGen = () => (typeof FB14 === 'object' && FB14 ? FB14.lockN + '/' + (FB14.relock || 0) + '/' + FB14.t0 : '');
 // asked-for frames run FBS_PAD past the plan's (the plan's window moves on with the clock: the next ticks' fall inside it)
-function fbsWant(key, a, b, kind, L, soft) { if (!FBS.want.some(w => w.key === key && w.a === a && w.b === b)) FBS.want.push({ key, a, b, bx: b + FBS_PAD, kind, L, ids: fbsIds(L), soft }); }
+// v199 (console 11-30 18:57 T4: 12000 states after a fresh relock, each job 2.7-2.8 s = 165 frames, past the 60-frame pad: every
+// answer came back short of the plan's moved window, the plan asked again and waited again; no plan for 7.5 s): the pad covers
+// the last job's own time (and a margin), FBS_PAD at least, FBS_PADMAX at most
+const FBS_PADMAX = 180, FBS_PART = 0.5;
+function fbsPad() { const ms = FBS.lastMs || 0; return Math.min(FBS_PADMAX, Math.max(FBS_PAD, Math.ceil(1.4 * ms / 33.4) + 30)); }
+function fbsWant(key, a, b, kind, L, soft) { if (!FBS.want.some(w => w.key === key && w.a === a && w.b === b)) FBS.want.push({ key, a, b, bx: b + fbsPad(), kind, L, ids: fbsIds(L), soft }); }
 function fbsEnd(turn) {
   FBS.live = false; const W = FBS.want.filter(w => !FBS.pend.has(w.key + ':' + w.a + ':' + w.b)); FBS.want = [];
   const hard = W.some(w => !w.soft);
@@ -72,7 +81,7 @@ function fbsDone(e) {
   const d = e.data, J = FBS.jobs && FBS.jobs[d.id]; if (!J) return; delete FBS.jobs[d.id];
   J.W.forEach((w, i) => { FBS.pend.delete(w.key + ':' + w.a + ':' + w.b); FBS.cache.push({ key: w.key, a: w.a, b: w.bx, sh: d.out[i], turn: J.turn, kind: w.kind, n: w.L.length, ids: w.ids, gen: J.gen, t: performance.now() }); });
   while (FBS.cache.length > 12) FBS.cache.shift();
-  slog('fbsShares', { turn: J.turn, jobs: J.W.length, ms: Math.round(performance.now() - J.t0) });
+  FBS.lastMs = performance.now() - J.t0; slog('fbsShares', { turn: J.turn, jobs: J.W.length, ms: Math.round(FBS.lastMs), pad: fbsPad() });
   const N = FBS.next; FBS.next = null;
   if (N && N.turn === J.turn) { const W = N.W.filter(w => !FBS.pend.has(w.key + ':' + w.a + ':' + w.b) && !FBS.cache.some(c => c.key === w.key && c.a <= w.a && c.b >= w.b)); if (W.length) fbsSend(W, N.turn, N.hard); }
   // v131 (log 15:31, T2: an answer every 100 ms for 7 s, each one a whole plan on the page's thread, the coin's shines lost in the

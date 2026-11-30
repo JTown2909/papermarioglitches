@@ -1080,6 +1080,8 @@ function fb14EarlyPlan(t) {
 /* v91 (log a53781d5 at 266.1 s, clip 18-44-28 8.05 s): the T1 lock's work held the page's thread 1.5 s and the bar's hide
  * was seen 1.07 s late (the first picture after the stall). A hide seen after a gap of g ms between pictures happened
  * anywhere in that gap: the confirm's shifts are spread back over it (uniform), at most 40 frames */
+const FB14_CLOSE_GAP = 45;
+function fb14Widen(base, k) { const m = new Map(); for (let j = -k; j <= k; j++) for (const [d, w] of base) m.set(d + j, (m.get(d + j) || 0) + w / (2 * k + 1)); return [...m.entries()].sort((a, b) => a[0] - b[0]); }
 function fb14GapShifts(base, gap) {
   const K = Math.min(40, Math.floor((gap || 0) / FRAME)); if (K < 3) return base;
   const m = new Map(); for (let k = 0; k <= K; k++) for (const [d, w] of base) m.set(d - k, (m.get(d - k) || 0) + w / (K + 1));
@@ -1642,6 +1644,12 @@ function fb14Confirm(tObs, stp, shifts, src) {
   // search loads the page and pictures are dropped; a screen-read Cloud Nine seen after a gap between pictures happened anywhere
   // in it (as the bar's hide, fb14GapShifts)
   if (turn === 1 && fb14SkipMode() && src !== 'bar' && !shifts) { const pv = FB14.lastT != null && FB14.lastT < tObs ? FB14.lastT : FB14.picPrev, gap = pv != null ? tObs - pv : 0; shifts = fb14GapShifts(FB14_SHIFTS, gap); if (shifts !== FB14_SHIFTS) slog('fb14C9Gap', { gapMs: Math.round(gap), shifts: shifts.length }); }
+  // v200 (console 11-30 18:57 T2: the Strategies panel's close came after a 133 ms gap between pictures, read 1415 (+3.05); the clip's input
+  // display puts the press ~4.6 frames earlier, outside the carry's -3 .. +3, so the true states were cut there and T4's carried lock held only
+  // look-alikes the coin then ruled out): a close seen across a gap (the panel last seen more than FB14_CLOSE_GAP ms before) happened anywhere
+  // in it, as the skip's and the bar's (fb14GapShifts); a backup-feed picture widens the reading 2 frames either way
+  if (!shifts && src !== 'bar' && !(turn === 1 && fb14SkipMode())) { const on = typeof V === 'object' && V ? V.onAt : null, gap = on && tObs > on ? tObs - on : 0, bg = typeof V === 'object' && V && (V.curSrc === 'bg' || V.onSrc === 'bg'), base = stp.cat === 'S' ? FB14_SHIFTS_S : FB14_SHIFTS;
+    if ((gap > FB14_CLOSE_GAP && gap <= 600) || bg) { shifts = gap > FB14_CLOSE_GAP && gap <= 600 ? fb14GapShifts(base, gap) : base; if (bg) shifts = fb14Widen(shifts, 2); slog('fb14ConfirmGap', { turn, gapMs: Math.round(gap), bg: !!bg, shifts: [shifts[0][0], shifts[shifts.length - 1][0]] }); } }
   if (FB14.t0 == null || !FB14.on) { FB14.pend = (FB14.pend || []).concat([{ tObs, turn, cat: stp.cat, shifts, src }]); slog('fb14ConfirmBeforeLock', { turn, src }); return; }   // the lock comes later: applied then
   const c = fbPic(tObs) - fb14Van(stp.cat, src), F = Math.round(c);
   FB14.P[turn] = F; if (turn === 4) FB14.p4t = tObs; const P0 = st.plan && st.plan.fb14 === turn && !st.plan.sk ? st.plan : null;
