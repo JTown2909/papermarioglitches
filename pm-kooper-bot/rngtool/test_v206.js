@@ -1,7 +1,7 @@
 /* v206 (console 11-30 15:12, checked on the run's video):
  *  A. Final Bowser T6's three beeps came 80 ms late on the video's audio (T4 / T7 within 25 ms): the audio clock lost time after
- *     they were scheduled. Here the AudioContext's clock is made to lose 80 ms mid-series: the beeps not yet sounding are moved to
- *     the right audio time (beepsResync), the one already sounding is left alone; with no loss nothing is moved.
+ *     they were scheduled. v207 (console 17:14 T6: v206 moved beeps 2 and 3 of a begun series, the first gap 443 ms): a loss before a
+ *     series' first beep moves all of it together (beepsResync); once it has begun nothing moves; with no loss nothing moves.
  *  B. fb14Sample(B, n, true) (the broad check without wrapping every state) picks the same states with the same weights as the
  *     old wrapped sample, and keeps each state's hash (fb14U) on the state.
  *  C. The page is ChargeTime: the title, the name with the version beside it, the category dropdown (remembered).
@@ -17,26 +17,24 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
       Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get() { return d.get.call(this) - window.__lag; } });
       const st = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (t) { window.__starts.push({ t, at: performance.now() }); return st.call(this, t); }; });
     await p.goto('file://' + PAGE); return p; };
-  // A
-  for (const lag of [0.08, 0]) {
+  // A (v207 rules): a loss after the series has begun moves nothing (the rhythm stays even); a loss before its first beep moves
+  // all three together, on time; no loss moves nothing
+  for (const [name, lag, at] of [['after the first beep', 0.08, 750], ['before the first beep', 0.08, 100], ['no loss', 0, 100]]) {
     const p = await open();
-    const r = await p.evaluate(async lag => { const T = window.__tot, ev = T.v111.ev; ev('audio()'); await new Promise(r => setTimeout(r, 400));
-      const n0 = T.SLOG.length, base = performance.now() + 600, want = [base - 500, base, base + 500];     // the series: 880, 880, 1320
+    const r = await p.evaluate(async ({ lag, at }) => { const T = window.__tot, ev = T.v111.ev; ev('audio()'); await new Promise(r => setTimeout(r, 400));
+      const n0 = T.SLOG.length, base = performance.now() + 1600, want = [base - 1000, base - 500, base];     // 880, 880, 1320, 500 ms apart
       want.forEach((t, i) => ev(`beepAt(${t}, ${i === 2 ? 1320 : 880}, 0.06)`));
-      const s0 = window.__starts.length; await new Promise(r => setTimeout(r, 200)); window.__lag = lag;      // the first beep is sounding now? no: it is 100 ms off
-      await new Promise(r => setTimeout(r, 1200));
-      // each start in the context's own (slowed) time, as the page time it now plays at: the moved ones must be on time
-      const ac = ev('ac'), off = ac.currentTime - performance.now() / 1000;
+      const s0 = window.__starts.length; await new Promise(r => setTimeout(r, at)); window.__lag = lag;
+      await new Promise(r => setTimeout(r, 1900));
+      const ac = ev('ac'), off = ac.currentTime - performance.now() / 1000;      // the context's own (slowed) time as page time now
       const starts = window.__starts.slice(s0 - 3).map(x => Math.round((x.t - off) * 1000));
       return { want: want.map(Math.round), starts, resync: T.SLOG.slice(n0).filter(e => e.ev === 'beepsResync') };
-    }, lag);
-    console.log('A. lag', lag, JSON.stringify(r));
-    const last3 = r.starts.slice(-3);
-    if (lag) {
-      ok(r.resync.length >= 1 && r.resync[0].lostMs >= 60, 'A. an 80 ms loss of the audio clock is seen (' + JSON.stringify(r.resync) + ')');
-      // the moved beeps sound 80 ms earlier on the real clock = on time once the clock has lost 80 ms
-      ok(r.starts.length === 5 && last3.slice(1).every((t, i) => Math.abs(t - r.want[i + 1]) < 20) && Math.abs(r.starts[1] - (r.want[1] + 80)) < 20, 'A. the 2nd and 3rd beeps were 80 ms late on the slowed clock and are moved back on time (' + r.starts + ' vs ' + r.want + ')');
-    } else ok(!r.resync.length && r.starts.length === 3, 'A. no loss, nothing moved (' + r.starts.length + ' starts)');
+    }, { lag, at });
+    console.log('A.', name, JSON.stringify(r));
+    const last3 = r.starts.slice(-3), gaps = [last3[1] - last3[0], last3[2] - last3[1]];
+    if (name === 'after the first beep') ok(!r.resync.length && r.starts.length === 3 && gaps.every(g => Math.abs(g - 500) < 8), 'A. a loss after the first beep: nothing moved, the gaps stay 500 ms (' + gaps + ')');
+    else if (lag) ok(r.resync.length === 1 && r.resync[0].n === 3 && r.starts.length === 6 && last3.every((t, i) => Math.abs(t - r.want[i]) < 20) && gaps.every(g => Math.abs(g - 500) < 8), 'A. a loss before the first beep: all three moved together, on time, gaps 500 (' + last3 + ' vs ' + r.want + ')');
+    else ok(!r.resync.length && r.starts.length === 3, 'A. no loss, nothing moved (' + r.starts.length + ' starts)');
     await p.close();
   }
   // B

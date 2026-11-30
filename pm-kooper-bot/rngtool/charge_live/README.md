@@ -5916,3 +5916,19 @@ line is gone; the version sits small beside the name.
   a watchdog moves beeps not yet sounding when it drifts over 15 ms (beepsResync). Share workers: at most 2, 2 cores left free.
   test_v206 A: an 80 ms loss mid-series moves beeps 2 and 3 back on time.
 - **Title:** Charge in Super Charge's menu-icon pink (#e87090), Time in the Time Out Star Spirit's yellow (#f0e010) with its brown outline.
+
+## v207 (console 11-30 17:14, v206, checked on its video)
+- **Beeps never move once a series has begun.** On the video's audio every series is within ~10 ms of its plan except T6: the first beep
+  58 ms late, then v206's watchdog pulled beeps 2 and 3 in by 65 ms (the first gap 443 ms, not 500); the runner pressed on the quicker
+  rhythm (the input display: A 133 ms before the press, their usual 50-100) and the read said 1.7 early. It had also moved series by
+  15-21 ms on clock jitter. Now: the audio-to-page offset is sampled every 50 ms (the median of the last 300 ms, not a few samples
+  minutes old); a drift over 25 ms moves a series only before its first beep, all of it together; a begun series is never touched
+  (each beep carries its series, so one already sounded keeps the rest in place). test_v206 A.
+- **"On the edge" instead of "failed".** The backup T7 read +1.71 on a 2-frame window and was shown failed; Bowser missed. Against
+  the input display the reads scatter ~0.9 frame (T7: A at the runner's usual timing, read 1.2 later). A press whose chance of being
+  inside the window (PRESS_EDGE_SD 0.9) is between 20% and 80% is shown "on the edge · either way" (amber on the strip, ≈ in the
+  panel), not ✓ / ✗.
+- **T8's Power Bounce plan in short slices.** 'Working out the bounces' ran 120 ms per replan (166-236 ms stalls, ten in the 2 s before
+  the beeps). Now FB2_T7_BUDGET 25 ms per pass, the passes chained with a yield (fb2T7Work), each on the window as it is then:
+  test_v122's 3000 states plan in 30 passes of ~30 ms (was 15 of ~125 ms), sooner overall.
+- Header: the category beside the name (one line); the strip's heading is "Hit Line".

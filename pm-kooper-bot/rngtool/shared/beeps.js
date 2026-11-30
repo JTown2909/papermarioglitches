@@ -9,7 +9,9 @@ function beepAt(perfMs, freq, dur, noTrack) {
   if (!noTrack) { const now = performance.now(); if (perfMs >= now - 5) { beepT = beepT.filter(t => t > now - 4000); beepT.push(perfMs); beepT.sort((x, y) => x - y); } }
   const a = audio(); if (!a) return;
   const off = beepOff(a), t = perfMs / 1000 + off; if (t < a.currentTime) return;
-  const q = { perfMs, freq, dur, off, o: beepOsc(a, t, freq, dur) }; beeps.push(q.o); beepQ.push(q); beepWatch();
+  const prev = beepQ.length ? beepQ.reduce((x, y) => (y.perfMs > x.perfMs ? y : x)) : null;      // v207: a series = beeps no more than BEEP_CHAIN apart
+  const q = { perfMs, freq, dur, off, ser: prev && perfMs - prev.perfMs <= BEEP_CHAIN && perfMs > prev.perfMs ? prev.ser : (beepSerN = (beepSerN || 0) + 1), o: beepOsc(a, t, freq, dur) };
+  beeps.push(q.o); beepQ.push(q); beepWatch();
 }
 function beepOsc(a, t, freq, dur) {
   const o = a.createOscillator(), g = a.createGain(); o.frequency.value = freq; o.type = 'square';
@@ -18,24 +20,30 @@ function beepOsc(a, t, freq, dur) {
 }
 let beeps = [];
 //@ v206 (console 11-30 15:12 Final Bowser T6, checked on the video's audio: all three beeps 80 ms late, T4 / T7 within 25 ms): the audio
-//@ clock can lose time against performance.now() after the beeps are scheduled (the audio thread starved under load; the page's own
-//@ busy thread does not do it). The audio-to-page clock offset is sampled (the median of the last few, as currentTime moves in
-//@ render-quantum steps); while beeps wait, a drift over BEEP_RESYNC s moves the ones not yet sounding to the right audio time.
-let beepQ = [], beepSamp = [], beepTimer = null; const BEEP_RESYNC = 0.015;
+//@ clock can lose time against performance.now() after the beeps are scheduled (the audio thread starved under load).
+//@ v207 (console 11-30 17:14 T6, on its video: the first beep 58 ms late, then v206's watchdog pulled beeps 2 and 3 in by 65 ms, so the
+//@ first gap was 443 ms, not 500, and the runner pressed early on the quicker rhythm; it also moved series by 15-21 ms on jitter): the
+//@ audio-to-page offset is sampled every 50 ms (the median of the last 300 ms, not a few samples minutes old), and a drift over
+//@ BEEP_RESYNC moves a series only before its first beep sounds, all of it together: a series that has begun is never touched.
+let beepQ = [], beepSamp = [], beepTimer = null, beepSampler = null, beepSerN = 0; const BEEP_RESYNC = 0.025;
+function beepSample(a) { const now = performance.now(); beepSamp.push([now, a.currentTime - now / 1000]); while (beepSamp.length && beepSamp[0][0] < now - 300) beepSamp.shift(); }
 function beepOff(a) {
-  const v = a.currentTime - performance.now() / 1000; beepSamp.push(v); if (beepSamp.length > 5) beepSamp.shift();
-  const s = beepSamp.slice().sort((x, y) => x - y); return s[s.length >> 1];
+  if (!beepSampler) beepSampler = setInterval(() => { if (ac && ac.state === 'running') beepSample(ac); else beepSamp = []; }, 50);
+  beepSample(a); const s = beepSamp.map(x => x[1]).sort((x, y) => x - y); return s[s.length >> 1];
 }
 function beepWatch() {
   if (beepTimer || !beepQ.length) return;
   beepTimer = setInterval(() => {
-    const a = ac, now = performance.now(); beepQ = beepQ.filter(q => q.perfMs + q.dur * 1000 > now - 50);
+    const a = ac, now = performance.now(), live = new Set(beepQ.filter(q => q.perfMs + q.dur * 1000 > now - 50).map(q => q.ser));
+    beepQ = beepQ.filter(q => live.has(q.ser));      // a series stays (its sounded beeps too) until its last beep is over
     if (!a || !beepQ.length || a.state !== 'running') { if (!beepQ.length) { clearInterval(beepTimer); beepTimer = null; } return; }
     const cur = beepOff(a); let n = 0, lost = 0;
-    for (const q of beepQ) {
-      if (q.perfMs < now + 25 || Math.abs(q.off - cur) <= BEEP_RESYNC) continue;
-      lost = Math.round((q.off - cur) * 1000); try { q.o.stop(); } catch (e) {}
-      const i = beeps.indexOf(q.o); q.o = beepOsc(a, q.perfMs / 1000 + cur, q.freq, q.dur); q.off = cur; if (i >= 0) beeps[i] = q.o; n++;
+    // a series with a beep already sounding (or due within 25 ms) is left as it is
+    for (const id of new Set(beepQ.map(q => q.ser))) {
+      const S = beepQ.filter(q => q.ser === id);
+      if (S.some(q => q.perfMs < now + 25) || S.every(q => Math.abs(q.off - cur) <= BEEP_RESYNC)) continue;
+      for (const q of S) { lost = Math.round((q.off - cur) * 1000); try { q.o.stop(); } catch (e) {}
+        const j = beeps.indexOf(q.o); q.o = beepOsc(a, q.perfMs / 1000 + cur, q.freq, q.dur); q.off = cur; if (j >= 0) beeps[j] = q.o; n++; }
     }
     if (n && typeof slog === 'function') slog('beepsResync', { n, lostMs: lost });
   }, 20);

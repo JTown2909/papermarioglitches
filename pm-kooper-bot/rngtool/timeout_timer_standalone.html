@@ -33,14 +33,14 @@ main { max-width: 880px; margin: 0 auto; display: grid; gap: 18px; }
 .side #route-list .chip { font-size: .68rem; padding: 2px 7px; }
 @media (max-width: 1240px) { .layout { grid-template-columns: minmax(0, 880px); } .side { position: static; max-height: none; } }
 
-header { display: grid; gap: 6px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }     /* v207: the name and the category on one line */
 /* v206: Charge in Super Charge's pink (its menu icon), Time in the Time Out Star Spirit's yellow, outlined in the spirit's brown */
 h1 .ct-charge { color: #e87090; }
 h1 .ct-time { color: #f0e010; text-shadow: -1px -1px 0 #6a4a08, 1px -1px 0 #6a4a08, -1px 1px 0 #6a4a08, 1px 1px 0 #6a4a08, 0 2px 0 #6a4a08; }
 h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: var(--muted); letter-spacing: .04em; margin-left: 6px; vertical-align: middle; }
 .cat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.cat-row .cat { flex: 0 1 auto; min-width: 0; }
-.cat-row select { max-width: 100%; }
+.cat-row .cat { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+.cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: .02em; margin: 0; text-wrap: balance; }
 h1 span { color: var(--gold); }
 .tag { font-family: var(--mono); font-size: .78rem; color: var(--muted); letter-spacing: .04em; }
@@ -142,7 +142,7 @@ details[open] summary { margin-bottom: 10px; }
 <div id="coin-banner" hidden role="alert" style="position:sticky; top:0; z-index:49; background:#ef6c00; color:#fff; font-weight:700; padding:8px 14px; border-radius:6px; margin-top:4px"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
   <header>
     <h1><span class="ct-charge">Charge</span><span class="ct-time">Time</span> <small id="ver" class="ver" title="Page version">v82</small></h1>
-    <div class="cat-row"><label class="f cat">Category <select id="s-cat">
+    <div class="cat-row"><label class="cat" title="Category">Category <select id="s-cat">
       <option value="any-noace">Any% (No ACE)</option><option value="any-nopw">Any% (No PW)</option><option value="all-cards">All Cards</option>
       <option value="all-bosses">All Bosses</option><option value="rev-all-cards">Reverse All Cards</option><option value="glitchless">Glitchless</option>
     </select></label><span id="cat-note" class="tag" hidden>ChargeTime covers Any% (No ACE) so far: the route below is that category's.</span></div>
@@ -150,7 +150,7 @@ details[open] summary { margin-bottom: 10px; }
 
   <section class="panel">
     <div class="row" style="justify-content:space-between; align-items:center">
-      <h2 style="margin:0">Confirm frames ahead</h2>
+      <h2 style="margin:0">Hit Line</h2>
       <div class="count" id="count" hidden title="Time until the press">0.0<small> s</small></div>
       <div class="lockb no" id="lock-badge" role="status" aria-live="polite" data-state="no" title="Green LOCKED: the page holds a seed it trusts (a plan can beep). Amber DOUBTFUL: a seed is held but the coin fits it badly (doubt 50%+), or it was recovered and is not confirmed yet. Red NOT LOCKED: no seed, or the tracker lost it."><b id="lock-badge-text">NOT LOCKED</b><small id="lock-badge-why">no seed</small></div>
       <div class="pctb" id="pct-box" title="v124: the beeped plan's chance; after a press, the chance of the frame you hit (and the aimed frame's)"><b id="pct-big">–</b><small id="pct-small">no plan</small></div>
@@ -1473,7 +1473,9 @@ function beepAt(perfMs, freq, dur, noTrack) {
   if (!noTrack) { const now = performance.now(); if (perfMs >= now - 5) { beepT = beepT.filter(t => t > now - 4000); beepT.push(perfMs); beepT.sort((x, y) => x - y); } }
   const a = audio(); if (!a) return;
   const off = beepOff(a), t = perfMs / 1000 + off; if (t < a.currentTime) return;
-  const q = { perfMs, freq, dur, off, o: beepOsc(a, t, freq, dur) }; beeps.push(q.o); beepQ.push(q); beepWatch();
+  const prev = beepQ.length ? beepQ.reduce((x, y) => (y.perfMs > x.perfMs ? y : x)) : null;      // v207: a series = beeps no more than BEEP_CHAIN apart
+  const q = { perfMs, freq, dur, off, ser: prev && perfMs - prev.perfMs <= BEEP_CHAIN && perfMs > prev.perfMs ? prev.ser : (beepSerN = (beepSerN || 0) + 1), o: beepOsc(a, t, freq, dur) };
+  beeps.push(q.o); beepQ.push(q); beepWatch();
 }
 function beepOsc(a, t, freq, dur) {
   const o = a.createOscillator(), g = a.createGain(); o.frequency.value = freq; o.type = 'square';
@@ -1481,21 +1483,25 @@ function beepOsc(a, t, freq, dur) {
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02); return o;
 }
 let beeps = [];
-let beepQ = [], beepSamp = [], beepTimer = null; const BEEP_RESYNC = 0.015;
+let beepQ = [], beepSamp = [], beepTimer = null, beepSampler = null, beepSerN = 0; const BEEP_RESYNC = 0.025;
+function beepSample(a) { const now = performance.now(); beepSamp.push([now, a.currentTime - now / 1000]); while (beepSamp.length && beepSamp[0][0] < now - 300) beepSamp.shift(); }
 function beepOff(a) {
-  const v = a.currentTime - performance.now() / 1000; beepSamp.push(v); if (beepSamp.length > 5) beepSamp.shift();
-  const s = beepSamp.slice().sort((x, y) => x - y); return s[s.length >> 1];
+  if (!beepSampler) beepSampler = setInterval(() => { if (ac && ac.state === 'running') beepSample(ac); else beepSamp = []; }, 50);
+  beepSample(a); const s = beepSamp.map(x => x[1]).sort((x, y) => x - y); return s[s.length >> 1];
 }
 function beepWatch() {
   if (beepTimer || !beepQ.length) return;
   beepTimer = setInterval(() => {
-    const a = ac, now = performance.now(); beepQ = beepQ.filter(q => q.perfMs + q.dur * 1000 > now - 50);
+    const a = ac, now = performance.now(), live = new Set(beepQ.filter(q => q.perfMs + q.dur * 1000 > now - 50).map(q => q.ser));
+    beepQ = beepQ.filter(q => live.has(q.ser));      // a series stays (its sounded beeps too) until its last beep is over
     if (!a || !beepQ.length || a.state !== 'running') { if (!beepQ.length) { clearInterval(beepTimer); beepTimer = null; } return; }
     const cur = beepOff(a); let n = 0, lost = 0;
-    for (const q of beepQ) {
-      if (q.perfMs < now + 25 || Math.abs(q.off - cur) <= BEEP_RESYNC) continue;
-      lost = Math.round((q.off - cur) * 1000); try { q.o.stop(); } catch (e) {}
-      const i = beeps.indexOf(q.o); q.o = beepOsc(a, q.perfMs / 1000 + cur, q.freq, q.dur); q.off = cur; if (i >= 0) beeps[i] = q.o; n++;
+    // a series with a beep already sounding (or due within 25 ms) is left as it is
+    for (const id of new Set(beepQ.map(q => q.ser))) {
+      const S = beepQ.filter(q => q.ser === id);
+      if (S.some(q => q.perfMs < now + 25) || S.every(q => Math.abs(q.off - cur) <= BEEP_RESYNC)) continue;
+      for (const q of S) { lost = Math.round((q.off - cur) * 1000); try { q.o.stop(); } catch (e) {}
+        const j = beeps.indexOf(q.o); q.o = beepOsc(a, q.perfMs / 1000 + cur, q.freq, q.dur); q.off = cur; if (j >= 0) beeps[j] = q.o; n++; }
     }
     if (n && typeof slog === 'function') slog('beepsResync', { n, lostMs: lost });
   }, 20);
@@ -4111,7 +4117,13 @@ function fb2PB(S0, f0, d, ph) {
 }
 /* v122: the bounces for target A frames d0..d1 of state o (as fb2PB(o.a.S, o.a.T + 1, d, o.h.ph) each), from a window kept on the
  * state's AI result and computed once FB2_PB_AHEAD frames past what is asked, so the replans as the screen runs reuse it */
-const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 1500, FB2_T7_BUDGET = 120;
+const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 1500, FB2_T7_BUDGET = 25;
+/* v207 (console 11-30 17:14 T8: 'working out the bounces' ran 120 ms a replan, with the rest 166-236 ms page stalls, ten of them in the
+ * 2 s before the beeps): FB2_T7_BUDGET ms inline, and the rest in fb2T7Work's own 25 ms slices with a yield between, then the plan */
+function fb2T7Work() {      // each slice is a replan's own FB2_T7_BUDGET pass on the window as it is now (the frames move on with the clock)
+  if (FB2.t7Work) return;
+  FB2.t7Work = setTimeout(() => { FB2.t7Work = null; if (!FB2.on || !FB2.t7 || FB2.t7.hit) return; try { fb2PlanT7(); } catch (e) { slog('fb2T7WorkError', { msg: String(e && e.message || e).slice(0, 120) }); } }, 4);
+}
 const fb2PBHas = (o, d0, d1) => { const C = o.a._pbc; return d0 < o.a.T + 2 || (!!C && C.ph === o.h.ph && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1); };
 function fb2PBRow(o, d0, d1) {
   const a = o.a, ph = o.h.ph; if (d0 < a.T + 2) { const r = []; for (let d = d0; d <= d1; d++) r.push(fb2PB(a.S, a.T + 1, d, ph)); return r; }
@@ -4638,7 +4650,7 @@ function fb2PlanT7(cScr) {
   const SP = S.length > FB2_T7_MAXS ? S.slice().sort((x, y) => y.w - x.w).slice(0, FB2_T7_MAXS) : S;
   if (cScr == null) { const tb = performance.now(); let left = 0;
     for (const o of SP) { if (fb2PBHas(o, from - 1 - o.l, from + W + 1 - o.l)) continue; if (performance.now() - tb > FB2_T7_BUDGET) { left++; continue; } fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l); }
-    if (left) { if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } FB2.t7.plan = { none: 'working' }; st.msg = TN + ' Power Bounce: working out the bounces for ' + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%)'; if (FB2.t7.workLogged !== true) { FB2.t7.workLogged = true; slog('fb2T7Working', { states: S.length, planned: SP.length, left }); } fb2Show(); render(); return true; } }
+    if (left) { fb2T7Work(); if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } FB2.t7.plan = { none: 'working' }; st.msg = TN + ' Power Bounce: working out the bounces for ' + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%)'; if (FB2.t7.workLogged !== true) { FB2.t7.workLogged = true; slog('fb2T7Working', { states: S.length, planned: SP.length, left }); } fb2Show(); render(); return true; } }
   for (const o of SP) { const b = fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l);
     for (let k = 0; k <= W; k++) for (const [d, q] of PRESS_ERR) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
     for (let i = 0; i < W + 3; i++) { if (b[i] >= G) e7[i] += o.w / tot; if (b[i] >= G - 1) e6[i] += o.w / tot; } }
@@ -7453,7 +7465,7 @@ function fb14Show() {
   if (!FB14.on) { el.innerHTML = '<b>FB2 T1 → T4:</b> ' + (FB14.why ? FB14.why : 'waiting for the T1 Super Charge lock') + (turn ? '<br>No lock: ' + fb14BlindText(turn) + '.' : ''); return; }
   el.innerHTML = '<b>FB2 T1 → T4</b> (' + FB14.states.length + ' RNG states, ' + (FB14.how === 'carried' ? 'the carried seed fits the last Charge' : FB14.prior && FB14.prior.stream >= 0 ? 'locked on the RNG stream, ' + FB14.prior.stream + ' steps after the last lock' : 'from the last Charge') + ', seed confidence ' + pc(1 - (FB14.doubt || 0)) + ')' +
     (P && !P.none && P.turn ? '<br>T' + P.turn + ': ' + (P.turn === 1 ? (P.sk ? 'skip Cloud Nine\'s message (A)' : 'Cloud Nine') : 'Do Nothing') + ' on the beep (+' + P.target + '): ' + fb14Goal(P.turn) + '. ' + likelyText({ p: P.p, win: P.win }) + ' · ' + ppText({ pp: P.pp, ppStates: P.pp != null ? (P.pp - P.doubt * P.blind) / Math.max(1e-9, 1 - P.doubt) : null, win: P.win, p: P.p, doubt: P.doubt }, 'fb14') + ' (blind ' + pc(P.blind) + '; with your press spread ' + pc(P.p) + ')' + (P.coinWarn ? ' <b>Warning: the coin disagrees with the carried seed (a lower chance).</b>' : '') : P && P.none ? '<br>T' + P.turn + ': no edge (' + P.none + '): ' + fb14BlindText(P.turn) : '') +
-    (st.lastLever ? '<br><b>Last press · ' + (Math.abs(st.lastLever.err) < 0.5 ? 'on time' : (Math.round(Math.abs(st.lastLever.err) * 10) / 10) + (Math.round(Math.abs(st.lastLever.err) * 10) === 10 ? ' frame ' : ' frames ') + (st.lastLever.err > 0 ? 'late' : 'early')) + (st.lastLever.works === true ? ' ✓' : st.lastLever.works === false ? ' ✗' : '') + '</b>' : '') +
+    (st.lastLever ? '<br><b>Last press · ' + (Math.abs(st.lastLever.err) < 0.5 ? 'on time' : (Math.round(Math.abs(st.lastLever.err) * 10) / 10) + (Math.round(Math.abs(st.lastLever.err) * 10) === 10 ? ' frame ' : ' frames ') + (st.lastLever.err > 0 ? 'late' : 'early')) + (st.lastLever.edge ? ' ≈ on the edge' : st.lastLever.works === true ? ' ✓' : st.lastLever.works === false ? ' ✗' : '') + '</b>' : '') +
     '<br>Lever beeps ' + (fb14Bias('fb14') >= 0 ? 'later' : 'earlier') + ' by ' + Math.abs(fb14Bias('fb14')).toFixed(1) + ' frames: your Final Bowser lever presses so far came ' + (-fb14Bias('fb14')).toFixed(1) + ' frames off on average (last ' + fb14PressList().length + ').' + (fb14SkipMode() ? ' T1 skip beeps ' + (fb14Bias('fb14sk') >= 0 ? 'later' : 'earlier') + ' by ' + Math.abs(fb14Bias('fb14sk')).toFixed(1) + ' (last ' + (typeof leverList === 'function' ? leverList('fb14sk').length : 0) + ' skips).' : '') + (FB14.t6 ? '<br>T6: the Charge is searched on the carried stream (' + FB14.t6.bases.length + ' seeds at the Peach Beam)' : '');
 }
 /* The burst places its pictures on game frames by brightness (CHG_BRIGHT_FB1), but over this arena it varies from run to
@@ -8775,7 +8787,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v206';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v207';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 { const c = document.getElementById('s-cat'), note = document.getElementById('cat-note');
@@ -8975,7 +8987,7 @@ function pctBoxShow() {
     // v156 (console 11-26 09:50 T4: "84% you hit" on a press 1.4 frames past the window): after a press the frames' own chances (no press
     // spread: the spread is in the plan's number before the press, not in a press already made)
     const arr = ps.frameP || ps.chance, at = c => (arr && arr[Math.round(c) - ps.first] != null ? +arr[Math.round(c) - ps.first] : null), qA = at(ps.target), qH = ps.pFrame != null ? ps.pFrame : ps.p != null ? ps.p : at(ps.hit);
-    big = qH != null ? pc(qH) : ps.works ? '✓' : '✗'; small = 'you hit' + (qA != null ? ' · aimed ' + pc(qA) : ''); cls += ps.works ? ' good' : ' bad';
+    big = qH != null ? pc(qH) : ps.works ? '✓' : '✗'; small = (ps.edge ? 'on the edge · either way' : 'you hit') + (qA != null ? ' · aimed ' + pc(qA) : ''); cls += ps.edge ? '' : ps.works ? ' good' : ' bad';
   } else if (P && P.mix && P.mix.p != null && !P.stopped && P.tPress > now - 1500) { big = pc(P.mix.p); small = 'plan · aim frame ' + Math.round(P.target) + calText(P.mix.p); }
   if (box.className !== cls) box.className = cls; if ($('pct-big').textContent !== big) $('pct-big').textContent = big; if ($('pct-small').textContent !== small) $('pct-small').textContent = small;
 }
@@ -9104,9 +9116,9 @@ function drawStrip() {
   ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   if (d.w) { const x = X(d.w.start) + gap / 2, w = d.w.length * cw - gap; ctx.fillStyle = gold; ctx.fillRect(x, Y0 - 8, w, 5); ctx.fillRect(x, Y0 + CH + 3, w, 5); }
   if (d.src === 'press' && d.hit != null) {     // v109: the frame the press landed on, green (works) / red
-    const xh = X(d.hit + 0.5), cH = d.works ? css('--run3') : css('--run1');
+    const xh = X(d.hit + 0.5), cH = d.edge ? css('--lock-doubt') : d.works ? css('--run3') : css('--run1');
     ctx.fillStyle = bg; ctx.fillRect(xh - 4, Y0 - 16, 8, CH + 32); ctx.fillStyle = cH; ctx.fillRect(xh - 2.5, Y0 - 16, 5, CH + 32);
-    ctx.font = '700 12px ' + css('--mono'); ctx.textAlign = 'center'; ctx.fillText(d.works ? (d.p != null && d.p < MARK_SOLID ? 'you ✓ ' + Math.round(100 * d.p) + '%' : 'you ✓') : 'you ✗', Math.max(24, Math.min(W - 24, xh)), Y0 - 18); ctx.textAlign = 'left';
+    ctx.font = '700 12px ' + css('--mono'); ctx.textAlign = 'center'; ctx.fillText(d.edge ? 'you ≈ edge' : d.works ? (d.p != null && d.p < MARK_SOLID ? 'you ✓ ' + Math.round(100 * d.p) + '%' : 'you ✓') : 'you ✗', Math.max(24, Math.min(W - 24, xh)), Y0 - 18); ctx.textAlign = 'left';
     if (d.target != null) { const xm = X(d.target + 0.5); ctx.fillStyle = gold; ctx.fillRect(xm - 1, Y0 - 8, 2, CH + 16); }
   }
   V.stripMarker = null; V.stripAim = null;
@@ -9966,6 +9978,7 @@ function measurePress(tObs) {
  * Bowser lever press (T1-T4, T6) keeps the plan's frames, its window and the measured confirm frame; the strip shows them (the
  * frame hit green if it works for most states, red if not) after the route moves on, until the next plan beeps */
 const PRESS_READ_SD = 0.3;     // v121: the video's confirm reading, frames (sd)
+const PRESS_EDGE_SD = 0.9;     // v206: the reads against the video's input display (sd, frames): the 'on the edge' verdict
 function pNorm(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; }
 function pressShow(P, c, label) {
   if (!P || !P.tab || !P.tab.length || P.first == null || c == null) return null;
@@ -9974,14 +9987,19 @@ function pressShow(P, c, label) {
   const f0 = Math.floor(c), w1 = pNorm((c - f0 - 0.5) / PRESS_READ_SD), at = (arr, g) => (arr && arr[g - P.first] != null ? +arr[g - P.first] : null);
   const ch0 = at(P.chance, f0), ch1 = at(P.chance, f0 + 1), t0 = P.tab[f0 - P.first] ? 1 : 0, t1 = P.tab[f0 + 1 - P.first] ? 1 : 0;
   const f = Math.round(c), works = (1 - w1) * t0 + w1 * t1 >= 0.5;
+  // v206 (console 11-30 17:14 T7 backup: read +1.71 on a 2-frame window, shown failed; Bowser missed. Against the video's input display
+  // the reads scatter ~0.9 frame): within that of the window's edge the press is shown as on the edge, neither hit nor missed
+  let pWide = 0; for (let g = Math.floor(c - 3); g <= Math.ceil(c + 3); g++) if (P.tab[g - P.first]) pWide += pNorm((g + 0.5 - c) / PRESS_EDGE_SD) - pNorm((g - 0.5 - c) / PRESS_EDGE_SD);
+  const edge = pWide > 0.2 && pWide < 0.8;
   const pBlend = ch0 != null && ch1 != null ? (ch0 === ch1 ? ch0 : Math.round(((1 - w1) * ch0 + w1 * ch1) * 1e6) / 1e6) : null;
   const fp0 = at(P.frameP, f0), fp1 = at(P.frameP, f0 + 1), pFrame = fp0 != null && fp1 != null ? (1 - w1) * fp0 + w1 * fp1 : null;     // v156: the chance of the frame itself (no press spread)
-  st.pressShow = { src: 'press', tab: P.tab.slice(), tab4: P.tab4 ? P.tab4.slice() : null, chance: P.chance ? P.chance.slice() : null, first: P.first,     /* v115 (runner 11-17): the white tips (the 6 cap / all 4) and the dimming stay after the press */ tLast: null, rate: P.rate, w: P.w ? Object.assign({}, P.w) : null, target: P.target, hit: c, works, label, t: performance.now(), pFrame, frameP: P.frameP ? P.frameP.slice() : null, p: pBlend != null ? pBlend : P.chance && P.chance[f - P.first] != null ? P.chance[f - P.first] : P.mix && P.mix.p != null ? P.mix.p : null };     // v115: the chance of the frame hit (the press table's), else the plan's     // v111 (oo): the plan's chance, for the ✓
-  slog('pressShow', { label, target: P.target, c: +c.toFixed(2), works });
+  st.pressShow = { src: 'press', tab: P.tab.slice(), tab4: P.tab4 ? P.tab4.slice() : null, chance: P.chance ? P.chance.slice() : null, first: P.first,     /* v115 (runner 11-17): the white tips (the 6 cap / all 4) and the dimming stay after the press */ tLast: null, rate: P.rate, w: P.w ? Object.assign({}, P.w) : null, target: P.target, hit: c, works, edge, pWide: +pWide.toFixed(3), label, t: performance.now(), pFrame, frameP: P.frameP ? P.frameP.slice() : null, p: pBlend != null ? pBlend : P.chance && P.chance[f - P.first] != null ? P.chance[f - P.first] : P.mix && P.mix.p != null ? P.mix.p : null };     // v115: the chance of the frame hit (the press table's), else the plan's     // v111 (oo): the plan's chance, for the ✓
+  slog('pressShow', { label, target: P.target, c: +c.toFixed(2), works, edge: edge || undefined, pWide: +pWide.toFixed(2) });
   return works;
 }
 function leverPressNote(label, err, id, works) {      // v102: a Final Bowser lever press on the beeps, for the Press check row (v109: works = the frame hit works)
-  st.lastLever = { label, err, t: performance.now(), bias: typeof leverBias === 'function' ? leverBias(id) : 0, works: works == null ? null : !!works }; slog('leverPressNote', { label, err: +err.toFixed(2), lever: id });
+  const psE = st.pressShow && Math.abs(st.pressShow.t - performance.now()) < 3000 ? !!st.pressShow.edge : false;     // v206: on the edge (pressShow)
+  st.lastLever = { label, err, t: performance.now(), bias: typeof leverBias === 'function' ? leverBias(id) : 0, works: works == null ? null : !!works, edge: psE }; slog('leverPressNote', { label, err: +err.toFixed(2), lever: id });
   try { showPresses(); } catch (e) {}
   try { if (typeof fb14Show === 'function') fb14Show(); } catch (e) {}
 }
@@ -10037,7 +10055,7 @@ function showPresses() {
     const rest = 'This lever has its own correction (not the Beep offset): its beeps come ' + Math.abs(LL.bias).toFixed(1) + ' frames ' + (LL.bias >= 0 ? 'later' : 'earlier') + ' (learned from its own presses).';
     // v113: the same table as every other press; the frame, window and chance from the strip's press record (pressShow) when it is this press
     const ps = st.pressShow && Math.abs(st.pressShow.t - LL.t) < 3000 ? st.pressShow : null;     // v121: by time (the labels differ: "the skip A" / "the A that skips Cloud Nine's message")
-    const T = pressTable({ label: LL.label, err: e, f: ps ? Math.round(ps.hit) : null, target: ps ? ps.target : null, w: ps && ps.w ? ps.w : null, inWin: ps && ps.w ? Math.round(ps.hit) >= ps.w.start && Math.round(ps.hit) <= ps.w.end : null, works: ps ? ps.works : LL.works, q: ps ? ps.p : null, goal: 'works', failWord: 'fails' });     // v121: this frame's chance (weighed over the frames the reading allows)
+    const T = pressTable({ label: LL.label, err: e, f: ps ? Math.round(ps.hit) : null, target: ps ? ps.target : null, w: ps && ps.w ? ps.w : null, inWin: ps && ps.w ? Math.round(ps.hit) >= ps.w.start && Math.round(ps.hit) <= ps.w.end : null, works: ps ? ps.works : LL.works, edge: ps ? !!ps.edge : !!LL.edge, q: ps ? ps.p : null, goal: 'works', failWord: 'fails' });     // v121: this frame's chance (weighed over the frames the reading allows)
     $('press-msg').innerHTML = T.html + rest; return; }
   if (!presses.length && !(P || st.lastPress)) { $('press-msg').textContent = 'Press check: after you confirm on the target screen (with the beeps running), this says how early or late you pressed, measured against the middle of the aimed frame.'; return; }
   // v111: the press just made first (its own lever's record since v110: the global list no longer gets the Jr. / Duplighosts presses)

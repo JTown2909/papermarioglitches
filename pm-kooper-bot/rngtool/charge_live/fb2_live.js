@@ -153,7 +153,13 @@ function fb2PB(S0, f0, d, ph) {
 }
 /* v122: the bounces for target A frames d0..d1 of state o (as fb2PB(o.a.S, o.a.T + 1, d, o.h.ph) each), from a window kept on the
  * state's AI result and computed once FB2_PB_AHEAD frames past what is asked, so the replans as the screen runs reuse it */
-const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 1500, FB2_T7_BUDGET = 120;
+const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 1500, FB2_T7_BUDGET = 25;
+/* v207 (console 11-30 17:14 T8: 'working out the bounces' ran 120 ms a replan, with the rest 166-236 ms page stalls, ten of them in the
+ * 2 s before the beeps): FB2_T7_BUDGET ms inline, and the rest in fb2T7Work's own 25 ms slices with a yield between, then the plan */
+function fb2T7Work() {      // each slice is a replan's own FB2_T7_BUDGET pass on the window as it is now (the frames move on with the clock)
+  if (FB2.t7Work) return;
+  FB2.t7Work = setTimeout(() => { FB2.t7Work = null; if (!FB2.on || !FB2.t7 || FB2.t7.hit) return; try { fb2PlanT7(); } catch (e) { slog('fb2T7WorkError', { msg: String(e && e.message || e).slice(0, 120) }); } }, 4);
+}
 const fb2PBHas = (o, d0, d1) => { const C = o.a._pbc; return d0 < o.a.T + 2 || (!!C && C.ph === o.h.ph && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1); };
 function fb2PBRow(o, d0, d1) {
   const a = o.a, ph = o.h.ph; if (d0 < a.T + 2) { const r = []; for (let d = d0; d <= d1; d++) r.push(fb2PB(a.S, a.T + 1, d, ph)); return r; }
@@ -680,7 +686,7 @@ function fb2PlanT7(cScr) {
   const SP = S.length > FB2_T7_MAXS ? S.slice().sort((x, y) => y.w - x.w).slice(0, FB2_T7_MAXS) : S;
   if (cScr == null) { const tb = performance.now(); let left = 0;
     for (const o of SP) { if (fb2PBHas(o, from - 1 - o.l, from + W + 1 - o.l)) continue; if (performance.now() - tb > FB2_T7_BUDGET) { left++; continue; } fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l); }
-    if (left) { if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } FB2.t7.plan = { none: 'working' }; st.msg = TN + ' Power Bounce: working out the bounces for ' + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%)'; if (FB2.t7.workLogged !== true) { FB2.t7.workLogged = true; slog('fb2T7Working', { states: S.length, planned: SP.length, left }); } fb2Show(); render(); return true; } }
+    if (left) { fb2T7Work(); if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } FB2.t7.plan = { none: 'working' }; st.msg = TN + ' Power Bounce: working out the bounces for ' + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%)'; if (FB2.t7.workLogged !== true) { FB2.t7.workLogged = true; slog('fb2T7Working', { states: S.length, planned: SP.length, left }); } fb2Show(); render(); return true; } }
   for (const o of SP) { const b = fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l);
     for (let k = 0; k <= W; k++) for (const [d, q] of PRESS_ERR) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
     for (let i = 0; i < W + 3; i++) { if (b[i] >= G) e7[i] += o.w / tot; if (b[i] >= G - 1) e6[i] += o.w / tot; } }
