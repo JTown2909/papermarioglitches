@@ -1194,6 +1194,17 @@ function fb14Adopt(h) { let n = 0; const L = FB14.states, n0 = L.length; for (le
  * more than FB14_CATCH_F frames behind leaves them to the prefetch, at FB14_CATCH_MS a picture, and plans once they are
  * there (at most FB14_CATCH_MAX ms later: then it steps them itself as before) */
 const FB14_CATCH_F = 24, FB14_CATCH_MS = 10, FB14_CATCH_MAX = 1200, FB14_CATCH_WORK = 300000;     // (work: frames behind x states; below it, ~25 ms, the plan steps them itself)
+/* v204 (test_v131: 24000 states 139 frames behind and no pictures coming; the catch-up only ran in the plan loop's 30 ms tries, 2 a
+ * second, until FB14_CATCH_MAX stepped the rest at once, a 222 ms stall, the first plan at 2.5 s): while catching up the page steps
+ * the states itself, FB14_CU_SLICE ms then a yield (pictures, input and the clock go between), and plans the moment they are there */
+const FB14_CU_SLICE = 12;
+function fb14CatchLoop() {
+  if (FB14.cuLoop) return;
+  const run = () => { FB14.cuLoop = null; if (!FB14.cu || !FB14.on) return; fb14Prefetch(FB14_CU_SLICE);
+    if (!fb14Behind(performance.now())) { if (FB14.cuPlan) { FB14.cuPlan = false; try { if (!fb14Plan()) { if (typeof makePlan === 'function') makePlan(); } else if (typeof render === 'function') { fb14Show(); render(); } } catch (e) { slog('fb14CatchPlanError', { msg: String(e).slice(0, 160) }); } } return; }
+    FB14.cuLoop = setTimeout(run, 4); };
+  FB14.cuLoop = setTimeout(run, 4);
+}
 function fb14Lag(h) { if (FB14.pendChg) h = Math.min(h, FB14.pendChg.M + 10); let m = 0; for (const S of FB14.states) { const d = h - S.l - S.f; if (d > m) m = d; } return m; }
 function fb14Behind(now) {
   if (!FB14.on || !FB14.states.length || FB14.t0 == null) return false;
@@ -1319,7 +1330,7 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   // with a Charge is planned only once that Charge was seen (its frame is in the states); before it the beeps could only be wrong
   if ((stp.chg || turn === 3) && FB14.M[turn] == null && cAt == null) { if (FB14.waitChg !== turn) { FB14.waitChg = turn; slog('fb14WaitCharge', { turn }); } st.msg = 'T' + turn + ': waiting for this turn\'s ' + (turn === 3 ? 'Jammin\' Jelly' : 'Super Charge (its rays are read') + ', then the beeps or "No edge"' + (turn === 3 ? '.' : ').'); FB14.plan = { none: 'charge', turn }; cancelBeeps(); fb14Show(); render(); return true; }
   if (FB14.pendChg && cAt == null) { st.msg = 'WAIT, searching… this turn\'s Charge rays are being read. Wait on ' + (turn === 1 ? 'Cloud Nine\'s target (hand on Mario)' : 'Lakilester\'s Do Nothing') + '.'; FB14.plan = { none: 'reading', turn }; fb14Show(); render(); return true; }
-  if (cAt == null && fb14Behind(performance.now())) { FB14.cuPlan = true; fb14Prefetch(3 * FB14_CATCH_MS); return true; }     // v134: the prefetch catches the states up first (v203: a slice here too: a frame-less stretch, a slow page, still catches up, not one 300-500 ms step after FB14_CATCH_MAX)
+  if (cAt == null && fb14Behind(performance.now())) { FB14.cuPlan = true; fb14CatchLoop(); return true; }     // v134: the prefetch catches the states up first (v204: fb14CatchLoop steps them between pictures too: a frame-less stretch, a slow page, still catches up, not one 300-500 ms step after FB14_CATCH_MAX)
   const now = performance.now(), h = cAt != null ? cAt : fb14Horizon(now); fb14Advance(h);
   const EV0 = cAt == null && !window.__fb14WeighTest && fb14HasV() ? fb14Weigh(h, true) : null, L0 = EV0 && EV0.list.length ? fb14Sample(EV0.list, FB14_NSAMPLE) : null;     // v100: the same plan without the picture's evidence (logged)
   const Wg = (window.__fb14WeighTest || fb14Weigh)(h); FB14.doubt = Wg.doubt;     // (__fb14WeighTest: tests only, v91 hysteresis)

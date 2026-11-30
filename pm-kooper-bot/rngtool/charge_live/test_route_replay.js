@@ -13,6 +13,7 @@
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs');
 const LOGF = process.argv[2] || '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/9e47f827-timeout-timer-log-1793757328924.json';
+if (!require('fs').existsSync(LOGF)) { console.log('SKIP: the log is not on this machine (' + LOGF + '); pass it as the first argument'); process.exit(77); }
 const PAGE = process.argv[3] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const PAGE0 = process.argv[4] || '/dev/shm/tt/oldbuild/timeout_timer_standalone.html';
 const E = JSON.parse(fs.readFileSync(LOGF, 'utf8')).events;

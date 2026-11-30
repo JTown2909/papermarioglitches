@@ -2013,7 +2013,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v203';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v204';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2341,11 +2341,12 @@ function drawStrip() {
     ctx.font = '700 12px ' + css('--mono'); ctx.textAlign = 'center'; ctx.fillText(d.works ? (d.p != null && d.p < MARK_SOLID ? 'you ✓ ' + Math.round(100 * d.p) + '%' : 'you ✓') : 'you ✗', Math.max(24, Math.min(W - 24, xh)), Y0 - 18); ctx.textAlign = 'left';
     if (d.target != null) { const xm = X(d.target + 0.5); ctx.fillStyle = gold; ctx.fillRect(xm - 1, Y0 - 8, 2, CH + 16); }
   }
-  V.stripMarker = null;
+  V.stripMarker = null; V.stripAim = null;
   if (d.target != null && st.plan && d.src !== 'press') {   // the aimed frame: a marker in the middle of its cell (press when it reaches the now-line)
     const xm = X(d.target + 0.5); ctx.globalAlpha = d.stale ? 0.4 : 1;
     ctx.fillStyle = bg; ctx.fillRect(xm - 3, Y0 - 2, 6, CH + 4);
     ctx.fillStyle = gold; ctx.fillRect(xm - 1.5, Y0 - 12, 3, CH + 24);
+    V.stripAim = { x: xm, frame: d.target };
     const MK = stripMarker(st.plan); V.stripMarker = MK ? { kind: MK.kind, ring: MK.ring, x: xm, frame: d.target } : null;     // v111 (ii) (tests read V.stripMarker)
     if (MK) { ctx.beginPath(); ctx.moveTo(xm - 5, Y0 - 12); ctx.lineTo(xm + 5, Y0 - 12); ctx.lineTo(xm, Y0 - 5); ctx.closePath(); ctx.fill(); drawMarker(ctx, MK, Math.max(10, Math.min(W - 10, xm)), Y0 - 18, gold, '#ffffff'); }
     else { ctx.beginPath(); ctx.moveTo(xm - 7, Y0 - 20); ctx.lineTo(xm + 7, Y0 - 20); ctx.lineTo(xm, Y0 - 11); ctx.closePath(); ctx.fill(); }
@@ -2360,6 +2361,7 @@ function drawStrip() {
     const lab = st.plan && Math.abs(s) < 1e-9 ? 'press' : (s > 0 ? '+' : '') + (Math.round(s * 100) / 100) + ' s', tw = ctx.measureText(lab).width, lx = Math.max(0, Math.min(x + 3, W - tw - 1));
     ctx.fillRect(Math.min(x, W - 1), Y0 + CH + 12, 1, 5); if (lx > lastX + 6) { ctx.fillText(lab, lx, Y0 + CH + 28); lastX = lx + tw; }
   }
+  V.stripNow = nowD !== null ? { x: X(nowD), cw } : null;     // tests read the now-line beside V.stripMarker
   if (nowD !== null) {   // the now-line, with a halo so it reads on every cell colour
     const x = X(nowD);
     if (x >= 0 && x <= W) { ctx.fillStyle = bg; ctx.fillRect(x - 2.5, Y0 - 14, 5, CH + 28); ctx.fillStyle = ink; ctx.fillRect(x - 1, Y0 - 14, 2, CH + 28); }

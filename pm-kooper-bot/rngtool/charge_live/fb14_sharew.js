@@ -13,12 +13,14 @@ function fbsSrc() {
     + 'const FB14_WAVE_POST = ' + JSON.stringify(FB14_WAVE_POST) + ', FB14_WAVE_POST_B = ' + JSON.stringify(FB14_WAVE_POST_B) + ';\nconst FB14_REVIVE_SP = ' + JSON.stringify(FB14_REVIVE_SP) + ';\nlet FB14 = { box: null };\n'
     + 'const FB14_SHROOMS = ' + FB14_SHROOMS + ';\nconst fbShroomLeft = ' + fbShroomLeft.toString() + ';\nconst fbShroomUse = ' + fbShroomUse.toString() + ';\n'     // v152 (console 11-25 16:55: v149's Life Shroom helpers were not in the worker: "fbShroomLeft is not defined", every share job after a hit died)
     + fns.map(f => f.toString()).join('\n')
-    + '\nonmessage = e => { const d = e.data; FB14 = { box: d.boxP != null ? { P: d.boxP } : null }; const out = d.jobs.map(j => fb14ShareSync(j.L, j.a, j.b, d.turn, j.kind)); postMessage({ id: d.id, out }, out.map(x => x.buffer)); };';
+    + '\nonmessage = e => { const d = e.data; FB14 = { box: d.boxP != null ? { P: d.boxP } : null }; const out = d.jobs.map(j => { const r = fb14ShareSync(j.L, j.a, j.b, d.turn, j.kind); if (j.k != null && j.k !== 1) for (let i = 0; i < r.length; i++) r[i] *= j.k; return r; }); postMessage({ id: d.id, part: d.part, out }, out.map(x => x.buffer)); };';
 }
 function fbsOn() {
   if (window.__fbsSync || typeof Worker === 'undefined') return false;
   if (FBS.ok === false) return false;
-  if (!FBS.w) { try { FBS.w = new Worker(URL.createObjectURL(new Blob([fbsSrc()], { type: 'text/javascript' }))); FBS.w.onmessage = fbsDone; FBS.w.onerror = e => { slog('fbsWorkerError', { msg: String(e.message || e).slice(0, 160) }); FBS.ok = false; FBS.w = null; }; FBS.ok = true; } catch (e) { FBS.ok = false; return false; } }
+  if (!FBS.w) { try { FBS.ws = []; const src = URL.createObjectURL(new Blob([fbsSrc()], { type: 'text/javascript' }));
+    for (let k = 0; k < FBS_NW(); k++) { const w = new Worker(src); w.onmessage = fbsDone; w.onerror = e => { slog('fbsWorkerError', { msg: String(e.message || e).slice(0, 160) }); FBS.ok = false; FBS.w = null; }; FBS.ws.push(w); }
+    FBS.w = FBS.ws[0]; FBS.ok = true; } catch (e) { FBS.ok = false; return false; } }
   return true;
 }
 const fbsBoxP = () => (FB14.box && FB14.box.P != null ? FB14.box.P : null);
@@ -71,15 +73,29 @@ function fbsEnd(turn) {
   if (FBS.jobs && Object.keys(FBS.jobs).length) { FBS.next = { W, turn, hard, t: performance.now() }; return hard; }
   return fbsSend(W, turn, hard);
 }
+/* v204 (test_v131 on a busy machine: 24000 states, the first plan 3.5 s, all of it one worker's job): a job is split across
+ * FBS_NW workers (one per spare core, at most 4), each scoring a slice of the states; each slice's share is scaled by its part of
+ * the states' weight and the slices are added up when the last one is in */
+const FBS_NW = () => Math.max(1, Math.min(4, ((typeof navigator === 'object' && navigator.hardwareConcurrency) || 2) - 1));
 function fbsSend(W, turn, hard) {
-  const id = ++FBS.seq, jobs = W.map(w => ({ a: w.a, b: w.bx, kind: w.kind, L: w.L.map(S => fbClone(S)) }));
-  W.forEach(w => FBS.pend.add(w.key + ':' + w.a + ':' + w.b)); FBS.jobs = FBS.jobs || {}; FBS.jobs[id] = { W, t0: performance.now(), turn, gen: fbsGen(), hard }; FBS.softOnly = !hard;
-  try { FBS.w.postMessage({ id, turn, boxP: fbsBoxP(), jobs }); } catch (e) { slog('fbsPostError', { msg: String(e).slice(0, 120) }); FBS.ok = false; W.forEach(w => FBS.pend.delete(w.key + ':' + w.a + ':' + w.b)); delete FBS.jobs[id]; return false; }
+  const id = ++FBS.seq, nw = (FBS.ws && FBS.ws.length) || 1;
+  const parts = Array.from({ length: nw }, () => []);
+  for (const w of W) {
+    const tot = w.L.reduce((x, S) => x + S.w * S.lw, 0) || 1, n = w.L.length, k = n >= 2000 ? nw : 1;
+    for (let i = 0; i < k; i++) { const Ls = w.L.slice(Math.floor(i * n / k), Math.floor((i + 1) * n / k)); const t = Ls.reduce((x, S) => x + S.w * S.lw, 0);
+      parts[i].push({ a: w.a, b: w.bx, kind: w.kind, k: k === 1 ? 1 : t / tot, L: Ls.map(S => fbClone(S)), wi: W.indexOf(w) }); }
+  }
+  const used = parts.map((P, i) => i).filter(i => parts[i].length);
+  W.forEach(w => FBS.pend.add(w.key + ':' + w.a + ':' + w.b)); FBS.jobs = FBS.jobs || {}; FBS.jobs[id] = { W, t0: performance.now(), turn, gen: fbsGen(), hard, left: used.length, parts: used.map(i => parts[i]), out: W.map(() => null) }; FBS.softOnly = !hard;
+  try { used.forEach((i, j) => (FBS.ws ? FBS.ws[i] : FBS.w).postMessage({ id, part: j, turn, boxP: fbsBoxP(), jobs: parts[i].map(({ wi, ...x }) => x) })); } catch (e) { slog('fbsPostError', { msg: String(e).slice(0, 120) }); FBS.ok = false; W.forEach(w => FBS.pend.delete(w.key + ':' + w.a + ':' + w.b)); delete FBS.jobs[id]; return false; }
   return hard;
 }
 function fbsDone(e) {
-  const d = e.data, J = FBS.jobs && FBS.jobs[d.id]; if (!J) return; delete FBS.jobs[d.id];
-  J.W.forEach((w, i) => { FBS.pend.delete(w.key + ':' + w.a + ':' + w.b); FBS.cache.push({ key: w.key, a: w.a, b: w.bx, sh: d.out[i], turn: J.turn, kind: w.kind, n: w.L.length, ids: w.ids, gen: J.gen, t: performance.now() }); });
+  const d = e.data, J = FBS.jobs && FBS.jobs[d.id]; if (!J) return;
+  const P = J.parts ? J.parts[d.part || 0] : null;
+  if (P) { P.forEach((q, i) => { const r = d.out[i], o = J.out[q.wi]; if (!o) J.out[q.wi] = r; else for (let x = 0; x < o.length; x++) o[x] += r[x]; }); if (--J.left > 0) return; }
+  const out = P ? J.out : d.out; delete FBS.jobs[d.id];
+  J.W.forEach((w, i) => { FBS.pend.delete(w.key + ':' + w.a + ':' + w.b); FBS.cache.push({ key: w.key, a: w.a, b: w.bx, sh: out[i], turn: J.turn, kind: w.kind, n: w.L.length, ids: w.ids, gen: J.gen, t: performance.now() }); });
   while (FBS.cache.length > 12) FBS.cache.shift();
   FBS.lastMs = performance.now() - J.t0; slog('fbsShares', { turn: J.turn, jobs: J.W.length, ms: Math.round(FBS.lastMs), pad: fbsPad() });
   const N = FBS.next; FBS.next = null;

@@ -12,6 +12,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RT = path.resolve(__dirname, '..'), R = require(path.join(RT, 'pmrng_core.js'));
 const LOGF = process.argv[2] || '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/9e47f827-timeout-timer-log-1793757328924.json';
+if (!require('fs').existsSync(LOGF)) { console.log('SKIP: the log is not on this machine (' + LOGF + '); pass it as the first argument'); process.exit(77); }
 function grabFn(src, name) {
   const i = src.indexOf('function ' + name + '('); if (i < 0) throw new Error('no function ' + name);
   for (let k = src.indexOf('{', src.indexOf(')', i)), d = 0; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); }

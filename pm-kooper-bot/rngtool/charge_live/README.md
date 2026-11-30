@@ -5861,3 +5861,17 @@ Hallway 733-1109 against CHG_MIN 2000, true 5822+; Phase 1 1437-1815, true 4300+
   inputs 177 -> 125 ms and 114 -> 78 ms here (the 500 ms stall after 18:57 T3's press).
 - Tried and dropped: a ~270-seed core of Phase 1's window searched first. The window's time is mostly fixed (1.5-2.6 s either way).
 test_v203.
+
+## v204: the first Final Bowser plan with many states sooner, and the whole test suite run again
+
+- Catch-up (states behind the clock, e.g. 24000 states 140 frames back after a fresh lock): the page now steps them itself in
+  12 ms slices with a yield between (fb14CatchLoop), and plans the moment they are there. Before, a stretch with no pictures only
+  caught up in the plan loop's 2-a-second tries, then stepped the rest at once after 1.2 s. test_v131's case: the first plan
+  2.5 s -> 1.1-1.3 s, the longest page stall 322 -> 89-115 ms.
+- The share worker's job is split across up to 4 workers (one per spare core) when it has 2000+ states; each slice is scaled by its
+  share of the weight and the slices are added (the same answer as one worker; small jobs stay on one).
+- The strip publishes the now-line and the aim line (V.stripNow, V.stripAim). test_visual_offset now checks them (the offset
+  between them at the beep is the beep offset minus the visual offset, within a frame) instead of printing pixel guesses.
+- Tests: run_suite.sh runs every test_*.js (the ~40 added since v140 were missing), PASS / FAIL / SKIP per test and a count. Tests
+  whose user log or video is not on the machine exit 77 (SKIP) and name the file. test_route.js removed (its "jr" route is gone;
+  test_route_endgame covers the endgame route). test_hpbm reads HPBM_PAGE (PAGE is the timer's page).

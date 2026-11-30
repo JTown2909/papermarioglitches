@@ -14,6 +14,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const SP = '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad', U = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887';
 const PAGE = process.env.PAGE || SP + '/timeout_timer/timeout_timer_standalone.html';
 const LOG = U + '/54e25740-timeout-timer-log-1794071163309.json', CLIP = U + '/63e6e3da-2026-11-02_15-15-06.mkv', FR = SP + '/cap77/clip1506', NF = 540;
+{ const miss = [LOG, CLIP].filter(f => !require('fs').existsSync(f)); if (miss.length && !require('fs').existsSync(FR + '/f00539.jpg')) { console.log('SKIP: not on this machine: ' + miss.join(', ')); process.exit(77); } }
 const MAX_KB = 400;
 let bad = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) bad++; };
 (async () => {

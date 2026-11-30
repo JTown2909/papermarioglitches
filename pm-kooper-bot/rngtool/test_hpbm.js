@@ -2,7 +2,7 @@
  * fed to the page at the times the capture would show them (draw + 6 frames + video lag), the page's lock and plan, and
  * the plan's count checked against the boss model run from the true seed on the absolute confirm frame. Then a try with
  * a press 1 frame late is logged and the implied offset must come out +1 (when the count pins it).
- * usage: node test_hpbm.js [blooper|fb2] [n seeds]   (env PAGE: another build) */
+ * usage: node test_hpbm.js [blooper|fb2] [n seeds]   (env HPBM_PAGE: another build; python3 powerbounce/build_hpbm.py first) */
 const { chromium } = require('playwright');
 const BL = require('./powerbounce/blmodel.js'), FB = require('./powerbounce/fb2model.js');
 const FIGHT = process.argv[2] || 'blooper', N = +(process.argv[3] || 3);
@@ -15,7 +15,7 @@ const FMS = 1001 / 30, VLAG = 50;
     const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.addInitScript(() => { const real = performance.now.bind(performance); window.__dt = 0; performance.now = () => real() + window.__dt; });
     await p.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
-    await p.goto(process.env.PAGE || 'file:///tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/hpbm/high_power_bounce_manipulator_standalone.html');
+    await p.goto(process.env.HPBM_PAGE || 'file:///tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/hpbm/high_power_bounce_manipulator_standalone.html');
     const seed0 = (Math.random() * 4294967296) >>> 0, c0 = 5 + n * 3, p130 = (n * 7) % 26 * 5 + 2, p220 = (p130 + 5 * n) % 220;
     const ph = FIGHT === 'fb2' ? { p130, p220 } : null;
     // truth: per frame seed (start of frame), coin schedule, shines and bolts
