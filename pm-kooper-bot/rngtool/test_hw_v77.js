@@ -32,18 +32,18 @@ function truth(g) {
   return { S, step, shines };
 }
 async function open(b, file) { const p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => { const real = performance.now.bind(performance); window.__dt = 0; performance.now = () => real() + window.__dt; });
+  await p.addInitScript(() => { const real = performance.now.bind(performance); window.__dt = 0; window.__fz = null; performance.now = () => window.__fz != null ? window.__fz : real() + window.__dt; });   // __fz: the clock held during a game (how far the tracker simulates must not depend on how fast this machine runs it)
   await p.goto('file://' + file); return { p, errs }; }
 const game = async (P, g, menu, cScr, shines, tens) => P.p.evaluate(({ g, menu, cScr, shines, tens, IMPS }) => {
   const T = window.__tot, zw = T.zw, hi = T.RT().findIndex(s => s.turn === 'hw_spiny'), ti = T.RT().findIndex(s => s.prof === 'timeout');
   document.getElementById('s-prof').value = 'endgame'; document.getElementById('s-lead').value = '1.5'; document.getElementById('s-zwwin').value = '1';
   T.setStep(hi); if (T.hwHpReset) T.hwHpReset(); T.hwTrackerAt(g.seed, [g.q], 100000); if (T.HWHP && tens) T.HWHP.tens = Array(10).fill(tens === 'ten' ? 0.5 : 0);
   const vl = +document.getElementById('s-vlag').value || 0, pf = +document.getElementById('s-pfix').value || 0, tOf = (c, van) => zw.t0 + vl + (c + van + pf) * zw.rate;
-  const setNow = t => { window.__dt += t - performance.now(); };
+  const setNow = t => { window.__fz = null; window.__dt += t - performance.now(); window.__fz = t; };
   const cRead = g.Ct - g.sh; setNow(tOf(cRead, T.VAN.B()) + 20); T.zwInput('hw_spiny', tOf(cRead, T.VAN.B()), T.VAN.B(), IMPS);
   T.setStep(ti); T.zwUpdate(menu - 10);
   zw.vis = [[menu, cScr - 4]]; zw.visFrom = null; zw.visTo = null; zw.visLocked = true; for (const f of shines) T.zwTapF(f);
-  const n0 = T.SLOG.length; setNow(tOf(cScr, 0) + 30); T.st.plan = null; T.st.msg = null; T.makePlan(); const P = T.st.plan;
+  const n0 = T.SLOG.length; setNow(tOf(cScr, 0) + 30); T.st.plan = null; T.st.msg = null; T.makePlan(); const P = T.st.plan; window.__fz = null;
   return { plan: P ? { target: P.zwAbs, p: +P.mix.p.toFixed(9), pStates: +P.mix.pStates.toFixed(9), doubt: P.mix.doubt, groups: P.mix.groups, w: P.w } : null, pp: P && P.mix.ppStates != null ? P.mix.ppStates : null, win: P && P.mix.win, msg: P ? null : (T.st.msg || '').slice(0, 60),
     hp: T.SLOG.slice(n0).some(x => x.ev === 'zwNoEdgeHp'), parts: zw.parts.length, shadow: zw.shadow ? zw.shadow.length : 0 };
 }, { g, menu, cScr, shines, tens, IMPS });
