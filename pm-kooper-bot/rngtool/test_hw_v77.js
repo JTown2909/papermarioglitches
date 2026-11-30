@@ -9,7 +9,7 @@
 'use strict';
 const { chromium } = require('playwright'), { execSync } = require('child_process'), fs = require('fs'), path = require('path');
 const SP = '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad', N = +(process.argv[2] || 30);
-const V79 = SP + '/timeout_timer/timeout_timer_standalone.html', V77 = SP + '/v77ref/timeout_timer_standalone.html';
+const V79 = process.env.PAGE || SP + '/timeout_timer/timeout_timer_standalone.html', V77 = SP + '/v77ref/timeout_timer_standalone.html';
 const R = require('./pmrng_core.js');
 function buildV77() {
   const src = SP + '/v77ref_src', H = src + '/pm-kooper-bot/rngtool', top = execSync('git rev-parse --show-toplevel', { cwd: __dirname }).toString().trim();

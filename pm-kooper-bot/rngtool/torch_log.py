@@ -1,4 +1,5 @@
-# (run from the emulator working dir, bot1/) import os, sys, json
+# (run from the emulator working dir, bot1/)
+import os, sys, json
 os.environ['M64P_DBG'] = '1'
 from emu import *
 from pm import *

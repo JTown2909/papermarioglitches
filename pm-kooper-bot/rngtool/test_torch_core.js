@@ -2,7 +2,7 @@
  * The coin pattern seen in the room must match the true seed with the room's torch phase. Other phases may also match
  * (torches landing in the same gaps between coin draws so far): they give the same seed, so they are the same lock. */
 const R = require('./pmrng_core.js'), fs = require('fs'), path = require('path');
-const dir = '/tmp/claude-0/pm/bot1/data'; let pass = 0, n = 0;
+const dir = process.env.TORCH_DIR || path.join(__dirname, 'fixtures/torch');   let pass = 0, n = 0;   // torch_log.py output (12 runs, committed)
 for (const fn of fs.readdirSync(dir).filter(f => f.startsWith('torch_'))) {
   const j = JSON.parse(fs.readFileSync(path.join(dir, fn))); const coins = []; let s0 = null;
   j.toks.forEach((tk, f) => { if (tk.includes('C')) coins.push(f); });
