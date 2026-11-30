@@ -13,6 +13,7 @@
 #   test_charge_clips, test_charge_feed   charge_live/ clip and capture-feed tools (a served folder of frames)
 #   test_replay_log LOG              a user log replayed (run below for each log that is on this machine)
 #   test_cam, test_cam2..4, test_press_sim   footage from rec_video_menu.py / rec_video_confirm.py in /dev/shm/pmbot
+export PAGE=${PAGE:-/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html}  # the tests that take PAGE= (no default of their own)
 OUT=${OUT:-/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/suite}; mkdir -p "$OUT"; cd "$(dirname "$0")"
 HARNESS=" test_fb14_page test_fb14_live test_fb2_page test_jr_page test_dup_page test_charge_clips test_charge_feed test_replay_log test_cam test_cam2 test_cam3 test_cam4 test_press_sim "
 T=$(ls test_*.js charge_live/test_*.js | sed 's/\.js$//' | while read t; do case "$HARNESS" in *" $(basename $t) "*) ;; *) echo $t;; esac; done)
