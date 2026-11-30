@@ -5810,3 +5810,11 @@ which had moved on meanwhile, so the plan asked again and waited again - no plan
   -1.87: T2's read (133 ms gap, flagged by v198) was ~4.6 frames late, outside the carry's -3 .. +3. T3 / T4 agree with each other
   (both ~2-3 frames early: the runner, not the read).
 test_v200.
+
+### v200 (cont.): fewer Final Bowser stalls
+
+- fbCoinCount: fb14Weigh / fbp1Weigh count the coin in one pass over sorted shines and taps (was filters per state). The 18:57 T4
+  states (12000): 23 ms -> 6 ms, the same states kept and the same doubt. Phase 1's 40000-state weigh stalled 440 ms on a shine.
+- fbsLookup: off a live plan (the anchor, the broad check, the evidence log) a share of this lock's of any age stands in; the page
+  thread's own share (150-300 ms after fb14Plan, 8 of the run's 44 stalls) runs only when there is no answer at all. fb14EvLog's
+  share without the picture's evidence is taken only from the worker's answers.

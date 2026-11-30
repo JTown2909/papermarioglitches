@@ -44,7 +44,7 @@ function fbsLookup(L, a, b, turn, kind) {
   // with every shine, and with that many states the sample moves too, so an answer for the exact states never came back in time.
   // An answer for the same lock (fbsGen), turn, kind and frames stands in (newest first): under FBS_STALE ms old, or any age
   // while a fresher one is being worked out; the fresh one is still asked for (soft: the plan does not wait on it)
-  const g = fbsGen(), now = performance.now(), o = FBS.cache.filter(e => e.gen === g && e.turn === turn && e.kind === kind && e.a <= a && e.b >= b && (now - e.t < FBS_STALE || FBS.pend.size)).pop();
+  const g = fbsGen(), now = performance.now(), o = FBS.cache.filter(e => e.gen === g && e.turn === turn && e.kind === kind && e.a <= a && e.b >= b && (now - e.t < FBS_STALE || FBS.pend.size || (!FBS.live && FBS.ok === true && FBS.w))).pop();     /* v200: off a live plan (the anchor, the broad check, the evidence log) any age of this lock's: never the page thread's own share (18:57: 150-300 ms stalls after fb14Plan) */
   if (o) { FBS.stale = (FBS.stale || 0) + 1; if (FBS.live && now - o.t > FBS_FRESH) fbsWant(key, a, b, kind, L, true); return o.sh.slice(a - o.a, b - o.a + 1); }
   // v199: an answer of this lock / turn / kind that covers the window's start and FBS_PART of it stands in too (the frames past its end
   // read 0 until the fresh one, asked for soft, is in): a plan from the frames it has instead of none while the worker catches up

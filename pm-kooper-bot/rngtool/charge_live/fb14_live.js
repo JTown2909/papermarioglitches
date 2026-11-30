@@ -1111,6 +1111,21 @@ function fb14HideWatch(t, present) {
 }
 /* the states' weights from the coin since their lock (as fb2Prune / zwUpdate): a seen shine a state has, a predicted
  * shine inside a watched stretch that was not seen (missed), a seen shine it does not have (false) */
+/* v200 (console 11-30 18:57: Phase 1's coin weigh over 40000 states stalled the page 440 ms, a picture gap with it): the coin's counts for one
+ * state in one pass over the sorted shines and taps, as fb14Weigh / fbp1Weigh counted them with filters: a = taps near a shine, b = taps near
+ * none, c = shines in a bar stretch (before h - 6, not skipped) no tap was near. Ts: the taps' frames, sorted, under h; vis: [a, b] sorted by a;
+ * skip(f): a shine not read (fire, Bowser's hit); m0 / m1: taps (and shines) masked for this state (null: none) */
+function fbLB(A, x) { let lo = 0, hi = A.length; while (lo < hi) { const m = (lo + hi) >> 1; if (A[m] < x) lo = m + 1; else hi = m; } return lo; }
+function fbCoinCount(sh, l, from, Ts, h, vis, skip, m0, m1, nlo, nhi) {
+  let a = 0, b = 0, c = 0; const i0 = fbLB(Ts, from + l), n = sh.length, inM = x => m0 != null && x >= m0 && x <= m1;
+  let sorted = true; for (let k = 1; k < n; k++) if (sh[k] < sh[k - 1]) { sorted = false; break; }
+  const S = sorted ? sh : sh.slice().sort((x, y) => x - y);
+  for (let i = i0, j = 0; i < Ts.length; i++) { const x = Ts[i]; if (inM(x)) continue; while (j < n && S[j] + l < x - nhi) j++; if (j < n && S[j] + l <= x - nlo) a++; else b++; }
+  for (let j = 0, k = i0, v = 0; j < n; j++) { const f = S[j] + l; if (!(f < h - 6) || inM(f) || (skip && skip(f))) continue;
+    while (v < vis.length && vis[v][1] < f) v++; let inV = false; for (let q = v; q < vis.length && vis[q][0] <= f; q++) if (f >= vis[q][0] && f <= vis[q][1]) { inV = true; break; } if (!inV) continue;
+    while (k < Ts.length && Ts[k] < f + nlo) k++; let hit = false; for (let q = k; q < Ts.length && Ts[q] <= f + nhi; q++) if (!inM(Ts[q])) { hit = true; break; } if (!hit) c++; }
+  return [a, b, c];
+}
 function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (the before / after log)
   // a stretch counts from 1 s after the bar came up to 4 frames before it went (a shine drawn later never showed)
   const vis = FB14.vis.concat(FB14.visFrom != null ? [[FB14.visFrom, null]] : []).map(([a, b]) => [fbPic(a) + 30, Math.min(b == null ? h - 4 : fbPic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
@@ -1120,10 +1135,9 @@ function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (
   // emulator renders, and a dropped picture reads it later still; v72's Duplighost tracker takes 4)
   const Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), nlo = FB14.wide ? FB14_WIDE[0] : -2, nhi = FB14.wide ? FB14_WIDE[1] : 4.5, near = (x, f) => x - f >= nlo && x - f <= nhi;
   let mx = 0, tot0 = 0; const out = [], cnt = { fire: 0, cls: 0, bolt: 0 }, bolts = !noV && FB14_BOLT_D != null && FB14.bolts.length ? FB14.bolts.map(t => fbPic(t) - FB14_BOLT_D) : null, useV = !noV && (bolts || Object.keys(FB14.atk || {}).length);
+  const Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
   for (const S of FB14.states) {
-    tot0 += S.w; const sh = S.sh.map(f => f + S.l), taps = tapF.filter(x => x < h && x >= S.from + S.l); let lw = 1, err = 0;
-    for (const x of taps) if (sh.some(f => near(x, f))) lw *= Lm; else { lw *= Lf; err++; }
-    for (const f of sh) if (f < h - 6 && !inFire(f) && vis.some(([a, b]) => f >= a && f <= b) && !taps.some(x => near(x, f))) { lw *= FB_PMISS; err++; }
+    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, fireF.length ? inFire : null, null, null, nlo, nhi); let lw = Math.exp(na * lLm + nb * lLf + nc * lPm), err = nb + nc;
     if (FB14.missed) for (const k in FB14.missed) { const o = S.out[k]; if (o && (o.off || (o.v != null && !o.miss))) { lw *= FB14_MISSW; err++; } }
     if (FB14.hits) for (const k in FB14.hits) { const o = S.out[k]; if (o && (o.off || (o.v != null && o.miss))) { lw *= FB14_MISSW; err++; } }   // v129: Bowser was seen to hit that turn   // v86: Bowser was seen to miss that turn
     if (useV) lw *= fb14V100(S, h, null, cnt) * (bolts ? fb14BoltLik(S, h, bolts, cnt) : 1);     // v100: Bowser's attacks; v103: the lightning (soft)
@@ -1244,6 +1258,7 @@ function fb14ShareU(L, a, b, turn) {
 const fb14HasV = () => !!((FB14_BOLT_D != null && FB14.bolts && FB14.bolts.length) || Object.keys(FB14.atk || {}).length);
 function fb14EvLog(turn, W0, Wg, L0, C, from, W, X, D, PD) {
   let pp0 = null;
+  if (L0 && typeof FBS === 'object' && FBS.ok === true && FBS.w && !fbsLookup(L0, from - D, from + W + X + D, turn, fb14Kind(turn) === 'cn' ? (fb14SkipPhase() ? 'skip' : 'cn') : 'nothing')) L0 = null;     // v200: the log's share only from the worker's answers
   if (L0) { const sh0 = fb14ShareU(L0, from - D, from + W + X + D, turn), pr0 = { id: 'fb14', share: (a, b) => (a === from - D ? sh0 : sh0.slice(a - (from - D), b - (from - D) + 1)) };
     const C0 = zwChoose(L0, from, W, PD, pr0, { d: fb14DoubtFloor(turn, W0.doubt), b3: fb14Blind(turn), b4: 0 }); pp0 = C0.none ? +(C0.pp || 0).toFixed(3) : +C0.pp.toFixed(3); }
   const e = { turn, cut: Wg.cnt, states0: W0.kept, states: Wg.kept, doubt0: +W0.doubt.toFixed(4), doubt: +Wg.doubt.toFixed(4), pp0, pp: C.pp != null ? +C.pp.toFixed(3) : null, atk: FB14.atk, bolts: FB14_BOLT_D != null ? FB14.bolts.length : undefined };
