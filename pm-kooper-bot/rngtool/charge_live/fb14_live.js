@@ -741,11 +741,13 @@ function fbHistAdd(steps, sec, how) {
  * to use (tests: leave one out), else the built-in and this browser's */
 function fbHistCands(S, sec, H) {
   if (!S || !(sec > 0)) return null;
-  const lim = Math.max(30, 1.5 * sec), offs = (H || fbHistAll()).filter(x => x[1] <= Math.min(FBH_MAXS, lim)).map(x => x[0] - FBH_RATE * x[1]);
+  const lim = Math.max(30, 1.5 * sec), G = (H || fbHistAll()).filter(x => x[1] <= Math.min(FBH_MAXS, lim)), offs = G.map(x => x[0] - FBH_RATE * x[1]),
+    sc = Math.max(5, 0.1 * sec), wOf = G.map(x => Math.exp(-Math.abs(x[1] - sec) / sc));     /* v199: a gap's weight by how close its length is to this one's */
   if (!offs.length) return null;
-  const pad = Math.max(FBH_PAD, Math.round(FBH_PADS * sec)), c = FBH_RATE * sec, iv = offs.map(o => [Math.max(FBS_LO, Math.round(c + o - pad)), Math.round(c + o + pad)])     /* v195: the pad grows with the gap (11-29 14:39 Phase 1 -> Phase 2: 52 steps past a 40 pad at 227 s) */.filter(r => r[1] > r[0]).sort((a, b) => a[0] - b[0]), R = [];
-  for (const r of iv) { const L = R[R.length - 1]; if (L && r[0] <= L[1] + 1) { L[1] = Math.max(L[1], r[1]); L.n++; } else R.push([r[0], r[1], 1]); }
-  // too wide: the ranges with the most gaps behind them first
+  const pad = Math.max(FBH_PAD, Math.round(FBH_PADS * sec)), c = FBH_RATE * sec, iv = offs.map((o, i) => [Math.max(FBS_LO, Math.round(c + o - pad)), Math.round(c + o + pad), wOf[i]])     /* v195: the pad grows with the gap (11-29 14:39 Phase 1 -> Phase 2: 52 steps past a 40 pad at 227 s) */.filter(r => r[1] > r[0]).sort((a, b) => a[0] - b[0]), R = [];
+  for (const r of iv) { const L = R[R.length - 1]; if (L && r[0] <= L[1] + 1) { L[1] = Math.max(L[1], r[1]); L[2] += r[2]; } else R.push([r[0], r[1], r[2]]); }
+  // too wide: the ranges with the most weight behind them first (v199, console 11-30 18:57 T1: the count alone dropped the
+  // Phase 1 -> Phase 2 range, two 230-246 s gaps, for ranges of many short gaps; the lock came 9 s after the Charge)
   let keep = R, tot = R.reduce((t, r) => t + r[1] - r[0] + 1, 0);
   if (tot > FBH_MAXC) { keep = []; tot = 0; for (const r of R.slice().sort((a, b) => b[2] - a[2])) { if (tot + r[1] - r[0] + 1 > FBH_MAXC) continue; keep.push(r); tot += r[1] - r[0] + 1; } keep.sort((a, b) => a[0] - b[0]); }
   if (!keep.length) return null;

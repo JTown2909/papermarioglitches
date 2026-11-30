@@ -5781,3 +5781,15 @@ Found with true seeds sent to the live e2e page (fb14TruthPlan, fb14TruthSkipChe
   carried matches ruled out by the coin; 18:59's T2 after a hit, carried + fresh, worked). A narrowed carried lock runs the whole read in the
   background (no beep hold) and locks again with the fresh fits when it is in (fb14CarryFreshIn).
 - T4 does not beep on a disputed lock (coin warning; console 19:14: 0.80 doubt, the beep, no wave).
+
+## v199: the gap-history window keeps the gaps like this one (console 11-30 18:57 Phase 2 T1)
+
+Phase 2 T1 came 228.8 s after Phase 1's lock (true seed 3256b962, 22318 steps on). The gap-history window is capped at
+FBH_MAXC (1200) seeds; over it, fbHistCands kept the ranges with the most gaps behind them, so the many short Phase 2 gaps
+pushed out the one range the two built-in Phase 1 -> Phase 2 gaps (230.4 s, 246.0 s) point at. The window held 95fe97a1
+(ratio 1.12), the full search went next and T1 locked 9 s after its Charge (planned 65%). Each gap now weighs
+exp(-|its seconds - this gap's| / max(5, 0.1 x seconds)) and the ranges keep by summed weight: the built-in list alone locks
+3256b962 in the window (1043 seeds, 3 ranges). test_v199, fixtures/console_v199.json.
+
+tools/turn_report.py: a per-turn table of a session log (result, the plan's claimed chance, the wait from the Charge to the
+press, the plan's age at the press, lock time, plans, the press reading, main-thread stalls). `python3 -I tools/turn_report.py LOG.json --md`.
