@@ -5899,3 +5899,20 @@ The page is called ChargeTime (title and header). Under the name, a Category dro
 All Bosses, Reverse All Cards, Glitchless (remembered per browser, localStorage 'chargetime-category'; logged as 'category'). Only
 Any% (No ACE) has a route so far: another choice shows a note that the route below is Any% (No ACE)'s. The "JP · Duplighosts · ..."
 line is gone; the version sits small beside the name.
+
+### v206 also: cleaner Final Bowser plans, beeps that keep time, the title's colours (console 11-30 15:12 and its video)
+- **Phase 2 T3's 169-284 ms plans.** Profiled (scratchpad prof/p3.js: a lever turn with 12000 / 24000 states, the page's own plan loop
+  and re-score for 6 s, the kept states a fifth of them as in the run's broad check): a plan 208 ms, of it fb14Sample 76 ms (the broad
+  check wrapped every state in Object.create on every plan, so fb14U hashed each again: its cache sat on the wrapper), the broad share
+  57 ms, stepping to the clock up to 78 ms. Now: the broad check samples the real states (fb14Sample(L, n, noLw)); states behind by more
+  than FB14_CATCH_WORK (80000) state-frames go to the catch-up loop's slices whatever the frames behind (FB14_CATCH_MINF 2); the
+  re-score starts the catch-up loop as the plan does (with a plan up nothing stepped them until FB14_CATCH_MAX, then all at once).
+  12000 states with the broad check: plan 208 -> ~55 ms, the longest stall in 6 s 214 -> 53 ms (24000: 104).
+- **Beeps late by the audio clock.** The video's audio (Desktop Audio / Twitch Stream tracks; the page's 880 / 880 / 1320 Hz squares,
+  every series 3.05 s before the log's time) puts every last beep within 25 ms of its plan, except T6: all three 80 ms late. The
+  input display: the runner's A lights 50-100 ms before the planned press on every turn (their usual), on T6 at +0 (followed the late
+  beeps): the page's "+2.28 frames" was the beeps. The page thread being busy does not move currentTime (checked); the audio clock
+  losing time while beeps wait (the audio thread starved) does. shared/beeps.js: the audio-to-page offset is sampled (median of 5) and
+  a watchdog moves beeps not yet sounding when it drifts over 15 ms (beepsResync). Share workers: at most 2, 2 cores left free.
+  test_v206 A: an 80 ms loss mid-series moves beeps 2 and 3 back on time.
+- **Title:** Charge in Super Charge's menu-icon pink (#e87090), Time in the Time Out Star Spirit's yellow (#f0e010) with its brown outline.

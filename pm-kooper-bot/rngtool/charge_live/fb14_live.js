@@ -1193,7 +1193,11 @@ function fb14Adopt(h) { let n = 0; const L = FB14.states, n0 = L.length; for (le
  * state ~200 frames up to the horizon at once, ~1 ms a frame for 12000 states): a live plan or tick that finds the states
  * more than FB14_CATCH_F frames behind leaves them to the prefetch, at FB14_CATCH_MS a picture, and plans once they are
  * there (at most FB14_CATCH_MAX ms later: then it steps them itself as before) */
-const FB14_CATCH_F = 24, FB14_CATCH_MS = 10, FB14_CATCH_MAX = 1200, FB14_CATCH_WORK = 300000;     // (work: frames behind x states; below it, ~25 ms, the plan steps them itself)
+const FB14_CATCH_F = 24, FB14_CATCH_MS = 10, FB14_CATCH_MAX = 1200, FB14_CATCH_WORK = 80000;     // (work: frames behind x states; below it the plan steps them itself)
+/* v206 (console 11-30 15:12 Phase 2 T3: plans stalled 169-284 ms; profiled with 24000 states: a plan 154 ms, 73 of it stepping
+ * the states up to the clock): states behind by more than ~10 ms of stepping (FB14_CATCH_WORK state-frames, ~0.13 us each) go
+ * to the catch-up loop's 12 ms slices whatever the frames behind (it was: more than FB14_CATCH_F frames AND that much work) */
+const FB14_CATCH_MINF = 2;
 /* v204 (test_v131: 24000 states 139 frames behind and no pictures coming; the catch-up only ran in the plan loop's 30 ms tries, 2 a
  * second, until FB14_CATCH_MAX stepped the rest at once, a 222 ms stall, the first plan at 2.5 s): while catching up the page steps
  * the states itself, FB14_CU_SLICE ms then a yield (pictures, input and the clock go between), and plans the moment they are there */
@@ -1209,7 +1213,7 @@ function fb14Lag(h) { if (FB14.pendChg) h = Math.min(h, FB14.pendChg.M + 10); le
 function fb14Behind(now) {
   if (!FB14.on || !FB14.states.length || FB14.t0 == null) return false;
   const lag = fb14Lag(fb14Horizon(now));
-  if (lag <= FB14_CATCH_F || lag * FB14.states.length <= FB14_CATCH_WORK) { if (FB14.cu) { slog('fb14CaughtUp', { ms: Math.round(now - FB14.cu.t), lag0: FB14.cu.lag }); FB14.cu = null; } return false; }
+  if (lag <= FB14_CATCH_MINF || lag * FB14.states.length <= FB14_CATCH_WORK) { if (FB14.cu) { slog('fb14CaughtUp', { ms: Math.round(now - FB14.cu.t), lag0: FB14.cu.lag }); FB14.cu = null; } return false; }
   if (!FB14.cu) { FB14.cu = { t: now, lag, plan: false }; slog('fb14CatchUp', { lag, states: FB14.states.length }); }
   if (now - FB14.cu.t > FB14_CATCH_MAX) { slog('fb14CatchUpLate', { lag, ms: Math.round(now - FB14.cu.t) }); FB14.cu = null; return false; }
   return true;
@@ -1255,12 +1259,16 @@ function fb14U(S) {
     S.u = ((Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) % 1000003) / 1000003; }
   return S.u;
 }
-function fb14Wrap(S, pi) { const W = Object.create(S); W.w = S.w * (S.lw || 1) / pi; W.lw = 1; W.pi = pi; W.base = S; return W; }
-function fb14Sample(L, n) {
-  if (L.length <= n) return L;
-  const tot = L.reduce((a, S) => a + S.w * (S.lw || 1), 0) || 1, out = [];
-  for (const S of L) { const pi = Math.min(1, n * S.w * (S.lw || 1) / tot); if (pi > 0 && fb14U(S) < pi) out.push(fb14Wrap(S, pi)); }
-  return out.length ? out : L.slice(0, n);
+function fb14Wrap(S, pi, noLw) { const W = Object.create(S); W.w = S.w * (noLw ? 1 : (S.lw || 1)) / pi; W.lw = 1; W.pi = pi; W.base = S; return W; }
+/* noLw (v206): weigh by the prior alone (the broad check: every state the coin has not ruled out). It was done by wrapping all of
+ * them (Object.create, lw 1) on every plan, so each wrapper hashed its state again (fb14U's cache sat on the wrapper): a 12000-state
+ * plan spent ~76 ms here (console 15:12 Phase 2 T3, 169-284 ms plans). The real states are sampled now, their hash kept. */
+function fb14Sample(L, n, noLw) {
+  const wt = S => S.w * (noLw ? 1 : (S.lw || 1));
+  if (L.length <= n) return noLw ? L.map(S => { const X = Object.create(S); X.lw = 1; return X; }) : L;
+  const tot = L.reduce((a, S) => a + wt(S), 0) || 1, out = [];
+  for (const S of L) { const pi = Math.min(1, n * wt(S) / tot); if (pi > 0 && fb14U(S) < pi) out.push(fb14Wrap(S, pi, noLw)); }
+  return out.length ? out : (noLw ? L.slice(0, n).map(S => { const X = Object.create(S); X.lw = 1; return X; }) : L.slice(0, n));
 }
 // the plan's sample again, with the states' weights now (those the coin has cut are out); null: none left, sample afresh
 function fb14Resample(Ls, list) {
@@ -1374,7 +1382,7 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   const live = cAt == null && typeof fbsOn === 'function' && fbsOn(); if (live) fbsBegin();
   const t1 = performance.now(), share = fb14ShareU(L, from - D, from + W + KF + X + D, turn), ms = Math.round(performance.now() - t1);
   if (live) {     // v129: the anchor's / broad check's states and the plan-without-the-picture's, over the same frames, in the same round
-    const B = FB14.states.filter(S => S.err == null || S.err <= FB_MAXERR); if (B.length > Wg.list.length && !window.__fb14NoBroad) fb14ShareU(fb14Sample(B.map(S => { const Xs = Object.create(S); Xs.lw = 1; return Xs; }), FB14_NSAMPLE), from - D, from + W + KF + X + D, turn);
+    const B = FB14.states.filter(S => S.err == null || S.err <= FB_MAXERR); if (B.length > Wg.list.length && !window.__fb14NoBroad) fb14ShareU(fb14Sample(B, FB14_NSAMPLE, true), from - D, from + W + KF + X + D, turn);
     if (L0) fb14ShareU(L0, from - D, from + W + KF + X + D, turn);
     if (fbsEnd(turn)) { st.msg = 'Planning T' + turn + ' (in the background)…'; fb14Show(); render(); return true; } }
   const prof = { id: 'fb14', key: keyT ? keyS : 0, share: (a, b) => (a === from - D ? share : share.slice(a - (from - D), b - (from - D) + 1)) };
@@ -1478,7 +1486,7 @@ function fb14Relock3(h) {
 function fb14Broad(C, Wg, turn, d, PD) {
   if (C.none || C.target == null) return C;
   const B = FB14.states.filter(S => S.err <= FB_MAXERR); if (B.length <= Wg.list.length) return C;
-  const L = fb14Sample(B.map(S => { const X = Object.create(S); X.lw = 1; return X; }), FB14_NSAMPLE), Dm = Math.max(...(PD || [[0, 1]]).map(x => Math.abs(x[0])));
+  const L = fb14Sample(B, FB14_NSAMPLE, true), Dm = Math.max(...(PD || [[0, 1]]).map(x => Math.abs(x[0])));
   const sh = fb14ShareU(L, C.target - Dm, C.target + Dm, turn), at0 = sh[Dm] || 0, bl = fb14Blind(turn); let v = 0; for (const [dd, q] of (PD || [[0, 1]])) v += q * (sh[dd + Dm] || 0);
   const pp = (1 - d) * at0 + d * bl, p = (1 - d) * v + d * bl; C.broad = { states: B.length, kept: Wg.list.length, pp: +pp.toFixed(3), ppKept: +C.pp.toFixed(3) };
   if (window.__fb14NoBroad) return C;     // (diagnostic: the e2e's before run, NOBROAD=1)
@@ -1517,7 +1525,7 @@ function fb14Anchor(C, from, W, turn, PD, nKept) {
   PD = PD || [[0, 1]];
   const bl = fb14Blind(turn), at = c => C.share[c - C.a] || 0, honest = c => (1 - C.doubt) * at(c) + C.doubt * bl, thr = Math.max(num('zwedge'), C.pp - FB14_ANCHOR_TOL);
   const Dm = Math.max(...PD.map(x => Math.abs(x[0])));
-  let bsh = null; { const B = FB14.states.filter(S => S.err == null || S.err <= FB_MAXERR); if (B.length > (nKept || 0) && !window.__fb14WeighTest && !window.__fb14NoBroad) { const L = fb14Sample(B.map(S => { const X = Object.create(S); X.lw = 1; return X; }), FB14_NSAMPLE); bsh = fb14ShareU(L, from - Dm, from + W + Dm, turn); } }
+  let bsh = null; { const B = FB14.states.filter(S => S.err == null || S.err <= FB_MAXERR); if (B.length > (nKept || 0) && !window.__fb14WeighTest && !window.__fb14NoBroad) { const L = fb14Sample(B, FB14_NSAMPLE, true); bsh = fb14ShareU(L, from - Dm, from + W + Dm, turn); } }
   const real = c => { let v = 0, vb = 0; for (const [d, q] of PD) { v += q * at(c + d); if (bsh) vb += q * (bsh[c + d - (from - Dm)] || 0); } const r = (1 - C.doubt) * v + C.doubt * bl; return bsh ? Math.min(r, (1 - C.doubt) * vb + C.doubt * bl) : r; };
   const cands = []; for (let c = from; c <= from + W; c++) if (honest(c) >= thr - 1e-12) cands.push([c, real(c)]);
   if (C.target >= from && C.target <= from + W && !cands.some(x => x[0] === C.target)) cands.push([C.target, real(C.target)]);
@@ -1553,7 +1561,7 @@ function fb14Tick(t) {
   const P = st.plan; if (!P || !P.fb14 || P.stopped || P.tPress < performance.now() - 300) return;
   if (FB14.pendChg) return;
   { const HW = FB14.hideWatch; if (HW && HW.gone && performance.now() - HW.gone < 600) return; }     // v91 (log E 1510.8 s): the bar just hid: maybe the confirm, no replan
-  if (fb14Behind(performance.now())) return 'behind';     // v134
+  if (fb14Behind(performance.now())) { fb14CatchLoop(); return 'behind'; }     // v134; v206: the re-score starts the catch-up loop too (it only came from a plan: with a plan up, nothing stepped them until FB14_CATCH_MAX, then all at once)
   const h = fb14Horizon(performance.now()); if (FB14.tickH === h) return; FB14.tickH = h;
   // v76: re-score exactly as the plan scored (log 1794071163309, Final Bowser T2: 37 plans in 9 s). The tick summed the press
   // spread over -1..+1 only, while the plan's pressDist() reaches -4..+4 (the runner's spread, sd ~1.5): every re-score read

@@ -76,7 +76,8 @@ function fbsEnd(turn) {
 /* v204 (test_v131 on a busy machine: 24000 states, the first plan 3.5 s, all of it one worker's job): a job is split across
  * FBS_NW workers (one per spare core, at most 4), each scoring a slice of the states; each slice's share is scaled by its part of
  * the states' weight and the slices are added up when the last one is in */
-const FBS_NW = () => Math.max(1, Math.min(4, ((typeof navigator === 'object' && navigator.hardwareConcurrency) || 2) - 1));
+// v206: at most 2, and 2 cores left free (v204's up to 4 gained ~nothing on the jobs measured and competes with the capture, the game and the audio thread)
+const FBS_NW = () => Math.max(1, Math.min(2, ((typeof navigator === 'object' && navigator.hardwareConcurrency) || 2) - 2));
 function fbsSend(W, turn, hard) {
   const id = ++FBS.seq, nw = (FBS.ws && FBS.ws.length) || 1;
   const parts = Array.from({ length: nw }, () => []);

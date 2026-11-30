@@ -34,8 +34,8 @@ const LOG = process.env.LOG || '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10
   ok(r1.n > 1 && r1.maxSlice < 40 && r1.lag1 <= r1.F, '1. the prefetch catches them up in ' + r1.n + ' slices of at most ' + r1.maxSlice.toFixed(1) + ' ms (lag now ' + r1.lag1 + ')');
   ok(r1.logs.includes('fb14CatchUp') && r1.logs.includes('fb14CaughtUp'), '1. logged: ' + r1.logs.join(', '));
   ok(r1.late === false, '1. after FB14_CATCH_MAX the plan steps the states itself');
-  const src = await E(`String(fb14Frame).includes('fb14Prefetch(FB14_CATCH_MS)') && String(fb14Tick).includes("fb14Behind(performance.now())) return 'behind'")`);
-  ok(src === true, '1. the picture loop runs the catch-up and the tick defers to it');
+  const src = await E(`String(fb14Frame).includes('fb14Prefetch(FB14_CATCH_MS)') && String(fb14Tick).includes("fb14Behind(performance.now())) { fb14CatchLoop(); return 'behind'")`);     // v206: the re-score also starts the catch-up loop
+  ok(src === true, '1. the picture loop runs the catch-up and the tick defers to it (v206: and starts the catch-up loop)');
   // (2) the T4 re-read with the reader reset meanwhile
   if (fs.existsSync(LOG)) {
     const Lg = JSON.parse(fs.readFileSync(LOG, 'utf8')), Ev = Lg.events, cap = Lg.chargeCaptures.find(c => c.stepT === 'Final Bowser T4');

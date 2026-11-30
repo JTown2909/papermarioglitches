@@ -34,6 +34,9 @@ main { max-width: 880px; margin: 0 auto; display: grid; gap: 18px; }
 @media (max-width: 1240px) { .layout { grid-template-columns: minmax(0, 880px); } .side { position: static; max-height: none; } }
 
 header { display: grid; gap: 6px; }
+/* v206: Charge in Super Charge's pink (its menu icon), Time in the Time Out Star Spirit's yellow, outlined in the spirit's brown */
+h1 .ct-charge { color: #e87090; }
+h1 .ct-time { color: #f0e010; text-shadow: -1px -1px 0 #6a4a08, 1px -1px 0 #6a4a08, -1px 1px 0 #6a4a08, 1px 1px 0 #6a4a08, 0 2px 0 #6a4a08; }
 h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: var(--muted); letter-spacing: .04em; margin-left: 6px; vertical-align: middle; }
 .cat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .cat-row .cat { flex: 0 1 auto; min-width: 0; }
@@ -138,7 +141,7 @@ details[open] summary { margin-bottom: 10px; }
 <div id="cap-banner" hidden role="alert" style="position:sticky; top:0; z-index:50; background:#c62828; color:#fff; font-weight:700; padding:8px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:6px"><span id="cap-banner-msg">Not seeing the game – capture stopped (reload / restart capture).</span><button class="b" id="cap-restart" style="background:#fff; color:#c62828">Restart capture</button></div>
 <div id="coin-banner" hidden role="alert" style="position:sticky; top:0; z-index:49; background:#ef6c00; color:#fff; font-weight:700; padding:8px 14px; border-radius:6px; margin-top:4px"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
   <header>
-    <h1>ChargeTime <small id="ver" class="ver" title="Page version">v82</small></h1>
+    <h1><span class="ct-charge">Charge</span><span class="ct-time">Time</span> <small id="ver" class="ver" title="Page version">v82</small></h1>
     <div class="cat-row"><label class="f cat">Category <select id="s-cat">
       <option value="any-noace">Any% (No ACE)</option><option value="any-nopw">Any% (No PW)</option><option value="all-cards">All Cards</option>
       <option value="all-bosses">All Bosses</option><option value="rev-all-cards">Reverse All Cards</option><option value="glitchless">Glitchless</option>

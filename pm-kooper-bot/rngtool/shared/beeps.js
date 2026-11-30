@@ -8,13 +8,38 @@ let beepT = []; const BEEP_CHAIN = 1500; var BEEP_GUARD;     // (var: a page set
 function beepAt(perfMs, freq, dur, noTrack) {
   if (!noTrack) { const now = performance.now(); if (perfMs >= now - 5) { beepT = beepT.filter(t => t > now - 4000); beepT.push(perfMs); beepT.sort((x, y) => x - y); } }
   const a = audio(); if (!a) return;
-  const t = a.currentTime + (perfMs - performance.now()) / 1000; if (t < a.currentTime) return;
+  const off = beepOff(a), t = perfMs / 1000 + off; if (t < a.currentTime) return;
+  const q = { perfMs, freq, dur, off, o: beepOsc(a, t, freq, dur) }; beeps.push(q.o); beepQ.push(q); beepWatch();
+}
+function beepOsc(a, t, freq, dur) {
   const o = a.createOscillator(), g = a.createGain(); o.frequency.value = freq; o.type = 'square';
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
-  beeps.push(o);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02); return o;
 }
 let beeps = [];
+//@ v206 (console 11-30 15:12 Final Bowser T6, checked on the video's audio: all three beeps 80 ms late, T4 / T7 within 25 ms): the audio
+//@ clock can lose time against performance.now() after the beeps are scheduled (the audio thread starved under load; the page's own
+//@ busy thread does not do it). The audio-to-page clock offset is sampled (the median of the last few, as currentTime moves in
+//@ render-quantum steps); while beeps wait, a drift over BEEP_RESYNC s moves the ones not yet sounding to the right audio time.
+let beepQ = [], beepSamp = [], beepTimer = null; const BEEP_RESYNC = 0.015;
+function beepOff(a) {
+  const v = a.currentTime - performance.now() / 1000; beepSamp.push(v); if (beepSamp.length > 5) beepSamp.shift();
+  const s = beepSamp.slice().sort((x, y) => x - y); return s[s.length >> 1];
+}
+function beepWatch() {
+  if (beepTimer || !beepQ.length) return;
+  beepTimer = setInterval(() => {
+    const a = ac, now = performance.now(); beepQ = beepQ.filter(q => q.perfMs + q.dur * 1000 > now - 50);
+    if (!a || !beepQ.length || a.state !== 'running') { if (!beepQ.length) { clearInterval(beepTimer); beepTimer = null; } return; }
+    const cur = beepOff(a); let n = 0, lost = 0;
+    for (const q of beepQ) {
+      if (q.perfMs < now + 25 || Math.abs(q.off - cur) <= BEEP_RESYNC) continue;
+      lost = Math.round((q.off - cur) * 1000); try { q.o.stop(); } catch (e) {}
+      const i = beeps.indexOf(q.o); q.o = beepOsc(a, q.perfMs / 1000 + cur, q.freq, q.dur); q.off = cur; if (i >= 0) beeps[i] = q.o; n++;
+    }
+    if (n && typeof slog === 'function') slog('beepsResync', { n, lostMs: lost });
+  }, 20);
+}
 // the series that has sounded its first beep and not yet its last: { tEnd: the last beep, left: beeps still to come, n }
 function beepsInFlight(now) {
   now = now != null ? now : performance.now(); const T = beepT;
@@ -26,4 +51,4 @@ function beepsInFlight(now) {
 // o.force: cut a series that has begun (a visible STOP only); o.why: logged when a begun series is kept
 function cancelBeeps(o) {
   if (BEEP_GUARD && !(o && o.force)) { const f = beepsInFlight(); if (f) { if (typeof slog === 'function') slog('beepsKept', { why: (o && o.why) || null, left: f.left, msLeft: Math.round(f.tEnd - performance.now()) }); return false; } }
-  if (beeps.length && typeof slog === 'function') slog('beepsCancelled', { n: beeps.length }); beeps.forEach(o => { try { o.stop(); } catch (e) {} }); beeps = []; const now = performance.now(); beepT = beepT.filter(t => t <= now); return true; }
+  if (beeps.length && typeof slog === 'function') slog('beepsCancelled', { n: beeps.length }); beeps.forEach(o => { try { o.stop(); } catch (e) {} }); beeps = []; beepQ = []; const now = performance.now(); beepT = beepT.filter(t => t <= now); return true; }
