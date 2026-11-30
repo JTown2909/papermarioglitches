@@ -25,6 +25,12 @@ const fs = require('fs');
   await p.addInitScript(() => {
     localStorage.setItem('tot-boxes', JSON.stringify({ coin: { x: 1080 / 1280, y: 40 / 720, w: 40 / 1280, h: 52 / 720 }, target: { x: 0.36, y: 0.265, w: 0.08, h: 0.06 } }));
   });
+  // v207 SLOWK=k: time dilation. Every clock the page sees runs k times slower (performance.now, setTimeout / setInterval delays), and
+  // the pictures are fed at that slowed clock: to the page this is a machine k times faster (its workers too), so a slow test machine
+  // tests the turns, not itself (VCLOCK pins the clock to the pictures while the workers run in real time, which makes the page slower)
+  if (+process.env.SLOWK > 1) await p.addInitScript(K => { const rn = performance.now.bind(performance), b0 = rn(); window.__realNow = rn; window.__K = K;
+    performance.now = () => b0 + (rn() - b0) / K; const st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
+    window.setTimeout = (f, d, ...a) => st(f, (+d || 0) * K, ...a); window.setInterval = (f, d, ...a) => si(f, (+d || 0) * K, ...a); }, +process.env.SLOWK);
   if (process.env.FB14CFG) await p.addInitScript(c => { window.__fb14cfg = JSON.parse(c); }, process.env.FB14CFG);     // (diagnostic, v110: a lock budget, fb14K)
   if (process.env.V105T) await p.addInitScript(t => { window.__v105t = JSON.parse(t); }, process.env.V105T);     // (diagnostic, v105: a known true aura to score)
   await p.goto(base + '/tot.html');
