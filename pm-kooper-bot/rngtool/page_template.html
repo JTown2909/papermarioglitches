@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>Paper Mario Any% (No ACE) (RNG Manipulation)</title>
+<title>ChargeTime</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -33,7 +33,11 @@ main { max-width: 880px; margin: 0 auto; display: grid; gap: 18px; }
 .side #route-list .chip { font-size: .68rem; padding: 2px 7px; }
 @media (max-width: 1240px) { .layout { grid-template-columns: minmax(0, 880px); } .side { position: static; max-height: none; } }
 
-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+header { display: grid; gap: 6px; }
+h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: var(--muted); letter-spacing: .04em; margin-left: 6px; vertical-align: middle; }
+.cat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.cat-row .cat { flex: 0 1 auto; min-width: 0; }
+.cat-row select { max-width: 100%; }
 h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: .02em; margin: 0; text-wrap: balance; }
 h1 span { color: var(--gold); }
 .tag { font-family: var(--mono); font-size: .78rem; color: var(--muted); letter-spacing: .04em; }
@@ -134,8 +138,11 @@ details[open] summary { margin-bottom: 10px; }
 <div id="cap-banner" hidden role="alert" style="position:sticky; top:0; z-index:50; background:#c62828; color:#fff; font-weight:700; padding:8px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:6px"><span id="cap-banner-msg">Not seeing the game – capture stopped (reload / restart capture).</span><button class="b" id="cap-restart" style="background:#fff; color:#c62828">Restart capture</button></div>
 <div id="coin-banner" hidden role="alert" style="position:sticky; top:0; z-index:49; background:#ef6c00; color:#fff; font-weight:700; padding:8px 14px; border-radius:6px; margin-top:4px"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
   <header>
-    <h1>Paper Mario Any% <span>(No ACE)</span> (RNG Manipulation)</h1>
-    <div class="tag">JP · Duplighosts · Jr. Troopa · Hallway Bowser · Final Bowser · <span id="ver">v82</span></div>
+    <h1>ChargeTime <small id="ver" class="ver" title="Page version">v82</small></h1>
+    <div class="cat-row"><label class="f cat">Category <select id="s-cat">
+      <option value="any-noace">Any% (No ACE)</option><option value="any-nopw">Any% (No PW)</option><option value="all-cards">All Cards</option>
+      <option value="all-bosses">All Bosses</option><option value="rev-all-cards">Reverse All Cards</option><option value="glitchless">Glitchless</option>
+    </select></label><span id="cat-note" class="tag" hidden>ChargeTime covers Any% (No ACE) so far: the route below is that category's.</span></div>
   </header>
 
   <section class="panel">
@@ -2013,8 +2020,14 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v205';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v206';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
+// v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
+{ const c = document.getElementById('s-cat'), note = document.getElementById('cat-note');
+  if (c) { try { const v = localStorage.getItem('chargetime-category'); if (v && [...c.options].some(o => o.value === v)) c.value = v; } catch (e) {}
+    const show = () => { if (note) note.hidden = c.value === 'any-noace'; };
+    c.addEventListener('change', () => { try { localStorage.setItem('chargetime-category', c.value); } catch (e) {} show(); if (typeof slog === 'function') slog('category', { category: c.value }); });
+    show(); } }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
  * last event before it, so a saved log shows where the page held up (the capture and the beeps share that thread) */

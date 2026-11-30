@@ -22,7 +22,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
     const same = r.out.every(x => x === r.out[0]);
     check(same, w + ' px: the buttons stay put across ' + r.out.length + ' status texts (' + (same ? r.out[0] : r.out.join(' / ')) + ')');
     check(r.sw <= r.cw + 1, w + ' px: no horizontal scroll (' + r.sw + ' / ' + r.cw + ')');
-    if (w === 1300) { check(r.title === 'Paper Mario Any% (No ACE) (RNG Manipulation)', 'title: ' + r.title); check(r.h1 === 'Paper Mario Any% (No ACE) (RNG Manipulation)', 'header: ' + r.h1); }
+    if (w === 1300) { check(r.title === 'ChargeTime', 'title: ' + r.title); check(/^ChargeTime v\d+$/.test(r.h1), 'header: ' + r.h1); }
     await p.close();
   }
   check(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));

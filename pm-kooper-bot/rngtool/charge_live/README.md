@@ -5893,3 +5893,9 @@ caught up (stalls 155-178 ms in the countdown), and the clock moved a frame unde
 T4: the same 1.9 s before the press (doubt 0), with its joint fit's 886 ms stall before it. fb14FreshQuiet: while a plan of this turn
 is due within FB14_FRESH_QUIET_MS (3 s) and the doubt is under 0.1, the read stops at its next step (placement / joint) and its fits
 are not added (fb14CarryFreshHeld). A doubtful carry still takes them (v200's T4). test_v205 B.
+
+## v206: ChargeTime
+The page is called ChargeTime (title and header). Under the name, a Category dropdown: Any% (No ACE), Any% (No PW), All Cards,
+All Bosses, Reverse All Cards, Glitchless (remembered per browser, localStorage 'chargetime-category'; logged as 'category'). Only
+Any% (No ACE) has a route so far: another choice shows a note that the route below is Any% (No ACE)'s. The "JP · Duplighosts · ..."
+line is gone; the version sits small beside the name.

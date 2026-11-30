@@ -119,7 +119,7 @@ const cls = seen => { const n = [...seen].filter(c => c === 'C').length; return 
   check(/^T1: Charge; Bomb/.test(r.list.cur || ''), 'the current step\'s turn line is highlighted');
   check(!r.list.lis.some(x => /Life Shroom|Spiny Flip \[/.test(x)), 'v87: no Life Shroom and no Spiny Flip numbers in the route texts');
   check(/^v\d+/.test(r.version) && r.ver === r.version, 'the version in the log and the header (' + r.version + ')');
-  check(r.title === 'Paper Mario Any% (No ACE) (RNG Manipulation)' && /RNG Manipulation/.test(r.h1), 'the page\'s new name in the title and header');
+  check(r.title === 'ChargeTime' && /^ChargeTime/.test(r.h1), 'v206: the page\'s name (ChargeTime) in the title and header');
   await p.close();
   // 8. the Final Bowser plan / re-score
   { const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fb14_logs.json'), 'utf8'));
