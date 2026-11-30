@@ -5818,3 +5818,20 @@ test_v200.
 - fbsLookup: off a live plan (the anchor, the broad check, the evidence log) a share of this lock's of any age stands in; the page
   thread's own share (150-300 ms after fb14Plan, 8 of the run's 44 stalls) runs only when there is no answer at all. fb14EvLog's
   share without the picture's evidence is taken only from the worker's answers.
+
+## v201: the fight-to-fight gaps (Jr. Troopa -> Hallway T1, Hallway T1 -> Phase 1)
+
+Every fight's last Charge lock is a waypoint on one RNG stream (gaps measured with scratchpad gaps/gaps.js over all logs):
+- Jr. Troopa's last lock -> Hallway T1: 3276-10150 steps over 77-304 s (9 runs), ~37 a second but spread -1080 .. +690 off that.
+- Hallway T1 -> Phase 1: 7217-7397 steps over 166-172 s (5 full runs v191-v198), ~43 a second, within ~70 of it.
+
+charge_live.js gapf*: each Jr. Troopa / Hallway T1 / Phase 1 lock is kept (GAPF; a later Hallway Charge within 60 s does not replace
+T1's). Hallway T1's Charge then searches the wide window after Jr. Troopa's seed first (GAPF_WIDE 20-55 steps a second, ~7000 seeds,
+0.2-0.4 s on the Hallway reader; CHG_MIN and CHG_RATIO within it), then the full search. Phase 1's searches the gaps' window first
+(each past gap moved to this one's seconds at 43 a second, padded 120 + 10 x the seconds apart, ~360 seeds, ~1.8 s; FBS_MIN and 1.5x),
+then the full search, then the wide window. Each lock with a previous fight logs gapfCheck (on its stream or not) and adds its gap
+to localStorage 'tot-fightgaps'.
+
+Replayed (scratchpad gaps/batch.js, every log with both fights, first read only): Hallway T1 4 of 4 true locks in ~1.1 s (the full
+search: 2 of 4, ~3 s; 18:57 and v187's 20:08 were no-locks on their first read); Phase 1 5 of 5 as the full search, 0.8-1.5 s sooner
+(v195's 17:08 read locks in neither). From a wrong seed (the controls) the windows' best is 1.01-1.12x: no false lock. test_v201.

@@ -592,6 +592,45 @@ function chgEarly() {
   } catch (e) { slog('chargeError', { msg: 'early: ' + String(e && e.message || e) }); CHG.early = { failed: true }; }
 }
 const fb2NarrowBestOn = () => !window.__noNarrowBest;     // v187 (tests: the old pick)
+/* v201: the fight-to-fight gaps (task 28). Each fight's last Charge lock is a waypoint on one RNG stream: Hallway T1's seed lies
+ * GAPF steps after Jr. Troopa's last lock (console, 9 runs: 3276-10150 steps over 77-304 s, ~37 a second), Phase 1's after
+ * Hallway T1's (5 full runs v191-v198: 7217-7397 over 166-172 s, ~43 a second, within ~70 of that line). Before the full search the
+ * Charge is searched on the window those gaps give (each past gap moved to this one's seconds at GAPF_RATE, padded 120 + 10 x the
+ * seconds apart, weighted by its closeness, at most GAPF_MAXC seeds); a full search that does not lock tries the wide window
+ * (GAPF_WIDE steps a second) once. Every lock with a known previous fight logs whether it is on that stream (gapfCheck) and adds its
+ * gap to localStorage GAPF_KEY. */
+const GAPF_BUILT = { jh: [[5988, 143.1], [5044, 129.74], [5247, 136.55], [5152, 133.47], [4277, 99.52], [3276, 91.95], [3338, 77.18], [5750, 152], [10150, 303.57]],
+  hp: [[7329, 170.12], [7309, 168.98], [7217, 166.28], [7314, 169.58], [7397, 171.95]] };
+const GAPF_RATE = { jh: 37, hp: 43 }, GAPF_WIDE = { jh: [20, 55], hp: [25, 60] }, GAPF_MAXC = 2500, GAPF_KEY = 'tot-fightgaps', GAPF_KEEP = 40, GAPF_RATIO = 1.5;
+const GAPF = { jr: null, hw: null, p1: null };
+function gapfLoad() { try { const o = JSON.parse(localStorage.getItem(GAPF_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function gapfAll(kind) { const o = gapfLoad(); return GAPF_BUILT[kind].concat(Array.isArray(o[kind]) ? o[kind].filter(x => Array.isArray(x) && x[0] > 0 && x[1] > 0) : []); }
+// the previous fight's lock this Charge is searched from (null: none, or this fight already locked since)
+function gapfFrom(pid, now) {
+  const t = now != null ? now : CHG.trig ? CHG.trig.t : performance.now(); let kind = null, F = null;
+  if (pid === 'hw' && GAPF.jr && !(GAPF.hw && GAPF.hw.tt > GAPF.jr.tt)) { kind = 'jh'; F = GAPF.jr; }
+  else if (pid === 'fbp1' && GAPF.hw && !(GAPF.p1 && GAPF.p1.tt > GAPF.hw.tt)) { kind = 'hp'; F = GAPF.hw; }
+  if (!F) return null; const sec = (t - F.tt) / 1000; if (!(sec >= 20 && sec <= 600)) return null;
+  return { kind, seed: F.seed >>> 0, sec };
+}
+function gapfRanges(kind, sec, H) {
+  const sc = Math.max(5, 0.1 * sec), iv = (H || gapfAll(kind)).map(([st, s0]) => { const d = Math.abs(sec - s0), c = st + GAPF_RATE[kind] * (sec - s0), pad = 120 + 10 * d; return [Math.max(1, Math.round(c - pad)), Math.round(c + pad), Math.exp(-d / sc)]; }).sort((a, b) => a[0] - b[0]), R = [];
+  for (const r of iv) { const L = R[R.length - 1]; if (L && r[0] <= L[1] + 1) { L[1] = Math.max(L[1], r[1]); L[2] += r[2]; } else R.push(r.slice()); }
+  let keep = R, tot = R.reduce((t, r) => t + r[1] - r[0] + 1, 0);
+  if (tot > GAPF_MAXC) { keep = []; tot = 0; for (const r of R.slice().sort((a, b) => b[2] - a[2])) { const n = r[1] - r[0] + 1; if (tot + n > GAPF_MAXC) { if (!keep.length) { const c = (r[0] + r[1]) >> 1, h = GAPF_MAXC >> 1; keep.push([c - h, c + h, r[2]]); tot = GAPF_MAXC; } continue; } keep.push(r); tot += n; } keep.sort((a, b) => a[0] - b[0]); }
+  return keep;
+}
+function gapfCands(seed, ranges) { const out = []; for (const [lo, hi] of ranges) { let x = chgFwd(seed, lo); for (let i = lo; i <= hi; i++) { out.push(x); x = (Math.imul(x, 0x5D588B65) + 1) >>> 0; } } return out; }
+function gapfSteps(a, b, max) { let x = a >>> 0; const t = b >>> 0; for (let i = 0; i <= max; i++) { if (x === t) return i; x = (Math.imul(x, 0x5D588B65) + 1) >>> 0; } return -1; }
+// a lock: kept as its fight's waypoint; with a previous fight's lock, checked against its stream and its gap learned
+function gapfNote(pid, seed, tt, GW) {
+  const k = pid === 'jr' ? 'jr' : pid === 'hw' ? 'hw' : pid === 'fbp1' ? 'p1' : null; if (!k || CHG.replay) return;
+  const W = GW || gapfFrom(pid, tt); if (k === 'hw' && GAPF.hw && tt - GAPF.hw.tt < 60000 && !(GAPF.jr && GAPF.jr.tt > GAPF.hw.tt)) return;     // (Hallway T1's lock: a later Hallway Charge is not the waypoint)
+  GAPF[k] = { seed: seed >>> 0, tt };
+  if (!W) return; const st = gapfSteps(W.seed, seed, Math.round(GAPF_WIDE[W.kind][1] * W.sec + 3000));
+  slog('gapfCheck', { kind: W.kind, sec: +W.sec.toFixed(2), steps: st, onStream: st >= 0, off: st >= 0 ? Math.round(st - GAPF_RATE[W.kind] * W.sec) : null });
+  if (st > 0) { const o = gapfLoad(); const a = Array.isArray(o[W.kind]) ? o[W.kind] : []; a.push([st, +W.sec.toFixed(2)]); while (a.length > GAPF_KEEP) a.shift(); o[W.kind] = a; try { localStorage.setItem(GAPF_KEY, JSON.stringify(o)); } catch (e) {} }
+}
 async function chgSolve() {
   try {
     const t0 = performance.now(), G = CHG.Gfix || chgGameFrames(window.__chgBan0 ? new Set(window.__chgBan0) : null);   // __chgBan0: tests only; Gfix: a replayed v1 capture
@@ -689,6 +728,19 @@ if (window.__chgDebug) {
     };
     // v118: no kept lock: the window after the last no-lock's best (fb14_live.js fbWeakNote), on the full lock ratio
     const SWK = !SW && !cands && !E && !noStream && chgP().id === 'fb1' && typeof fbWeakWin === 'function' ? (CHG.replay ? CHG.replay.weak : fbWeakWin()) : null;
+    // v201: Hallway T1 / Phase 1's Charge: the window after the previous fight's last lock (gapfFrom)
+    const GW = !E && !SW && !SWK && !cands && !SWlate && typeof gapfFrom === 'function' ? (CHG.replay ? CHG.replay.gap || null : gapfFrom(chgP().id)) : null; CHG.gapW = GW;
+    const gapfTry = async (GW, wide) => {
+      const t0g = performance.now(), ranges = wide ? [[Math.max(1, Math.round(GAPF_WIDE[GW.kind][0] * GW.sec - 500)), Math.round(GAPF_WIDE[GW.kind][1] * GW.sec + 1500)]] : gapfRanges(GW.kind, GW.sec, GW.hist), wc = gapfCands(GW.seed, ranges); if (!wc.length) return null;
+      const r = await chgSearch(maps, wide ? { cands: wc, stream: true } : { cands: wc, stream: true, m2: wc.length }), T = r.top, T0 = T && T[0]; let q = 0;
+      if (T0) { const N0 = near(T0.seed), b = T.slice(1).find(x => x.sc > -1e29 && !N0.has(x.seed >>> 0)); q = T0.sc / (b && b.sc > 0 ? b.sc : 1); }
+      const min = r.fb1 && typeof FBS_MIN === 'number' ? FBS_MIN : CHG_MIN, ok = !!T0 && T0.sc >= min && q >= (wide ? CHG_RATIO : GAPF_RATIO);
+      const info = { kind: GW.kind, sec: +GW.sec.toFixed(2), wide: !!wide, seeds: wc.length, ranges: ranges.length, ms: Math.round(performance.now() - t0g), locked: ok, best: T0 ? Math.round(T0.sc) : null, ratio: +q.toFixed(2), seed: T0 ? (T0.seed >>> 0).toString(16).padStart(8, '0') : null };
+      (CHG.info.gapf = CHG.info.gapf || []).push(info); if (!CHG.replay) slog('gapfSearch', info);
+      if (!ok) return null;
+      const N0 = near(T0.seed); r.top = [T0].concat(T.slice(1).filter(x => !N0.has(x.seed >>> 0)));
+      r.stream = { steps: gapfSteps(GW.seed, T0.seed, ranges[ranges.length - 1][1] + 5), ratio: +q.toFixed(2), shift: 0, gap: GW.kind }; return r;
+    };
     if (CHG.rec && SWK) CHG.rec.weak = { seed: (SWK.seed >>> 0).toString(16).padStart(8, '0'), lo: FBS_LO, hi: SWK.hi || FBS_HI };
     if (SWK) {
       res = await streamTry(SWK, true);
@@ -726,7 +778,12 @@ if (window.__chgDebug) {
         if (lone && lone.top[0] && full.top[0]) { const N1 = near(lone.top[0].seed), agree = N1.has(full.top[0].seed >>> 0);
           slog('chargeNarrowCheck', { narrow: (lone.top[0].seed >>> 0).toString(16), full: (full.top[0].seed >>> 0).toString(16), agree, nScore: Math.round(lone.top[0].sc), fScore: Math.round(full.top[0].sc) });
           if (agree) { res = lone; ok = true; CHG.info.narrow.locked = true; CHG.info.narrow.checked = true; res.top = [res.top[0]].concat(res.top.slice(1).filter(x => !N1.has(x.seed >>> 0))); } else res = full; } else res = full; }
-    } else if (E) { E.give(maps); res = await CHG.searchP; } else res = await chgSearch(maps);
+    } else if (E) { E.give(maps); res = await CHG.searchP; } else if (GW) {     // v201: the previous fight's stream (gapfFrom): its gaps' window, the full search, the wide window
+      // Jr. Troopa -> Hallway: the gaps spread too far for their window (offsets -1080 .. +690 steps on 37 a second), and the wide window
+      // (~7000 seeds) costs 0.2 s on the Hallway's reader: it goes first. Hallway -> Phase 1: the gaps' window (~400 seeds), the wide one last
+      const wideFirst = GW.kind === 'jh'; res = await gapfTry(GW, wideFirst);
+      if (!res) { CHG.tSearch = performance.now(); res = await chgSearch(maps); if (!wideFirst && !chgLockOk(res, !!res.fb1)) { const r3 = await gapfTry(GW, true); if (r3) res = r3; } }
+    } else res = await chgSearch(maps);
     // v157: the stream window skipped above, after a full search that did not lock (before the re-reads: ~2 s, where a re-read is 2-4 s and misses the same way)
     // v158 (console 11-26 10:39 T1: the full search's best was the true seed at 1.8, the late window took 8.7 s and the re-read that locked
     // it came after Bowser's hit): only when the full search has no near-lock (its best under FBS_LATE_Q), and the window once (~2 s)
@@ -1004,6 +1061,7 @@ function chgDecide() {
     CHG.F0 = null; chgShow(); chgWeakEnd(); if (CHG.replay) chgReplayDone({ state: 'nolock' }); else { chgRecEnd('nolock'); if (typeof fbp1Done === 'function') fbp1Done('nolock'); } return;
   }
   CHG.F0 = null;
+  if (typeof gapfNote === 'function' && a) gapfNote(chgP().id, a.seed, CHG.trig ? CHG.trig.t : performance.now(), CHG.gapW);     // v201: this fight's waypoint
   // v82 (tests): a Final Bowser read replayed into the tracker, as live (fb14Refine, fb14Lock), for the log replays
   if (CHG.replay && CHG.replay.fb14 && CHG.res.fb1) { CHG.state = 'locked'; if (CHG.replay.menuRel != null) CHG.menuSince = CHG.trig.t + CHG.replay.menuRel; fb14Refine(CHG.res, G).then(r => { fb14Lock(r); chgReplayDone({ state: 'locked', fb14: FB14.states.length }); }); return; }
   if (CHG.replay && CHG.replay.fbp1 && CHG.res.fb1 && typeof fbp1Build === 'function') { CHG.state = 'locked'; if (CHG.replay.menuRel != null) CHG.menuSince = CHG.trig.t + CHG.replay.menuRel; fb14Refine(CHG.res, G).then(r => { const n = fbp1Build(r, r.trigT != null ? r.trigT : CHG.trig.t); chgReplayDone({ state: 'locked', fbp1: n, trigT: r.trigT, trig0: CHG.trig ? CHG.trig.t - (CHG.info.placementShift || 0) * FRAME : null, place: CHG.info.placementShift || 0 }); }); return; }     // v132 (tests): a Phase 1 read replayed into the Phase 1 states
