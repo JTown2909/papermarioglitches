@@ -5875,3 +5875,21 @@ test_v203.
 - Tests: run_suite.sh runs every test_*.js (the ~40 added since v140 were missing), PASS / FAIL / SKIP per test and a count. Tests
   whose user log or video is not on the machine exit 77 (SKIP) and name the file. test_route.js removed (its "jr" route is gone;
   test_route_endgame covers the endgame route). test_hpbm reads HPBM_PAGE (PAGE is the timer's page).
+
+## v205: Hallway T2's Spiny Flip thrown with A (console 11-30 14:55: T3 Power Bounce 96%, capped at 3)
+
+The T3 Power Bounce beeped frame 1237 at 96% (window 3, the press read +0.14, on the video too: the target screen closed at 306.45 s,
+the first hit 1.65 s later) and capped at 3. The Jr. Troopa -> Hallway stream check put the Hallway lock (45abfeda) on the stream.
+Cause: the route's T2 Spiny Flip step (hw_spiny2) still carried the impact frames +138..+170, the aim timer running out; the runner
+throws with A (+40..+175, CHG_IMPS, as T1 since the 3 HP work: "the throw is the impact"). On the video both throws hit ~2.45 s
+after their confirm. A brute force over T1's impact / guard / shifts, Time Out's shift and T2's impact (scratchpad hw1455/brute.js):
+with the guarded Body Slam the video shows, T3's shine fits only T2 impacts +60..+102, and those give 3 hits on every press frame
+1236-1238. Now hw_spiny2 takes zw.imps (CHG_IMPS) like T1, and both route steps list +40..+175. Rebuilt from the log (test_v205):
+Time Out's plan is live's (485); the leading state gives 3 on 1237 and the plan moves to 1260 (window 5, every leading state 5+).
+
+### v205 also: a carried Final Bowser lock's fresh read is held near a confident press (console 11-30 15:12 Phase 2 T2 / T4)
+T2: the carry-fresh read (FB14_CARRY_FRESH) came in 1.7 s before the press with the carry at doubt 0.002: 12000 states rebuilt and
+caught up (stalls 155-178 ms in the countdown), and the clock moved a frame under the beeps (beeped 889, read against 890: +1.24).
+T4: the same 1.9 s before the press (doubt 0), with its joint fit's 886 ms stall before it. fb14FreshQuiet: while a plan of this turn
+is due within FB14_FRESH_QUIET_MS (3 s) and the doubt is under 0.1, the read stops at its next step (placement / joint) and its fits
+are not added (fb14CarryFreshHeld). A doubtful carry still takes them (v200's T4). test_v205 B.

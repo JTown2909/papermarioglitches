@@ -576,12 +576,12 @@ const ENDGAME = [
     { text: 'T6: Bounce x6; Bomb if 5 capped', steps: [{ label: 'Bounce → 6, 5+ either side', cat: 'K', prof: 'jrpb5' }] },
     { text: 'T7: Star Storm if 4 capped / Shooting Star [Down 5] if 4 capped', steps: [] } ] },
   { h: 'Hallway Bowser', turns: [
-    { text: 'T1: Charge; Spiny Flip - Danger', steps: [{ label: 'Spiny Flip', cat: 'B', turn: 'hw_spiny', pre: [{ cat: 'M', id: 'hw_charge' }], hud: true, imps: Array.from({ length: 33 }, (_, i) => 138 + i) }] },
+    { text: 'T1: Charge; Spiny Flip - Danger', steps: [{ label: 'Spiny Flip', cat: 'B', turn: 'hw_spiny', pre: [{ cat: 'M', id: 'hw_charge' }], hud: true, imps: Array.from({ length: 136 }, (_, i) => 40 + i) }] },     // v205: thrown with A, +40..+175 (CHG_IMPS); +138..+170 was the aim timer running out
     // v121 (the runner: "if we're gonna end jr troopa with 3hp, 7 fp, i need you to give a turn 3 4/5 bounce on hallway, right after
     // time out. this is so we dont have to eat a maple after jr troopa"): the carry goes on through Time Out (hw_to) and T2's Spiny
     // Flip (hw_spiny2, Bowser STOPped) to T3's Power Bounce, beeped for 4+ hits, aiming at 5+ (pmrng_core.js hwpb4 / hwpb5)
     { text: 'T2: Time Out; Spiny Flip', steps: [{ label: 'Time Out → STOP', cat: 'B', prof: 'timeout', turn: 'hw_to' },
-      { label: 'Spiny Flip', cat: 'B', turn: 'hw_spiny2', hud: true, imps: Array.from({ length: 33 }, (_, i) => 138 + i) }] },
+      { label: 'Spiny Flip', cat: 'B', turn: 'hw_spiny2', hud: true, imps: Array.from({ length: 136 }, (_, i) => 40 + i) }] },     // v205: thrown with A, +40..+175 (CHG_IMPS); +138..+170 was the aim timer running out
     { text: 'T3: Bounce x5; Spiny Flip', steps: [{ label: 'Power Bounce → 5+ on the beep (4 still works)', cat: 'B', prof: 'hwpb4', aim5: true }] },     // v124 (the runner: "we should probably change the hallway bounce to 5+ only, but 4 is still technically fine")
     { text: 'T4: Jump x2; Do Nothing', steps: [] },     // v125 (the runner, with T3's 5 cap: "T4: Jump x2; Do Nothing / T5: Jump x2")
     { text: 'T5: Jump x2', steps: [] } ] },
@@ -2013,7 +2013,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v204';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v205';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2903,7 +2903,7 @@ function checkPress(tObs) {
     if (z && z.turn === 'hw_spiny' && (CHG.state === 'armed' || CHG.state === 'capture') && Math.abs(tObs - CHG.hideT) < 3 * FRAME) { slog('chargeConfirmAsTurn', { at: Math.round(tObs) }); return; }
     if (z && z.turn === 'hw_spiny' && (CHG.state === 'search' || CHG.state === 'maps')) { CHG.spiny = tObs; slog('chargeSpinyHeld', { at: Math.round(tObs) }); }   // the Charge lock adds it when it lands
     if (zw.on && z && z.turn === 'hw_spiny') zwInput('hw_spiny', tObs, VAN.B(), zw.imps || z.imps);
-    if (zw.on && z && z.turn === 'hw_spiny2') zwInput('hw_spiny2', tObs, VAN.B(), z.imps);     // v121: T2's Spiny Flip (Bowser STOPped)
+    if (zw.on && z && z.turn === 'hw_spiny2') zwInput('hw_spiny2', tObs, VAN.B(), zw.imps || z.imps);     // v205: as T1 (thrown with A)     // v121: T2's Spiny Flip (Bowser STOPped)
     if (z && z.turn === 'hw_to') { st.hwTO = { t: tObs }; if (zw.on) zwInput('hw_to', tObs, VAN.B()); } }     // v121: Time Out's draws to the end of its STOP sparkles
   slog('screenClosed', { at: Math.round(tObs), step: routeStep, plan: st.plan ? { tPress: Math.round(st.plan.tPress), target: st.plan.target, w: st.plan.w.length, tMade: Math.round(st.plan.tMade || 0) } : null });
   const stp = isRoute() && RT()[routeStep], n0 = st.turnEv.length;

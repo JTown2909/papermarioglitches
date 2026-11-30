@@ -1491,6 +1491,15 @@ function fb14Broad(C, Wg, turn, d, PD) {
  * pp - tol, a 1-frame window at 0.41, broad 0.49): a replan picks by the realistic chance (the press spread over the kept
  * states' share, no higher than the same over every state the coin has not ruled out, fb14Broad's states) among frames that
  * clear the perfect-press bar; nearness to the turn's first frame only breaks ties within FB14_ANCHOR_RTOL. */
+/* v205 (console 11-30 15:12 Phase 2 T2 / T4: a carried lock's background fresh read came in 1.7 / 1.9 s before the press, with the
+ * carry at doubt 0.002 / 0: 12000 states rebuilt and caught up (stalls 150-890 ms in the countdown) and, on T2, the clock moved a frame
+ * under the beeps): while a plan of this turn is due within FB14_FRESH_QUIET_MS and the carry's doubt is under FB14_FRESH_QUIET_DOUBT,
+ * the carry-fresh read stops at its next step and its fits are not added (a doubtful carry still takes them: v200's T4). */
+const FB14_FRESH_QUIET_MS = 3000, FB14_FRESH_QUIET_DOUBT = 0.1;
+function fb14FreshQuiet() {
+  const SP = st.plan; if (!SP || SP.prof !== 'fb14' || SP.stopped || !SP.tPress || SP.fb14 !== (fb14Step() || {}).fb14) return null;
+  const dt = SP.tPress - performance.now(); return dt > -300 && dt < FB14_FRESH_QUIET_MS && (FB14.doubt || 0) < FB14_FRESH_QUIET_DOUBT ? dt : null;
+}
 const FB14_KEEP_GAIN = 0.06, FB14_CARRY_FRESH = true, FB14_ANCHOR_RTOL = 0.03, FB14_NARROW_GAIN = 0.1, FB14_FREEZE_MS = 1200;
 function fb14Anchor(C, from, W, turn, PD, nKept) {
   FB14.anchor = FB14.anchor || {}; const A = FB14.anchor[turn];
@@ -1954,11 +1963,12 @@ async function fb14Joint(res, maps, one) {
   if (window.__fb14truthAura) { const i = keys.indexOf(window.__fb14truthAura); slog('fb14JointTruth', { inCands: i >= 0, rel: i >= 0 ? Math.round(bestS[i] - bestMx) : null, tot: Math.round(tot), perCharge: i >= 0 ? Math.round(bestS[i] - sp[i]) + ' / ' + Math.round(sp[i]) : null }); }
   return { cur, keep, tot, dM: bestD };
 }
-async function fb14Refine(res, G) {
+async function fb14Refine(res, G, o) {
   FB14.refining = true;
-  try { return await fb14Refine1(res, G); } finally { FB14.refining = false; }
+  try { return await fb14Refine1(res, G, o); } finally { FB14.refining = false; }
 }
-async function fb14Refine1(res, G) {
+async function fb14Refine1(res, G, o) {
+  const quiet = at => { const q = o && o.carryFresh ? fb14FreshQuiet() : null; if (q != null) slog('fb14CarryFreshHeld', { turn: FB14.turn, at, msToPress: Math.round(q), doubt: +(FB14.doubt || 0).toFixed(4) }); return q != null; };
   { const tt = fb14TrigT(); if (tt != null || res.trigT == null) res.trigT = tt; }      // v94: on the burst's frame 3 (fb14TrigPhase). v179: a carry-fresh read keeps the lock's (the reader re-armed after the lock: 'carry fresh: reading t of null', d7000004 T2)
   try {
     const top = res.top && res.top[0]; if (!top || !G || !CHG.cen || !chgSearch.mod) return res;
@@ -1975,9 +1985,11 @@ async function fb14Refine1(res, G) {
     // in the window's own search (as placed, then one frame early: no console read was late), so it is not re-read here
     if (res.stream) { slog('fb14Placement', { kept: res.stream.shift || 0, skipped: 'stream' }); res.placeScores = sc; const maps = await chgMapsA(G, CHG.cen, CHG_N); let out = res;
       if (out.fb1 && out.fb1.hyps && out.fb1.hyps.light) { const r = await one(maps, [{ type: 'fb1h', s0: top.seed, tol: FB14_NTOL, max: 20000 }]); out = Object.assign({}, out, { fb1: Object.assign({}, out.fb1, { hyps: r[0] }) }); }
+      if (quiet('joint')) return null;
       out.maps0 = maps; out.joint = await fb14Joint(out, maps, one).catch(e => { slog('fb14JointError', { msg: String(e && e.message || e) }); return null; }); return out; }
     // v99 (e2e 1234abcd T1 on this machine: the placement 3.05 s, the plan 0.1 s after the patient runner's 12 s): the two
     // shifted reads in parallel workers
+    if (quiet('placement')) return null;
     for (const d of [-1, 1]) alt[d] = await chgMapsA(shifted(d), CHG.cen, CHG_N);     // v136: in slices (the page stalled 230-320 ms here)
     const rs = await Promise.all([-1, 1].map(d => one(alt[d], [{ type: 'fb1', seeds: [top.seed], v: null }]))); [-1, 1].forEach((d, i) => { sc[d] = rs[i][0].out[0].sc; });
     let best = 0; for (const d of [-1, 1]) if (sc[d] > sc[best] * 1.03) best = d;
@@ -1994,6 +2006,7 @@ async function fb14Refine1(res, G) {
     // v92: a narrowed (carried) read sent only the fits' end seeds (fb1h light: 0.6 s, not 4 s); its rays matched none of
     // the carried states, so the fresh fits need the whole list now
     if (out.fb1 && out.fb1.hyps && out.fb1.hyps.light) { const r = await one(maps, [{ type: 'fb1h', s0: top.seed, tol: FB14_NTOL, max: 20000 }]); out = Object.assign({}, out, { fb1: Object.assign({}, out.fb1, { hyps: r[0] }) }); }
+    if (quiet('joint')) return null;
     out.maps0 = maps; out.joint = CHG.prof && CHG.prof.id === 'fbp1' ? null : await fb14Joint(out, maps, one).catch(e => { slog('fb14JointError', { msg: String(e && e.message || e) }); return null; });     // v132: no joint fit for Phase 1 (phase 2's Charges are another fight)
     return out;
   } catch (e) { slog('fb14PlacementError', { msg: String(e && e.message || e) }); return res; }
