@@ -8,7 +8,7 @@
  * usage: node test_v144.js [page] */
 const { chromium } = require('playwright');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 // the clip's mean game-area brightness, 221.50-223.10 s (60 per second): the fade-out's tail, black, the fade-in
 const CLIP = [23.3, 21.0, 21.0, 18.6, 18.6, 16.2, 16.2, 13.6, 13.6, 10.8, 10.9, 8.0, 8.1, 5.5, 5.6, 3.7, 3.8, 2.3, 2.4, 1.6, 1.6, 1.2, 1.3]
   .concat(new Array(56).fill(0.9), [4.7, 4.7, 9.7, 9.7, 14.1, 14.1, 17.5, 17.5, 21.5, 21.5, 25.5, 25.5, 29.2, 29.2, 33.3, 33.3]);

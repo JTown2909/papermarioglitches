@@ -5,7 +5,7 @@
  * once T1 is over (the hit read, or 10 HP held through Bowser's turn), not at T2's Charge burst 15 s later.
  * usage: node test_v123.js [PAGE] */
 const { chromium } = require('playwright'); const fs = require('fs'), http = require('http');
-const PAGE = process.argv[2] || process.env.PAGE || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer.html';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const REC = { fb14: [1.93, 1, -0.26, 1.83, 1.7, 0.83, 1.72, 1.42], jr: [-1, -0.12, -1.35, -0.87, -1.87, -0.53, 0.48, -0.18], hw: [0.83, 1.41, 0.5, -0.56, -0.06, 1.34, -0.49, 0.22], dup: [-0.07, -0.52, -2.15, -2.3, -1.43, -2.44, -2.54, -1.13] };
 (async () => {

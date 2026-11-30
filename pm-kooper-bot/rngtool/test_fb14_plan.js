@@ -10,7 +10,7 @@
  * usage (from rngtool/, after python3 build_page.py): node test_fb14_plan.js [PAGE] [N=60] */
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const N = +(process.argv[3] || 60);
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fb14_logs.json'), 'utf8'));
 (async () => {

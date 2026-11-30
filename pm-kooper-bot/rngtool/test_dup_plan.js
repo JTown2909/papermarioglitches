@@ -23,7 +23,7 @@
  * usage (from rngtool/, after python3 build_page.py): node test_dup_plan.js [PAGE] */
 'use strict';
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'dup_charge', 'plan_cases.json'), 'utf8'));
 const U = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/';
 const ARENA = [['dup', 'aad978a3-2026-11-02_14-44-21.mkv', [0, 120, 504]], ['hw', '63e6e3da-2026-11-02_15-15-06.mkv', [240, 360, 960]],

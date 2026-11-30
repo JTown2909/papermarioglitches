@@ -2,7 +2,7 @@
  * from the Do Nothing to the T8 menu matched on this model): the page's fb2AI7 lands on the same seed after the T8 menu (AI + 172),
  * Mario lives (lucky), and unguarded it is a KO (no carry). usage: node test_v181.js [page] */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const PAGE = process.argv[2] || process.env.PAGE;
+const PAGE = process.env.PAGE || process.argv[2] || process.env.PAGE;
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fb2_b7_lightning.json'), 'utf8'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {

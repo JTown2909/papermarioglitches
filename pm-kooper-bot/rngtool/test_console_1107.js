@@ -16,7 +16,7 @@
  * usage: node test_console_1107.js [PAGE] */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_1107.json'), 'utf8'));
 let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
 const cls = seen => { const n = [...seen].filter(c => c === 'C').length; return n >= 4 ? 4 : n === 3 ? 3 : 2; };
@@ -118,7 +118,7 @@ const cls = seen => { const n = [...seen].filter(c => c === 'C').length; return 
     'each turn reads "Tn: actions" (v87: no step numbers)');
   check(/^T1: Charge; Bomb/.test(r.list.cur || ''), 'the current step\'s turn line is highlighted');
   check(!r.list.lis.some(x => /Life Shroom|Spiny Flip \[/.test(x)), 'v87: no Life Shroom and no Spiny Flip numbers in the route texts');
-  check(r.version >= 'v156' && r.ver === 'v156', 'version v110 in the log and the header');
+  check(/^v\d+/.test(r.version) && r.ver === r.version, 'the version in the log and the header (' + r.version + ')');
   check(r.title === 'Paper Mario Any% (No ACE) (RNG Manipulation)' && /RNG Manipulation/.test(r.h1), 'the page\'s new name in the title and header');
   await p.close();
   // 8. the Final Bowser plan / re-score

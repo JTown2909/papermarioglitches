@@ -8,7 +8,7 @@
  * usage: node test_v146.js [page] */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const UP = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887', LG = path.join(UP, '510a4b7c-pm-rng-log-2026-11-24_20-55-17.json');
 (async () => {
   const b = await chromium.launch(); const errs = [];

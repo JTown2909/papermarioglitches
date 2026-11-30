@@ -12,7 +12,7 @@
  * usage: node test_press_lever.js [PAGE] */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const F7 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_1107.json'), 'utf8')), F9 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_1109_press.json'), 'utf8'));
 const ncop = seen => { const n = [...seen].filter(c => c === 'C').length; return n < 3 ? 2 : n; };
 const A = F9.dup.map(a => ({ seed: a.seed, qs: a.qs, target: a.target, err: a.err, copies: a.copies }))

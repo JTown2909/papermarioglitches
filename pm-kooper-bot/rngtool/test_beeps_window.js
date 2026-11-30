@@ -9,7 +9,7 @@
  *     max wait of 0 s and no such run at the earliest frame, the page says there is none and plans nothing.
  * usage: node test_beeps_window.js [PAGE] */
 const { chromium } = require('playwright');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL ' + msg); } };
 async function locked(b, settings) {
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));

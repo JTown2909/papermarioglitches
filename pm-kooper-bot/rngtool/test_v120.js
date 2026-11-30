@@ -6,7 +6,7 @@
  *     (console log 18:32: a 48% 1-frame plan 0.27 s after a better, unreachable window). Replayed from the upload when present.
  * usage: node test_v120.js [PAGE] */
 const { chromium } = require('playwright'); const fs = require('fs'), http = require('http');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const LOG2 = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/2884c412-pm-rng-log-2026-11-19_18-32-11.json';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {

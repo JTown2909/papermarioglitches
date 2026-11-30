@@ -6,7 +6,7 @@
  * exactly the set number of beeps, and the strip must keep showing frames.
  * usage: node test_zw_wait.js [PAGE]   (PAGE=v69 build: prints when it dies, for comparison) */
 const { chromium } = require('playwright');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL ' + msg); } };
 (async () => {
   const b = await chromium.launch(); const errs = []; const out = [];

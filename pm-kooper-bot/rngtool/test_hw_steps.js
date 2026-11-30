@@ -3,7 +3,7 @@
  * should NEVER warp to anything it isnt local to in the moment"; v120 also stepped back right after the route left the Hallway). Built page, headless Chromium.
  * usage: node test_hw_steps.js [PAGE]   (default: the scratchpad build of timeout_timer_standalone.html) */
 const { chromium } = require('playwright');
-const PAGE = process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + PAGE);

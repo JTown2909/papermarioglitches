@@ -2,7 +2,7 @@
  * frames), repeatedly. Shines only arrive while visible; coinBack() is what the camera code calls when the coin returns.
  * The page must keep the stretches and lock the true seed without a 45 s unbroken stretch. */
 const { chromium } = require('playwright');
-const PAGE = process.argv[2] || 'file:///tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const PAGE = process.env.PAGE || process.argv[2] || 'file:///tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
