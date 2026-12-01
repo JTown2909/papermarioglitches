@@ -262,6 +262,7 @@ function chgCostAdd(a, b, m) {
 }
 function chgCostSum() { const C = CHG.cost; if (!C || !C.n) return null; const f = x => +(x / C.n).toFixed(1); return { n: C.n, ms: f(C.tot), over16: +(C.over / C.n).toFixed(2), max: Math.round(C.max), coin: f(C.p[0]), chg: f(C.p[1]), jr: f(C.p[2]), hpfb: f(C.p[3]), rest: f(C.p[4]) }; }
 function chgFrame(t, present) {
+  if (typeof gchFrame === 'function') gchFrame(t);     // v209: Goombario's Charge rays (gch_live.js), whatever the reader does
   if (V.frames % 15 === 0) chgShow();
   if (!chgEnabled() || !CHG_WASM || CHG_WASM.length < 100) return;
   if (CHG.trig && chgP().id === 'fb2' && typeof fb2Frame === 'function') fb2Frame(t, present);   // FB2: the popup and the coin from the trigger on
@@ -456,8 +457,8 @@ function chgMarioShift1(M, Y0) {
 /* ridge maps: for each game frame, each integer angle and each 4-unit step from the centre, the luma on the projected
  * ray minus beside it (+-2 px in 320 space); each angle's median over distance is subtracted (the radial burst);
  * prefix sums along distance. Same as readouts/charge_obs.py polar_ridge + the median step. */
-function* chgMapsGen(G, cen, nf, prev) {     // prev (FB2): the early maps; a frame on the same picture is copied from them
-  const N = nf || CHG_N, ND = CHG_ND, CAMS = chgP().cams(), S = new Float32Array(N * 360 * (ND + 1)), C = new Float32Array(N * 360 * (ND + 1));
+function* chgMapsGen(G, cen, nf, prev, camsArg) {     // prev (FB2): the early maps; a frame on the same picture is copied from them; camsArg (v209): another camera table (Goombario's Charge)
+  const N = nf || CHG_N, ND = CHG_ND, CAMS = camsArg || chgP().cams(), S = new Float32Array(N * 360 * (ND + 1)), C = new Float32Array(N * 360 * (ND + 1));
   const cs = new Float32Array(360), sn = new Float32Array(360); for (let a = 0; a < 360; a++) { cs[a] = Math.cos(a * Math.PI / 180); sn[a] = Math.sin(a * Math.PI / 180); }
   const Rv = new Float32Array(ND), ok = new Uint8Array(ND), tmp = new Float32Array(ND);
   for (let n = 0; n < N; n++) {

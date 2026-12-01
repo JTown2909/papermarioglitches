@@ -461,6 +461,7 @@ function fb2Confirm(tObs, cRead) {
   slog('fb2Confirm', { c: +c.toFixed(2), planned: P ? P.k : null, err: P ? +(c - P.k).toFixed(2) : null });
   if (P && Math.abs(c - P.k) <= 5 && typeof calNote === 'function') { const SP = st.plan && st.plan.prof === 'fb2' && !st.plan.stopped ? st.plan : null; if (SP && SP.mix) calNote('fb2', SP.mix.p); }     // v203
   if (P && Math.abs(c - P.k) <= 5 && typeof fb14PressAdd === 'function') { const L = fb14PressAdd(c - P.k - (P.bias || 0)); slog('fb2PressBias', { n: L.length, bias: +fb2Bias().toFixed(2) }); const SP = st.plan && st.plan.prof === 'fb2' && st.plan.target === P.k ? st.plan : null, wk = typeof pressShow === 'function' ? pressShow(SP, c, fb2LeverName(zc)) : null; if (typeof leverPressNote === 'function') leverPressNote(fb2LeverName(zc), c - P.k, 'fb14', wk); }
+  FB2.lastPlanK = P ? P.k : null;     // v209 (fb2Gch: the rays' confirm frame against the plan's)
   FB2.pObs = c; FB2.pT = tObs; FB2.hpw = null; cancelBeeps(); if (st.plan && st.plan.prof === 'fb2') st.plan = null;
   // v146 (console 11-24 20:56: T6's Charge did not lock, Bowser's Fire Breath took the Life Shroom, and the page never knew: the HP watch
   // and the outcome hang on T7's states): without a lock T6's outcome is still read off the HP, on no states (a hit -> the backup ending)
@@ -512,6 +513,29 @@ function fb2ReadShifts(c, shifts) {
   const out = []; let tot = 0; for (let d = -4; d <= 4; d++) { let w = at(F0 + d - cc); if (P != null) w *= FB2_PLANW_FLOOR + (PE.get(F0 + d - P) || 0); out.push([d, w]); tot += w; }
   const r = out.filter(([, w]) => w / tot >= 0.002).map(([d, w]) => [d, w / tot]); slog('fb2ReadShifts', { c: +c.toFixed(2), plan: P, w: Object.fromEntries(r.map(([d, w]) => [F0 + d, +w.toFixed(3)])) }); return r;
 }
+/* v209: Goombario's Charge rays (gch_live.js) after his confirm on a Normal Boots Goombario Charge turn: every state's seed before
+ * the rays' first draw (the model to G + 14, then that frame's bolts), per confirm frame P the page holds; the read reweighs the
+ * dodge states (FB2.t7) by its likelihood of (P, seed) and logs the confirm frame the rays give against the status bar's. */
+function fb2GchSeed(h, P) {
+  const r = NBG.turn({ s: h.s, nc: h.nc, inst: [] }, h.f0 || 61, { move: 'charge', G: P, vars: {}, ph: h.ph, stopAt: P + 14 });
+  let s = r && r.S ? r.S.s : null; if (s == null) return null;
+  for (let i = NBG.bolts(P + 14, h.ph[0], h.ph[1]); i; i--) s = R.randInt(s, 359)[0];
+  return s >>> 0;
+}
+function fb2GchStart(c, z, out) {
+  if (typeof gchStart !== 'function' || !out.length || !CHG.trig) return;
+  const PW = new Map(), hs = new Map(); let tot = 0;
+  for (const o of out) { PW.set(o.P, (PW.get(o.P) || 0) + o.w); tot += o.w; if (!hs.has(o.P)) hs.set(o.P, new Set()); hs.get(o.P).add(o.h); }
+  const memo = new Map(), seedOf = (h, P) => { let m = memo.get(h); if (!m) memo.set(h, m = new Map()); if (!m.has(P)) m.set(P, fb2GchSeed(h, P)); return m.get(P); };
+  const planK = FB2.lastPlanK, t7 = FB2.t7, T0 = CHG.trig.t, rate = fb2Rate();     // the clock as it is now (the next turn's entry resets the reader)
+  gchStart(c, { tag: 'fb2 T' + z.nbg, clock: t => 16 + (t - T0) / rate, Ps: [...PW].map(([P, w]) => [P, w / tot]),
+    cands: P => [...(hs.get(P) || [])].map(h => seedOf(h, P)).filter(s => s != null),
+    done: res => {
+      const b = res.best; let w0 = 0, w1 = 0, wb0 = 0, wb1 = 0;
+      if (FB2.t7 === t7 && t7 && t7.states) { for (const o of t7.states) { const L = res.like(o.P, seedOf(o.h, o.P)); w0 += o.w; if (o.P === b.P) wb0 += o.w; o.w *= L; w1 += o.w; if (o.P === b.P) wb1 += o.w; } }
+      slog('fb2Gch', { t: z.nbg, bar: +(c - (planK != null ? planK : c)).toFixed(2), rays: b.P - (planK != null ? planK : Math.round(c)), planned: planK, ratio: res.ratio, ratioP: res.ratioP, bestPShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
+    } });
+}
 function fb2SetP(c, zArg) {
   const zN = zArg !== undefined ? zArg : fb2Nbg(), b7 = !zN && fb2BackupOn(), F = zN ? fb2NbgFlags(zN) : fb2Flags(), out = [], shifts = typeof FB14_SHIFTS_S !== 'undefined' ? FB14_SHIFTS_S : [[0, 1]], F0 = Math.round(c);
   // every hypothesis (not fb2TopHyps' sample: a seed dropped here is gone for T7), its idle frames run once up to the earliest P and
@@ -531,6 +555,7 @@ function fb2SetP(c, zArg) {
   const hitAtk = {}, hw = out.reduce((x, o) => x + (o.a.lucky ? 0 : o.w), 0); out.forEach(o => { if (!o.a.lucky) hitAtk[o.a.atk] = (hitAtk[o.a.atk] || 0) + o.w / (hw || 1); });
   FB2.t7 = { states: out.filter(o => o.a.lucky), pLucky: luck, atk, hitAtk };
   if (zN) { const la = {}, lw = out.reduce((x, o) => x + (o.a.lucky ? o.w : 0), 0); out.forEach(o => { if (o.a.lucky) la[o.a.atk] = (la[o.a.atk] || 0) + o.w / (lw || 1); }); FB2.nbgLast = { t: zN.nbg, atk: la }; slog('fb2NbgLast', FB2.nbgLast); }     // v208: the next turn's flags
+  if (zN && zN.nbgMove === 'charge') fb2GchStart(c, zN, out);     // v209: Goombario's rays, read after his confirm
   slog('fb2P', { c: +c.toFixed(2), pLucky: +luck.toFixed(3), atk, planned: FB2.plan && FB2.plan.k }); fb2Show();
   FB2.pc = c; fb2Truth('set7');     /* v183 (diagnostic) */
 }

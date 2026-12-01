@@ -487,10 +487,39 @@ function jrApply(inp, re) {
   zw.parts = out;
   if (zw.parts.length > ZW_MAXP) { slog('zwTooMany', { n: zw.parts.length }); zw.parts = []; zw.dead = true; }
   else zwBgAdd(ZW_BGIN);
-  slog('jrInput', { k: inp.k, id: inp.id, c, src: inp.src, particles: zw.parts.length, re: re || undefined });   // re: replayed onto a new lock (jrStartFrom), in its clock
+  slog('jrInput', { k: inp.k, id: inp.id, c, src: inp.src, particles: zw.parts.length, re: re || undefined });
+  if (inp.id === 'nb_gch' && !inp.cancel && !re) jrGchStart(inp, c);   // re: replayed onto a new lock (jrStartFrom), in its clock
 }
 // one state x the confirm frame c + sh for each shift: the input's events in, and on a Close Call confirm the roll's
 // outcome (q.cc[k]); the outcome is part of the state (zwUpdate merges only states with the same outcomes)
+/* v209: Goombario's Charge rays (gch_live.js) on the Normal Boots Jr. Troopa and Hallway routes. Each state split on his confirm
+ * frame f is tagged with its seed before the rays' first draw (the state stepped to the start of f + 14: his effects are that frame's
+ * first draws); the tag goes with every later split of it (jrSplit). The read, ~3 s later, reweighs the states by its likelihood of
+ * (f, seed): the carried states (Jr. T3's Maple turn, the Hallway's Time Out and T5 Power Bounce) narrow to the confirm frame and
+ * seed his rays show. */
+const JR_GCH = new WeakMap();
+function jrGchSeed(q, f) {
+  const S = { s: q.S.s, nc: q.S.nc, inst: q.S.inst.map(I => ({ rm: I.rm, per: I.per, p: I.p.slice() })), extra: q.S.extra ? new Map(q.S.extra) : undefined, ccAt: q.S.ccAt };
+  let g = q.g;
+  for (let n = 0; n < 400 && g < f + 14; n++) { if (q.pause && g === q.pauseAt) { S.nc += q.pause; g += q.pause; continue; } R.frameEv(S, g, q.ev); g++; }
+  return g === f + 14 ? S.s >>> 0 : null;
+}
+function jrGchStart(inp, c) {
+  if (typeof gchStart !== 'function' || !zw.on) return;
+  const k = inp.k, PW = new Map(), seeds = new Map(); let tot = 0;
+  for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k || T.seed == null) continue; PW.set(T.P, (PW.get(T.P) || 0) + p.w); tot += p.w; if (!seeds.has(T.P)) seeds.set(T.P, new Set()); seeds.get(T.P).add(T.seed); }
+  if (!tot) return;
+  const T0 = zw.t0, rate = zw.rate, lat = num('pfix') + jrFix(), vl = num('vlag');     // the clock as it is now (zwF with the confirm's own corrections)
+  gchStart(c, { tag: (JRS()[k] && JRS()[k].t) + ' ' + (zw.fight || ''), clock: t => (t - vl - T0) / rate - lat, Ps: [...PW].map(([P, w]) => [P, w / tot]),
+    cands: P => [...(seeds.get(P) || [])],
+    done: res => {
+      if (!zw.on || zw.t0 !== T0) { slog('jrGch', { k, skipped: 'the clock moved' }); return; }
+      const b = res.best; let w0 = 0, w1 = 0, wb0 = 0, wb1 = 0, n = 0;
+      for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k) continue; n++; w0 += p.w; if (T.P === b.P && T.seed === b.seed) wb0 += p.w; p.w *= res.like(T.P, T.seed); w1 += p.w; if (T.P === b.P && T.seed === b.seed) wb1 += p.w; }
+      slog('jrGch', { k, t: JRS()[k] && JRS()[k].t, bar: c, rays: b.P, ratio: res.ratio, ratioP: res.ratioP, states: n, bestShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
+      if (typeof render === 'function') render();
+    } });
+}
 function jrSplit(p, inp, c, shifts, s) {
   const K = R.NB_K, nbRoll = (inp.cancel || inp.wait) && !!(s.ccP || s.ai) && inp.pid === s.cancel, cc = (s.cc && inp.id === s.id) || nbRoll;
   for (var out = [], i = 0; i < shifts.length; i++) {
@@ -498,9 +527,11 @@ function jrSplit(p, inp, c, shifts, s) {
     // v85: the box A only counts on +73..+132 after Goombario's Charge confirm (before: nothing; after: the box ran out)
     if (inp.cancel && inp.G != null) { if (f < inp.G + K.lo) continue; if (f > inp.G + K.hi) f = inp.G + K.none; }
     const q = zwClone(p); q.w = p.w * ws; q.cc = p.cc ? Object.assign({}, p.cc) : null; q.sh = sh;
+    if (JR_GCH.has(p)) JR_GCH.set(q, JR_GCH.get(p));     // v209: the state's seed at Goombario's rays goes with it
     const P = inp.wait ? f + K.none : f, list = inp.wait ? [{ f, id: inp.id }, { f: P, id: inp.pid }] : [{ f, id: inp.id }];
     const ev = R.buildEv(list);
     zwMerge(q.ev, ev); q.evMax = Math.max(q.evMax, ...ev.keys(), ...[...ev.values()].flatMap(e => e.eio.map(x => x[0])), s.ai && (inp.cancel || inp.wait) ? P + K.hwai + 72 : 0);
+    if (inp.id === 'nb_gch' && !inp.cancel) JR_GCH.set(q, { k: inp.k, P: f, seed: jrGchSeed(q, f) });
     if (cc) (q.cc = q.cc || {})[inp.k] = nbRoll ? (s.ai ? nbAiRollOk(q) : jrRollOk(q, P + s.ccP)) : jrRollOk(q, f + s.cc);
     out.push(q);
   }

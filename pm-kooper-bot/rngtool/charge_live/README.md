@@ -6001,3 +6001,38 @@ line is gone; the version sits small beside the name.
 - HW_SEQ_NB goes on past Time Out: T2 Goombario's Charge (nb_hwstop), T3 Maple Syrup and Charge, T4 Super Charge (counted from the bar,
   not read: a step with a Charge reader takes no shine lock) and Charge, T5 Power Bounce (hwpb6n). The T5 step plans from the carry
   (jr 8, seq nbhw); with no carry its shine lock is there as before (test_nb_route).
+
+## v209: Goombario's Charge rays, a second seed read (the runner: "if this could help pin the seed further ... it would seem worth having")
+Goombario's Charge is the same effect as Mario's Super Charge: the debug core's rand_int log (fb2_route/nbg_log.py) shows the
+same callers in the same order, two energy_in_out effects (one rand_int(360) and 10 x (10, 10) each) on his confirm G + 14 and
+G + 17 (Mario's: + 13 / + 16), centred on him (-95, 15, 0) instead of Mario (-85, 18, 0). `fb2_route/gch_render.py` renders a turn
+with both and logs the camera: his Charge has a camera of its own that zooms in on him (steady G + 20 .. G + 47, then it swings
+back), the same on every run and the same in Final Bowser and Jr. Troopa (`readouts/data/charge_cams_goombario.json`, frame 0 =
+G + 14; the Hallway uses Jr. Troopa's camera for Mario's Charge and is taken to use it for his too - not rendered there).
+- Searched alone over all 2^32 seeds (charge_live/tools/harness.c on the page's own maps), his rays put the true seed first: Final
+  Bowser 1.41x and 2.36x (Mario's on the same turns 3.59x / 2.72x), through the capture simulation 2.17x, Jr. Troopa 3.30x.
+- His burst barely lights the screen (+5.7 at most against Mario's +50), so the reader cannot trigger on it; it does not take his
+  burst for the next turn's Super Charge either (the camera's swing back gives one picture at +9.5, which the false-trigger check
+  drops 0.4 s later). The pictures are placed by the page's clock from the confirm it already reads off the status bar: frame n of
+  his rays shows on the picture of clock frame G + 14 + n + 1.
+- **The read** (`charge_live/gch_live.js`): from the confirm read on, every picture to the rays' end is kept; for each confirm frame P
+  the page still holds (weight >= 2 %), the pictures placed for P, the ray maps (the page's chgMapsGen with his camera) and each
+  state's seed before his rays scored (the kernel's q scores, one worker). A wrong P misplaces every frame: the true seed scores
+  17-50 % less one or two frames off, so the read gives the confirm frame, not only the seed. Each (P, seed) gets the likelihood
+  exp(10 (score / best - 1)); a read whose best is under 1500 (the true seeds 4254-8745, wrong ones ~400) changes nothing.
+- **Final Bowser** (fb2_live.js fb2GchStart, Goombario Charge turns T2 / T3): each state's seed from the model to G + 14 and that
+  frame's bolts; the dodge states (FB2.t7) are reweighed; `fb2Gch` logs the rays' confirm frame against the status bar's and the
+  plan's. In wait mode the beeped press is his confirm, before his rays: the read cannot change that turn; the next turn starts
+  with a new Super Charge lock.
+- **Jr. Troopa / Hallway** (jr_live.js jrGchStart, every nb_gch confirm: Jr. T1-T4, Hallway T1-T4): each state split on his confirm
+  is tagged with its seed at the start of G + 14 (his effects are that frame's first draws; the core matches the emulator's every
+  frame through three of his Charges, test_hw_nb_route.js) and the tag goes with its later splits; the read reweighs the tracker's
+  states. This is where it counts: Jr. T3 (Maple Syrup, no Super Charge) plans from T2's carry, and the Hallway's Time Out and T5
+  Power Bounce from T1's through his T2-T4 Charges. `jrGch` logs the same comparison.
+- The press correction still learns from the status bar's read; the logs now carry the rays' frame beside it, so console runs can
+  show whether the bar's read is off before anything changes.
+- test_v209.js (fixtures/gch: the capture-simulated pictures of one Final Bowser turn): the true (P, seed) among P - 2 .. P + 2 and
+  seeds 3 steps either side (next seed x1.49, next P x1.16); no true seed reads at 0.08 of it; a clock one frame on moves the read
+  one frame; the page wiring.
+- **Not verified**: no page run end to end (this machine has 4 CPUs: the page fell 13 s behind the capture replay, so its reads were
+  not real time); nothing on console. A console log of a Normal Boots run shows `gchRead` / `fb2Gch` / `jrGch` with the rays' frame.
