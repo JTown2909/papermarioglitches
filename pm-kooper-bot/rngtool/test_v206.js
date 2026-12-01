@@ -51,14 +51,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     await p.close(); }
   // C
   { const p = await open();
-    const r = await p.evaluate(() => ({ title: document.title, h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(), opts: [...document.querySelectorAll('#s-cat option')].map(o => o.textContent), tag: !!document.querySelector('header .tag:not(#cat-note)') }));
+    const r = await p.evaluate(() => ({ title: document.title, h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(), opts: [...document.querySelectorAll('#s-cat option')].map(o => o.textContent), tag: !!document.querySelector('header .tag'), fights: getComputedStyle(document.getElementById('route').closest('aside').querySelector('h2')).display !== 'none' && getComputedStyle(document.querySelector('main > section.panel:not(.cat-none)')).display !== 'none', none: getComputedStyle(document.getElementById('cat-none')).display === 'none' }));
     await p.selectOption('#s-cat', 'glitchless'); await p.reload();
-    const r2 = await p.evaluate(() => ({ v: document.getElementById('s-cat').value, note: !document.getElementById('cat-note').hidden }));
+    const r2 = await p.evaluate(() => { const vis = e => !!e && e.getClientRects().length > 0;
+      return { v: document.getElementById('s-cat').value, note: vis(document.getElementById('cat-none')) && /Glitchless/.test(document.getElementById('cat-none').textContent),
+        hidden: [...document.querySelectorAll('main > section.panel:not(.cat-none)')].every(e => !vis(e)) && !vis(document.getElementById('route-list')) && !vis(document.getElementById('s-fbroute').closest('label')),
+        start: (window.__tot.V.stream ? 1 : 0) }; });
+    await p.selectOption('#s-cat', 'any-noace');
+    const r3 = await p.evaluate(() => ({ back: getComputedStyle(document.getElementById('cat-none')).display === 'none' && getComputedStyle(document.querySelector('main > section.panel:not(.cat-none)')).display !== 'none' }));
     console.log('C.', JSON.stringify(r), JSON.stringify(r2));
     ok(r.title === 'ChargeTime' && /^ChargeTime v\d+$/.test(r.h1), 'C. the name ChargeTime, the version beside it (' + r.h1 + ')');
     ok(r.opts.join('|') === 'Any% (No ACE)|Any% (No PW)|All Cards|All Bosses|Reverse All Cards|Glitchless', 'C. the six categories');
     ok(!r.tag, 'C. no "JP · Duplighosts · ..." line');
-    ok(r2.v === 'glitchless' && r2.note, 'C. the category is remembered across a reload; another category says the route is Any% (No ACE)\'s');
+    ok(r.fights && r.none, 'C. Any% (No ACE): the fights and the route show');
+    ok(r2.v === 'glitchless' && r2.note, 'C. the category is remembered across a reload; another category says it has no fights yet');
+    ok(r2.hidden && !r2.start, 'C. v210: another category hides every fight panel and the route, nothing watching');
+    ok(r3.back, 'C. v210: back on Any% (No ACE) the fights show again');
     await p.close(); }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? 'FAILED ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);

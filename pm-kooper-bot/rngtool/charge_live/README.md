@@ -6036,3 +6036,20 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   one frame; the page wiring.
 - **Not verified**: no page run end to end (this machine has 4 CPUs: the page fell 13 s behind the capture replay, so its reads were
   not real time); nothing on console. A console log of a Normal Boots run shows `gchRead` / `fb2Gch` / `jrGch` with the rays' frame.
+
+## v210: categories, Normal Boots Hallway T3 / T4 steps, Duplighosts wording, a wider page
+- **Category** (the runner: "all of the current fights should only show up when the any% no ace tab is selected, the other
+  categories will have other fights"): any category but Any% (No ACE) hides every fight panel and the route (body.cat-other) and
+  shows "No fights for <category> yet"; a switch away stops watching, Start watching does nothing there. Settings and press
+  corrections stay (localStorage). test_v206 C.
+- **Normal Boots Hallway T3 / T4** (the runner: "turn 3 and turn 4 should be tracked since they both have charges that could be read"):
+  they were carried since v208 but had no steps (the route sat on T2 until T5). Now steps of their own (jr 5 / jr 7: each turn's
+  Goombario Charge confirm), no roll (Bowser STOPped); T4's step reads the Super Charge (chg nbhw, rearmed by T3's Goombario Charge):
+  jrLock relocks / cross-checks the carry as Jr. Troopa's T2 / T4 Super Charges do. Goombario's Charges on T2-T4 are read by his rays
+  (v209; the Hallway's camera for them rendered: equal to the table). T5 keeps no reader (its shine-lock fallback). test_v210.
+- **Normal Boots Duplighosts** (the runner: "the same as the ultra boots one with an added turn 3 that just says jump x1"): the
+  Ultra Boots Charge route's turns word for word, then "T3: Jump x1".
+- **Normal Boots Jr. Troopa / Hallway turn texts**: the "[3HP, 5FP]" brackets removed (the runner).
+- **Layout** (the runner: "more room on the right"): main up to 1040 px (at least 860 beside the route), the route sidebar up to
+  500 px, the route list larger, the camera preview's column wider. The preview's size does not change the Charge read: chgGrab
+  draws the video itself into its own 640 x 480 raster; the preview is a fixed 640 x 480 canvas scaled by CSS.

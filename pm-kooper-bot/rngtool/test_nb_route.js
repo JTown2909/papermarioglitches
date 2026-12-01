@@ -39,15 +39,15 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
   check(/^Jr\. Troopa T1/.test(sw.step), 'switching keeps the fight (now ' + sw.step + ')');
   check(sw.goal === 'four', 'Normal Boots, Auto: the Duplighosts goal is "4 first"');
   const N = await steps();
-  const want = [/^Duplighosts T1/, /^Jr\. Troopa T1/, /^Jr\. Troopa T2/, /^Jr\. Troopa T3/, /^Jr\. Troopa T4/, /^Jr\. Troopa T5/, /^Jr\. Troopa T6/, /^Jr\. Troopa T7/, /^Hallway Bowser T1/, /^Hallway Bowser T2/, /^Hallway Bowser T5/,
+  const want = [/^Duplighosts T1/, /^Jr\. Troopa T1/, /^Jr\. Troopa T2/, /^Jr\. Troopa T3/, /^Jr\. Troopa T4/, /^Jr\. Troopa T5/, /^Jr\. Troopa T6/, /^Jr\. Troopa T7/, /^Hallway Bowser T1/, /^Hallway Bowser T2/, /^Hallway Bowser T3/, /^Hallway Bowser T4/, /^Hallway Bowser T5/,     // v210: Hallway T3 / T4 steps
     /^Final Bowser Phase 2 Power Bounce/];     // v85: one Final Bowser step, the phase-2 Power Bounce (whichever turn)
   check(N.length === want.length && N.every((s, i) => want[i].test(s.t)), 'Normal Boots steps: one per turn of the spec (' + N.map(s => s.t).join(', ') + ')');
   check(N.every(s => s.nb) && N[0].prof === 'dup3' && N[0].chg === 'dup', 'Normal Boots: the Duplighosts T1 beep kept (dup3, the Charge lock)');
-  check(N.filter(s => s.chg).map(s => s.chg).join() === 'dup,jr,jr,jr,jr,jr,jr,jr,nbhw', 'v85 Normal Boots Charge readers: the Duplighosts\', Jr. Troopa\'s (every step) and Hallway T1\'s (' + N.filter(s => s.chg).map(s => s.chg).join() + ')');
+  check(N.filter(s => s.chg).map(s => s.chg).join() === 'dup,jr,jr,jr,jr,jr,jr,jr,nbhw,nbhw', 'v85 Normal Boots Charge readers: the Duplighosts\', Jr. Troopa\'s (every step) and Hallway T1\'s and T4\'s (v210) (' + N.filter(s => s.chg).map(s => s.chg).join() + ')');
   check(N.find(s => /^Hallway Bowser T2/.test(s.t)).prof === 'timeout' && !N.find(s => /^Hallway Bowser T2/.test(s.t)).nomodel, 'Hallway T2: Time Out planned (shine lock)');
   check(/Kooper/.test(sw.list) === false && /Goombario/.test(N.map(s => s.label).join()) , 'Goombario\'s Charge, no Kooper');
   for (const s of N.filter(x => x.nomodel)) check(!s.prof, s.t + ': not modelled, so no profile to beep (' + s.nomodel.slice(0, 60) + ')');
-  check(N.map(x => x.prof || '-').join() === 'dup3,-,jrcc_gch,jrcc_gch,jrcc_gch,jrcc_hb,-,jrpb5n,hwcc_gch,timeout,hwpb6n,-' && N.filter(x => x.nomodel).length === 1, 'v85 beeped on Normal Boots: Duplighosts T1, Jr. T2-T5 Close Calls, T7, Hallway T1 Close Call, T2 and T5; only Final Bowser not modelled (' + N.map(x => x.prof || '-').join() + ')');
+  check(N.map(x => x.prof || '-').join() === 'dup3,-,jrcc_gch,jrcc_gch,jrcc_gch,jrcc_hb,-,jrpb5n,hwcc_gch,timeout,-,-,hwpb6n,-' && N.filter(x => x.nomodel).length === 1, 'v85 beeped on Normal Boots: Duplighosts T1, Jr. T2-T5 Close Calls, T7, Hallway T1 Close Call, T2 and T5; only Final Bowser not modelled (' + N.map(x => x.prof || '-').join() + ')');
   check(/Phase 1 \(not tracked\)/.test(sw.list), 'Final Bowser phase 1 shown as not tracked');
   // every Normal Boots step: what Plan says
   const msgs = await p.evaluate(() => { const T = window.__tot, out = []; for (let i = 0; i < T.RT().length; i++) { T.setStep(i); T.st.plan = null; T.st.msg = null; T.makePlan(); out.push({ t: T.RT()[i].t, msg: T.st.msg || '', plan: !!T.st.plan, beeps: T.beepsPending ? T.beepsPending() : null }); } return out; });

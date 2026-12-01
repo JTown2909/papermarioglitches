@@ -24,14 +24,15 @@
   --gold: #f0c04a; --gold-soft: #3a3016; --good: #45c98b; --good-soft: #163a2b; --bad: #2a3350; --warn: #f07a62; --cursor: #ffffff; --lock-ok: #1fa35c; --lock-ok-ink: #ffffff; --lock-no: #e0312b; --lock-no-ink: #ffffff; --lock-doubt: #ffb81f; --lock-doubt-ink: #1b1404; --run1: #ff5a4f; --run2: #ffd84a; --run3: #3fcf6a; --run4: #5b93ff; --run5: #b77cff; color-scheme: dark }
 body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
-main { max-width: 880px; margin: 0 auto; display: grid; gap: 18px; }
-.layout { display: grid; grid-template-columns: minmax(0, 880px) minmax(260px, 340px); gap: 18px; justify-content: center; align-items: start; }
+main { max-width: 1040px; margin: 0 auto; display: grid; gap: 18px; }
+/* v210 (the runner: "it would be nice to have the endgame route a little larger (more room on the right)"): wider page and sidebar */
+.layout { display: grid; grid-template-columns: minmax(860px, 1040px) minmax(300px, 500px); gap: 18px; justify-content: center; align-items: start; }
 .layout > main { margin: 0; }
 .side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; display: grid; gap: 8px; align-content: start; }
-.side #route-list { font-size: .8rem; }
+.side #route-list { font-size: .9rem; }
 .b.done { background: var(--good-soft); border-color: var(--good); }
 .side #route-list .chip { font-size: .68rem; padding: 2px 7px; }
-@media (max-width: 1240px) { .layout { grid-template-columns: minmax(0, 880px); } .side { position: static; max-height: none; } }
+@media (max-width: 1240px) { .layout { grid-template-columns: minmax(0, 1040px); } .side { position: static; max-height: none; } }
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }     /* v207: the name and the category on one line */
 /* v206: Charge in Super Charge's pink (its menu icon), Time in the Time Out Star Spirit's yellow, outlined in the spirit's brown */
@@ -40,6 +41,11 @@ h1 .ct-time { color: #f0e010; text-shadow: -1px -1px 0 #6a4a08, 1px -1px 0 #6a4a
 h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: var(--muted); letter-spacing: .04em; margin-left: 6px; vertical-align: middle; }
 .cat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .cat-row .cat { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+/* v210 (the runner: "all of the current fights should only show up when the any% no ace tab is selected, the other categories will
+ * have other fights"): another category hides every fight panel and the route, and shows what is there instead */
+body.cat-other main > section:not(.cat-none), body.cat-other main > #cap-banner, body.cat-other main > #coin-banner, body.cat-other #side > :not(.cat-none) { display: none !important; }
+.cat-none { display: none; }
+body.cat-other .cat-none { display: block; }
 .cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: .02em; margin: 0; text-wrap: balance; }
 h1 span { color: var(--gold); }
@@ -107,7 +113,7 @@ ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; max-width: 7
 ol.steps b { font-weight: 600; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .note { font-size: .84rem; color: var(--muted); max-width: 70ch; margin: 0; }
-.cam { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cam { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 700px) { .cam { grid-template-columns: minmax(0, 1fr); } }
 #preview { width: 100%; height: auto; aspect-ratio: 4 / 3; max-width: 100%; background: #000; border-radius: 6px; cursor: crosshair; touch-action: none; }
 .read { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-family: var(--mono); font-size: .82rem; font-variant-numeric: tabular-nums; }
@@ -147,8 +153,10 @@ details[open] summary { margin-bottom: 10px; }
     <div class="cat-row"><label class="cat" title="Category">Category <select id="s-cat">
       <option value="any-noace">Any% (No ACE)</option><option value="any-nopw">Any% (No PW)</option><option value="all-cards">All Cards</option>
       <option value="all-bosses">All Bosses</option><option value="rev-all-cards">Reverse All Cards</option><option value="glitchless">Glitchless</option>
-    </select></label><span id="cat-note" class="tag" hidden>ChargeTime covers Any% (No ACE) so far: the route below is that category's.</span></div>
+    </select></label></div>
   </header>
+  <section class="panel cat-none" id="cat-none"><h2 style="margin:0 0 6px">No fights for <span class="cat-name">this category</span> yet</h2>
+    <p class="note" style="margin:0">ChargeTime's fights so far are Any% (No ACE)'s: Duplighosts, Jr. Troopa, Hallway Bowser and Final Bowser. Switch the category back to Any% (No ACE) to use them; your settings and press corrections are kept.</p></section>
 
   <section class="panel">
     <div class="row" style="justify-content:space-between; align-items:center">
@@ -354,6 +362,7 @@ details[open] summary { margin-bottom: 10px; }
   </section>
 </main>
 <aside class="panel side" id="side" aria-label="Endgame route">
+    <p class="note cat-none" style="margin:0"><b class="cat-name">This category</b>: no route yet.</p>
     <h2 style="margin:0">Endgame route</h2>
       <div id="route" hidden style="display:grid; gap:6px">
         <!-- v81 (the runner): Restart route and the step buttons on top, the route list of the four fights directly below, then
@@ -686,25 +695,29 @@ const ROUTES = { jr: JR, endgame: ENDGAME_STEPS };
  * there yet (it says so and beeps nothing: a guess is never beeped). Final Bowser phase 1 is not tracked at all. */
 const ENDGAME_NB = [
   { h: 'Duplighosts', turns: [
-    { text: 'T1: Charge; Bombette Do Nothing on the beep - 3+ Transform (4 ideal: 3 costs 2 damage)', steps: [{ label: 'Do Nothing (Bombette) on the beep → all 4 (3 at worst; T1 Charge locks the seed)', cat: 'S', prof: 'dup3', chg: 'dup', nb: true }] },
-    { text: 'T2: Power Bomb; Jump x2 on the one that did not transform', steps: [] },
+    // v210 (the runner: "the normal boots duplighost fight should be the same as the ultra boots one with an added turn 3 that just says
+    // jump x1"): Ultra Boots Bombette's turns (ENDGAME_DC) word for word, then T3
+    { text: 'T1: Charge; Do Nothing', steps: [{ label: 'Do Nothing (Bombette) on the beep → 3+ copy, 4 ideal (T1 Charge locks the seed)', cat: 'S', prof: 'dup3', chg: 'dup', nb: true }] },
+    { text: 'T2: Jump x2; Power Bomb', steps: [] },
     { text: 'T3: Jump x1', steps: [] } ] },
   { h: 'Jr. Troopa', turns: [
-    { text: 'T1: Super Charge; Charge [3HP, 5FP]', steps: [{ label: 'Super Charge (hand on Mario: its rays lock the seed), then Goombario: Charge (no roll this turn)', cat: 'M', nb: true, chg: 'jr', jr: 1, seq: 'nbjr' }] },
-    { text: 'T2: Super Charge; Charge [3HP, 0FP] - Close Call', steps: [{ label: 'Super Charge, then Goombario: Charge → Close Call (beeped: his Charge confirm, or with Press A his box A; Settings)', cat: 'S', nb: true, chg: 'jr', jr: 3, seq: 'nbjr', prof: 'jrcc_gch', profW: 'jrcc_gchw', blind: 'Close Call about 30%' }] },
-    { text: 'T3: Maple; Charge [3HP, 9FP] - Close Call', steps: [{ label: 'Maple Syrup, then Goombario: Charge → Close Call (the seed carried from T2; beeped: his Charge confirm, or his box A)', cat: 'S', nb: true, chg: 'jr', jr: 5, seq: 'nbjr', prof: 'jrcc_gch', profW: 'jrcc_gchw', blind: 'Close Call about 30%' }] },
-    { text: 'T4: Super Charge; Charge [3HP, 4FP] - Close Call', steps: [{ label: 'Super Charge, then Goombario: Charge → Close Call (beeped: his Charge confirm, or with Press A his box A; Settings)', cat: 'S', nb: true, chg: 'jr', jr: 7, seq: 'nbjr', prof: 'jrcc_gch', profW: 'jrcc_gchw', blind: 'Close Call about 30%' }] },
-    { text: 'T5: Super Charge; Headbonk x2 [3HP, 0FP] - Close Call', steps: [{ label: 'Super Charge, then Goombario: Headbonk on the beep (hand on Jr. Troopa; both action commands) → Close Call', cat: 'K', nb: true, chg: 'jr', jr: 9, seq: 'nbjr', prof: 'jrcc_hb', blind: 'Close Call about 30%' }] },
-    { text: 'T6: Whacka; Do Nothing [3HP, 10FP]', steps: [{ label: 'Whacka, then Goombario: Do Nothing (no roll: 10 HP)', cat: 'S', nb: true, chg: 'jr', jr: 11, seq: 'nbjr' }] },
-    { text: 'T7: Bounce x5 [3HP, 7FP]', steps: [{ label: 'Power Bounce on the beep → 5+, 6 ideal (Normal Boots; the seed carried from T5, else show a few shines in this menu)', cat: 'K', prof: 'jrpb5n', nb: true, chg: 'jr', jr: 12, seq: 'nbjr', blind: '5+ bounces about 67%, 6+ about 32%' }] } ] },
+    { text: 'T1: Super Charge; Charge', steps: [{ label: 'Super Charge (hand on Mario: its rays lock the seed), then Goombario: Charge (no roll this turn)', cat: 'M', nb: true, chg: 'jr', jr: 1, seq: 'nbjr' }] },
+    { text: 'T2: Super Charge; Charge - Close Call', steps: [{ label: 'Super Charge, then Goombario: Charge → Close Call (beeped: his Charge confirm, or with Press A his box A; Settings)', cat: 'S', nb: true, chg: 'jr', jr: 3, seq: 'nbjr', prof: 'jrcc_gch', profW: 'jrcc_gchw', blind: 'Close Call about 30%' }] },
+    { text: 'T3: Maple; Charge - Close Call', steps: [{ label: 'Maple Syrup, then Goombario: Charge → Close Call (the seed carried from T2; beeped: his Charge confirm, or his box A)', cat: 'S', nb: true, chg: 'jr', jr: 5, seq: 'nbjr', prof: 'jrcc_gch', profW: 'jrcc_gchw', blind: 'Close Call about 30%' }] },
+    { text: 'T4: Super Charge; Charge - Close Call', steps: [{ label: 'Super Charge, then Goombario: Charge → Close Call (beeped: his Charge confirm, or with Press A his box A; Settings)', cat: 'S', nb: true, chg: 'jr', jr: 7, seq: 'nbjr', prof: 'jrcc_gch', profW: 'jrcc_gchw', blind: 'Close Call about 30%' }] },
+    { text: 'T5: Super Charge; Headbonk x2 - Close Call', steps: [{ label: 'Super Charge, then Goombario: Headbonk on the beep (hand on Jr. Troopa; both action commands) → Close Call', cat: 'K', nb: true, chg: 'jr', jr: 9, seq: 'nbjr', prof: 'jrcc_hb', blind: 'Close Call about 30%' }] },
+    { text: 'T6: Whacka; Do Nothing', steps: [{ label: 'Whacka, then Goombario: Do Nothing (no roll: 10 HP)', cat: 'S', nb: true, chg: 'jr', jr: 11, seq: 'nbjr' }] },
+    { text: 'T7: Bounce x5', steps: [{ label: 'Power Bounce on the beep → 5+, 6 ideal (Normal Boots; the seed carried from T5, else show a few shines in this menu)', cat: 'K', prof: 'jrpb5n', nb: true, chg: 'jr', jr: 12, seq: 'nbjr', blind: '5+ bounces about 67%, 6+ about 32%' }] } ] },
   { h: 'Hallway Bowser', turns: [
-    { text: 'T1: Super Charge; Charge [3HP, 2FP] - Close Call', steps: [{ label: 'Super Charge (its rays lock the seed), then Goombario: Charge → Close Call (beeped: his Charge confirm, or with Press A his box A; Settings)', cat: 'S', nb: true, chg: 'nbhw', jr: 1, seq: 'nbhw', prof: 'hwcc_gch', profW: 'hwcc_gchw', blind: 'Close Call about 30%' }] },
-    { text: 'T2: Time Out; Charge [3HP, 1FP]', steps: [{ label: 'Time Out → STOP (the seed carried from T1, else show a few shines in this menu)', cat: 'B', prof: 'timeout', nb: true, jr: 2, seq: 'nbhw' }] },
-    { text: 'T3: Maple; Charge [3HP, 9FP]', steps: [] },
-    { text: 'T4: Super Charge; Charge [3HP, 4FP]', steps: [] },
-    // v208: T3 / T4 carried from T1's lock through Time Out (Bowser STOPped); T5 planned from the carry (no Charge reader on this step:
-    // a reading step takes no shine lock, and the shine lock is T5's fallback with no carry)
-    { text: 'T5: Bounce x6; Headbonk x2 [3HP, 1FP]', steps: [{ label: 'Power Bounce on the beep → 6+ (Normal Boots; the seed carried from T1 through Time Out, else show a few shines in this menu)', cat: 'B', prof: 'hwpb6n', nb: true, jr: 8, seq: 'nbhw', blind: '6+ bounces about 16%' }] } ] },
+    { text: 'T1: Super Charge; Charge - Close Call', steps: [{ label: 'Super Charge (its rays lock the seed), then Goombario: Charge → Close Call (beeped: his Charge confirm, or with Press A his box A; Settings)', cat: 'S', nb: true, chg: 'nbhw', jr: 1, seq: 'nbhw', prof: 'hwcc_gch', profW: 'hwcc_gchw', blind: 'Close Call about 30%' }] },
+    { text: 'T2: Time Out; Charge', steps: [{ label: 'Time Out → STOP (the seed carried from T1, else show a few shines in this menu)', cat: 'B', prof: 'timeout', nb: true, jr: 2, seq: 'nbhw' }] },
+    // v210 (the runner: "turn 3 and turn 4 should be tracked since they both have charges that could be read on those turns"): T3 and
+    // T4 are steps of their own (no roll: Bowser is STOPped); T4's Super Charge is read (chg nbhw: T3's Goombario Charge rearms the
+    // reader) and relocks / cross-checks the carry as Jr. Troopa's T2 / T4 Super Charges do; Goombario's Charges on T2-T4 are read by
+    // his rays (v209). T5 keeps no reader (a reading step takes no shine lock: the shine lock is T5's fallback with no carry)
+    { text: 'T3: Maple; Charge', steps: [{ label: 'Goombario\'s T2 Charge (his rays check the seed), then Maple Syrup, then Goombario: Charge (no roll: Bowser is stopped; press whenever you like)', cat: 'M', nb: true, jr: 5, seq: 'nbhw' }] },
+    { text: 'T4: Super Charge; Charge', steps: [{ label: 'Super Charge (its rays lock the seed again), then Goombario: Charge (no roll: Bowser is stopped; press whenever you like)', cat: 'M', nb: true, chg: 'nbhw', jr: 7, seq: 'nbhw' }] },
+    { text: 'T5: Bounce x6; Headbonk x2', steps: [{ label: 'Power Bounce on the beep → 6+ (Normal Boots; the seed carried from T1 through Time Out, else show a few shines in this menu)', cat: 'B', prof: 'hwpb6n', nb: true, jr: 8, seq: 'nbhw', blind: '6+ bounces about 16%' }] } ] },
   { h: 'Final Bowser', turns: [
     { text: 'Phase 1 (not tracked): T1 Charge; Charge - T2 Jump x2; Headbonk x1 [Bowser at 89 HP] - T3 Star Beam', steps: [] },
     { text: 'Phase 2 (route it as you like; no Close Call / Star Shield / wave rule): Super Charges, then a high Power Bounce cap', steps: [] },
@@ -2035,13 +2048,17 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v209';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v210';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
-{ const c = document.getElementById('s-cat'), note = document.getElementById('cat-note');
+// v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
+const catOther = () => { const c = document.getElementById('s-cat'); return !!c && c.value !== 'any-noace'; };
+{ const c = document.getElementById('s-cat');
   if (c) { try { const v = localStorage.getItem('chargetime-category'); if (v && [...c.options].some(o => o.value === v)) c.value = v; } catch (e) {}
-    const show = () => { if (note) note.hidden = c.value === 'any-noace'; };
-    c.addEventListener('change', () => { try { localStorage.setItem('chargetime-category', c.value); } catch (e) {} show(); if (typeof slog === 'function') slog('category', { category: c.value }); });
+    const show = () => { const other = catOther(), name = c.options[c.selectedIndex] ? c.options[c.selectedIndex].text : c.value;
+      document.body.classList.toggle('cat-other', other); document.querySelectorAll('.cat-name').forEach(e => { e.textContent = name; }); };
+    c.addEventListener('change', () => { try { localStorage.setItem('chargetime-category', c.value); } catch (e) {} show(); if (typeof slog === 'function') slog('category', { category: c.value });
+      if (catOther() && typeof V !== 'undefined' && V.stream) { V.camOn = false; stopCam(); } });
     show(); } }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
@@ -2811,7 +2828,7 @@ $('cap-target').onclick = () => {
   V.ref = ref; storeTarget();
   camMsg('Target screen saved. The page will plan and beep whenever it sees this screen with a locked seed.');
 };
-$('cam-start').onclick = startCam; $('cam-stop').onclick = () => { V.camOn = false; stopCam(); };     // v109: a stop by hand is no stall
+$('cam-start').onclick = () => { if (!catOther()) startCam(); }; $('cam-stop').onclick = () => { V.camOn = false; stopCam(); };     // v109: a stop by hand is no stall
 // segments follow the coin: when it comes back after being hidden, the gap is a new segment
 /* hiddenMs: how long the coin was gone. A short gap (a room load with C-up held) cannot hide other random numbers;
  * a long one (C-up closed through a room with enemies, a battle, a cutscene) can. */
