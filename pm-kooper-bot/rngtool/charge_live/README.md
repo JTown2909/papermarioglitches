@@ -5960,7 +5960,11 @@ line is gone; the version sits small beside the name.
 - **End to end** (fb2_route/nbg_e2e.py: renders -> capture -> the built page at 3x time dilation -> its last plan pressed in the emulator,
   and one frame either side; the state's own vars told to the page): T6-type Do Nothing 1234abcd 89% (lived on -1 / 0 / +1), 2b7e1516 50%
   (all three), 0badc0de 77% (all three); T2-type Charge 9e3779b9 52% (all three), c0ffee11 60% (hit on 0 / +1, lived on -1; a
-  1.15 s plan under load, 403 pictures late). 4 of 5 beeped presses dodged.
+  1.15 s plan under load, 403 pictures late). 4 of 5 beeped presses dodged. A sixth, a5a5a5a5 Charge 55 %, planned 0.01 s before its press: hit.
+  The Charge plans took ~2 s each (400 hypotheses x 3 flags, each frame re-running his 149-frame Charge): now one run per frame for every
+  flag (NBG.turnMulti), kept across replans, 150 hypotheses: 495 ms on 900, replans 123 ms (test_v208 D). Rerun (Charge only): 9e3779b9
+  66 % lead 2.7 s hit (lived on -1), c0ffee11 63 % 5.3 s lived (-1 / 0; hit on +1), a5a5a5a5 50 % 1.6 s hit, 5eed0fb2 91 % 4.5 s lived:
+  2 of 4, against 2.7 the plans claimed. Do Nothing 3 / 3, Charge 3 / 7 over both runs.
 - **Not yet:** T4 (Headbonk x2: its hits in this arena are not measured), T5 (Jammin' Jelly and the wave: no Super Charge to read, it
   needs T4's carry), T8 (the Power Bounce after T7: the carry is T6 -> T7's, but each hit's draws follow its damage, i.e. Mario's charge at
   T8, which depends on whether T5's wave, dodged by Close Call, drains his earlier charges). Phase 1 is not tracked. They stay unbeeped.
