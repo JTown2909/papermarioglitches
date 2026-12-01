@@ -5981,6 +5981,11 @@ line is gone; the version sits small beside the name.
     15 ...), each passing roll's hit on the next frame, 11 sparks a hit at damage 9+ (Mario's charge 15: five Super Charges, kept through the
     Jelly and the dodged wave); fb2_route/nbg_pb_log.py (charge 15 written in the attack's own turn): 3 Power Bounces exact through the last
     roll, hits 5 / 3 / 3 as the model. Goal 6.
+    End to end T7 -> T8 (fb2_route/nbg_e2e8.py: the T7 Do Nothing beep pressed, Bowser's turn, the T8 target screen, the page fed it all from
+    the T7 Charge, its T8 plan pressed, the action command on every bounce; Mario's charge 15 written at the T8 menu): 1234abcd T7 92% dodged,
+    T8 51% -> 6 hits (4 / 5 a frame either side); 2b7e1516 T7 55% dodged, T8 77% -> 7 (5 / 5); 0badc0de T7 77% dodged, T8 93% -> 5 (6 on the
+    frame before). With the Charge reruns (two misses that lived a frame early) this may be a 1-frame offset between these renders and the
+    page's clock; console logs will tell.
 - Phase 1 stays untracked (not manipulated on the route).
 
 ### v208 also: Normal Boots Hallway T3-T5 carried, T5's Power Bounce from the carry (the runner: "do jr troopa and hallway Bowser with normal boots as well")
