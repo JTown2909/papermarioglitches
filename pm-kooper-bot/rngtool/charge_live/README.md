@@ -6201,3 +6201,15 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   a 1182-seed lock, 211 ms), and fb2Frame stops when the box A has reset the reader.
 - The route was on T2 from the attempt before: a bar hide 543 frames after a Super Charge moved it to T3. His confirm comes ~120-350 frames
   after the turn's Super Charge: a hide past FB2_NBG_CMAX (450) is not counted.
+
+## v222-v223: Normal Boots: no P1 bounce menu; the runner's new Goombario phase 2
+- v222: the "P1 bounce" menu is hidden on Normal Boots (the runner: "we're too weak for that to matter").
+- v223 (the runner: "having to peach beam twice is really slow, so that should be a higher priority than the close calls happening"):
+  phase 2 is T1 Peach Beam; Charge / ★T2, ★T3 Charge; Charge - Close Call / ★T4 Charge; Headbonk x2 - Close Call, No Star Shield /
+  ★T5 Repel Gel; Do Nothing - Wave? No Star Shield / ★T6 Jammin' Jelly; Do Nothing - Wave? No Star Shield / ★T7 Charge; Do Nothing - No
+  Star Shield / T8 Charge; Do Nothing - No Star Shield, No Wave / ★T9 Bounce x6 (Mario on 1 or 3 HP from blocked attacks). The wave on
+  T5 or T6 (T6 better: no wave on T8); Life Shrooms on the later turns as needed.
+- T2-T4 stay beeped (v208 / v214). T5-T8 are not modelled (Repel Gel, the Jelly turn here, Bowser's blocked hits in this fight, the
+  branches): no steps, nothing beeped; T9's step says it has no carried seed. The old T5 Jelly / T6-T7 Do Nothing / T8 models stay in
+  fb2_live.js (test_nbg_model). Turn-level stars (timed / star) for turns with no beeped step. test_v110 / test_v208 / test_v211 /
+  test_route_texts follow the new route.

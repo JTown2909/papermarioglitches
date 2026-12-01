@@ -23,7 +23,7 @@ const PIN = {
   'NB Hallway Bowser': ['T1: Super Charge; Charge', 'T2: Time Out; Charge', 'T3: Maple; Charge', 'T4: Super Charge; Charge', 'T5: Bounce x6; Headbonk x2'],
   'NB Final Bowser': ['Phase 1 (not tracked): T1 Charge; Charge - T2 Jump x2; Headbonk x1 [Bowser at 89 HP] - T3 Star Beam', 'Phase 2 (route it as you like; no Close Call / Star Shield / wave rule): Super Charges, then a high Power Bounce cap', 'Phase 2 Power Bounce turn (whichever turn you Power Bounce on)'],
   // v110 (bb), the runner's route, verbatim
-  'NB Goombario Final Bowser': ['T1: Charge; Do Nothing', 'T2: Bounce x3; Do Nothing', 'T3: Star Beam', 'T1: Peach Beam; Charge', 'T2: Charge; Charge - Close Call', 'T3: Charge; Charge - Close Call', 'T4: Charge; Headbonk x2 - Close Call, No Star Shield', "T5: Jammin' Jelly - Close Call Wave, No Star Shield", 'T6: Charge; Do Nothing - Close Call, No Star Shield', 'T7: Charge; Do Nothing - Close Call, No Star Shield', 'T8: Bounce x6'] };
+  'NB Goombario Final Bowser': ['T1: Charge; Do Nothing', 'T2: Bounce x3; Do Nothing', 'T3: Star Beam', 'T1: Peach Beam; Charge', 'T2: Charge; Charge - Close Call', 'T3: Charge; Charge - Close Call', 'T4: Charge; Headbonk x2 - Close Call, No Star Shield', 'T5: Repel Gel; Do Nothing - Wave? No Star Shield', "T6: Jammin' Jelly; Do Nothing - Wave? No Star Shield", 'T7: Charge; Do Nothing - No Star Shield', 'T8: Charge; Do Nothing - No Star Shield, No Wave', 'T9: Bounce x6'] };
 let fail = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fail++; };
 const src = fs.readFileSync(path.join(__dirname, 'page_template.html'), 'utf8');
 const re = /\{ text: '((?:[^'\\]|\\.)*)'/g; let m; const got = [];

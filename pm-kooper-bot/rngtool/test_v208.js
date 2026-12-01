@@ -32,7 +32,7 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
     for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba'], ['s-nbcc', 'wait']]) {     // (v214: Wait it out is this test's flow; Press A: test_v214)
       const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
     const step = t => T.RT().findIndex(s => s.nbg === t), out = [];
-    for (const r of runs) {
+    for (const r of runs) { if (step(r.move === 'charge' ? 2 : r.move === 'headbonk' ? 4 : 6) < 0) continue;     // v223: the runner's new phase 2 has no T5-T8 steps (Do Nothing turns not on the route now)
       T.setStep(step(r.move === 'charge' ? 2 : r.move === 'headbonk' ? 4 : 6)); window.__r = r;
       const a = ev(`(() => { const r = window.__r, z = fb2Nbg(), S = { s: r.s61, nc: r.nc61 }; fb2Idle(S, 61, r.G, r.ph); return fb2AInbg(S, r.G, r.ph, true, true, z); })()`);
       ev(`FB2.hyps = [{ s: window.__r.s61, nc: window.__r.nc61, ph: window.__r.ph, w: 1 }]; FB2.on = true; FB2.plan = null; CHG.trig = { t: performance.now() }; window.__noKeyLater = true;`);
@@ -41,7 +41,7 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
     }
     // C: Do Nothing on T6 -> T7; Goombario's Charge on T2 -> T3 (the bar hide)
     const C = {};
-    for (const [t, move] of [[6, 'donothing'], [2, 'charge']]) {
+    for (const [t, move] of [[2, 'charge']]) {     // (v223: no T6 Do Nothing step)
       const r = runs.find(x => x.move === move && x.lucky) || runs.find(x => x.move === move); window.__r = r;
       T.setStep(step(t)); ev(`FB2.hyps = [{ s: window.__r.s61, nc: window.__r.nc61, ph: window.__r.ph, w: 1 }]; FB2.on = true; FB2.pObs = null; CHG.trig = { t: performance.now() - 5000 };`);
       const n0 = T.SLOG.length, tObs = ev(`CHG.trig.t + (window.__r.G - 16) * fb2Rate()`);
@@ -79,6 +79,7 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
       for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba'], ['s-nbcc', 'wait']]) {     // (v214: Wait it out is this test's flow; Press A: test_v214)
       const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
       const i5 = T.RT().findIndex(s => s.nbg === 5), out = [];
+      if (i5 < 0) return out;     // v223: the runner's new phase 2 has no T5 Jelly step (its model stays; test_nbg_model)
       for (const x of F5) { T.setStep(i5); window.__x = x;
         ev(`CHG.trig = { t: performance.now() }; FB2.t7 = { states: [{ a: { S: { s: window.__x.s[0], nc: window.__x.r.nc, coins: [] }, T: window.__x.r.J0 - 1 }, h: { ph: window.__x.ph }, l: 0, w: 1 }] }; FB2.nbgJ = null; window.__noKeyLater = true;`);
         ev(`fb2NbgJelly(0)`); const on = ev('FB2.on && FB2.hyps.length');
