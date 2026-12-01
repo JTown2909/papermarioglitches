@@ -1,4 +1,5 @@
-/* Normal Boots Goombario Final Bowser, phase 2 turn model (fb2_route/nbg_log.py logs; charge_live/README.md v208).
+/* Normal Boots Goombario Final Bowser, phase 2 turn model (fb2_route/nbg_log.py logs; charge_live/README.md v208). Inlined into
+ * page_template.html before fb2_live.js.
  * Frame 0 = Mario's Super Charge confirm (M). From the seed before frame f0 (the page's lock gives it at the rays' end,
  * f0 = 61), each frame: the arena's bolts (fb2's lightning, phases p130 / p220), the turn's script draws, sparkle creations
  * (energy_in_out: Mario's Super Charge on +13 / +16, Goombario's Charge on G + 14 / G + 17), Bowser's AI, the Close Call
@@ -9,7 +10,8 @@
  * Works in node (module.exports) and in the page (window.NBG). */
 (function (root) {
   'use strict';
-  const R = typeof module !== 'undefined' && module.exports ? require('./pmrng_core.js') : root.PMRNG;
+  const NODE = typeof module !== 'undefined' && module.exports, CORE = NODE ? require('../pmrng_core.js') : null;
+  const Rc = new Proxy({}, { get: (o, k) => (CORE || root.PMRNG || R)[k] });      // node: the core module; the page: its global R (made after this file is inlined)
   const P130 = [78, 83, 113, 118], P220 = [18, 78, 88, 178];
   const bolts = (f, p1, p2) => (P130.includes(((f + p1) % 130 + 130) % 130) ? 1 : 0) + (P220.includes(((f + p2) % 220 + 220) % 220) ? 1 : 0);
   const DELTA = { slam: 52, fire: 55, claw: 62 };
@@ -35,24 +37,24 @@
     const end = ai + 70;
     for (let f = f0; f <= end; f++) {
       if (trace) trace.push(S.s);
-      for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = R.randInt(S.s, 359)[0];
+      for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = Rc.randInt(S.s, 359)[0];
       const e = ev.get(f);
       if (e && e.ai) {
-        const A = R.fbnbAi(S.s, o.vars); S.s = A.s; res.atk = A.atk; res.v = A.v; res.draws = A.draws;
+        const A = Rc.fbnbAi(S.s, o.vars); S.s = A.s; res.atk = A.atk; res.v = A.v; res.draws = A.draws;
         if (DELTA[A.atk] != null) ccAt = f + DELTA[A.atk];
       }
       if (e) for (const rm of e.eio) {
-        S.s = R.randInt(S.s, 360)[0]; const p = [];
-        for (let i = 0; i < 10; i++) { S.s = R.randInt(S.s, 10)[0]; const q = R.randInt(S.s, 10); S.s = q[0]; p.push(-q[1]); }
+        S.s = Rc.randInt(S.s, 360)[0]; const p = [];
+        for (let i = 0; i < 10; i++) { S.s = Rc.randInt(S.s, 10)[0]; const q = Rc.randInt(S.s, 10); S.s = q[0]; p.push(-q[1]); }
         S.inst.push({ rm, p });
       }
-      if (ccAt === f) { const q = R.randInt(S.s, 100); S.s = q[0]; res.cc = q[1]; res.lucky = q[1] < 30; res.ccAt = f; res.menu = f + MENU[res.atk]; }
-      if (f === S.nc) { const q = R.randInt(S.s, 100); S.s = q[0]; const sh = q[1] >= 70; S.nc = f + (sh ? 48 : 24); res.coins.push([f, sh]); }
+      if (ccAt === f) { const q = Rc.randInt(S.s, 100); S.s = q[0]; res.cc = q[1]; res.lucky = q[1] < 30; res.ccAt = f; res.menu = f + MENU[res.atk]; }
+      if (f === S.nc) { const q = Rc.randInt(S.s, 100); S.s = q[0]; const sh = q[1] >= 70; S.nc = f + (sh ? 48 : 24); res.coins.push([f, sh]); }
       if (S.inst.length) {
-        for (const I of S.inst) if (f < I.rm) for (let i = 0; i < 10; i++) { if (++I.p[i] >= 10) { I.p[i] = 0; S.s = R.randInt(S.s, 359)[0]; } }
+        for (const I of S.inst) if (f < I.rm) for (let i = 0; i < 10; i++) { if (++I.p[i] >= 10) { I.p[i] = 0; S.s = Rc.randInt(S.s, 359)[0]; } }
         S.inst = S.inst.filter(I => f + 1 < I.rm);
       }
-      S.s = R.adv(S.s);
+      S.s = Rc.adv(S.s);
       if (res.cc != null && f === res.ccAt) { res.S = S; res.f = f + 1; break; }
       if (res.atk && ccAt == null && f > ai) { res.S = S; res.f = f + 1; break; }
     }
@@ -61,7 +63,7 @@
   }
   /* Bowser's vars before his turn on phase-2 turn t (the route: T1 Peach Beam, no Star Rod, no wave before T5; wave on T5) */
   function vars(t, last) {
-    const v = R.fbnbVars(t);
+    const v = Rc.fbnbVars(t);
     if (t >= 6) v.sinceShock = t - 6;           // the T5 wave
     if (last) { v.sinceSlam = last.slam != null ? last.slam : v.sinceSlam; v.sinceClaw = last.claw != null ? last.claw : v.sinceClaw; }
     return v;

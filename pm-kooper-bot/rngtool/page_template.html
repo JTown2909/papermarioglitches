@@ -733,12 +733,15 @@ const ENDGAME_NB_FBG = [
     { text: 'T3: Star Beam', steps: [] } ] },
   { h: 'Final Bowser (Normal Boots Goombario) Phase 2', turns: [
     { text: 'T1: Peach Beam; Charge', steps: [] },
-    { text: 'T2: Charge; Charge - Close Call', steps: [{ label: 'Super Charge, then Goombario: Charge → Close Call (untested: not beeped yet)', cat: 'S', nb: true, timed: true, nomodel: FBNB_G_TODO, blind: 'Close Call about 30%' }] },
-    { text: 'T3: Charge; Charge - Close Call', steps: [{ label: 'Super Charge, then Goombario: Charge → Close Call (untested: not beeped yet)', cat: 'S', nb: true, timed: true, nomodel: FBNB_G_TODO, blind: 'Close Call about 30%' }] },
+    // v208: T2 / T3 / T6 / T7 beeped (fb2_live.js nbg; charge_live/nbg_model.js, 10 emulator turns exact): each turn's Super Charge locks
+    // the seed (the T6 reader, Goombario out), Goombario's confirm is the lever (his Charge read off the status bar hiding, his Do
+    // Nothing off the Strategies box), Bowser's choice by the turn's vars (no Star Shield, no wave)
+    { text: 'T2: Charge; Charge - Close Call', steps: [{ label: 'Super Charge (its rays lock the seed; close its +3 popup whenever you like), then Goombario: Charge, confirmed on his target screen (hand on Goombario) on the beep, his box left to run out → Close Call', cat: 'S', nb: true, chg: 'fb2', turn: 'fb2_k', nbg: 2, nbgMove: 'charge', pre: [{ cat: 'M', id: 'fb2_charge' }] }] },
+    { text: 'T3: Charge; Charge - Close Call', steps: [{ label: 'Super Charge (its rays lock the seed again), then Goombario: Charge, confirmed on the beep, his box left to run out → Close Call', cat: 'S', nb: true, chg: 'fb2', turn: 'fb2_k', nbg: 3, nbgMove: 'charge', pre: [{ cat: 'M', id: 'fb2_charge' }] }] },
     { text: 'T4: Charge; Headbonk x2 - Close Call, No Star Shield', steps: [{ label: 'Super Charge, then Goombario: Headbonk → Close Call, and Bowser must not choose Star Shield (untested: not beeped yet)', cat: 'B', nb: true, timed: true, nomodel: FBNB_G_TODO }] },
     { text: 'T5: Jammin\' Jelly - Close Call Wave, No Star Shield', steps: [{ label: 'Jammin\' Jelly → the wave\'s Close Call, and no Star Shield (untested: not beeped yet)', cat: 'M', nb: true, timed: true, nomodel: FBNB_G_TODO }] },
-    { text: 'T6: Charge; Do Nothing - Close Call, No Star Shield', steps: [{ label: 'Super Charge, then Goombario: Do Nothing → Close Call, and no Star Shield (untested: not beeped yet)', cat: 'S', nb: true, timed: true, nomodel: FBNB_G_TODO }] },
-    { text: 'T7: Charge; Do Nothing - Close Call, No Star Shield', steps: [{ label: 'Super Charge, then Goombario: Do Nothing → Close Call, and no Star Shield (untested: not beeped yet)', cat: 'S', nb: true, timed: true, nomodel: FBNB_G_TODO }] },
+    { text: 'T6: Charge; Do Nothing - Close Call, No Star Shield', steps: [{ label: 'Super Charge (its rays lock the seed), then Goombario: Do Nothing on the beep → Close Call, and no Star Shield', cat: 'S', nb: true, chg: 'fb2', turn: 'fb2_k', nbg: 6, nbgMove: 'donothing', pre: [{ cat: 'M', id: 'fb2_charge' }] }] },
+    { text: 'T7: Charge; Do Nothing - Close Call, No Star Shield', steps: [{ label: 'Super Charge (its rays lock the seed again), then Goombario: Do Nothing on the beep → Close Call, and no Star Shield', cat: 'S', nb: true, chg: 'fb2', turn: 'fb2_k', nbg: 7, nbgMove: 'donothing', pre: [{ cat: 'M', id: 'fb2_charge' }] }] },
     { text: 'T8: Bounce x6', steps: [{ label: 'Power Bounce → 6 (Normal Boots; untested: not beeped yet)', cat: 'B', nb: true, timed: true, nomodel: FBNB_G_TODO }] } ] } ];
 const FBNB_CAP = (() => { const c = [120, 72, 43, 25, 15, 9]; let p = 1; const out = {}; for (let n = 3; n <= 8; n++) { p *= Math.min(101, c[n - 3] + 1) / 101; out[n] = p; } return out; })();
 const fbnbCapText = () => [4, 5, 6, 7].map(n => n + '+ ' + (FBNB_CAP[n] >= 0.1 ? Math.round(100 * FBNB_CAP[n]) : (100 * FBNB_CAP[n]).toFixed(1)) + '%').join(', ');
@@ -1772,6 +1775,7 @@ function zwTick(now) {
 }
 /*@include charge_live/charge_live.js*/
 /*@include charge_live/charge_reads.js*/
+/*@include charge_live/nbg_model.js*/
 /*@include charge_live/fb2_live.js*/
 /*@include charge_live/jr_live.js*/
 /*@include charge_live/fb14_live.js*/
@@ -2025,7 +2029,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v207';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v208';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 { const c = document.getElementById('s-cat'), note = document.getElementById('cat-note');
@@ -2505,7 +2509,7 @@ function walkEnd(hiddenMs) {          // a long gap: the walk (if any) ended whe
 function hudWatch(t, present) {
   walkWatch(t, present);
   if (present) { if (!V.hudUp) V.hudUp = t; V.hudGone = 0; return; }
-  if (V.hudUp) { V.hudGone = t; V.hudWasUp = t - V.hudUp; V.hudUp = 0; V.hudDone = false; if (V.hudWasUp > 600) { slog('barHide', { at: Math.round(t), upMs: Math.round(V.hudWasUp) }); if (st.hwLeft) st.hwLeft.hides++; if (typeof fbp1BarHide === 'function') fbp1BarHide(t, V.hudWasUp); } }      // first frame without the bar
+  if (V.hudUp) { V.hudGone = t; V.hudWasUp = t - V.hudUp; V.hudUp = 0; V.hudDone = false; if (V.hudWasUp > 600) { slog('barHide', { at: Math.round(t), upMs: Math.round(V.hudWasUp) }); if (st.hwLeft) st.hwLeft.hides++; if (typeof fbp1BarHide === 'function') fbp1BarHide(t, V.hudWasUp); if (typeof fb2NbgHide === 'function') fb2NbgHide(t, V.hudWasUp); } }      // first frame without the bar
   if (!V.hudGone || V.hudDone || t - V.hudGone < 8 * FRAME) return;                                  // gone for 8 frames: not a flicker
   V.hudDone = true;
   const stp = isRoute() && RT()[routeStep];
@@ -2700,7 +2704,7 @@ function setStep(i) {
   // v114: the backup ending ends when the route goes back to a Final Bowser turn before it (a new attempt, a click back to T1-T6)
   { const z = RT()[Math.max(0, Math.min(RT().length - 1, i))]; if (typeof FB2B !== 'undefined' && FB2B.on && z && !z.backup && (z.fb14 || z.fb5 || z.turn === 'fb2_k' || z.turn === 'fb2_pb' || !/^Final Bowser/.test(z.t || ''))) { FB2B.on = false; slog('fb2BackupOff', { to: i }); } } if (typeof arenaNote === 'function') arenaNote(Math.max(0, Math.min(RT().length - 1, i))); st.hwBackHeld = false; routeStep = Math.max(0, Math.min(RT().length - 1, i)); if (routeStep !== was) { st.tooSoon = null; cancelBeeps({ force: true, why: 'step' }); st.series = null; dupStepChange(was); jrStepChange(was); if (typeof fb14StepChange === 'function') fb14StepChange(was); if (typeof hwHpStepChange === 'function') hwHpStepChange(); } if (routeStep !== was && RT()[routeStep] && RT()[routeStep].turn === 'hw_spiny' && typeof chgReset === 'function' && !['search', 'maps', 'armed', 'capture'].includes(CHG.state)) chgReset();
   if (RT()[was] && /^Hallway Bowser/.test(RT()[was].t || '') && !/^Hallway Bowser/.test((RT()[routeStep] || {}).t || '') && routeStep > was) st.hwLeft = { at: performance.now(), hides: 0 };
-  else if (/^Hallway Bowser/.test((RT()[routeStep] || {}).t || '')) st.hwLeft = null; if (V.preDone) for (const k in V.preDone) if (k.startsWith(routeStep + ':')) { delete V.preDone[k]; if (V.pre) delete V.pre[k]; } try { localStorage.setItem('tot-route-step', String(routeStep)); } catch (e) {} applyProfile(); if (routeStep !== was) fb2WaitArm(); }
+  else if (/^Hallway Bowser/.test((RT()[routeStep] || {}).t || '')) st.hwLeft = null; if (V.preDone) for (const k in V.preDone) if (k.startsWith(routeStep + ':')) { delete V.preDone[k]; if (V.pre) delete V.pre[k]; } try { localStorage.setItem('tot-route-step', String(routeStep)); } catch (e) {} if (routeStep !== was && typeof fb2NbgEnter === 'function') fb2NbgEnter(was, routeStep); applyProfile(); if (routeStep !== was) fb2WaitArm(); }
 // v92: the runner's own route moves (a click, the buttons, the keys) are told from the page's (a screen, a burst): a Final
 // Bowser read takes the runner's turn only (fb14Lock)
 function userStep(i) { { const z = RT()[i]; if (z && z.backup && !(typeof fb2BackupOn === 'function' && fb2BackupOn())) return; }      // v114: the backup steps stay hidden until the T6 Close Call fails

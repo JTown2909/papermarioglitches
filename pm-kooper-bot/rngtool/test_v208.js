@@ -1,0 +1,59 @@
+/* v208: the Normal Boots Goombario Final Bowser route's Close Call turns on the page (fb2_live.js nbg; charge_live/nbg_model.js).
+ * From the emulator turns of fixtures/nbg_turns.json (the true seed at the rays' end, frame 61, as the T6 reader's lock gives it):
+ *  A. the page's own frame model and Bowser's turn (fb2Idle + fb2AInbg, the route's turn and lever) give the emulator's outcome at
+ *     Goombario's real confirm (Bowser misses / hits), Do Nothing and his Charge alike;
+ *  B. the page's plan on that one true state (fb2PlanP) aims at a frame where the model has Bowser miss (a perfect press 75 %+: the
+ *     plan weighs console lag 0 / 1 as 75 / 25, so a 1-frame window is 75 %);
+ *  C. the confirm (Do Nothing off the Strategies box; his Charge off the status bar hiding, fb2NbgHide) moves the route to the next turn,
+ *     and keeps the dodge states' attack for the next turn's flags (FB2.nbgLast).
+ * usage: PAGE=... node test_v208.js */
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright'), N = require('./charge_live/nbg_model.js');
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
+const X = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'nbg_turns.json'), 'utf8'));
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+// the true state at frame 61 of each run (its bolt phases fitted as test_nbg_model.js does)
+const runs = X.runs.filter(r => r.P == null).map(r => {
+  const s = r.s.map(h => parseInt(h, 16) >>> 0);
+  for (let p2 = 0; p2 < 220; p2++) for (let p1 = 0; p1 < 130; p1++) {
+    const o = N.turn({ s: s[0], nc: r.nc, inst: [] }, 13, { move: r.move, G: r.G, vars: X.vars, ph: [p1, p2], trace: true });
+    let k = 0; while (k < s.length && o.trace[k] === s[k]) k++;
+    if (k === s.length) return Object.assign({}, r, { ph: [p1, p2], s61: s[61 - 13], nc61: o.coins.map(c => c[0]).find(f => f >= 61), lucky: o.lucky });
+  }
+  return null;
+}).filter(Boolean);
+(async () => {
+  ok(runs.length === 8, 'the 8 emulator turns with the box left to run out, their bolt phases fitted');
+  const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.goto('file://' + PAGE); await p.waitForTimeout(500);
+  const res = await p.evaluate(({ runs, vars }) => {
+    const T = window.__tot, ev = T.v111.ev; window.__nbgVars = vars;
+    for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba']]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
+    const step = t => T.RT().findIndex(s => s.nbg === t), out = [];
+    for (const r of runs) {
+      T.setStep(step(r.move === 'charge' ? 2 : 6)); window.__r = r;
+      const a = ev(`(() => { const r = window.__r, z = fb2Nbg(), S = { s: r.s61, nc: r.nc61 }; fb2Idle(S, 61, r.G, r.ph); return fb2AInbg(S, r.G, r.ph, true, true, z); })()`);
+      ev(`FB2.hyps = [{ s: window.__r.s61, nc: window.__r.nc61, ph: window.__r.ph, w: 1 }]; FB2.on = true; FB2.plan = null; CHG.trig = { t: performance.now() }; window.__noKeyLater = true;`);
+      const pl = ev(`fb2PlanP(window.__r.G - 40)`);
+      out.push({ file: r.file, move: r.move, G: r.G, emu: r.hpEnd > 0, page: a.lucky, atk: a.atk, cc: a.cc, plan: pl && { k: pl.k, pp: pl.pp, p: pl.p, none: pl.none, win: pl.win } });
+    }
+    // C: Do Nothing on T6 -> T7; Goombario's Charge on T2 -> T3 (the bar hide)
+    const C = {};
+    for (const [t, move] of [[6, 'donothing'], [2, 'charge']]) {
+      const r = runs.find(x => x.move === move && x.lucky) || runs.find(x => x.move === move); window.__r = r;
+      T.setStep(step(t)); ev(`FB2.hyps = [{ s: window.__r.s61, nc: window.__r.nc61, ph: window.__r.ph, w: 1 }]; FB2.on = true; FB2.pObs = null; CHG.trig = { t: performance.now() - 5000 };`);
+      const n0 = T.SLOG.length, tObs = ev(`CHG.trig.t + (window.__r.G - 16) * fb2Rate()`);
+      if (move === 'charge') { ev(`fb2Confirm(${tObs})`); const still = T.step(); ev(`fb2NbgHide(${tObs} + (FB2_NBG_HIDE) * fb2Rate(), 2000)`); C[t] = { still: still === step(t), to: T.step(), want: step(t) + 1, last: ev('FB2.nbgLast'), ev: T.SLOG.slice(n0).map(e => e.ev) }; }
+      else { ev(`fb2Confirm(${tObs}, window.__r.G)`); C[t] = { to: T.step(), want: step(t) + 1, last: ev('FB2.nbgLast'), ev: T.SLOG.slice(n0).map(e => e.ev) }; }
+    }
+    return { out, C };
+  }, { runs, vars: X.vars });
+  for (const o of res.out) ok(o.page === o.emu, 'A. ' + o.file + ' (' + o.move + ' on +' + o.G + '): the page has Bowser ' + (o.page ? 'miss' : 'hit') + ' (' + o.atk + ', roll ' + o.cc + '), the emulator ' + (o.emu ? 'missed' : 'hit'));
+  for (const o of res.out) {
+    const r = runs.find(x => x.file === o.file), k = o.plan && o.plan.k;
+    const m = k != null ? (() => { const S = { s: r.s61, nc: r.nc61, inst: [] }; const t = N.turn(S, 61, { move: r.move, G: k, vars: X.vars, ph: r.ph }); return t.lucky; })() : null;
+    ok(k != null && o.plan.pp >= 0.75 && m === true, 'B. ' + o.file + ': plan on +' + k + ' (perfect press ' + (o.plan ? o.plan.pp : '-') + ', window ' + (o.plan ? o.plan.win : '-') + '), the model: Bowser ' + (m ? 'misses' : 'hits') + ' there');
+  }
+  for (const [t, c] of Object.entries(res.C)) ok(c.to === c.want && c.last && c.last.t === +t && (t !== '2' || c.still), 'C. T' + t + ': the confirm' + (t === '2' ? ' (read off the bar hiding; the Strategies close ignored)' : '') + ' moves the route to the next turn, its attack kept for the flags ' + JSON.stringify(c.last) + ' ' + c.ev.filter(e => /^fb2/.test(e)).join(','));
+  ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
+  await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
+})();

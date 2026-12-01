@@ -5933,3 +5933,30 @@ line is gone; the version sits small beside the name.
   test_v122's 3000 states plan in 30 passes of ~30 ms (was 15 of ~125 ms), sooner overall.
 - Header: the category beside the name (one line); the strip's heading is "Hit Line".
 - Lock badge: orange READING SEED while a Charge is read and searched (capture / maps / search), whatever the last seed was (the runner).
+
+## v208: Normal Boots Goombario Final Bowser, phase 2 T2 / T3 / T6 / T7 beeped (emulator; the runner: "make the normal boots route with goombario work")
+- **The Super Charge read with Goombario out.** fb2_route/nbg_probe.py renders phase 2's Super Charge from states/boss_2304_nbg_t2menu.st
+  (nb_p2_state.py: Normal Boots, Goombario Super, Peach Beam on T1) and feeds it to the page's Charge reader: the true seed on the clean
+  runs (1234abcd dd76bb70, 2b7e1516 aa82c4e3, 9e3779b9 b460935e on its rerun); the two misses ran beside an emulator batch (18 % of the
+  rays' pictures dropped).
+- **The turn model** (charge_live/nbg_model.js, frame 0 = Mario's Super Charge confirm): the arena's bolts (fb2's lightning phases), the
+  coin, Mario's Super Charge sparkles (+13 / +16, alive to +58 / +61), Goombario's lever on frame G: Do Nothing (Bowser's AI on G + 13,
+  as Lakilester's on the Ultra Boots T6) or his Charge (his own sparkles on G + 14 / G + 17, alive to G + 59 / G + 62; his box left to
+  run out: the AI on G + 149; closed with A on P: P + 16), Bowser's AI = pmrng_core.js fbnbAi with the turn's vars (a Close Call needs an
+  attack: the Star Rod's shield and the wave fail it), the roll on AI + 52 / 55 / 62. fb2_route/nbg_log.py logged 10 turns (every draw,
+  caller and frame; 5 Do Nothing, 3 Charges run out, 2 closed with A): from the seed before frame 13 every frame's seed matches to the
+  Close Call roll, and the roll gives Mario's fate (the two rolls under 30, 22 and 27, are the two runs where he lived). The emulator
+  state's Bowser had Body Slammed on T1, so T2 could not be a Body Slam (the first fit missed exactly those three runs).
+  test_nbg_model.js (fixtures/nbg_turns.json).
+- **On the page** (fb2_live.js, route steps with nbg = the turn, nbgMove = the lever): T2 / T3 "Charge; Charge - Close Call" and T6 / T7
+  "Charge; Do Nothing - Close Call, No Star Shield" are T6-like steps (turn fb2_k, the T6 reader, chg fb2): the Super Charge locks the seed,
+  fb2PlanP plans Goombario's confirm on the model (fb2AInbg) with the T6 countdown, edge rule and strip; Do Nothing is read off the
+  Strategies box as Lakilester's, his Charge off the status bar hiding (fb2NbgHide: G + 4, as the Jr. Troopa route's nb_gch; his target
+  screen is not the saved Strategies screen, so that close is ignored there). The confirm keeps the dodge states' attack for the next
+  turn's Body Slam / Claw flags (FB2.nbgLast; T6 after T5's wave allows both, T2 after the unmodelled T1 weighs the three cases) and moves
+  the route on, where the next Super Charge is read fresh (fb2NbgEnter). Blind odds by the turn's vars (fbnbTurnBlind): T2 / T3 30 %,
+  T6 / T7 about 8 % (the Star Rod check is 75 % from T4 on). test_v208.js: the page's own frames and Bowser's turn give the emulator's
+  outcome on the 8 run-out turns, its plan on the true state aims at a miss, the confirms move the route.
+- **Not yet:** T4 (Headbonk x2: its hits in this arena are not measured), T5 (Jammin' Jelly and the wave: no Super Charge to read, it
+  needs T4's carry), T8 (the Power Bounce after T7: the carry is T6 -> T7's, but each hit's draws follow its damage, i.e. Mario's charge at
+  T8, which depends on whether T5's wave, dodged by Close Call, drains his earlier charges). Phase 1 is not tracked. They stay unbeeped.
