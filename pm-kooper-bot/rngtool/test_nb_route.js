@@ -47,7 +47,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
   check(N.find(s => /^Hallway Bowser T2/.test(s.t)).prof === 'timeout' && !N.find(s => /^Hallway Bowser T2/.test(s.t)).nomodel, 'Hallway T2: Time Out planned (shine lock)');
   check(/Kooper/.test(sw.list) === false && /Goombario/.test(N.map(s => s.label).join()) , 'Goombario\'s Charge, no Kooper');
   for (const s of N.filter(x => x.nomodel)) check(!s.prof, s.t + ': not modelled, so no profile to beep (' + s.nomodel.slice(0, 60) + ')');
-  check(N.map(x => x.prof || '-').join() === 'dup3,-,jrcc_gch,jrcc_gch,jrcc_gch,jrcc_hb,-,jrpb5n,hwcc_gch,timeout,-,-,hwpb6n,-' && N.filter(x => x.nomodel).length === 1, 'v85 beeped on Normal Boots: Duplighosts T1, Jr. T2-T5 Close Calls, T7, Hallway T1 Close Call, T2 and T5; only Final Bowser not modelled (' + N.map(x => x.prof || '-').join() + ')');
+  check(N.map(x => x.prof || '-').join() === 'dup3,-,jrcc_gch,jrcc_gch,jrcc_gch,jrcc_hb,-,jrpb5n,-,timeout,-,-,hwpb6n,-' && N.filter(x => x.nomodel).length === 1, 'v85 beeped on Normal Boots: Duplighosts T1, Jr. T2-T5 Close Calls, T7, Hallway T2 and T5 (v220: no T1 Close Call); only Final Bowser not modelled (' + N.map(x => x.prof || '-').join() + ')');
   check(/Phase 1 \(not tracked\)/.test(sw.list), 'Final Bowser phase 1 shown as not tracked');
   // every Normal Boots step: what Plan says
   const msgs = await p.evaluate(() => { const T = window.__tot, out = []; for (let i = 0; i < T.RT().length; i++) { T.setStep(i); T.st.plan = null; T.st.msg = null; T.makePlan(); out.push({ t: T.RT()[i].t, msg: T.st.msg || '', plan: !!T.st.plan, beeps: T.beepsPending ? T.beepsPending() : null }); } return out; });

@@ -710,8 +710,10 @@ const ENDGAME_NB = [
     { text: 'T6: Whacka; Do Nothing', steps: [{ label: 'Whacka, then Goombario: Do Nothing (no roll: 10 HP)', cat: 'S', nb: true, chg: 'jr', jr: 11, seq: 'nbjr' }] },
     { text: 'T7: Bounce x5', steps: [{ label: 'Power Bounce on the beep → 5+ (Normal Boots; the seed carried from T5, else show a few shines in this menu)', cat: 'K', prof: 'jrpb5n', nb: true, chg: 'jr', jr: 12, seq: 'nbjr', blind: '5+ bounces about 67%, 6+ about 32%' }] } ] },
   { h: 'Hallway Bowser', turns: [
-    { text: 'T1: Super Charge; Charge - Close Call', steps: [{ label: 'Super Charge (its rays lock the seed), then Goombario: Charge → Close Call (confirm his Charge whenever, then press A on the beep to close his box; Settings: or wait it out)', cat: 'S', nb: true, chg: 'nbhw', jr: 1, seq: 'nbhw', prof: 'hwcc_gch', profW: 'hwcc_gchw', blind: 'Close Call about 30%' }] },
-    { text: 'T2: Time Out; Charge', steps: [{ label: 'Time Out → STOP (the seed carried from T1, else show a few shines in this menu)', cat: 'B', prof: 'timeout', nb: true, jr: 2, seq: 'nbhw' }] },
+    // v220 (the runner: "it's probably better to just heal and take a hit since that wastes 7 seconds max ... replace turn 1 normal boots with T1: Super Charge; Charge"):
+    // no Close Call on T1; Bowser's hit on Mario out of Danger carried with the Ultra Boots T1's model (pmrng_core.js nb_hwhit), Time Out from the carry
+    { text: 'T1: Super Charge; Charge', steps: [{ label: 'Super Charge (its rays lock the seed), then Goombario: Charge, A to close his box right away; take Bowser\'s hit (no Close Call)', cat: 'S', nb: true, chg: 'nbhw', jr: 1, seq: 'nbhw' }] },
+    { text: 'T2: Time Out; Charge', steps: [{ label: 'Time Out → STOP (the seed carried from T1 through Bowser\'s hit, else show a few shines in this menu)', cat: 'B', prof: 'timeout', nb: true, jr: 2, seq: 'nbhw' }] },
     // v210 (the runner: "turn 3 and turn 4 should be tracked since they both have charges that could be read on those turns"): T3 and
     // T4 are steps of their own (no roll: Bowser is STOPped); T4's Super Charge is read (chg nbhw: T3's Goombario Charge rearms the
     // reader) and relocks / cross-checks the carry as Jr. Troopa's T2 / T4 Super Charges do; Goombario's Charges on T2-T4 are read by
@@ -2075,7 +2077,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v219';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v220';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

@@ -20,7 +20,7 @@ const PIN = {
   'Duplighosts (Charge route)': ['T1: Charge; Do Nothing', 'T2: Jump x2; Power Bomb'],     // v110 (the runner's wording)
   'NB Duplighosts': ['T1: Charge; Do Nothing', 'T2: Jump x2; Power Bomb', 'T3: Jump x1'],     // v210: the Ultra Boots Charge route's turns + T3 (the runner)
   'NB Jr. Troopa': ['T1: Super Charge; Charge', 'T2: Super Charge; Charge - Close Call', 'T3: Maple; Charge - Close Call', 'T4: Super Charge; Charge - Close Call', 'T5: Super Charge; Headbonk x2 - Close Call', 'T6: Whacka; Do Nothing', 'T7: Bounce x5'],
-  'NB Hallway Bowser': ['T1: Super Charge; Charge - Close Call', 'T2: Time Out; Charge', 'T3: Maple; Charge', 'T4: Super Charge; Charge', 'T5: Bounce x6; Headbonk x2'],
+  'NB Hallway Bowser': ['T1: Super Charge; Charge', 'T2: Time Out; Charge', 'T3: Maple; Charge', 'T4: Super Charge; Charge', 'T5: Bounce x6; Headbonk x2'],
   'NB Final Bowser': ['Phase 1 (not tracked): T1 Charge; Charge - T2 Jump x2; Headbonk x1 [Bowser at 89 HP] - T3 Star Beam', 'Phase 2 (route it as you like; no Close Call / Star Shield / wave rule): Super Charges, then a high Power Bounce cap', 'Phase 2 Power Bounce turn (whichever turn you Power Bounce on)'],
   // v110 (bb), the runner's route, verbatim
   'NB Goombario Final Bowser': ['T1: Charge; Do Nothing', 'T2: Bounce x3; Do Nothing', 'T3: Star Beam', 'T1: Peach Beam; Charge', 'T2: Charge; Charge - Close Call', 'T3: Charge; Charge - Close Call', 'T4: Charge; Headbonk x2 - Close Call, No Star Shield', "T5: Jammin' Jelly - Close Call Wave, No Star Shield", 'T6: Charge; Do Nothing - Close Call, No Star Shield', 'T7: Charge; Do Nothing - Close Call, No Star Shield', 'T8: Bounce x6'] };

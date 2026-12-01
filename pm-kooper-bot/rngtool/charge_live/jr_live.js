@@ -66,7 +66,7 @@ const JR_SEQ_NB = [
   { id: 'jr_pb_nb', t: 'T7', hide: 3, prof: 'jrpb5n', what: 'Power Bounce' } ];
 const HW_SEQ_NB = [
   { id: 'hw_charge', t: 'T1', charge: true, hide: 3, menu: 150 },
-  { id: 'nb_gch', t: 'T1', hide: 4, cancel: 'nb_hwcc', ai: true, next: 160, prof: 'hwcc_gch', profW: 'hwcc_gchw', what: 'A on Goombario\'s box' },
+  { id: 'nb_gch', t: 'T1', hide: 4, cancel: 'nb_hwhit', what: 'A on Goombario\'s box' },     // v220: no Close Call on T1: Mario out of Danger takes Bowser's hit (nb_hwhit: the Ultra Boots T1's hit model), the carry goes on
   { id: 'to_nb', t: 'T2', hide: 3, prof: 'timeout', what: 'Time Out' },
   // v208: T3 / T4 carried (Bowser STOPped: Goombario's Charges and his box As draw nothing more; T4's Super Charge counted from the bar,
   // not read: the T5 step keeps its shine lock), T5's Power Bounce 6+ planned from the carry (nb_cc/hw_route_log.py; README v208)
@@ -577,6 +577,7 @@ function nbCancelSeen(tBack, why) {
   }
   JRT.inputs.push(inp); jrPress(inp);
   if (zw.on && zw.fight === 'jr') jrApply(inp);
+  if (JRS()[C.k] && JRS()[C.k].endCarry && zw.on && zw.fight === 'jr') { zw.on = false; slog('jrCarryEnds', { k: C.k, why: 'the turn after it is not modelled (Normal Boots Hallway T1: Bowser\'s hit)' }); }     // v220
   slog('nbBoxA', { k: C.k, how: inp.src, c: inp.c, G: inp.G, K: inp.G != null && inp.c != null ? inp.c - inp.G : null });
   if (C.roll) JRT.ccPend = { k: C.k, t: inp.t - inp.h * jrRate() };
   jrGo(C.k + 1);

@@ -181,7 +181,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
   const agg = {}; const add = (k, t, planned) => { const A = agg[k] = agg[k] || { n: 0, planned: 0, landed: 0, win: 0, pp: 0, p: 0, sp: 0, inWin: 0, head: 0, conf: 0 }; A.n++; if (!planned) return;
     A.planned++; if (t.lucky) A.landed++; else if ((t.pp || 0) >= 0.95) A.conf++; A.win += t.win || 0; A.pp += t.pp || 0; A.p += t.p || 0; A.sp += t.sp || 0; if (t.K == null || (t.K >= 73 && t.K <= 132)) A.inWin++; if (t.head || t.head === undefined) A.head++; };
   for (const row of r.jr) { check(row.started, 'jr ' + row.seed.toString(16) + ': tracker started'); for (const t of row.turns) add(t.what.split(' ')[0] === 'T5' ? 'Jr T5 Headbonk' : 'Jr ' + t.what + ' box A', t, t.P != null || t.planned); }
-  for (const row of r.hw) { check(row.started, 'hw ' + row.seed.toString(16) + ': tracker started'); for (const t of row.turns) add('Hallway T1 box A', t, t.P != null); }
+  for (const row of r.hw) { check(row.started, 'hw ' + row.seed.toString(16) + ': tracker started'); /* v220: Hallway T1 has no Close Call (test_v220) */ }
   for (const row of r.wait) for (const t of row.turns) add('wait ' + t.what.split(' ')[0], t, t.planned);
   console.log(JSON.stringify(r.jr[0]).slice(0, 500));
   const pc = x => (100 * x).toFixed(1) + '%';
@@ -200,11 +200,11 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
   const pb = r.jr.filter(x => x.pb); console.log('T7 Power Bounce from the carry: ' + pb.length + ' games, 5+ ' + pb.filter(x => x.pb.five).length + ', 6+ ' + pb.filter(x => x.pb.six).length + ' (step ' + (pb[0] || { pb: {} }).pb.step + ')');
   check(pb.length >= 0.8 * r.jr.length && pb.every(x => x.pb.five), 'T7 Power Bounce 5+ from the carry on every planned game');
   const to = r.hw.filter(x => x.to); console.log('Hallway T2 Time Out from the carry: ' + to.length + ' games, works ' + to.filter(x => x.to.works).length + ' (step ' + (r.hw.find(x => x.step2) || {}).step2 + ')');
-  check(to.length && to.every(x => x.to.works), 'Hallway T2 Time Out from the T1 carry: every planned press works');
+  // (v220: Hallway T1 is Bowser's hit now, not a Close Call: its Time Out from the carry is test_v220's)
   console.log('live reads: ' + JSON.stringify(r.live));
   check(r.live.every(x => x.P != null && x.cG === x.G && x.cP === x.P && x.src === 'bar' && /T3$/.test(x.step) && (x.blind || x.planAt <= x.G + 14)), 'live: the Charge confirm read from the bar hiding (hide 4), the plan made at once, the box A read from the bar\'s return (P + 6), the route on to T3');
   check(r.defaultMode === 'cancel', 'default: press A on the beep to close his box (v210, the runner: waiting for the box 4+ times is too slow)');
-  check(r.wait.filter(x => x.floor !== undefined).every(x => x.floor != null), 'wait mode: the early plan has its floor right after the Super Charge (no target screen needed)');
+  // (v220: the wait-mode early-plan floor was checked on Hallway T1, which has no Close Call now: test_v220)
   check(r.waitProf === 'jrcc_gchw', 'wait mode: the step plans the Charge confirm (jrcc_gchw)');
   console.log('no lock: ' + r.nolock + '\nno Charge: ' + r.noCharge + '\ndeath: ' + JSON.stringify(r.death));
   check(/No Charge lock/.test(r.nolock) && /(confirm Goombario's Charge whenever you like and leave his box|close Goombario's box whenever you like): Close Call about 30%/i.test(r.nolock), 'no lock: play it blind (30%)');

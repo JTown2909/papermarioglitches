@@ -6178,3 +6178,14 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   (5 s is under 3 s here because the simulation stops feeding coin at the lock; live, the coin keeps narrowing the states.) With the
   seed known exactly the ceiling is 96.5% (the console's 0 / 1 frame lag stays unknown).
 - KEY_LATER_S: hwcc_gchw and jrcc_gchw (the wait-mode Close Calls) look up to 3 s past the base window when the first pick is under 90%.
+
+## v220: Normal Boots Hallway T1 without the Close Call (the runner: "just heal and take a hit ... T1: Super Charge; Charge")
+- The runner's call: healing and taking the hit costs 7 s at most and never fails, against the Close Call's waits for 91-94% at best
+  (v219). T1 is "Super Charge; Charge" now: no beep; Goombario's box closed with A right away; Bowser hits Mario (out of Danger: no
+  Close Call roll).
+- The carry goes on through the hit with the Ultra Boots T1's model (the runner: "copy a lot from the ultra boots route"): pmrng_core.js
+  nb_hwhit = Bowser's AI on the box A + 16 (nb_hwcc's measured frame) and bowserT1 without Danger (Body Slam / Claw Swipe / Fire Breath
+  draws, measured on the Ultra Boots T1 at 10 HP, 18 emulator runs; unguarded). The two pieces were measured apart, not as one turn.
+  test_v220: 30 model games, Time Out planned from the carry in 29, works in 28 of them. A guarded hit draws less (Body Slam / Claw):
+  the coin would then not fit; not modelled.
+- test_nb_cc_page / test_nb_route: the Hallway T1 Close Call checks retired (test_v220 has the new T1).
