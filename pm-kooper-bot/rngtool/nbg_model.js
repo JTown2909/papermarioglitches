@@ -1,0 +1,71 @@
+/* Normal Boots Goombario Final Bowser, phase 2 turn model (fb2_route/nbg_log.py logs; charge_live/README.md v208).
+ * Frame 0 = Mario's Super Charge confirm (M). From the seed before frame f0 (the page's lock gives it at the rays' end,
+ * f0 = 61), each frame: the arena's bolts (fb2's lightning, phases p130 / p220), the turn's script draws, sparkle creations
+ * (energy_in_out: Mario's Super Charge on +13 / +16, Goombario's Charge on G + 14 / G + 17), Bowser's AI, the Close Call
+ * roll, the coin, the sparkle redraws, the frame step.
+ * Goombario's move (frame G = its confirm, the lever): 'donothing' (Bowser's AI on G + 13), 'charge' (his box A on P, or
+ * no A: P = G + 133; the AI on P + 16). Bowser's AI = pmrng_core.js fbnbAi (vars before his turn); an attack's Close Call
+ * roll (rand_int(100) < 30: he misses) on AI + 52 / 55 / 62 (Body Slam / Fire Breath / Claw Swipe).
+ * Works in node (module.exports) and in the page (window.NBG). */
+(function (root) {
+  'use strict';
+  const R = typeof module !== 'undefined' && module.exports ? require('./pmrng_core.js') : root.PMRNG;
+  const P130 = [78, 83, 113, 118], P220 = [18, 78, 88, 178];
+  const bolts = (f, p1, p2) => (P130.includes(((f + p1) % 130 + 130) % 130) ? 1 : 0) + (P220.includes(((f + p2) % 220 + 220) % 220) ? 1 : 0);
+  const DELTA = { slam: 52, fire: 55, claw: 62 };
+  const MENU = { slam: 101, fire: 134, claw: 83 };
+  const K = { dnAI: 13, boxLo: 73, boxHi: 132, boxNone: 133, boxAI: 16 };
+  /* the events of a turn: list of { f, what } with Mario's charge at 0 */
+  function events(o) {
+    const ev = new Map(), get = f => { let e = ev.get(f); if (!e) { e = { eio: [], ai: false }; ev.set(f, e); } return e; };
+    if (o.mario !== false) { get(13).eio.push(58); get(16).eio.push(61); }
+    let ai;
+    if (o.move === 'charge') { get(o.G + 14).eio.push(o.G + 59); get(o.G + 17).eio.push(o.G + 62); ai = (o.P != null ? o.P : o.G + K.boxNone) + K.boxAI; }
+    else ai = o.G + K.dnAI;
+    get(ai).ai = true;
+    return { ev, ai };
+  }
+  /* S = { s, nc, inst } before frame f0 (inst: live sparkles [{ rm, p }]); o = { move, G, P, vars, ph: [p130, p220] };
+   * runs to the Close Call roll (or the end of Bowser's choice when he does not attack). Returns { atk, cc, lucky, ccAt,
+   * aiAt, menu, S, trace } (trace: the seed before each frame, when o.trace) */
+  function turn(S0, f0, o) {
+    const S = { s: S0.s >>> 0, nc: S0.nc, inst: (S0.inst || []).map(I => ({ rm: I.rm, p: I.p.slice() })) };
+    const { ev, ai } = events(o), ph = o.ph, trace = o.trace ? [] : null;
+    let res = { atk: null, cc: null, lucky: null, ccAt: null, aiAt: ai, coins: [] }, ccAt = null;
+    const end = ai + 70;
+    for (let f = f0; f <= end; f++) {
+      if (trace) trace.push(S.s);
+      for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = R.randInt(S.s, 359)[0];
+      const e = ev.get(f);
+      if (e && e.ai) {
+        const A = R.fbnbAi(S.s, o.vars); S.s = A.s; res.atk = A.atk; res.v = A.v; res.draws = A.draws;
+        if (DELTA[A.atk] != null) ccAt = f + DELTA[A.atk];
+      }
+      if (e) for (const rm of e.eio) {
+        S.s = R.randInt(S.s, 360)[0]; const p = [];
+        for (let i = 0; i < 10; i++) { S.s = R.randInt(S.s, 10)[0]; const q = R.randInt(S.s, 10); S.s = q[0]; p.push(-q[1]); }
+        S.inst.push({ rm, p });
+      }
+      if (ccAt === f) { const q = R.randInt(S.s, 100); S.s = q[0]; res.cc = q[1]; res.lucky = q[1] < 30; res.ccAt = f; res.menu = f + MENU[res.atk]; }
+      if (f === S.nc) { const q = R.randInt(S.s, 100); S.s = q[0]; const sh = q[1] >= 70; S.nc = f + (sh ? 48 : 24); res.coins.push([f, sh]); }
+      if (S.inst.length) {
+        for (const I of S.inst) if (f < I.rm) for (let i = 0; i < 10; i++) { if (++I.p[i] >= 10) { I.p[i] = 0; S.s = R.randInt(S.s, 359)[0]; } }
+        S.inst = S.inst.filter(I => f + 1 < I.rm);
+      }
+      S.s = R.adv(S.s);
+      if (res.cc != null && f === res.ccAt) { res.S = S; res.f = f + 1; break; }
+      if (res.atk && ccAt == null && f > ai) { res.S = S; res.f = f + 1; break; }
+    }
+    if (trace) res.trace = trace;
+    return res;
+  }
+  /* Bowser's vars before his turn on phase-2 turn t (the route: T1 Peach Beam, no Star Rod, no wave before T5; wave on T5) */
+  function vars(t, last) {
+    const v = R.fbnbVars(t);
+    if (t >= 6) v.sinceShock = t - 6;           // the T5 wave
+    if (last) { v.sinceSlam = last.slam != null ? last.slam : v.sinceSlam; v.sinceClaw = last.claw != null ? last.claw : v.sinceClaw; }
+    return v;
+  }
+  const api = { bolts, events, turn, vars, DELTA, MENU, K };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NBG = api;
+})(typeof self !== 'undefined' ? self : this);
