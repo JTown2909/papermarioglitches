@@ -131,7 +131,7 @@ const JR_RECON_TAPS = 2;       // shines the heaviest reconstructed state must h
 const JR_UPMIN = 600;
 /* v86.1: the bar gone this long is no turn of the fight (a reset, the walk back, the battle loading; the longest gap inside
  * the fight is a Power Bounce or a death + revive with the bar up): the bar's return after it may be a new battle */
-const JR_ENTRY_GAP = 12000;
+const JR_ENTRY_GAP = 12000, JR_TO_GAP_MAX = 30000;
 /* v86.1: a hide after this much bar up (an idle runner, or a reset after it: 104883 ms in log 1794269850246) counts only
  * once the bar is back within JR_ENTRY_GAP; a reset never brings it back that soon (a real confirm after a long idle does:
  * the T5 Charge 84016 ms after the T4 death, same log, is anchored by its burst at once) */
@@ -198,7 +198,7 @@ function jrBarBack(B, gap) {
   // and Bowser's stopped turn: the hide was dropped as a reset, every later confirm counted one step behind, T3 / T4 never matched):
   // a held hide counts whatever the gap when a target screen closed with it, or when the confirm it is for is Time Out
   if (B.held) { const h = B.held; B.held = null; const exp = JRT.on && JRT.k < JRS().length ? JRS()[JRT.k] : null;
-    const closed = typeof V !== 'undefined' && V.lastClose && Math.abs(V.lastClose - h.t) < 400, timeOut = !!exp && (exp.prof === 'timeout' || /^to_/.test(exp.id));
+    const closed = typeof V !== 'undefined' && V.lastClose && Math.abs(V.lastClose - h.t) < 400, timeOut = !!exp && (exp.prof === 'timeout' || /^to_/.test(exp.id)) && gap < JR_TO_GAP_MAX;     // v218 (console 18:09: a hide from the attempt before, 120 s back, kept as Time Out): Time Out's own gap is ~14 s
     if (gap < JR_ENTRY_GAP || closed || timeOut) { if (gap >= JR_ENTRY_GAP) slog('jrHideLongKept', { at: Math.round(h.t), goneMs: Math.round(gap), closed: !!closed, timeOut }); jrHide(h.t, h.up); }
     else slog('jrHideDropped', { at: Math.round(h.t), upMs: Math.round(h.up), goneMs: Math.round(gap) }); }
   if (gap >= JR_ENTRY_GAP) { (B.gaps = B.gaps || []).push({ from: B.gone, to: B.since }); if (B.gaps.length > 8) B.gaps.shift(); B.entry = { at: B.since, gap }; }
@@ -523,7 +523,7 @@ function jrGchStart(inp, c) {
       if (!zw.on || zw.t0 !== T0) { slog('jrGch', { k, skipped: 'the clock moved' }); return; }
       const b = res.best; let w0 = 0, w1 = 0, wb0 = 0, wb1 = 0, n = 0;
       for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k) continue; n++; w0 += p.w; if (T.P === b.P && T.seed === b.seed) wb0 += p.w; p.w *= res.like(T.P, T.seed); w1 += p.w; if (T.P === b.P && T.seed === b.seed) wb1 += p.w; }
-      slog('jrGch', { k, t: JRS()[k] && JRS()[k].t, bar: c, rays: b.P, ratio: res.ratio, ratioP: res.ratioP, states: n, bestShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
+      slog('jrGch', { k, turn: JRS()[k] && JRS()[k].t, bar: c, rays: b.P, ratio: res.ratio, ratioP: res.ratioP, states: n, bestShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
       if (typeof render === 'function') render();
     } });
 }

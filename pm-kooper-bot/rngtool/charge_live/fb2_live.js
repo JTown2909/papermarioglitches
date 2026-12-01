@@ -658,7 +658,7 @@ function fb2GchStart(c, z, out) {
       const b = res.best; let w0 = 0, w1 = 0, wb0 = 0, wb1 = 0;
       const T7 = FB2.t7 === t7 ? t7 : FB2.t7 && FB2.t7.gchC === c ? FB2.t7 : null;     // v214, Press A: the read began at his confirm, the states came at his box A
       if (T7 && T7.states) { for (const o of T7.states) { const L = res.like(o.P, seedOf(o.h, o.P)); w0 += o.w; if (o.P === b.P) wb0 += o.w; o.w *= L; w1 += o.w; if (o.P === b.P) wb1 += o.w; } }
-      slog('fb2Gch', { t: z.nbg, bar: +(c - (planK != null ? planK : c)).toFixed(2), rays: b.P - (planK != null ? planK : Math.round(c)), planned: planK, ratio: res.ratio, ratioP: res.ratioP, bestPShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
+      slog('fb2Gch', { turn: z.nbg, bar: +(c - (planK != null ? planK : c)).toFixed(2), rays: b.P - (planK != null ? planK : Math.round(c)), planned: planK, ratio: res.ratio, ratioP: res.ratioP, bestPShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
     } });
 }
 function fb2SetP(c, zArg) {

@@ -6152,3 +6152,16 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   again. Now Phase 1 is a holding step (fbnbP1, the fb2 reader on): a read with Mario where Phase 1 has him (Mario check under
   FBNB_P2_NCC 0.6; console 0.15 / 0.17) is dropped and the step held; the first with Mario where phase 2 has him (0.89) moves the route
   to phase 2 T2 with that read (no reset on the way in); bar hides on the holding step move nothing. test_v217.
+
+## v218: console 2026-12-01 18:09 (Normal Boots Hallway, v217)
+- T1 Press A Close Call 52% (the box A, 0.53 late, dodged), Time Out 95% on the beep, T5's Power Bounce planned (82%, 3 frames) and
+  pressed 0.03 frames off it, yet the bounce was bad: the carry was already wrong by T2. Goombario's rays on T2 / T3 read confidently
+  (5941 / 7407, confirm a frame after the bar) but the (frame, seed) they picked was in none of the states the page still held
+  (jrGch bestShare 0 / 0; every earlier run: 0.6-0.99 after the reweighting). Not found yet where the carry broke (T1's box A, or Time
+  Out and Bowser's stopped turns).
+- The first event: a held hide from the attempt before (120 s back) kept as Time Out by v215's rule; the battle entry put the route
+  back. Now the Time Out exception only holds for gaps under JR_TO_GAP_MAX (30 s; Time Out's own ~14 s).
+- jrGch / fb2Gch logged the turn under "t", overwriting the event's time: now "turn".
+- Press A against Wait it out on the Close Calls, console plans so far: Press A 45-61% (mostly 1-frame windows), wait 65-92%. The box
+  A has to be planned around the confirm as the bar read it (-2..+1 frames), splitting the states; his rays pin the confirm (v209) but
+  their read ends ~G + 110, too late for the box's G + 132 with the 1.5 s beep lead.
