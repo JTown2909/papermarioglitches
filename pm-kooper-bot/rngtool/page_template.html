@@ -708,7 +708,7 @@ const ENDGAME_NB = [
     { text: 'T4: Super Charge; Charge - Close Call', steps: [{ label: 'Super Charge, then Goombario: Charge → Close Call (confirm his Charge whenever, then press A on the beep to close his box; Settings: or wait it out)', cat: 'S', nb: true, chg: 'jr', jr: 7, seq: 'nbjr', prof: 'jrcc_gch', profW: 'jrcc_gchw', blind: 'Close Call about 30%' }] },
     { text: 'T5: Super Charge; Headbonk x2 - Close Call', steps: [{ label: 'Super Charge, then Goombario: Headbonk on the beep (hand on Jr. Troopa; both action commands) → Close Call', cat: 'K', nb: true, chg: 'jr', jr: 9, seq: 'nbjr', prof: 'jrcc_hb', blind: 'Close Call about 30%' }] },
     { text: 'T6: Whacka; Do Nothing', steps: [{ label: 'Whacka, then Goombario: Do Nothing (no roll: 10 HP)', cat: 'S', nb: true, chg: 'jr', jr: 11, seq: 'nbjr' }] },
-    { text: 'T7: Bounce x5', steps: [{ label: 'Power Bounce on the beep → 5+, 6 ideal (Normal Boots; the seed carried from T5, else show a few shines in this menu)', cat: 'K', prof: 'jrpb5n', nb: true, chg: 'jr', jr: 12, seq: 'nbjr', blind: '5+ bounces about 67%, 6+ about 32%' }] } ] },
+    { text: 'T7: Bounce x5', steps: [{ label: 'Power Bounce on the beep → 5+ (Normal Boots; the seed carried from T5, else show a few shines in this menu)', cat: 'K', prof: 'jrpb5n', nb: true, chg: 'jr', jr: 12, seq: 'nbjr', blind: '5+ bounces about 67%, 6+ about 32%' }] } ] },
   { h: 'Hallway Bowser', turns: [
     { text: 'T1: Super Charge; Charge - Close Call', steps: [{ label: 'Super Charge (its rays lock the seed), then Goombario: Charge → Close Call (confirm his Charge whenever, then press A on the beep to close his box; Settings: or wait it out)', cat: 'S', nb: true, chg: 'nbhw', jr: 1, seq: 'nbhw', prof: 'hwcc_gch', profW: 'hwcc_gchw', blind: 'Close Call about 30%' }] },
     { text: 'T2: Time Out; Charge', steps: [{ label: 'Time Out → STOP (the seed carried from T1, else show a few shines in this menu)', cat: 'B', prof: 'timeout', nb: true, jr: 2, seq: 'nbhw' }] },
@@ -744,7 +744,11 @@ const ENDGAME_NB = [
 const FBNB_G_TODO = 'this route (Normal Boots Goombario Final Bowser, v110) is not modelled yet: its turns need console clips with the session log (README v110), so nothing is beeped';
 const ENDGAME_NB_FBG = [
   { h: 'Final Bowser (Normal Boots Goombario) Phase 1', turns: [
-    { text: 'T1: Charge; Do Nothing', steps: [] },
+    // v217 (console 2026-12-01 17:20: with no Phase 1 step the route sat on phase 2 T2 through Phase 1, Phase 1's Super Charge and
+    // Goombario's turns moved it on, the runner stepped back by hand again and again): Phase 1 is a holding step; its Super Charge read
+    // finds Mario where Phase 1 has him (Mario check under FBNB_P2_NCC: console 0.15 / 0.17) and moves nothing; the first Super Charge
+    // with Mario where phase 2 has him (0.89) is phase 2 T2's: the route moves there with that read (fb2_live.js fbnbHold)
+    { text: 'T1: Charge; Do Nothing', steps: [{ label: 'Phase 1 (not beeped): the page waits for phase 2 T2\'s Super Charge (Mario\'s position tells the phases apart)', cat: 'M', nb: true, chg: 'fb2', turn: 'fb2_hold', fbnbP1: true }] },
     { text: 'T2: Bounce x3; Do Nothing', steps: [] },
     { text: 'T3: Star Beam', steps: [] } ] },
   { h: 'Final Bowser (Normal Boots Goombario) Phase 2', turns: [
@@ -1551,7 +1555,7 @@ function ppPick0(share, share4, a, b, from, W, sc, goal) {
   if ((goal === 'safe3' || goal === 'free') && !share4) { const bs = cand.filter(x => x.r.length >= 2).sort(cmp([SC, W3, M3]))[0]; if (bs && bs.sc > pick.sc + PP_SC_GAIN && !pick.r4) pick = bs; }
   return { target: pick.c, ok: true, run: { start: pick.r.start, end: pick.r.end, length: pick.r.length }, run4: pick.r4 ? { start: pick.r4.start, end: pick.r4.end, length: pick.r4.length } : null };
 }
-const KEY_LATER_S = { timeout: 3, jrpb5p: 3, jrpb5: 3, jrpb5n: 3, hwpb4: 3 }, KEY_AIM = 0.9, KEY_GAIN = 0.1;     // v124: the key levers' longer look-ahead (s past the base window)
+const KEY_LATER_S = { timeout: 3, jrpb5p: 3, jrpb5: 3, jrpb5n: 3, hwpb4: 3, hwpb6n: 3 }, KEY_AIM = 0.9, KEY_GAIN = 0.1;     // v124: the key levers' longer look-ahead (s past the base window)
 const DUP4_AIM = 0.90;
 /* v210 (the runner, console 2026-12-01 16:06: "for the normal boots route in particular, it is super important to get the 4 transform,
  * so we should probably focus on getting that in a multiple frame window"): on Normal Boots the Duplighosts' Do Nothing aims at the
@@ -1561,7 +1565,7 @@ const DUP4_AIM = 0.90;
 const DUP_NB_LATER_S = 3, DUP_NB_TOL = 0.03, DUP_NB_MIN4 = 0.10;
 const dupNb4 = (prof, goal) => prof.id === 'dup3' && goal !== 'safe3' && typeof bootsNow === 'function' && bootsNow() === 'normal';     // v112: the all-4 frame is beeped when its realistic 3+ chance is this or more
 function zwChoose(list, from, W, PD, prof, adj, goal, lim) {     // lim (v85): { lo, hi }: no frame outside counts (Goombario's box)
-  goal = goal || (prof.id === 'dup3' ? dupGoal() : /^jrpb5[np]?$/.test(prof.id) ? 'free' : 'safe3');     // v83: Jr. Power Bounce: 6 with 5+ either side (the route's label)
+  goal = goal || (prof.id === 'dup3' ? dupGoal() : prof.id === 'jrpb5n' ? 'safe3' : /^jrpb5[np]?$/.test(prof.id) ? 'free' : 'safe3');     // v217 (the runner: the Normal Boots Jr. T7 "only need 5"): jrpb5n aims at the widest 5+ window     // v83: Jr. Power Bounce: 6 with 5+ either side (the route's label)
   const later = lim ? 0 : Math.max(0, Math.round((num('zwlater') - num('zwwin')) * 1000 / ((typeof zw !== 'undefined' && zw.rate) || FRAME)));      // v87
   const keyS = KEY_LATER_S[prof.id] || prof.key || (dupNb4(prof, goal) ? DUP_NB_LATER_S : 0), keyL = !lim && !window.__noKeyLater && keyS ? Math.round(keyS * 1000 / ((typeof zw !== 'undefined' && zw.rate) || FRAME)) : 0;     // prof.key: Final Bowser T4 (fb14_live.js)
   const D = Math.max(...PD.map(x => Math.abs(x[0]))), X = lim ? 0 : 10, a = from - D, b = lim ? Math.min(lim.hi, from + W) : from + W + Math.max(later, keyL) + X + D, top = R.TOP[prof.id] ? R.PROFILES[R.TOP[prof.id]] : null;
@@ -1851,7 +1855,7 @@ function makePlan() {
     if (s && s.nb && s.jr != null && PROF().lever === 'cancel') { nbCancelMake(); return; }     // v85: Goombario's box A (jr_live.js)
     if (s && s.nb && s.prof && s.prof !== 'dup3' && !st.lock && !zw.on && !(s.jr != null && PROF().group === 'jr' && s.prof !== 'jrpb5n')) { st.msg = 'No beeps yet (Normal Boots): show a few shines in this menu (wait on it, or C-up): the seed is found from the coin and ' + (s.prof === 'timeout' ? 'Time Out' : 'Power Bounce') + ' is beeped. Without a lock, press normally (' + (s.prof === 'timeout' ? '31%' : s.blind) + ').'; render(); return; }
     if (s && s.nb && s.nomodel) { st.msg = 'No beeps this turn (Normal Boots): ' + s.nomodel + '.' + (s.blind ? ' Play it blind: ' + s.blind + '.' : ''); cancelBeeps(); render(); return; } }
-  if (zw.on && (PROF().id === 'timeout' || PROF().id === 'hwpb4' || dupZw() || jrZw()) && zwPlan()) return;
+  if (zw.on && (PROF().id === 'timeout' || PROF().id === 'hwpb4' || PROF().id === 'hwpb6n' || dupZw() || jrZw()) && zwPlan()) return;     // v217: hwpb6n (Normal Boots Hallway T5) too: v208 planned it in tests only
   // v76: on the Charge-lock route the Duplighosts are planned only from this fight's Charge tracker, never from a coin lock
   // (console session 2026-11-07, t=579423: a walk lock from before the fight produced three Do Nothing plans and a beeped press)
   if (dupStepNow() && !dupZw()) { st.msg = dupNoLockMsg(); render(); if (typeof chgShow === 'function') chgShow(); return; }
@@ -2046,6 +2050,9 @@ function cancelPlan() { cancelBeeps(); st.plan = null; render(); }
 function planScreenLost(t, now) {
   now = now != null ? now : performance.now(); const P = st.plan;
   if (!P || P.sk || !(t - V.lostSince > 1000) || !(P.tPress > now) || (P.early && !((V.onAt || 0) > P.tMade))) return false;     // v101: the skip plan's screen is Cloud Nine's message, not the step's
+  // v217 (console 2026-12-01 17:20: every Press A plan - Jr. T2 / T4, Hallway T1 - was cancelled the moment it was made, "planScreenLost"):
+  // a box-A plan's screen is Goombario's box, not the step's target screen
+  if (P.nbK != null || (typeof PROF === 'function' && PROF().lever === 'cancel') || (P.prof === 'fb2' && typeof FB2 !== 'undefined' && FB2.plan && FB2.plan.box)) return false;
   slog('planScreenLost', { prof: P.prof || null, target: P.target, lostMs: Math.round(t - V.lostSince), seenSince: (V.onAt || 0) > P.tMade });
   if (P.prof === 'fb2' && typeof FB2 !== 'undefined' && FB2.plan && FB2.plan.k != null) FB2.plan.lost = true;
   cancelPlan(); return true;
@@ -2067,7 +2074,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v216';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v217';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

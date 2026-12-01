@@ -554,12 +554,20 @@ function fb2BoxTick(t, present) {
   else B.upAt = null;
   if (f > B.c + NBG.K.boxNone + 60) fb2BoxBack(null, 'not seen');
 }
+/* v217: the Normal Boots Goombario route's Phase 1 holding step: a Super Charge read there with Mario where phase 2 has him is phase 2 T2's
+ * (the route moves on with the read); else Phase 1's (the read dropped, the step held). Returns 'p2' | 'p1' | null (not that step) */
+const FBNB_P2_NCC = 0.6;
+function fbnbHold(ncc) {
+  const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; if (!s || !s.fbnbP1) return null;
+  if (ncc >= FBNB_P2_NCC) { const j = RT().findIndex(x => x.nbg === 2); slog('fbnbPhase2', { ncc: +(+ncc).toFixed(2), to: j }); if (j >= 0) setStep(j); return 'p2'; }
+  slog('fbnbPhase1Charge', { ncc: +(+ncc).toFixed(2) }); return 'p1';
+}
 /* v208: a new Normal Boots Goombario Close Call turn: a fresh Super Charge read (the last turn's attack shares stay for the flags) */
 function fb2NbgEnter(was, now) {
   const a = RT()[was], b = RT()[now]; if (!b || !b.nbg || b.turn !== 'fb2_k' || was === now || (a && a.nbg === b.nbg)) return;
   if (b.nbgCarry) { Object.assign(FB2, { nbgJ: null, on: false, hyps: null, plan: null, plans: [], topH: null, topHN: null }); slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, carry: FB2.t7 && FB2.t7.states ? FB2.t7.states.length : 0 }); return; }     // T5: T4's states go on (no read)
   FB2.box = null; FB2.boxC = null;     // v214
-  slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (typeof chgReset === 'function') chgReset('Normal Boots Goombario T' + b.nbg);
+  slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (typeof chgReset === 'function' && !(a && a.fbnbP1)) chgReset('Normal Boots Goombario T' + b.nbg);     // v217: from Phase 1's holding step the read in hand is T2's
 }
 const FB2_NBG_SAME_MS = 1500;
 function fb2Confirm(tObs, cRead) {

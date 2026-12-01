@@ -6136,3 +6136,19 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   row = one made at once, a 1321-seed T6 lock -> 1500 states.
 - Phase 2 T1's frame-early retry first: 140 console stream locks, 136 as placed, 4 a frame early (all with the trigger fit <= -1.35, but
   most fits that low locked as placed): no reorder.
+
+## v217: console 2026-12-01 17:20 (Normal Boots, v215; the times between fights accurate: a baseline)
+- The run: Duplighosts all 4 (v215's all-4 aim, 47.5%); Jr. Troopa perfect (89.96 s; Ultra Boots partnerless 75.36 s) and the Hallway to
+  T5 with no beeps, the runner following the faded timeline; T5 5 bounces (6 needed); Final Bowser's route ran ahead through Phase 1.
+- **Press A gave no beeps**: every box-A plan (Jr. T2 / T4, Hallway T1) was cancelled the moment it was made by planScreenLost (the
+  step's target screen "lost" for over 1 s: the runner is in Goombario's box, not on a target screen). Box-A plans (nbK, lever cancel,
+  the FB box plan) are exempt now.
+- **Hallway T5 never planned live**: hwpb6n was not in makePlan's carried-seed list (Time Out, hwpb4, the Duplighosts', Jr.'s), so the
+  step fell through to the shine-lock path; v208's tests planned it through zwPlan directly. Added (and KEY_LATER_S 3 s as hwpb4).
+- **Jr. T7 (Normal Boots)**: jrpb5n aimed at a 6 with 5+ beside it (the 'free' goal's six); the runner: only 5 is needed. It aims at the
+  widest 5+ window now (safe3); the step says 5+.
+- **Final Bowser (Normal Boots Goombario)**: no Phase 1 step, so after the Hallway the route sat on phase 2 T2 through Phase 1: Phase
+  1's Super Charge reads and Goombario's bar hides moved it on (438, 552, 578, 769, 794 s), the runner stepped back by hand again and
+  again. Now Phase 1 is a holding step (fbnbP1, the fb2 reader on): a read with Mario where Phase 1 has him (Mario check under
+  FBNB_P2_NCC 0.6; console 0.15 / 0.17) is dropped and the step held; the first with Mario where phase 2 has him (0.89) moves the route
+  to phase 2 T2 with that read (no reset on the way in); bar hides on the holding step move nothing. test_v217.

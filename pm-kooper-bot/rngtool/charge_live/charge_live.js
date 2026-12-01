@@ -661,6 +661,8 @@ async function chgSolve() {
     const E = CHG.early && CHG.early.give ? CHG.early : null, c = E ? E.c : chgCentre(G), sh = c.sh, dxw = c.dxw, cen = c.cen;
     // v80: Mario only faintly there (CHG_NCC_WEAK..CHG_NCC_MIN, even on the wider frames) after a burst that kept the Charge's
     // shape all the way: searched anyway, centred as the camera table has him; the lock thresholds (score, ratio) are the same
+    // v217: the Normal Boots Goombario Phase 1 holding step (fb2_live.js fbnbHold): Mario where Phase 1 has him -> Phase 1's Charge, dropped
+    if (!CHG.replay && typeof fbnbHold === 'function' && fbnbHold(sh.ncc) === 'p1') { chgReset('Phase 1 Super Charge'); chgShow(); return; }
     const weak = !E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && sh.ncc >= CHG_NCC_WEAK && (CHG.shapeBad || 0) <= 3;
     if (!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) {     // no Mario where the Charge has him: not the Charge, do not search it
       const scan = chgMarioScan();
