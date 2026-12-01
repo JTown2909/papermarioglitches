@@ -5932,3 +5932,4 @@ line is gone; the version sits small beside the name.
   the beeps). Now FB2_T7_BUDGET 25 ms per pass, the passes chained with a yield (fb2T7Work), each on the window as it is then:
   test_v122's 3000 states plan in 30 passes of ~30 ms (was 15 of ~125 ms), sooner overall.
 - Header: the category beside the name (one line); the strip's heading is "Hit Line".
+- Lock badge: orange READING SEED while a Charge is read and searched (capture / maps / search), whatever the last seed was (the runner).

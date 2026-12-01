@@ -73,6 +73,8 @@ h2 { font-family: var(--display); font-size: 1.05rem; letter-spacing: .06em; tex
 .pctb.good { background: var(--run3); color: #fff; } .pctb.bad { background: var(--run1); color: #fff; }
 .lockb.no { background: var(--lock-no); color: var(--lock-no-ink); }
 .lockb.doubt { background: var(--lock-doubt); color: var(--lock-doubt-ink); }
+.lockb.reading { background: #e8630c; color: #ffffff; }     /* v207: READING SEED (a Charge being read) */
+.lockb.reading b { font-size: 1.12rem; letter-spacing: .03em; }
 .side details#route-details > summary { font-size: .8rem; margin: 0; }
 .side details#route-details[open] > summary { margin-bottom: 6px; }
 .side details#route-details > div { display: grid; gap: 6px; }
@@ -152,7 +154,7 @@ details[open] summary { margin-bottom: 10px; }
     <div class="row" style="justify-content:space-between; align-items:center">
       <h2 style="margin:0">Hit Line</h2>
       <div class="count" id="count" hidden title="Time until the press">0.0<small> s</small></div>
-      <div class="lockb no" id="lock-badge" role="status" aria-live="polite" data-state="no" title="Green LOCKED: the page holds a seed it trusts (a plan can beep). Amber DOUBTFUL: a seed is held but the coin fits it badly (doubt 50%+), or it was recovered and is not confirmed yet. Red NOT LOCKED: no seed, or the tracker lost it."><b id="lock-badge-text">NOT LOCKED</b><small id="lock-badge-why">no seed</small></div>
+      <div class="lockb no" id="lock-badge" role="status" aria-live="polite" data-state="no" title="Green LOCKED: the page holds a seed it trusts (a plan can beep). Orange READING SEED: a Charge is being read (the seed may change in a moment). Amber DOUBTFUL: a seed is held but the coin fits it badly (doubt 50%+), or it was recovered and is not confirmed yet. Red NOT LOCKED: no seed, or the tracker lost it."><b id="lock-badge-text">NOT LOCKED</b><small id="lock-badge-why">no seed</small></div>
       <div class="pctb" id="pct-box" title="v124: the beeped plan's chance; after a press, the chance of the frame you hit (and the aimed frame's)"><b id="pct-big">–</b><small id="pct-small">no plan</small></div>
       <div class="pctb" id="pg-clock-box" title="v124: the page's own clock (seconds since the page opened): the saved log's t / 1000, so a clip lines up with the log"><b id="pg-clock">0.0</b><small>page clock (log t)</small></div>
       <label class="f" style="flex:0 0 auto">Zoom<select id="s-zoom">
@@ -8954,9 +8956,12 @@ function lockBadgeState() {
   if (st.clock && !st.lock && st.prevLock) return { state: 'no', why: 'seed lost · resyncing' };
   return { state: 'no', why: typeof CHG !== 'undefined' && (CHG.state === 'nolock' || CHG.state === 'failed') ? 'no Charge lock' : typeof CHG !== 'undefined' && CHG.state === 'notseen' ? 'Charge not seen' : 'no seed' };
 }
-const LOCKB_TEXT = { ok: 'LOCKED', no: 'NOT LOCKED', doubt: 'DOUBTFUL' };
+const LOCKB_TEXT = { ok: 'LOCKED', no: 'NOT LOCKED', doubt: 'DOUBTFUL', reading: 'READING SEED' };
 function lockBadgeShow() {
   let B; try { B = lockBadgeState(); } catch (e) { B = { state: 'no', why: 'no seed' }; }
+  // v207 (the runner: "should the green box that says locked also say reading seed (make it orange)?"): while a Charge's rays are read
+  // and searched the badge says so, orange, whatever the last seed was (the held one is named small: it may be replaced in a moment)
+  if (typeof CHG !== 'undefined' && (CHG.state === 'capture' || CHG.state === 'maps' || CHG.state === 'search')) B = { state: 'reading', why: B.state === 'ok' || B.state === 'doubt' ? 'Charge read · last seed held' : 'reading the Charge' };
   // v112 (4, oo): with a plan beeping, the badge's number is that plan's realistic chance (the strip's), not the seed confidence
   { const P = st.plan, now = performance.now(); if (B.state !== 'no' && P && P.mix && P.mix.p != null && !P.measured && !P.stopped && P.tPress > now - 1500) B = Object.assign({}, B, { why: 'plan ' + Math.round(100 * P.mix.p) + '%' }); }
   const el = $('lock-badge'); if (!el) return B;
