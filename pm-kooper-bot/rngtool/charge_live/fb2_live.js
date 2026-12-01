@@ -34,7 +34,8 @@ const fb2BackupOn = () => !!(FB2B && FB2B.on);
  * Danger (6 / 6 roll sequences exact with fb2model.py dmg0 18), so 18 + 17 + 16 + 15 + 14 = 80: 5 bounces end the fight */
 const FB2B_DMG0 = 18, FB2B_GOAL = 5;
 // (FB2 is reset when the backup starts, so every FB2 lock / plan while it is on belongs to the backup T7 / T8)
-const fb2NbgTxt = z => { const b = R.fbnbTurnBlind(z.nbg, NBG.vars(z.nbg)); return { turn: 'T' + z.nbg, goal: 'Close Call (no Star Shield)', blind: 'Close Call about ' + Math.round(100 * b) + '%', b }; };
+const fb2NbgTxt = z => { if (z.nbg === 5) { const P = k => Math.min(100, k) * 10 / 1010, b = (1 - P(75)) * P(75) * P(30); return { turn: 'T5', goal: 'the wave\'s Close Call (no Star Shield)', blind: 'the wave\'s Close Call about ' + Math.round(100 * b) + '%', b }; }     // v208: T5 wants the wave
+  const b = R.fbnbTurnBlind(z.nbg, NBG.vars(z.nbg)); return { turn: 'T' + z.nbg, goal: 'Close Call (no Star Shield)', blind: 'Close Call about ' + Math.round(100 * b) + '%', b }; };
 const fb2Dmg0 = () => (fb2BackupOn() ? FB2B_DMG0 : FB2_DMG0), fb2Goal = () => (fb2Nbg() ? FB2_NBG_GOAL : fb2BackupOn() ? FB2B_GOAL : FB2_GOAL7());     /* v123 (the runner: "need 6 or 7 bounce"): the main T7 plans for 6+ (6 or 7 both win on the route), the backup T8 for 5 */
 /* the runner: "if we get a 5 cap in phase 1, we need a 6 cap in phase 2, if we get a 3/4 cap in phase 1, we need a 7 cap" (route row: P1 bounce) */
 const FB2_GOAL7 = () => ((typeof $ === 'function' && $('s-fbp1cap') && $('s-fbp1cap').value === '34') ? 7 : 6);
@@ -96,14 +97,15 @@ function fb2AI(S0, E, ph, slamOk, clawOk, dn) {
  * (his sparkles on P + 14 / P + 17, his box left to run out: the AI on P + 149). Bowser's choice is fbnbAi with the turn's vars: a
  * Close Call needs an attack (not the Star Rod's shield, not the wave) and the roll under 30. */
 const fb2Nbg = () => { const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return s && s.nbg ? s : null; };
-const FB2_NBG_AI = { donothing: 13, charge: 149, headbonk: 125 };
+const fb2NbgGoal = (z, atk) => (z.nbg === 5 ? atk === 'wave' : atk !== 'wave');     // v208: T5 wants the wave dodged (it resets Bowser's wave counter for T6 / T7); every other turn a normal attack
+const FB2_NBG_AI = { donothing: 13, charge: 149, headbonk: 125 };     // (T5's Do Nothing too: its states carried, fb2NbgJelly)
 const fb2NbgAI = z => FB2_NBG_AI[(z && z.nbgMove) || 'donothing'];
 /* the state at the start of lever frame P (no sparkles alive) -> { lucky, atk, cc, T, menu, S } as fb2AI (S at the start of frame T + 1) */
 function fb2AInbg(S0, P, ph, slamOk, clawOk, z) {
   const v = fb2NbgVars(z, slamOk, clawOk);      // (tests: window.__nbgVars, the emulator state's own vars)
   const r = NBG.turn({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, vars: v, ph });
   const S = r.S || { s: S0.s, nc: S0.nc }; S.coins = (S0.coins || []).concat(r.coins || []);
-  return { lucky: !!r.lucky, cc: r.cc, atk: r.atk, T: r.ccAt != null ? r.ccAt : r.aiAt, menu: r.menu, S };
+  return { lucky: !!r.lucky && fb2NbgGoal(z, r.atk), cc: r.cc, atk: r.atk, T: r.ccAt != null ? r.ccAt : r.aiAt, menu: r.menu, S };
 }
 /* v208 (e2e: a Goombario Charge plan took ~2 s on 400 hypotheses x 3 flags, each frame P re-running his 149-frame Charge; the plans came
  * 0.01-1.2 s before their press): every flag from one run (NBG.turnMulti), each (hypothesis, P) kept for the replans, the Charge's plans
@@ -114,7 +116,7 @@ function fb2NbgLucky(h, S0, P, F, z) {      // lucky (1 / 0) per flag of F, for 
   const C = FB2.nbgC || (FB2.nbgC = new WeakMap()); let m = C.get(h); if (!m) { m = new Map(); C.set(h, m); }
   const key = P + ':' + (z.nbgMove || 'donothing') + ':' + z.nbg; let r = m.get(key); if (r) return r;
   const rs = NBG.turnMulti({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, ph: h.ph }, F.map(([so, co]) => fb2NbgVars(z, so, co)));
-  r = rs.map(x => (x.lucky ? 1 : 0)); m.set(key, r); return r;
+  r = rs.map(x => (x.lucky && fb2NbgGoal(z, x.atk) ? 1 : 0)); m.set(key, r); return r;
 }
 function fb2TopHypsN(n) {     // fb2TopHyps with a cap of n
   const H = FB2.hyps || []; if (H.length <= n) return H.map(h => ({ h, w: h.w }));      // ({ h, w } either way)
@@ -373,9 +375,9 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   const W = Math.max(10, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate())), KL = kAt == null && !window.__noKeyLater ? Math.round(FB2_KEY_S * 1000 / fb2Rate()) : 0, P0 = kFirst - 4, P1 = kFirst + W + KL + 4, rows = [];
   const zN = fb2Nbg();     // v208: the Normal Boots Goombario route (Goombario's lever, Bowser's AI by the turn's vars)
   if (zN) { const HN = (zN.nbgMove === 'charge' || zN.nbgMove === 'headbonk') ? fb2TopHypsN(FB2_NBG_HMAX).map(x => Object.assign({}, x.h, { w: x.w, _h: x.h })) : H;
-    for (const h0 of HN) { const h = h0._h || h0, Ls = F.map(() => new Uint8Array(P1 - P0 + 1)), S = { s: h.s, nc: h.nc }; fb2Idle(S, 61, P0, h.ph);
+    for (const h0 of HN) { const h = h0._h || h0, Ls = F.map(() => new Uint8Array(P1 - P0 + 1)), S = { s: h.s, nc: h.nc }; fb2Idle(S, h.f0 || 61, P0, h.ph);
       for (let P = P0; P <= P1; P++) { const r = fb2NbgLucky(h, S, P, F, zN); for (let i = 0; i < F.length; i++) Ls[i][P - P0] = r[i]; fb2Frame1(S, P, h.ph); }
-      F.forEach(([so, co, wf], i) => rows.push({ h: h0, w: h0.w * wf, L: Ls[i] })); } }
+      F.forEach(([so, co, wf], i) => rows.push({ h: h0, w: h0.w * wf, L: Ls[i], lags: h.lag != null ? [[h.lag, 1]] : null })); } }     // v208: T5's carried states keep their own lag
   for (const h of zN ? [] : H) for (const [so, co, wf] of F) {
     const L = new Uint8Array(P1 - P0 + 1);
     const S = { s: h.s, nc: h.nc }; fb2Idle(S, 61, P0 + FB2_DNAI, h.ph);
@@ -384,8 +386,8 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   }
   const luck = (row, P) => row.L[Math.max(0, Math.min(P1 - P0, P - P0))];
   const tot = rows.reduce((a, r) => a + r.w, 0);
-  const pcc = k => { let v = 0; for (const r of rows) for (const [l, wl] of FB2_LAGS) for (const [d, q] of PRESS_ERR) v += r.w * wl * q * luck(r, k + d - l); return v / tot; };
-  const ppk = k => { let v = 0; for (const r of rows) for (const [l, wl] of FB2_LAGS) v += r.w * wl * luck(r, k - l); return v / tot; };
+  const pcc = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) for (const [d, q] of PRESS_ERR) v += r.w * wl * q * luck(r, k + d - l); return v / tot; };
+  const ppk = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) v += r.w * wl * luck(r, k - l); return v / tot; };
   const a = kFirst - 1, b0 = kFirst + W + 1, sh = []; for (let k = a; k <= b0; k++) sh.push(k >= kFirst && k <= kFirst + W ? ppk(k) : 0);
   let pk = ppPick(sh, null, a, b0, kFirst, W, pcc, 'safe3'); pk = ppWiden(pk, sh, a, b0, kFirst, W, 'fb2dn');     // v139
   let k = pk.target; if (k == null || !(k >= kFirst)) { k = kFirst; for (let x = kFirst; x <= kFirst + W; x++) if (pcc(x) > pcc(k)) k = x; }
@@ -420,7 +422,25 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
  * hide before the Super Charge's trigger (Mario's own confirm) or under FB2_PMIN frames after it is not his. */
 const FB2_NBG_HIDE = 4;
 const fb2LeverName = z => 'Final Bowser ' + (z ? 'T' + z.nbg + ', ' + (z.nbgMove === 'charge' ? 'Goombario\'s Charge' : z.nbgMove === 'headbonk' ? 'Goombario\'s Headbonk' : 'Do Nothing') : 'T6, Do Nothing');
+/* v208, T5 (Jammin' Jelly; Goombario's Do Nothing on the beep -> the wave's Close Call; nbg_t5_log.py): no Super Charge to read, so the
+ * states are T4's dodge states (FB2.t7, T4's clock) carried through the arena to the Jelly's target A (read off the bar: FB14_HIDE.jelly
+ * frames later), its 10 sparkles of (359, 10, 10) on J + 118; then Goombario's Do Nothing plans as T6's, with T5's vars: the wave needs
+ * Bowser to skip the Star Rod (< 75 of 100 shields him) and pick the wave (charged: 75 of 100), then its roll on AI + 72 under 30. */
+function fb2NbgJelly(J) {
+  const T = FB2.t7; if (!T || !T.states || !T.states.length) { slog('fb2NbgJelly', { J: +J.toFixed(2), none: 'no T4 states' }); return; }
+  const Jr = Math.round(J), H = [];
+  for (const o of T.states) { const Jg = Jr - o.l, S = { s: o.a.S.s, nc: o.a.S.nc }; if (Jg + 118 < o.a.T + 1) continue;
+    fb2Idle(S, o.a.T + 1, Jg + 118, o.h.ph); const f = Jg + 118;
+    for (let i = fb2nb(f, o.h.ph[0], o.h.ph[1]); i; i--) S.s = R.randInt(S.s, 359)[0];
+    for (let i = 0; i < 10; i++) { S.s = R.randInt(S.s, 359)[0]; S.s = R.randInt(S.s, 10)[0]; S.s = R.randInt(S.s, 10)[0]; }
+    if (f === S.nc) { const q = R.randInt(S.s, 100); S.s = q[0]; S.nc += q[1] >= 70 ? 48 : 24; }
+    S.s = R.adv(S.s); H.push({ s: S.s, nc: S.nc, ph: o.h.ph, w: o.w, f0: f + 1, lag: o.l }); }
+  const tot = H.reduce((a, h) => a + h.w, 0); H.forEach(h => { h.w /= tot || 1; });
+  Object.assign(FB2, { on: H.length > 0, hyps: H, nbgJ: J, plan: null, plans: [], pObs: null, t7: null, nbgC: null, topHN: null, topH: null });
+  slog('fb2NbgJelly', { J: +J.toFixed(2), states: H.length }); if (H.length) fb2PlanP();
+}
 function fb2NbgHide(t, upMs) {
+  { const z = fb2Nbg(); if (z && z.nbgCarry) { if (CHG.trig && FB2.nbgJ == null) { const J = fb2Pic(t) - FB14_HIDE.jelly; slog('fb2NbgHide', { at: Math.round(t), J: +J.toFixed(2), jelly: true }); fb2NbgJelly(J); } return; } }
   const z = fb2Nbg(); if (!z || !(z.nbgMove === 'charge' || z.nbgMove === 'headbonk') || !CHG.trig || FB2.pObs != null) return;     // v208: his Headbonk too (its target A, bar off 4 frames later)
   const c = fb2Pic(t) - FB2_NBG_HIDE; if (c < FB2_PMIN - 20) { slog('fb2NbgHideEarly', { c: +c.toFixed(2) }); return; }
   slog('fb2NbgHide', { at: Math.round(t), c: +c.toFixed(2), upMs: Math.round(upMs || 0) }); fb2Confirm(t, c);
@@ -428,6 +448,7 @@ function fb2NbgHide(t, upMs) {
 /* v208: a new Normal Boots Goombario Close Call turn: a fresh Super Charge read (the last turn's attack shares stay for the flags) */
 function fb2NbgEnter(was, now) {
   const a = RT()[was], b = RT()[now]; if (!b || !b.nbg || b.turn !== 'fb2_k' || was === now || (a && a.nbg === b.nbg)) return;
+  if (b.nbgCarry) { Object.assign(FB2, { nbgJ: null, on: false, hyps: null, plan: null, plans: [], topH: null, topHN: null }); slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, carry: FB2.t7 && FB2.t7.states ? FB2.t7.states.length : 0 }); return; }     // T5: T4's states go on (no read)
   slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (typeof chgReset === 'function') chgReset('Normal Boots Goombario T' + b.nbg);
 }
 function fb2Confirm(tObs, cRead) {
@@ -497,8 +518,9 @@ function fb2SetP(c, zArg) {
   // stepped on from there (they were re-run from frame 61 for every lag / shift / flag: 60866 states held the page 1.5 s)
   const combos = []; for (const [l, wl] of FB2_LAGS) for (const [d, wd] of fb2ReadShifts(c, shifts)) combos.push({ P: F0 + d - l, l, w: wl * wd });
   combos.sort((x, y) => x.P - y.P);
-  for (const h of FB2.hyps) { const S = { s: h.s, nc: h.nc, coins: [] }; let at = 61;
-    if (zN) { for (const cb of combos) { fb2Idle(S, at, cb.P, h.ph); at = Math.max(at, cb.P); for (const [so, co, wf] of F) out.push({ h, l: cb.l, P: cb.P, a: fb2AInbg(S, cb.P, h.ph, so, co, zN), w: h.w * cb.w * wf }); } continue; }
+  for (const h of FB2.hyps) { const S = { s: h.s, nc: h.nc, coins: [] }; let at = h.f0 || 61;
+    if (zN) { const cbs = h.lag != null ? fb2ReadShifts(c, shifts).map(([d, wd]) => ({ P: F0 + d - h.lag, l: h.lag, w: wd })).sort((x, y) => x.P - y.P) : combos;     // v208: T5's carried states, their own lag
+      for (const cb of cbs) { fb2Idle(S, at, cb.P, h.ph); at = Math.max(at, cb.P); for (const [so, co, wf] of F) out.push({ h, l: cb.l, P: cb.P, a: fb2AInbg(S, cb.P, h.ph, so, co, zN), w: h.w * cb.w * wf }); } continue; }
     for (const cb of combos) { fb2Idle(S, at, cb.P + FB2_DNAI, h.ph); at = Math.max(at, cb.P + FB2_DNAI);
       for (const [so, co, wf] of F) { const a = b7 ? fb2AI7(S, cb.P + FB2_DNAI, h.ph, so, co) : fb2AI(S, cb.P + FB2_DNAI, h.ph, so, co, true), w = h.w * cb.w * wf;
         if (b7 && (a.lucky || a.atk === 'fire' || a.atk === 'ko')) {     // v164: Fire Breath guarded carries (unguarded: a KO); v181: the Lightning too

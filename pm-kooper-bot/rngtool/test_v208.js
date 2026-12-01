@@ -5,6 +5,7 @@
  *  B. the page's plan on that one true state (fb2PlanP) aims at a frame where the model has Bowser miss (a perfect press 75 %+: the
  *     plan weighs console lag 0 / 1 as 75 / 25, so a 1-frame window is 75 %);
  *  D. a Goombario Charge plan is fast enough to beep (v208's first build took ~2 s); E. NBG.turnMulti = NBG.turn per vars.
+ *  F. T5: T4's dodge states carried through the Jelly read (fb2NbgJelly) give the emulator's wave outcome and a plan on a dodged wave.
  *  C. the confirm (Do Nothing off the Strategies box; his Charge off the status bar hiding, fb2NbgHide) moves the route to the next turn,
  *     and keeps the dodge states' attack for the next turn's flags (FB2.nbgLast).
  * usage: PAGE=... node test_v208.js */
@@ -65,6 +66,28 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
   { const r = runs.find(x => x.move === 'charge'), vs = [X.vars, Object.assign({}, X.vars, { sinceSlam: 5 }), Object.assign({}, X.vars, { sinceClaw: 0 })];
     const S = { s: r.s61, nc: r.nc61, inst: [] }, m = N.turnMulti(S, 61, { move: 'charge', G: r.G, ph: r.ph }, vs), one = vs.map(v => N.turn(S, 61, { move: 'charge', G: r.G, ph: r.ph, vars: v }));
     ok(m.every((x, i) => x.cc === one[i].cc && x.atk === one[i].atk && x.ccAt === one[i].ccAt && x.S.s === one[i].S.s), 'E. turnMulti = turn for each of 3 vars (' + m.map(x => x.atk + ' ' + x.cc).join(', ') + ')'); }
+  // F: T5 from carried states (fixtures/nbg_t5.json, 8 emulator turns with the wave likely): the true state 50 frames before the Jelly as
+  // T4's one dodge state, the Jelly read (fb2NbgJelly), then the page's own Do Nothing outcome on the real G and its plan
+  { const T5 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'nbg_t5.json'), 'utf8'));
+    const fit = r => { const s = r.s.map(h => parseInt(h, 16) >>> 0); for (let p2 = 0; p2 < 220; p2++) for (let p1 = 0; p1 < 130; p1++) {
+      const o = N.turn({ s: s[0], nc: r.nc, inst: [] }, r.J0, { move: 'donothing', G: r.G, J: 0, vars: T5.vars, ph: [p1, p2], trace: true });
+      let k = 0; while (k < o.trace.length && k < s.length && o.trace[k] === s[k]) k++; if (k === o.trace.length) return { ph: [p1, p2], o, s }; } return null; };
+    const F5 = T5.runs.map(r => Object.assign({ r }, fit(r)));
+    const p5 = await b.newPage(); p5.on('pageerror', e => errs.push(String(e))); await p5.goto('file://' + PAGE); await p5.waitForTimeout(500);
+    const res5 = await p5.evaluate(({ F5, vars }) => { const T = window.__tot, ev = T.v111.ev; window.__nbgVars = vars;
+      for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba']]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
+      const i5 = T.RT().findIndex(s => s.nbg === 5), out = [];
+      for (const x of F5) { T.setStep(i5); window.__x = x;
+        ev(`CHG.trig = { t: performance.now() }; FB2.t7 = { states: [{ a: { S: { s: window.__x.s[0], nc: window.__x.r.nc, coins: [] }, T: window.__x.r.J0 - 1 }, h: { ph: window.__x.ph }, l: 0, w: 1 }] }; FB2.nbgJ = null; window.__noKeyLater = true;`);
+        ev(`fb2NbgJelly(0)`); const on = ev('FB2.on && FB2.hyps.length');
+        const a = ev(`(() => { const h = FB2.hyps[0], S = { s: h.s, nc: h.nc }; fb2Idle(S, h.f0, window.__x.r.G, h.ph); return fb2AInbg(S, window.__x.r.G, h.ph, true, true, fb2Nbg()); })()`);
+        const pl = ev(`fb2PlanP(window.__x.r.G - 40)`);
+        out.push({ file: x.r.file, on, atk: a.atk, cc: a.cc, lucky: a.lucky, k: pl && pl.k, pp: pl && pl.pp, none: pl && pl.none }); }
+      return out; }, { F5, vars: T5.vars });
+    for (const o of res5) { const x = F5.find(y => y.r.file === o.file), emu = x.r.shock === 0 && x.r.hpEnd > 0;
+      const m = o.k != null ? N.turn({ s: x.s[0], nc: x.r.nc, inst: [] }, x.r.J0, { move: 'donothing', G: o.k, J: 0, vars: T5.vars, ph: x.ph }) : null;
+      ok(o.on === 1 && o.lucky === emu && (o.k == null || (m.atk === 'wave' && m.lucky)), 'F. T5 ' + o.file + ': carried through the Jelly, at the real Do Nothing ' + o.atk + ' roll ' + o.cc + ' (page ' + (o.lucky ? 'dodged' : 'no') + ', emulator ' + (emu ? 'dodged' : 'no') + '); plan ' + (o.k != null ? '+' + o.k + ' (' + o.pp + '): the model has the wave dodged there' : 'none (' + o.none + ')')); }
+  }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

@@ -36,7 +36,9 @@ for f in range(4000):
     pstep(A if f > 1500 and f % 25 == 0 else 0)
 out0 = dict(charge0=e.s8(BSTATUS + 0x97))
 e.w32(SEED, seed); e.w32(SEED2, seed)                                                  # DIAGNOSTIC: chosen seed (again, at the T5 menu)
-for i, v in ((0, 4), (2, 4), (3, 4), (4, 5), (5, 5), (6, 4), (7, 3)): e.w32(a + 0x88 + 4 * i, v)   # DIAGNOSTIC: Bowser's T5 vars
+for i, v in ((0, 4), (2, 6 if env('WAVE', '') else 4), (3, 4), (4, 5), (5, 5), (6, 4), (7, 3)): e.w32(a + 0x88 + 4 * i, v)   # DIAGNOSTIC: Bowser's T5 vars
+if env('WAVE', ''):     # DIAGNOSTIC (measuring the wave only): the Star Rod aura on (no shield roll) and TurnsSinceShockwave 6: the wave 20 in 31
+    part = e.u32(a + 0x1F4); e.w32(part + 0x7C, e.u32(part + 0x7C) | 0x00080000)
 e.w8(PLAYER_DATA + 2, int(env('HP', '2')))                                             # DIAGNOSTIC: Mario's HP
 e.bp_add(RAND_INT); e.dbg_log(1); e.dbg_events()
 def step(b=0, y=0):

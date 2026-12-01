@@ -14,13 +14,17 @@
   const Rc = new Proxy({}, { get: (o, k) => (CORE || root.PMRNG || R)[k] });      // node: the core module; the page: its global R (made after this file is inlined)
   const P130 = [78, 83, 113, 118], P220 = [18, 78, 88, 178];
   const bolts = (f, p1, p2) => (P130.includes(((f + p1) % 130 + 130) % 130) ? 1 : 0) + (P220.includes(((f + p2) % 220 + 220) % 220) ? 1 : 0);
-  const DELTA = { slam: 52, fire: 55, claw: 62 };
-  const MENU = { slam: 101, fire: 134, claw: 83 };
+  const DELTA = { slam: 52, fire: 55, claw: 62, wave: 72 };
+  /* v208 (nbg_t5_log.py WAVE=1): the Draining Shockwave's draws before its Close Call roll (AI + 72): 1 on AI + 29, then its particles,
+   * 5 draws each, one more particle every 2 frames from AI + 66 (5, 10, 15); the roll comes before that frame's particles */
+  const WAVE_PRE = { 29: 1, 66: 5, 68: 10, 70: 15 };
+  const MENU = { slam: 101, fire: 134, claw: 83, wave: null };
   const K = { dnAI: 13, boxLo: 73, boxHi: 132, boxNone: 133, boxAI: 16 };
   /* the events of a turn: list of { f, what } with Mario's charge at 0 */
   function events(o) {
     const ev = new Map(), get = f => { let e = ev.get(f); if (!e) { e = { eio: [], ai: false, hits: 0 }; ev.set(f, e); } return e; };
-    if (o.mario !== false) { get(13).eio.push(58); get(16).eio.push(61); }
+    if (o.mario !== false && o.J == null) { get(13).eio.push(58); get(16).eio.push(61); }
+    if (o.J != null) get(o.J + 118).jelly = true;      // v208, T5: Mario's Jammin' Jelly (its target A on J): 10 sparkles of (359, 10, 10) on J + 118
     let ai;
     if (o.move === 'headbonk') { get(o.G + 47).hits = 10; get(o.G + 73).hits = 10; ai = o.G + 125; }     // v208: Headbonk x2 (Goombario charged 6: 10 sparks a hit; the action command in each window)
     else if (o.move === 'charge') { get(o.G + 14).eio.push(o.G + 59); get(o.G + 17).eio.push(o.G + 62); ai = (o.P != null ? o.P : o.G + K.boxNone) + K.boxAI; }
@@ -34,16 +38,18 @@
   function turn(S0, f0, o) {
     const S = { s: S0.s >>> 0, nc: S0.nc, inst: (S0.inst || []).map(I => ({ rm: I.rm, p: I.p.slice() })) };
     const { ev, ai } = events(o), ph = o.ph, trace = o.trace ? [] : null;
-    let res = { atk: null, cc: null, lucky: null, ccAt: null, aiAt: ai, coins: [] }, ccAt = null;
-    const end = ai + 70;
+    let res = { atk: null, cc: null, lucky: null, ccAt: null, aiAt: ai, coins: [] }, ccAt = null, aiF = null;
+    const end = ai + 80;
     for (let f = f0; f <= end; f++) {
       if (o.stopAt === f) return { S, f, coins: res.coins };      // (turnMulti: the state before Bowser's AI frame)
       if (trace) trace.push(S.s);
       for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = Rc.randInt(S.s, 359)[0];
       const e = ev.get(f);
       if (e && e.hits) for (let i = e.hits; i; i--) S.s = Rc.randInt(S.s, 359)[0];
+      if (e && e.jelly) for (let i = 0; i < 10; i++) { S.s = Rc.randInt(S.s, 359)[0]; S.s = Rc.randInt(S.s, 10)[0]; S.s = Rc.randInt(S.s, 10)[0]; }
+      if (aiF != null && res.atk === 'wave' && WAVE_PRE[f - aiF]) for (let i = WAVE_PRE[f - aiF]; i; i--) S.s = Rc.randInt(S.s, 359)[0];
       if (e && e.ai) {
-        const A = Rc.fbnbAi(S.s, o.vars); S.s = A.s; res.atk = A.atk; res.v = A.v; res.draws = A.draws;
+        const A = Rc.fbnbAi(S.s, o.vars); S.s = A.s; res.atk = A.atk; res.v = A.v; res.draws = A.draws; aiF = f;
         if (DELTA[A.atk] != null) ccAt = f + DELTA[A.atk];
       }
       if (e) for (const rm of e.eio) {
