@@ -13,6 +13,13 @@ const { chromium } = require('playwright'); const readline = require('readline')
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--js-flags=--max-old-space-size=4096'] });     // v179: two tabs crashed at T2 under load (a bigger heap; the crash logged)
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('crash', () => { try { process.stderr.write('page crash at ' + new Date().toISOString() + ' rss ' + JSON.stringify(process.memoryUsage()) + '\n'); } catch (e) {} }); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.addInitScript(() => { localStorage.setItem('tot-boxes', JSON.stringify({ coin: { x: 1080 / 1280, y: 40 / 720, w: 40 / 1280, h: 52 / 720 }, target: { x: 0.36, y: 0.265, w: 0.08, h: 0.06 } })); }); if (process.env.NOBOLT === '1') await p.addInitScript(() => { window.__noBoltRead = true; });
+  // v207 SLOWK=k: time dilation as test_fb14_page.js (the page's clock and timers k times slower, the pictures fed at that clock: a
+  // k times faster machine), with the clock held between feeds (the runner's own work takes no fight time, as VCLOCK did)
+  if (+process.env.SLOWK > 1) await p.addInitScript(K => { const rn = performance.now.bind(performance), b0 = rn(), dil = () => b0 + (rn() - b0) / K; let paused = 0, frozen = null;
+    performance.now = () => (frozen != null ? frozen : dil() - paused); window.__K = K;
+    window.__vpause = () => { if (frozen == null) frozen = dil() - paused; }; window.__vresume = () => { if (frozen != null) { paused = dil() - frozen; frozen = null; } };
+    const st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
+    window.setTimeout = (f, d, ...a) => st(f, (+d || 0) * K, ...a); window.setInterval = (f, d, ...a) => si(f, (+d || 0) * K, ...a); }, +process.env.SLOWK);
   await p.goto(base + '/tot.html');
   const rl = readline.createInterface({ input: process.stdin }); let nErr = 0;
   for await (const line of rl) {
@@ -23,7 +30,7 @@ const { chromium } = require('playwright'); const readline = require('readline')
       const BOX = { M: { x: 0.36, y: 0.265, w: 0.08, h: 0.06 }, B: { x: 0.36, y: 0.265, w: 0.08, h: 0.06 }, S: { x: 0.33, y: 0.317, w: 0.176, h: 0.1 } };
       const img = u => fetch(base + '/' + u).then(r => r.blob()).then(x => createImageBitmap(x));
       if (C.cmd === 'init') { const M = C.M || {};
-        L.realNow = performance.now.bind(performance); L.vt = null; performance.now = () => (L.vt != null ? L.vt : L.realNow());
+        L.realNow = performance.now.bind(performance); L.vt = null; if (!window.__K) performance.now = () => (L.vt != null ? L.vt : L.realNow()); else window.__vpause();
         if (M.noBroad) window.__fb14NoBroad = true; if (M.fadeF != null) window.__fb14fadeF = M.fadeF; if (M.fbc9) document.getElementById('s-fbc9').value = M.fbc9;
         T.setStep((M.turn || 1) >= 5 ? T.RT().findIndex(s => s.fb5) : T.RT().findIndex(s => s.fb14 === (M.turn || 1) && s.fb14role === (M.step || 'charge')));
         if (M.readxS != null && T.v111 && T.v111.ev) T.v111.ev('FB14_READX.S = ' + (+M.readxS));     // v179: the emulator capture's Strategies-box read (harness only: the console's v94 +3.4 read 2.3 late here)
@@ -34,14 +41,14 @@ const { chromium } = require('playwright'); const readline = require('readline')
         for (const [cat, u] of [['M', C.refM], ['S', C.refS], ['B', C.refB]]) { if (!u) continue; const im = await img(u), vf = new VideoFrame(im, { timestamp: 0 });
           const keep = T.V.src; T.V.src = vf; const g = F.sample(BOX[cat], 24, 16), ref = []; for (let k = 0; k < g.length; k += 4) ref.push((g[k] + g[k + 1] + g[k + 2]) / 3); T.V.src = keep; vf.close(); im.close(); tg['jr_' + cat] = { box: BOX[cat], ref }; }
         localStorage.setItem('tot-targets', JSON.stringify(tg)); F.reloadTargets(); }
-      if (C.cmd === 'feed') { const fr = C.frames || [], pre = fr.slice(0, 8).map(img); let k = 0;
+      if (C.cmd === 'feed') { const fr = C.frames || [], pre = fr.slice(0, 8).map(img); let k = 0; if (window.__K) window.__vresume();
         if (L.t0 == null) L.t0 = L.realNow() + 300;
         L.tBase = L.realNow() - (L.t0 + L.i * 1000 / 60);     // the fight's clock resumes where it stopped (the runner's own work between feeds takes no fight time)
         for (; k < fr.length; k++) { if (k + 8 < fr.length) pre.push(img(fr[k + 8])); const im = await pre[k];
           const tf = L.t0 + L.i * 1000 / 60, w = tf + L.tBase - L.realNow(); if (w > 1) await new Promise(r => setTimeout(r, w));
-          L.vt = tf; const vf = new VideoFrame(im, { timestamp: Math.round(L.i * 1e6 / 60) }); im.close();
+          if (!window.__K) L.vt = tf; const vf = new VideoFrame(im, { timestamp: Math.round(L.i * 1e6 / 60) }); im.close();
           T.V.src = vf; try { T.onFrame(tf); } finally { T.V.src = null; vf.close(); } L.i++;
-          { const m = T.st ? T.st.msg : null; if (m !== L.msg) { L.msg = m; (L.msgs = L.msgs || []).push({ t: performance.now(), ev: 'harnessMsg', step: T.step(), msg: m ? String(m).slice(0, 200) : null }); } } } }     // v179: the headline's changes (the T8 that never planned)
+          { const m = T.st ? T.st.msg : null; if (m !== L.msg) { L.msg = m; (L.msgs = L.msgs || []).push({ t: performance.now(), ev: 'harnessMsg', step: T.step(), msg: m ? String(m).slice(0, 200) : null }); } } } if (window.__K) window.__vpause(); }     // v179: the headline's changes (the T8 that never planned)
       const S = T.SLOG, nw = S.slice(L.slog), cf = t => +((t - L.t0) * 60 / 1000).toFixed(1); L.slog = S.length;
       const fbe = nw.filter(x => /^fb14|^fb2|^fbP1|^bolt|^charge(Lock|NoLock|Trigger|Narrow|Stream|NotSeen|Retry|Error|Arena)|^fbStream|^step$|^beepsStopped|^screenClosed|^pageError|^fbsWorkerError/.test(x.ev));
       if (L.msgs && L.msgs.length) { fbe.push(...L.msgs); L.msgs = []; }
