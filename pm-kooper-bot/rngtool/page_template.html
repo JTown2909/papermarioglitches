@@ -702,8 +702,9 @@ const ENDGAME_NB = [
     { text: 'T2: Time Out; Charge [3HP, 1FP]', steps: [{ label: 'Time Out → STOP (the seed carried from T1, else show a few shines in this menu)', cat: 'B', prof: 'timeout', nb: true, jr: 2, seq: 'nbhw' }] },
     { text: 'T3: Maple; Charge [3HP, 9FP]', steps: [] },
     { text: 'T4: Super Charge; Charge [3HP, 4FP]', steps: [] },
-    // v208: T3 / T4 carried from T1's lock through Time Out (Bowser STOPped), T4's Super Charge read again; T5 planned from the carry
-    { text: 'T5: Bounce x6; Headbonk x2 [3HP, 1FP]', steps: [{ label: 'Power Bounce on the beep → 6+ (Normal Boots; the seed carried from T1 through Time Out and T4\'s Super Charge, else show a few shines in this menu)', cat: 'B', prof: 'hwpb6n', nb: true, chg: 'nbhw', jr: 8, seq: 'nbhw', blind: '6+ bounces about 16%' }] } ] },
+    // v208: T3 / T4 carried from T1's lock through Time Out (Bowser STOPped); T5 planned from the carry (no Charge reader on this step:
+    // a reading step takes no shine lock, and the shine lock is T5's fallback with no carry)
+    { text: 'T5: Bounce x6; Headbonk x2 [3HP, 1FP]', steps: [{ label: 'Power Bounce on the beep → 6+ (Normal Boots; the seed carried from T1 through Time Out, else show a few shines in this menu)', cat: 'B', prof: 'hwpb6n', nb: true, jr: 8, seq: 'nbhw', blind: '6+ bounces about 16%' }] } ] },
   { h: 'Final Bowser', turns: [
     { text: 'Phase 1 (not tracked): T1 Charge; Charge - T2 Jump x2; Headbonk x1 [Bowser at 89 HP] - T3 Star Beam', steps: [] },
     { text: 'Phase 2 (route it as you like; no Close Call / Star Shield / wave rule): Super Charges, then a high Power Bounce cap', steps: [] },
@@ -2891,7 +2892,7 @@ function coinBack(hiddenMs) {
 // enemies into the Duplighost room (a lock still needs 38)
 const CHAIN_SEARCH_BITS = 20;
 function autoAfterShine() {
-  if (typeof jrStepNow === 'function' && jrStepNow() && !(RT()[routeStep].nb && /^(jrpb5n|timeout)$/.test(PROF().id) && !(zw.on && zw.fight === 'jr'))) return;     // Jr. Troopa on the Charge lock: the Charges read the seed; a shine search only takes CPU from them (v85: Normal Boots Jr. T7 / Hallway T2 without the carry: the v84 shine lock)
+  if (typeof jrStepNow === 'function' && jrStepNow() && !(RT()[routeStep].nb && /^(jrpb5n|hwpb6n|timeout)$/.test(PROF().id) && !(zw.on && zw.fight === 'jr'))) return;     // Jr. Troopa on the Charge lock: the Charges read the seed; a shine search only takes CPU from them (v85: Normal Boots Jr. T7 / Hallway T2 without the carry: the v84 shine lock)
   // this stretch alone is (nearly) enough: search it by itself (about 1 s) instead of waiting on a slow chain search
   // that a cutscene or a missed shine may have broken; candidates from 30 bits on, the lock still needs 38
   // (once per stretch, even over carried candidates: a carry that fit by chance must not block a lock from this stretch)

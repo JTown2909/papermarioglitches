@@ -5957,6 +5957,10 @@ line is gone; the version sits small beside the name.
   the route on, where the next Super Charge is read fresh (fb2NbgEnter). Blind odds by the turn's vars (fbnbTurnBlind): T2 / T3 30 %,
   T6 / T7 about 8 % (the Star Rod check is 75 % from T4 on). test_v208.js: the page's own frames and Bowser's turn give the emulator's
   outcome on the 8 run-out turns, its plan on the true state aims at a miss, the confirms move the route.
+- **End to end** (fb2_route/nbg_e2e.py: renders -> capture -> the built page at 3x time dilation -> its last plan pressed in the emulator,
+  and one frame either side; the state's own vars told to the page): T6-type Do Nothing 1234abcd 89% (lived on -1 / 0 / +1), 2b7e1516 50%
+  (all three), 0badc0de 77% (all three); T2-type Charge 9e3779b9 52% (all three), c0ffee11 60% (hit on 0 / +1, lived on -1; a
+  1.15 s plan under load, 403 pictures late). 4 of 5 beeped presses dodged.
 - **Not yet:** T4 (Headbonk x2: its hits in this arena are not measured), T5 (Jammin' Jelly and the wave: no Super Charge to read, it
   needs T4's carry), T8 (the Power Bounce after T7: the carry is T6 -> T7's, but each hit's draws follow its damage, i.e. Mario's charge at
   T8, which depends on whether T5's wave, dodged by Close Call, drains his earlier charges). Phase 1 is not tracked. They stay unbeeped.
@@ -5971,6 +5975,6 @@ line is gone; the version sits small beside the name.
   next menu 28-63 frames later), and the page's existing pieces give every frame's seed from the Time Out confirm to the T5 target A
   (2004 frames: Time Out = hw_to, Goombario's Charge nb_gch, Maple Syrup nb_syrup, T4's Super Charge hw_charge), then hwpb6n gives
   the 5 hits the emulator got. test_hw_nb_route.js (fixtures/hw_nb_route.json).
-- HW_SEQ_NB goes on past Time Out: T2 Goombario's Charge (nb_hwstop), T3 Maple Syrup and Charge, T4 Super Charge (read again: a check,
-  or a fresh lock if the carry was lost) and Charge, T5 Power Bounce (hwpb6n). The T5 step plans from it (jr 8, seq nbhw); with no carry
-  its shine lock is there as before.
+- HW_SEQ_NB goes on past Time Out: T2 Goombario's Charge (nb_hwstop), T3 Maple Syrup and Charge, T4 Super Charge (counted from the bar,
+  not read: a step with a Charge reader takes no shine lock) and Charge, T5 Power Bounce (hwpb6n). The T5 step plans from the carry
+  (jr 8, seq nbhw); with no carry its shine lock is there as before (test_nb_route).

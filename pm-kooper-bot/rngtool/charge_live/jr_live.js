@@ -68,8 +68,8 @@ const HW_SEQ_NB = [
   { id: 'hw_charge', t: 'T1', charge: true, hide: 3, menu: 150 },
   { id: 'nb_gch', t: 'T1', hide: 4, cancel: 'nb_hwcc', ai: true, next: 160, prof: 'hwcc_gch', profW: 'hwcc_gchw', what: 'A on Goombario\'s box' },
   { id: 'to_nb', t: 'T2', hide: 3, prof: 'timeout', what: 'Time Out' },
-  // v208: T3 / T4 carried (Bowser STOPped: Goombario's Charges and his box As draw nothing more), T4's Super Charge read again (a
-  // check, or a fresh lock if the carry was lost), T5's Power Bounce 6+ planned from the carry (nb_cc/hw_route_log.py; README v208)
+  // v208: T3 / T4 carried (Bowser STOPped: Goombario's Charges and his box As draw nothing more; T4's Super Charge counted from the bar,
+  // not read: the T5 step keeps its shine lock), T5's Power Bounce 6+ planned from the carry (nb_cc/hw_route_log.py; README v208)
   { id: 'nb_gch', t: 'T2', hide: 4, cancel: 'nb_hwstop', next: 62, what: 'A on Goombario\'s box' },
   { id: 'nb_syrup', t: 'T3', hide: 3, menu: 160 },
   { id: 'nb_gch', t: 'T3', hide: 4, cancel: 'nb_hwstop', next: 62, what: 'A on Goombario\'s box', rearm: true },
