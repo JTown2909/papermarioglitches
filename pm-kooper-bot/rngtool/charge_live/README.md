@@ -6008,7 +6008,7 @@ same callers in the same order, two energy_in_out effects (one rand_int(360) and
 G + 17 (Mario's: + 13 / + 16), centred on him (-95, 15, 0) instead of Mario (-85, 18, 0). `fb2_route/gch_render.py` renders a turn
 with both and logs the camera: his Charge has a camera of its own that zooms in on him (steady G + 20 .. G + 47, then it swings
 back), the same on every run and the same in Final Bowser and Jr. Troopa (`readouts/data/charge_cams_goombario.json`, frame 0 =
-G + 14; the Hallway uses Jr. Troopa's camera for Mario's Charge and is taken to use it for his too - not rendered there).
+G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 48 cameras equal to the table, centre (-95, 15, 0)).
 - Searched alone over all 2^32 seeds (charge_live/tools/harness.c on the page's own maps), his rays put the true seed first: Final
   Bowser 1.41x and 2.36x (Mario's on the same turns 3.59x / 2.72x), through the capture simulation 2.17x, Jr. Troopa 3.30x.
 - His burst barely lights the screen (+5.7 at most against Mario's +50), so the reader cannot trigger on it; it does not take his

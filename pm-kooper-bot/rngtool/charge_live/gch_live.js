@@ -2,7 +2,7 @@
 //@ charge_live.js (needs chgMapsGen, chgGrab, CHG_WASM, CHG_WORKER, CHG_ND, slog). Works in node for the tests (gchRead with a scorer).
 /* Goombario's Charge is the same energy_in_out effect as Mario's Super Charge (two effects of 10 rays, one rand_int(360) and 10 x
  * (10, 10) each, on his confirm G + 14 and G + 17; fb2_route/gch_render.py logs), centred on him (-95, 15, 0), under a camera of its
- * own that zooms in on him (readouts/data/charge_cams_goombario.json: the same in Final Bowser and Jr. Troopa, any seed, frame 0 =
+ * own that zooms in on him (readouts/data/charge_cams_goombario.json: the same in Final Bowser, Jr. Troopa and the Hallway, any seed, frame 0 =
  * G + 14). Alone, his rays place the true seed first of all 2^32 (emulator renders 2.2-3.3x, through the capture simulation 2.2x).
  * His burst barely lights the screen (+5 at most against +50 for Mario's), so nothing triggers on it: the pictures are placed on game
  * frames by the page's clock from the confirm the page already read (the status bar). Frame n of his rays (the state after game frame
