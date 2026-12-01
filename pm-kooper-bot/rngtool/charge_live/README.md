@@ -5926,7 +5926,7 @@ line is gone; the version sits small beside the name.
   (each beep carries its series, so one already sounded keeps the rest in place). test_v206 A.
 - **"On the edge" instead of "failed".** The backup T7 read +1.71 on a 2-frame window and was shown failed; Bowser missed. Against
   the input display the reads scatter ~0.9 frame (T7: A at the runner's usual timing, read 1.2 later). A press whose chance of being
-  inside the window (PRESS_EDGE_SD 0.9) is between 20% and 80% is shown "on the edge · either way" (amber on the strip, ≈ in the
+  read within PRESS_EDGE_BAND (0.25 frame) of where the table turns is shown "on the edge · either way" (a probability band first used made every 1-frame window edge; test_v121 caught it) (amber on the strip, ≈ in the
   panel), not ✓ / ✗.
 - **T8's Power Bounce plan in short slices.** 'Working out the bounces' ran 120 ms per replan (166-236 ms stalls, ten in the 2 s before
   the beeps). Now FB2_T7_BUDGET 25 ms per pass, the passes chained with a yield (fb2T7Work), each on the window as it is then:

@@ -3008,7 +3008,7 @@ function measurePress(tObs) {
  * Bowser lever press (T1-T4, T6) keeps the plan's frames, its window and the measured confirm frame; the strip shows them (the
  * frame hit green if it works for most states, red if not) after the route moves on, until the next plan beeps */
 const PRESS_READ_SD = 0.3;     // v121: the video's confirm reading, frames (sd)
-const PRESS_EDGE_SD = 0.9;     // v206: the reads against the video's input display (sd, frames): the 'on the edge' verdict
+const PRESS_EDGE_BAND = 0.25;     // v207: a read this close to where the table turns (frames) is shown 'on the edge'
 function pNorm(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; }
 function pressShow(P, c, label) {
   if (!P || !P.tab || !P.tab.length || P.first == null || c == null) return null;
@@ -3019,12 +3019,14 @@ function pressShow(P, c, label) {
   const f = Math.round(c), works = (1 - w1) * t0 + w1 * t1 >= 0.5;
   // v206 (console 11-30 17:14 T7 backup: read +1.71 on a 2-frame window, shown failed; Bowser missed. Against the video's input display
   // the reads scatter ~0.9 frame): within that of the window's edge the press is shown as on the edge, neither hit nor missed
-  let pWide = 0; for (let g = Math.floor(c - 3); g <= Math.ceil(c + 3); g++) if (P.tab[g - P.first]) pWide += pNorm((g + 0.5 - c) / PRESS_EDGE_SD) - pNorm((g - 0.5 - c) / PRESS_EDGE_SD);
-  const edge = pWide > 0.2 && pWide < 0.8;
+  // v207b: by the distance to the nearest frame boundary where the table turns (works <-> fails): within PRESS_EDGE_BAND of it
+  // (a probability band made every 1-frame window's press 'on the edge')
+  let dEdge = 1e9; for (let g = Math.floor(c) - 3; g <= Math.ceil(c) + 3; g++) if (!!P.tab[g - P.first] !== !!P.tab[g + 1 - P.first]) dEdge = Math.min(dEdge, Math.abs(c - (g + 0.5)));
+  const edge = dEdge < PRESS_EDGE_BAND, pWide = dEdge;
   const pBlend = ch0 != null && ch1 != null ? (ch0 === ch1 ? ch0 : Math.round(((1 - w1) * ch0 + w1 * ch1) * 1e6) / 1e6) : null;
   const fp0 = at(P.frameP, f0), fp1 = at(P.frameP, f0 + 1), pFrame = fp0 != null && fp1 != null ? (1 - w1) * fp0 + w1 * fp1 : null;     // v156: the chance of the frame itself (no press spread)
-  st.pressShow = { src: 'press', tab: P.tab.slice(), tab4: P.tab4 ? P.tab4.slice() : null, chance: P.chance ? P.chance.slice() : null, first: P.first,     /* v115 (runner 11-17): the white tips (the 6 cap / all 4) and the dimming stay after the press */ tLast: null, rate: P.rate, w: P.w ? Object.assign({}, P.w) : null, target: P.target, hit: c, works, edge, pWide: +pWide.toFixed(3), label, t: performance.now(), pFrame, frameP: P.frameP ? P.frameP.slice() : null, p: pBlend != null ? pBlend : P.chance && P.chance[f - P.first] != null ? P.chance[f - P.first] : P.mix && P.mix.p != null ? P.mix.p : null };     // v115: the chance of the frame hit (the press table's), else the plan's     // v111 (oo): the plan's chance, for the ✓
-  slog('pressShow', { label, target: P.target, c: +c.toFixed(2), works, edge: edge || undefined, pWide: +pWide.toFixed(2) });
+  st.pressShow = { src: 'press', tab: P.tab.slice(), tab4: P.tab4 ? P.tab4.slice() : null, chance: P.chance ? P.chance.slice() : null, first: P.first,     /* v115 (runner 11-17): the white tips (the 6 cap / all 4) and the dimming stay after the press */ tLast: null, rate: P.rate, w: P.w ? Object.assign({}, P.w) : null, target: P.target, hit: c, works, edge, dEdge: +Math.min(pWide, 9).toFixed(2), label, t: performance.now(), pFrame, frameP: P.frameP ? P.frameP.slice() : null, p: pBlend != null ? pBlend : P.chance && P.chance[f - P.first] != null ? P.chance[f - P.first] : P.mix && P.mix.p != null ? P.mix.p : null };     // v115: the chance of the frame hit (the press table's), else the plan's     // v111 (oo): the plan's chance, for the ✓
+  slog('pressShow', { label, target: P.target, c: +c.toFixed(2), works, edge: edge || undefined, dEdge: +Math.min(pWide, 9).toFixed(2) });
   return works;
 }
 function leverPressNote(label, err, id, works) {      // v102: a Final Bowser lever press on the beeps, for the Press check row (v109: works = the frame hit works)
