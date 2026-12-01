@@ -23,7 +23,7 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
   return null;
 }).filter(Boolean);
 (async () => {
-  ok(runs.length === 8, 'the 8 emulator turns with the box left to run out, their bolt phases fitted');
+  ok(runs.length === 12, 'the 12 emulator turns with the box left to run out (Headbonk included), their bolt phases fitted');
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + PAGE); await p.waitForTimeout(500);
   const res = await p.evaluate(({ runs, vars }) => {
@@ -31,7 +31,7 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
     for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba']]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
     const step = t => T.RT().findIndex(s => s.nbg === t), out = [];
     for (const r of runs) {
-      T.setStep(step(r.move === 'charge' ? 2 : 6)); window.__r = r;
+      T.setStep(step(r.move === 'charge' ? 2 : r.move === 'headbonk' ? 4 : 6)); window.__r = r;
       const a = ev(`(() => { const r = window.__r, z = fb2Nbg(), S = { s: r.s61, nc: r.nc61 }; fb2Idle(S, 61, r.G, r.ph); return fb2AInbg(S, r.G, r.ph, true, true, z); })()`);
       ev(`FB2.hyps = [{ s: window.__r.s61, nc: window.__r.nc61, ph: window.__r.ph, w: 1 }]; FB2.on = true; FB2.plan = null; CHG.trig = { t: performance.now() }; window.__noKeyLater = true;`);
       const pl = ev(`fb2PlanP(window.__r.G - 40)`);

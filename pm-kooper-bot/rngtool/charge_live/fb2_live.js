@@ -35,7 +35,7 @@ const fb2BackupOn = () => !!(FB2B && FB2B.on);
 const FB2B_DMG0 = 18, FB2B_GOAL = 5;
 // (FB2 is reset when the backup starts, so every FB2 lock / plan while it is on belongs to the backup T7 / T8)
 const fb2NbgTxt = z => { const b = R.fbnbTurnBlind(z.nbg, NBG.vars(z.nbg)); return { turn: 'T' + z.nbg, goal: 'Close Call (no Star Shield)', blind: 'Close Call about ' + Math.round(100 * b) + '%', b }; };
-const fb2Dmg0 = () => (fb2BackupOn() ? FB2B_DMG0 : FB2_DMG0), fb2Goal = () => (fb2BackupOn() ? FB2B_GOAL : FB2_GOAL7());     /* v123 (the runner: "need 6 or 7 bounce"): the main T7 plans for 6+ (6 or 7 both win on the route), the backup T8 for 5 */
+const fb2Dmg0 = () => (fb2BackupOn() ? FB2B_DMG0 : FB2_DMG0), fb2Goal = () => (fb2Nbg() ? FB2_NBG_GOAL : fb2BackupOn() ? FB2B_GOAL : FB2_GOAL7());     /* v123 (the runner: "need 6 or 7 bounce"): the main T7 plans for 6+ (6 or 7 both win on the route), the backup T8 for 5 */
 /* the runner: "if we get a 5 cap in phase 1, we need a 6 cap in phase 2, if we get a 3/4 cap in phase 1, we need a 7 cap" (route row: P1 bounce) */
 const FB2_GOAL7 = () => ((typeof $ === 'function' && $('s-fbp1cap') && $('s-fbp1cap').value === '34') ? 7 : 6);
 /* the step's words (T6 main / the backup T7) */
@@ -96,7 +96,7 @@ function fb2AI(S0, E, ph, slamOk, clawOk, dn) {
  * (his sparkles on P + 14 / P + 17, his box left to run out: the AI on P + 149). Bowser's choice is fbnbAi with the turn's vars: a
  * Close Call needs an attack (not the Star Rod's shield, not the wave) and the roll under 30. */
 const fb2Nbg = () => { const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return s && s.nbg ? s : null; };
-const FB2_NBG_AI = { donothing: 13, charge: 149 };
+const FB2_NBG_AI = { donothing: 13, charge: 149, headbonk: 125 };
 const fb2NbgAI = z => FB2_NBG_AI[(z && z.nbgMove) || 'donothing'];
 /* the state at the start of lever frame P (no sparkles alive) -> { lucky, atk, cc, T, menu, S } as fb2AI (S at the start of frame T + 1) */
 function fb2AInbg(S0, P, ph, slamOk, clawOk, z) {
@@ -182,7 +182,25 @@ function fb2AI7(S0, E, ph, slamOk, clawOk, gd) {
 const fb2Edge = b => (b < 0.15 ? Math.min(num('zwedge'), Math.max(b + 0.15, 2 * b)) : num('zwedge'));     // v122: the edge against low blind odds (the backup T7); else Best chance
 /* Power Bounce from state S at the start of frame f0 (<= d), target-screen A on frame d: the number of bounces (the
  * 7th ends the fight at 80 HP: 15 + 14 + ... + 9 = 84) */
+/* v208, the Normal Boots Goombario T8 (the runner: Mario's charges survive T5's wave when Close Call dodges it, so T8 has all five Super
+ * Charges, 15): Normal Boots Power Bounce on Final Bowser (test_fbnb_turn.js, 8 emulator runs): the first hit on d + 45, the cap rolls on
+ * d + 70 + 26 k (rand_int(100) <= 120, 72, 43, 25, 15 ...), each passing roll's hit one frame after it; a hit's 359-draws by its damage
+ * (1 + 15 - defence 1 = 15, one less a bounce: 11 draws on every hit to the 7th) as fb2PB's. The goal is 6 (Bounce x6). */
+const FB2_NBG_DMG0 = 15, FB2_NBG_GOAL = 6;
+function fb2PBnb(S0, f0, d, ph) {
+  const S = { s: S0.s, nc: S0.nc }; fb2Idle(S, f0, d, ph);
+  let k = 0, hit = 0, nextHit = d + 45;
+  for (let f = d; f < d + 70 + 26 * 20; f++) {
+    for (let i = fb2nb(f, ph[0], ph[1]); i; i--) S.s = R.randInt(S.s, 359)[0];
+    if (f === d + 70 + 26 * k && k === hit - 1) { const r = R.randInt(S.s, 100); S.s = r[0]; if (r[1] > FB2_TH[k]) return k + 2; k++; nextHit = f + 1; }
+    if (f === nextHit) { const dm = Math.max(1, FB2_NBG_DMG0 - hit); for (let i = dm >= 9 ? 11 : dm >= 5 ? 10 : dm >= 3 ? 8 : 6; i; i--) S.s = R.randInt(S.s, 359)[0]; hit++; nextHit = -1; }
+    if (f === S.nc) { const r = R.randInt(S.s, 100); S.s = r[0]; S.nc += r[1] >= 70 ? 48 : 24; }
+    S.s = R.adv(S.s);
+  }
+  return k + 2;
+}
 function fb2PB(S0, f0, d, ph) {
+  if (fb2Nbg()) return fb2PBnb(S0, f0, d, ph);      // v208
   const S = { s: S0.s, nc: S0.nc }; fb2Idle(S, f0, d, ph);
   let k = 0, hit = 0, dmg = 0;
   for (let f = d; f < d + 71 + 27 * 20; f++) {
@@ -354,7 +372,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < earliestPress(now); i++) kFirst++; }
   const W = Math.max(10, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate())), KL = kAt == null && !window.__noKeyLater ? Math.round(FB2_KEY_S * 1000 / fb2Rate()) : 0, P0 = kFirst - 4, P1 = kFirst + W + KL + 4, rows = [];
   const zN = fb2Nbg();     // v208: the Normal Boots Goombario route (Goombario's lever, Bowser's AI by the turn's vars)
-  if (zN) { const HN = zN.nbgMove === 'charge' ? fb2TopHypsN(FB2_NBG_HMAX).map(x => Object.assign({}, x.h, { w: x.w, _h: x.h })) : H;
+  if (zN) { const HN = (zN.nbgMove === 'charge' || zN.nbgMove === 'headbonk') ? fb2TopHypsN(FB2_NBG_HMAX).map(x => Object.assign({}, x.h, { w: x.w, _h: x.h })) : H;
     for (const h0 of HN) { const h = h0._h || h0, Ls = F.map(() => new Uint8Array(P1 - P0 + 1)), S = { s: h.s, nc: h.nc }; fb2Idle(S, 61, P0, h.ph);
       for (let P = P0; P <= P1; P++) { const r = fb2NbgLucky(h, S, P, F, zN); for (let i = 0; i < F.length; i++) Ls[i][P - P0] = r[i]; fb2Frame1(S, P, h.ph); }
       F.forEach(([so, co, wf], i) => rows.push({ h: h0, w: h0.w * wf, L: Ls[i] })); } }
@@ -401,9 +419,9 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
  * Troopa route's nb_gch: the bar goes 4 frames after his target-screen A); his target screen is not the saved Strategies screen. A
  * hide before the Super Charge's trigger (Mario's own confirm) or under FB2_PMIN frames after it is not his. */
 const FB2_NBG_HIDE = 4;
-const fb2LeverName = z => 'Final Bowser ' + (z ? 'T' + z.nbg + ', ' + (z.nbgMove === 'charge' ? 'Goombario\'s Charge' : 'Do Nothing') : 'T6, Do Nothing');
+const fb2LeverName = z => 'Final Bowser ' + (z ? 'T' + z.nbg + ', ' + (z.nbgMove === 'charge' ? 'Goombario\'s Charge' : z.nbgMove === 'headbonk' ? 'Goombario\'s Headbonk' : 'Do Nothing') : 'T6, Do Nothing');
 function fb2NbgHide(t, upMs) {
-  const z = fb2Nbg(); if (!z || z.nbgMove !== 'charge' || !CHG.trig || FB2.pObs != null) return;
+  const z = fb2Nbg(); if (!z || !(z.nbgMove === 'charge' || z.nbgMove === 'headbonk') || !CHG.trig || FB2.pObs != null) return;     // v208: his Headbonk too (its target A, bar off 4 frames later)
   const c = fb2Pic(t) - FB2_NBG_HIDE; if (c < FB2_PMIN - 20) { slog('fb2NbgHideEarly', { c: +c.toFixed(2) }); return; }
   slog('fb2NbgHide', { at: Math.round(t), c: +c.toFixed(2), upMs: Math.round(upMs || 0) }); fb2Confirm(t, c);
 }
@@ -413,7 +431,7 @@ function fb2NbgEnter(was, now) {
   slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (typeof chgReset === 'function') chgReset('Normal Boots Goombario T' + b.nbg);
 }
 function fb2Confirm(tObs, cRead) {
-  const zc = fb2Nbg(); if (zc && zc.nbgMove === 'charge' && cRead == null) return;      // v208: his Charge is read off the bar (fb2NbgHide)
+  const zc = fb2Nbg(); if (zc && (zc.nbgMove === 'charge' || zc.nbgMove === 'headbonk') && cRead == null) return;      // v208: his Charge is read off the bar (fb2NbgHide)
   if (!CHG.trig) { slog('fb2ConfirmNoTrig', { at: Math.round(tObs) }); if (typeof FB2HP5 !== 'undefined' && !fb2BackupOn()) { FB2HP5.c5 = tObs; FB2HP5.tHit = null; FB2HP5.dt = null; } return; }     // v181: T5's Do Nothing, for the hit's time
   const c = cRead != null ? cRead : fb2Pic(tObs) - (typeof fb14Van === 'function' ? fb14Van('S') : -1.4), P = FB2.plan && FB2.plan.k != null ? FB2.plan : null;
   // v109 (console fb0722 T5: a Strategies-like close 87 frames after a false trigger moved the route to T7): without a T6 lock, a

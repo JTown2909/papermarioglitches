@@ -7,7 +7,7 @@ the confirm is G), headbonk (Headbonk's action command on the first frame of eac
 or Mario's fall.
 DIAGNOSTIC writes (setup only): gRandSeed (both copies) after the load; Mario's HP (env HP) at the menu.
 Run from /tmp/claude-0/pm/bot1 with M64P_DBG=1 PYTHONPATH=.:
-  python3 nbg_log.py STATE SEEDHEX MOVE GD OUT.json   (env PRE, WHEEL, SUB, K, BOX, HP)"""
+  python3 nbg_log.py STATE SEEDHEX MOVE GD OUT.json   (env PRE, WHEEL, SUB, K, BOX, HP, GLOW)"""
 import sys, os, json
 sys.path.insert(0, '/tmp/claude-0/pm/bot1')
 from emu import *
@@ -21,6 +21,7 @@ e = Emu('pm-jp.z64', '/dev/shm/pmbot/nbg%d' % os.getpid())
 e.load(st); e.step(0, 0, 0, 2)
 e.w32(SEED, seed); e.w32(SEED2, seed)                      # DIAGNOSTIC: chosen seed
 if HP > 0: e.w8(PLAYER_DATA + 2, HP)                       # DIAGNOSTIC: Mario's HP
+if os.environ.get('GLOW'): e.w8(e.u32(BSTATUS + 0xDC) + 0x220, int(os.environ['GLOW']))   # DIAGNOSTIC: Goombario's charge (the route's T4: 6, three Charges)
 e.bp_add(RAND_INT); e.dbg_log(1); e.dbg_events()
 log = []; marks = {}
 def step(b=0, y=0):

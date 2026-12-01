@@ -19,10 +19,11 @@
   const K = { dnAI: 13, boxLo: 73, boxHi: 132, boxNone: 133, boxAI: 16 };
   /* the events of a turn: list of { f, what } with Mario's charge at 0 */
   function events(o) {
-    const ev = new Map(), get = f => { let e = ev.get(f); if (!e) { e = { eio: [], ai: false }; ev.set(f, e); } return e; };
+    const ev = new Map(), get = f => { let e = ev.get(f); if (!e) { e = { eio: [], ai: false, hits: 0 }; ev.set(f, e); } return e; };
     if (o.mario !== false) { get(13).eio.push(58); get(16).eio.push(61); }
     let ai;
-    if (o.move === 'charge') { get(o.G + 14).eio.push(o.G + 59); get(o.G + 17).eio.push(o.G + 62); ai = (o.P != null ? o.P : o.G + K.boxNone) + K.boxAI; }
+    if (o.move === 'headbonk') { get(o.G + 47).hits = 10; get(o.G + 73).hits = 10; ai = o.G + 125; }     // v208: Headbonk x2 (Goombario charged 6: 10 sparks a hit; the action command in each window)
+    else if (o.move === 'charge') { get(o.G + 14).eio.push(o.G + 59); get(o.G + 17).eio.push(o.G + 62); ai = (o.P != null ? o.P : o.G + K.boxNone) + K.boxAI; }
     else ai = o.G + K.dnAI;
     get(ai).ai = true;
     return { ev, ai };
@@ -40,6 +41,7 @@
       if (trace) trace.push(S.s);
       for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = Rc.randInt(S.s, 359)[0];
       const e = ev.get(f);
+      if (e && e.hits) for (let i = e.hits; i; i--) S.s = Rc.randInt(S.s, 359)[0];
       if (e && e.ai) {
         const A = Rc.fbnbAi(S.s, o.vars); S.s = A.s; res.atk = A.atk; res.v = A.v; res.draws = A.draws;
         if (DELTA[A.atk] != null) ccAt = f + DELTA[A.atk];
