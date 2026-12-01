@@ -194,7 +194,13 @@ function jrFrame(t, present) {
 /* v86.1: the bar back after a gap (ms): a held long-idle hide counts now (a turn went on) or never (gone JR_ENTRY_GAP+:
  * a reset); a long gap is remembered (jrResyncK) and its bar-up may be a battle entry's flash (jrEntry) */
 function jrBarBack(B, gap) {
-  if (B.held) { const h = B.held; B.held = null; if (gap < JR_ENTRY_GAP) jrHide(h.t, h.up); else slog('jrHideDropped', { at: Math.round(h.t), upMs: Math.round(h.up), goneMs: Math.round(gap) }); }
+  // v215 (console 2026-12-01 16:51, Normal Boots Hallway: Time Out after 40 s on its screen, the bar then gone 13.6 s through Time Out
+  // and Bowser's stopped turn: the hide was dropped as a reset, every later confirm counted one step behind, T3 / T4 never matched):
+  // a held hide counts whatever the gap when a target screen closed with it, or when the confirm it is for is Time Out
+  if (B.held) { const h = B.held; B.held = null; const exp = JRT.on && JRT.k < JRS().length ? JRS()[JRT.k] : null;
+    const closed = typeof V !== 'undefined' && V.lastClose && Math.abs(V.lastClose - h.t) < 400, timeOut = !!exp && (exp.prof === 'timeout' || /^to_/.test(exp.id));
+    if (gap < JR_ENTRY_GAP || closed || timeOut) { if (gap >= JR_ENTRY_GAP) slog('jrHideLongKept', { at: Math.round(h.t), goneMs: Math.round(gap), closed: !!closed, timeOut }); jrHide(h.t, h.up); }
+    else slog('jrHideDropped', { at: Math.round(h.t), upMs: Math.round(h.up), goneMs: Math.round(gap) }); }
   if (gap >= JR_ENTRY_GAP) { (B.gaps = B.gaps || []).push({ from: B.gone, to: B.since }); if (B.gaps.length > 8) B.gaps.shift(); B.entry = { at: B.since, gap }; }
   else B.entry = null;
 }
@@ -327,7 +333,8 @@ function jrConfirm(k, t, h, src, shifts) {
     JRT.cancel = { k, t, tA: t - h * jrRate(), pid, roll, done: false };
     if (JRS()[k].rearm && ['locked', 'nolock', 'failed', 'notseen'].includes(CHG.state)) chgReset();
     slog('nbCharge', { k, t: JRS()[k].t, roll });
-    if (roll) nbCancelPlan('charge confirmed'); else render();
+    if (roll) nbCancelPlan('charge confirmed');
+    else { jrGo(k + 1); render(); }     // v215 (console 16:51, the runner stepped Hallway T3 by hand before his box's A came back): no roll, the route moves at his confirm (the box A is still read: nbCancelSeen)
     return;                                       // the route moves on at the box A (nbCancelSeen)
   }
   // the Charge watcher arms again for the next Charge (its lock is in the tracker already)

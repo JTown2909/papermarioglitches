@@ -393,8 +393,8 @@ const $ = id => document.getElementById(id);
 
 /* ---------- settings ---------- */
 const SET = ['react', 'lag', 'off', 'min', 'lead', 'beeps', 'gapms', 'range', 'vlag', 'wthr', 'tmatch', 'cpu', 'zoom', 'voff', 'pfix', 'jrfix', 'prof', 'chgsc', 'chgdx', 'chgdy', 'fb2t5', 'wtype', 'zwwin', 'zwlater', 'zwedge', 'chgcpu', 'crate', 'duproute', 'jrroute', 'dupgoal', 'boots', 'nbcc', 'fbhp', 'fbc9', 'fbnbroute', 'fbp1cap', 'menustart', 'menums'];
-function loadSettings() { try { const s = JSON.parse(localStorage.getItem('tot-settings') || '{}'); if (s.lead === '4' && !localStorage.getItem('tot-lead15')) { s.lead = '1.5'; localStorage.setItem('tot-lead15', '1'); } if (!localStorage.getItem('tot-beeps3')) { if (s.beeps === '4' || s.beeps === undefined) s.beeps = '3'; localStorage.setItem('tot-beeps3', '1'); } if (!localStorage.getItem('tot-nbccA')) { if (s.nbcc === 'wait' || s.nbcc === undefined) s.nbcc = 'cancel'; localStorage.setItem('tot-nbccA', '1'); }     // v210: Press A once for everyone (the runner)
-  if (!localStorage.getItem('tot-jrpl')) { if (s.jrroute === 'charge' || s.jrroute === undefined) s.jrroute = 'pl'; localStorage.setItem('tot-jrpl', '1'); } SET.forEach(k => { if (s[k] !== undefined && $('s-' + k)) { $('s-' + k).value = s[k]; if ($('s-' + k).tagName === 'SELECT' && $('s-' + k).selectedIndex < 0) $('s-' + k).selectedIndex = 0; } }); } catch (e) {} }
+function loadSettings() { try { const s = JSON.parse(localStorage.getItem('tot-settings') || '{}'); if (s.lead === '4' && !localStorage.getItem('tot-lead15')) { s.lead = '1.5'; localStorage.setItem('tot-lead15', '1'); } if (!localStorage.getItem('tot-beeps3')) { if (s.beeps === '4' || s.beeps === undefined) s.beeps = '3'; localStorage.setItem('tot-beeps3', '1'); } let mig = false; if (!localStorage.getItem('tot-nbccA2')) { if (s.nbcc === 'wait' || s.nbcc === undefined) { s.nbcc = 'cancel'; mig = true; } localStorage.setItem('tot-nbccA', '1'); localStorage.setItem('tot-nbccA2', '1'); }     // v211: Press A once for everyone (the runner); v215: saved (v211-v214 set it on screen only, so a reload went back to Wait it out)
+  if (!localStorage.getItem('tot-jrpl')) { if (s.jrroute === 'charge' || s.jrroute === undefined) s.jrroute = 'pl'; localStorage.setItem('tot-jrpl', '1'); } SET.forEach(k => { if (s[k] !== undefined && $('s-' + k)) { $('s-' + k).value = s[k]; if ($('s-' + k).tagName === 'SELECT' && $('s-' + k).selectedIndex < 0) $('s-' + k).selectedIndex = 0; } }); if (mig) saveSettings(); } catch (e) {} }
 function saveSettings() { try { const s = {}; SET.forEach(k => s[k] = $('s-' + k).value); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} }
 const num = k => parseFloat($('s-' + k).value) || 0;
 /* ---------- beeps and the earliest plannable frame ----------
@@ -1558,7 +1558,7 @@ const DUP4_AIM = 0.90;
  * all-4 frame likeliest with the press spread, looking DUP_NB_LATER_S past the base window (the earliest frame within DUP_NB_TOL of
  * the best). 400 Charge-locked seeds, the runner's spread (rms 1.77): v209's run2 3+ 77% / all 4 23%; the best all-4 frame within
  * 1 / 2 / 3 / 4 / 6 s: all 4 37 / 44 / 47 / 50 / 53% (a 2+ frame all-4 window in reach on 39 / 62 / 74 / 81 / 91% of seeds). */
-const DUP_NB_LATER_S = 3, DUP_NB_TOL = 0.03;
+const DUP_NB_LATER_S = 3, DUP_NB_TOL = 0.03, DUP_NB_MIN4 = 0.10;
 const dupNb4 = (prof, goal) => prof.id === 'dup3' && goal !== 'safe3' && typeof bootsNow === 'function' && bootsNow() === 'normal';     // v112: the all-4 frame is beeped when its realistic 3+ chance is this or more
 function zwChoose(list, from, W, PD, prof, adj, goal, lim) {     // lim (v85): { lo, hi }: no frame outside counts (Goombario's box)
   goal = goal || (prof.id === 'dup3' ? dupGoal() : /^jrpb5[np]?$/.test(prof.id) ? 'free' : 'safe3');     // v83: Jr. Power Bounce: 6 with 5+ either side (the route's label)
@@ -1600,8 +1600,10 @@ function zwChoose(list, from, W, PD, prof, adj, goal, lim) {     // lim (v85): {
     // v210: Normal Boots Duplighosts: the likeliest all-4 frame (press spread) up to DUP_NB_LATER_S on, the earliest within DUP_NB_TOL of it
     if (dupNb4(prof, goal) && share4) {
       const at = (sh, c) => (c >= a && c <= b ? sh[c - a] || 0 : 0), hi = Math.min(b - D, from + W + keyL); let best = -1;
-      for (let c = from; c <= hi; c++) if (at(share4, c) >= 0.5 && sc4(c) > best) best = sc4(c);
-      let c4 = null; if (best > 0) for (let c = from; c <= hi; c++) if (at(share4, c) >= 0.5 && sc4(c) >= best - DUP_NB_TOL) { c4 = c; break; }
+      // v215 (console 16:51: a read with 10 first-coin frames, 16 groups: no frame gave all 4 for most states, so v211 fell back to 3+, all 4
+      // 3%): the likeliest all-4 frame with the spread over all the states, when that chance is DUP_NB_MIN4 or more
+      for (let c = from; c <= hi; c++) if (sc4(c) > best) best = sc4(c);
+      let c4 = null; if (best >= DUP_NB_MIN4) for (let c = from; c <= hi; c++) if (sc4(c) >= best - DUP_NB_TOL) { c4 = c; break; }
       if (c4 != null) { const run = f => { let s0 = c4, e0 = c4; while (s0 - 1 >= a && f(s0 - 1)) s0--; while (e0 + 1 <= b && f(e0 + 1)) e0++; return { start: s0, end: e0, length: e0 - s0 + 1 }; };
         pk = { target: c4, ok: true, run: run(c => at(share, c) >= 0.5), run4: run(c => at(share4, c) >= 0.5), four: true, later: c4 > from + W + later };
         slog('dupNb4', { from, target: c4, waitF: c4 - from, p4: +best.toFixed(3), w4: pk.run4.length }); }
@@ -2065,7 +2067,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v214';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v215';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

@@ -6102,3 +6102,20 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
 - Wait it out keeps v208's flow (the bar hiding is the confirm). test_v214 (test_v208 sets Wait it out).
 - Not verified: the bar's return after his box A in Final Bowser (Jr. Troopa's NB_BACK_H taken; console 16:06 Jr. Troopa read it
   off the bar: nbBoxA how bar), nothing on console.
+
+## v215: console 2026-12-01 16:51 (v214): the Press A switch saved, Hallway T3 / T4 counted, Duplighosts all 4 under doubt
+- **The run was on Wait it out** (the log's settings: nbcc wait): v211-v214's one-time switch to Press A set the menu but never saved
+  it, so the next load read "wait" back with the switch marked done. The runner confirmed Goombario's Charge right away (as Press A
+  asks) 70-83 frames before the wait-mode beeps: every Close Call failed. Now a second one-time switch (tot-nbccA2) moves "wait" to
+  Press A and saves it (saveSettings after loadSettings). test_v215 1.
+- **Hallway T3 / T4 not identified**: Time Out's hide was held (the bar up 40 s on its screen after T1's death) and then dropped
+  as a reset: the bar stayed gone 13.6 s (Time Out, Bowser stopped) against JR_ENTRY_GAP 12 s. Every later confirm was counted one
+  behind (the video: 417.1 was Goombario's T2 Charge, read as Time Out). Now a held hide counts whatever the gap when a target screen
+  closed with it (V.lastClose within 400 ms) or when the expected confirm is Time Out. And a no-roll Goombario Charge (Jr. T1,
+  Hallway T2-T4) moves the route at his confirm (his box A still read). test_v215 2-3.
+- **Duplighosts (Normal Boots)**: the read held 10 first-coin frames (16 groups): no frame gave all 4 for most states, so v211's
+  rule (an all-4 frame for most states) fell back to 3+ (all 4 3%). Now the likeliest all-4 frame with the spread over all states,
+  when 10%+ (DUP_NB_MIN4). 400 seeds with 10 first-coin frames held, truth one of them: all 4 39.1% (Ultra Boots 19.7%), 3+ 64.0%,
+  1.7 s wait. test_v215 4.
+- Time Out "worked on a fluke": no lock on Hallway T1 this time was not the cause; T1's Super Charge locked on its re-read (v213),
+  T1's Close Call failed (wait mode), the carry ended at Mario's death, so T2's Time Out had no seed to plan from.
