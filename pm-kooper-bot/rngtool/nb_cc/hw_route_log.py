@@ -21,9 +21,9 @@ SB = 0x8010F118
 seed, dseed, OUT = int(sys.argv[1], 16), int(sys.argv[2]), sys.argv[3]
 MODE = os.environ.get('MODE', 'plan'); rnd = random.Random(dseed); ACLATE = int(os.environ.get('ACLATE', '0'))
 e = Emu('pm-jp.z64', '/dev/shm/pmbot/nbr%d' % os.getpid()); TMP = '/dev/shm/pmbot/nbr%d_trial.st' % os.getpid()
-e.load(os.environ.get('ST', 'states/boss_2302_goomba_menu.st')); e.step(0, 0, 0, 2)
+e.load(os.environ.get('ST', 'states/boss_2302_nbhw_menu.st')); e.step(0, 0, 0, 2)
 e.w32(SEED, seed); e.w32(SEED2, seed)                      # DIAGNOSTIC: chosen seed
-for i, it in enumerate([0x93, 0xA3, 0x95, 0x95]): e.w16(PLAYER_DATA + 0x1B4 + 2 * i, it)   # DIAGNOSTIC: items Whacka's Bump, Maple Syrup, 2 Life Shrooms
+for i, it in enumerate([0xA3, 0x93, 0x95, 0x95]): e.w16(PLAYER_DATA + 0x1B4 + 2 * i, it)   # (Hallway: Maple Syrup first, so the menu's first item)   # DIAGNOSTIC: items Whacka's Bump, Maple Syrup, 2 Life Shrooms
 e.bp_add(RAND_INT); e.dbg_log(1); e.dbg_events()
 log = []; ev = []
 jrhp = lambda: e.s8(e.u32(BSTATUS + 0xE0) + 0x1B8)
@@ -74,7 +74,8 @@ def super_charge(tn, after_item):
     until([14])
 def maple(tn):
     until([13]); w(20)
-    w(15, 0, 0, 70); w(25, A); w(10, 0, 0, -70); w(25, A); until([17], cap=60); confirm(tn + ' Maple Syrup'); until([14])
+    w(20, 0, 0, 70); w(20, 0, 0, 70); w(20, 0, 0, 70)          # Hallway: the wheel is on Star Spirits after Time Out (Items is 3 up)
+    w(25, A); w(25, A); until([17], cap=60); confirm(tn + ' Maple Syrup'); until([14])
 def gcharge(tn, cc):
     w(10); w(25, A); w(25, 0, 0, -70); w(25, 0, 0, -70); w(10, A); until([17], cap=60); confirm(tn + ' Goombario Charge'); G = ev[-1]['f']; ev[-1]['move'] = e.s16(BSTATUS + 0x17C)
     Ks = [None] + list(range(73, 133)); rnd.shuffle(Ks)
@@ -114,17 +115,17 @@ def ac():
 def jr_turn(tn):
     for f in range(3000):
         if bstate(e) == 13 or e.s8(PLAYER_DATA + 2) <= 0: break
-        step()
+        step(A if f > 900 and f % 25 == 0 else 0)          # a text box Bowser's turn waits on (none seen before 900 frames)
     mark(tn + ' end', hp=e.s8(PLAYER_DATA + 2), jr=jrhp())
     if e.s8(PLAYER_DATA + 2) <= 0: raise RuntimeError('Mario died on ' + tn)
 out = dict(seed='%08x' % seed, dseed=dseed, mode=MODE, aclate=ACLATE)
 def time_out(tn):
     until([13]); w(20)
-    w(8, 0, 0, -70); w(8, 0, 0, -70); w(10, A); w(6, 0, 0, 70); w(6, 0, 0, 70); w(6, 0, 0, 70); w(10, A)    # the wheel down 2 (Star Spirits), up 3 (Time Out)
+    w(20, 0, 0, -70); w(20, 0, 0, -70); w(25, A); w(15, 0, 0, 70); w(15, 0, 0, 70); w(15, 0, 0, 70); w(20, A); until([17], cap=60)    # the wheel down 2 (Star Spirits), the list up 3 (Time Out), its target screen
     n0 = len(log); e.save(TMP); Ds = list(range(2, 61)); rnd.shuffle(Ds); best = None
     for d in Ds:
         w(d); step(A)
-        for i in range(420):
+        for i in range(500):
             step()
             if stopped(): break
         ok = stopped(); e.load(TMP); del log[n0:]; e.dbg_events()
