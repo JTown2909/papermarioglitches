@@ -702,7 +702,8 @@ const ENDGAME_NB = [
     { text: 'T2: Time Out; Charge [3HP, 1FP]', steps: [{ label: 'Time Out → STOP (the seed carried from T1, else show a few shines in this menu)', cat: 'B', prof: 'timeout', nb: true, jr: 2, seq: 'nbhw' }] },
     { text: 'T3: Maple; Charge [3HP, 9FP]', steps: [] },
     { text: 'T4: Super Charge; Charge [3HP, 4FP]', steps: [] },
-    { text: 'T5: Bounce x6; Headbonk x2 [3HP, 1FP]', steps: [{ label: 'Power Bounce on the beep → 6+ (Normal Boots; show a few shines in this menu: the seed is found from the coin)', cat: 'B', prof: 'hwpb6n', nb: true, blind: '6+ bounces about 16%' }] } ] },
+    // v208: T3 / T4 carried from T1's lock through Time Out (Bowser STOPped), T4's Super Charge read again; T5 planned from the carry
+    { text: 'T5: Bounce x6; Headbonk x2 [3HP, 1FP]', steps: [{ label: 'Power Bounce on the beep → 6+ (Normal Boots; the seed carried from T1 through Time Out and T4\'s Super Charge, else show a few shines in this menu)', cat: 'B', prof: 'hwpb6n', nb: true, chg: 'nbhw', jr: 8, seq: 'nbhw', blind: '6+ bounces about 16%' }] } ] },
   { h: 'Final Bowser', turns: [
     { text: 'Phase 1 (not tracked): T1 Charge; Charge - T2 Jump x2; Headbonk x1 [Bowser at 89 HP] - T3 Star Beam', steps: [] },
     { text: 'Phase 2 (route it as you like; no Close Call / Star Shield / wave rule): Super Charges, then a high Power Bounce cap', steps: [] },

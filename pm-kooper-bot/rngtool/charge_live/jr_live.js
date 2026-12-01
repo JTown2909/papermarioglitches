@@ -67,7 +67,15 @@ const JR_SEQ_NB = [
 const HW_SEQ_NB = [
   { id: 'hw_charge', t: 'T1', charge: true, hide: 3, menu: 150 },
   { id: 'nb_gch', t: 'T1', hide: 4, cancel: 'nb_hwcc', ai: true, next: 160, prof: 'hwcc_gch', profW: 'hwcc_gchw', what: 'A on Goombario\'s box' },
-  { id: 'to_nb', t: 'T2', hide: 3, prof: 'timeout', what: 'Time Out' } ];
+  { id: 'to_nb', t: 'T2', hide: 3, prof: 'timeout', what: 'Time Out' },
+  // v208: T3 / T4 carried (Bowser STOPped: Goombario's Charges and his box As draw nothing more), T4's Super Charge read again (a
+  // check, or a fresh lock if the carry was lost), T5's Power Bounce 6+ planned from the carry (nb_cc/hw_route_log.py; README v208)
+  { id: 'nb_gch', t: 'T2', hide: 4, cancel: 'nb_hwstop', next: 62, what: 'A on Goombario\'s box' },
+  { id: 'nb_syrup', t: 'T3', hide: 3, menu: 160 },
+  { id: 'nb_gch', t: 'T3', hide: 4, cancel: 'nb_hwstop', next: 62, what: 'A on Goombario\'s box', rearm: true },
+  { id: 'hw_charge', t: 'T4', charge: true, hide: 3, menu: 150 },
+  { id: 'nb_gch', t: 'T4', hide: 4, cancel: 'nb_hwstop', next: 62, what: 'A on Goombario\'s box' },
+  { id: 'hw_pb_nb', t: 'T5', hide: 3, prof: 'hwpb6n', what: 'Power Bounce' } ];
 /* v109, the partnerless route (ENDGAME_JR_PL): Mario's action, then Do Nothing; the Close Calls on T2-T5's Do Nothing (+26, taken
  * as Bombette's: not checked), Jr. Troopa's hit with no roll on T1 / T6 (Mario over 5 HP), a death's revive leaves the next turn
  * at 10 HP (no roll). */
@@ -325,7 +333,7 @@ function jrConfirm(k, t, h, src, shifts) {
   // the Charge watcher arms again for the next Charge (its lock is in the tracker already)
   if (JRS()[k].rearm && ['locked', 'nolock', 'failed', 'notseen'].includes(CHG.state)) chgReset();
   jrGo(k + 1);
-  if (k === JRS().length - 1) jrEnd(JRS() === HW_SEQ_NB ? 'the tracked part is over (Time Out confirmed; T3-T5 untracked, v110)' : (JRS()[k].what || 'the last confirm') + ' confirmed; the route ends here');     // v117: not "the fight is over": a short cap leaves Jr. Troopa standing (j1729: 5 bounces), the page does not see the fight end     // v109 (hwg0759: the Hallway's Time Out was logged as the Power Bounce)
+  if (k === JRS().length - 1) jrEnd((JRS()[k].what || 'the last confirm') + ' confirmed; the route ends here');     // v117: not "the fight is over": a short cap leaves Jr. Troopa standing (j1729: 5 bounces), the page does not see the fight end     // v109 (hwg0759: the Hallway's Time Out was logged as the Power Bounce)
 }
 const jrRate = () => (zw.on && zw.fight === 'jr' ? zw.rate : chgRate());
 /* a dodge seen: the states whose roll hits are ruled out (likelihood 0), and the background ("none of the tracked states is

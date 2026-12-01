@@ -5960,3 +5960,17 @@ line is gone; the version sits small beside the name.
 - **Not yet:** T4 (Headbonk x2: its hits in this arena are not measured), T5 (Jammin' Jelly and the wave: no Super Charge to read, it
   needs T4's carry), T8 (the Power Bounce after T7: the carry is T6 -> T7's, but each hit's draws follow its damage, i.e. Mario's charge at
   T8, which depends on whether T5's wave, dodged by Close Call, drains his earlier charges). Phase 1 is not tracked. They stay unbeeped.
+
+### v208 also: Normal Boots Hallway T3-T5 carried, T5's Power Bounce from the carry (the runner: "do jr troopa and hallway Bowser with normal boots as well")
+- Jr. Troopa on Normal Boots was already carried and beeped T1-T7 (v85-v112: JR_SEQ_NB); unchanged.
+- The Hallway's tracker ended at T2's Time Out (v109: "T3-T5 untracked"), so T5's Power Bounce needed a shine lock in its menu. A new
+  state with the route's loadout (states/boss_2302_nbhw_menu.st: boss_battle_start_setup.py 2302, AC=1 PARTNER=1 BRANK=1
+  BADGES=10c,e4,112,11f BOOTS=0 FP=10 HP=10 ITEMS=93,a3,95,95 NOFS=1 STARBEAM=2 SUF=_nbhw; the old boss_2302_goomba state has no Star
+  Spirits) and nb_cc/hw_route_log.py (the route played with every draw logged: T1 Close Call, T2 Time Out landing, T3 Maple Syrup, T4
+  Super Charge, Goombario's Charge every turn, T5 Power Bounce): Bowser STOPped on T2-T4 draws nothing after Goombario's box A (his
+  next menu 28-63 frames later), and the page's existing pieces give every frame's seed from the Time Out confirm to the T5 target A
+  (2004 frames: Time Out = hw_to, Goombario's Charge nb_gch, Maple Syrup nb_syrup, T4's Super Charge hw_charge), then hwpb6n gives
+  the 5 hits the emulator got. test_hw_nb_route.js (fixtures/hw_nb_route.json).
+- HW_SEQ_NB goes on past Time Out: T2 Goombario's Charge (nb_hwstop), T3 Maple Syrup and Charge, T4 Super Charge (read again: a check,
+  or a fresh lock if the carry was lost) and Charge, T5 Power Bounce (hwpb6n). The T5 step plans from it (jr 8, seq nbhw); with no carry
+  its shine lock is there as before.

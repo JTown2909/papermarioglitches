@@ -421,6 +421,12 @@
   const RGB3 = -127;
   TURNS.hw_to = { pre: { 24: Array(72).fill(40000), 73: [].concat(...Array(40).fill([359, 10, 10])), 112: Array(72).fill(30000), 386: [100] }, post: {"402":[-127],"403":[20,20,-127],"405":[20,20,-127],"406":[20,20,-127],"408":[-127,20,20,-127],"409":[20,20,-127,20,20,-127],"411":[20,20,-127,20,20,-127],"412":[20,20,-127,20,20,-127],"414":[-127,20,20,-127,20,20,-127],"415":[20,20,-127,20,20,-127,20,20,-127],"417":[20,20,-127,20,20,-127],"418":[20,20,-127,20,20,-127],"420":[-127,20,20,-127,20,20,-127],"421":[20,20,-127,20,20,-127,20,20,-127],"423":[20,20,-127,20,20,-127],"424":[20,20,-127,20,20,-127],"426":[-127,20,20,-127,20,20,-127],"427":[20,20,-127,20,20,-127,20,20,-127],"429":[20,20,-127,20,20,-127],"430":[20,20,-127,20,20,-127],"432":[20,20,-127,20,20,-127],"433":[20,20,-127,20,20,-127],"435":[20,20,-127],"436":[20,20,-127],"438":[20,20,-127],"439":[20,20,-127]} };
   TURNS.hw_spiny2 = { pre: {}, post: {}, eio: [[39, 119, 20]], impact: X359(8) };
+  /* v208, the Normal Boots Hallway after Time Out (nb_cc/hw_route_log.py, the route with Time Out landing: every frame from the Time
+   * Out confirm to the T5 Power Bounce's last roll matched): Time Out's draws are hw_to's (to_nb), Bowser STOPped draws nothing on T2 /
+   * T3 / T4 after Goombario's Charge (nb_hwstop: his box A, the next menu 28-63 frames after it), Maple Syrup is nb_syrup, T4's Super
+   * Charge hw_charge, the Power Bounce hwpb6n. */
+  TURNS.to_nb = TURNS.hw_to;
+  TURNS.nb_hwstop = { pre: {}, post: {} };
   const NB_K = { lo: 73, hi: 132, none: 133, back: 5, jrcc: 29, jrnext: 97, hwai: 16 };
   /* evs: [{f, id}] (f = frame of the confirm, in the caller's frame numbering) -> Map frame -> {pre, post, eio} */
   function buildEv(list) {
