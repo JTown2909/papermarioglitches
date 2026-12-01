@@ -4,6 +4,7 @@
  *     Goombario's real confirm (Bowser misses / hits), Do Nothing and his Charge alike;
  *  B. the page's plan on that one true state (fb2PlanP) aims at a frame where the model has Bowser miss (a perfect press 75 %+: the
  *     plan weighs console lag 0 / 1 as 75 / 25, so a 1-frame window is 75 %);
+ *  D. a Goombario Charge plan is fast enough to beep (v208's first build took ~2 s); E. NBG.turnMulti = NBG.turn per vars.
  *  C. the confirm (Do Nothing off the Strategies box; his Charge off the status bar hiding, fb2NbgHide) moves the route to the next turn,
  *     and keeps the dodge states' attack for the next turn's flags (FB2.nbgLast).
  * usage: PAGE=... node test_v208.js */
@@ -45,7 +46,12 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
       if (move === 'charge') { ev(`fb2Confirm(${tObs})`); const still = T.step(); ev(`fb2NbgHide(${tObs} + (FB2_NBG_HIDE) * fb2Rate(), 2000)`); C[t] = { still: still === step(t), to: T.step(), want: step(t) + 1, last: ev('FB2.nbgLast'), ev: T.SLOG.slice(n0).map(e => e.ev) }; }
       else { ev(`fb2Confirm(${tObs}, window.__r.G)`); C[t] = { to: T.step(), want: step(t) + 1, last: ev('FB2.nbgLast'), ev: T.SLOG.slice(n0).map(e => e.ev) }; }
     }
-    return { out, C };
+    // D: a Goombario Charge plan on 900 hypotheses (an e2e lock's size) and its replan a moment later: their times
+    T.setStep(step(2)); const r0 = runs.find(x => x.move === 'charge'); window.__r = r0;
+    ev(`FB2.hyps = Array.from({ length: 900 }, (_, i) => ({ s: (window.__r.s61 + i * 2654435761) >>> 0, nc: window.__r.nc61 + (i % 24), ph: [(window.__r.ph[0] + i) % 130, (window.__r.ph[1] + 3 * i) % 220], w: 1 / 900 })); FB2.on = true; FB2.plan = null; FB2.nbgC = null; CHG.trig = { t: performance.now() };`);
+    const D = {}; let t = performance.now(); ev(`fb2PlanP(window.__r.G - 40)`); D.first = Math.round(performance.now() - t);
+    t = performance.now(); ev(`fb2PlanP(window.__r.G - 30)`); D.replan = Math.round(performance.now() - t);
+    return { out, C, D };
   }, { runs, vars: X.vars });
   for (const o of res.out) ok(o.page === o.emu, 'A. ' + o.file + ' (' + o.move + ' on +' + o.G + '): the page has Bowser ' + (o.page ? 'miss' : 'hit') + ' (' + o.atk + ', roll ' + o.cc + '), the emulator ' + (o.emu ? 'missed' : 'hit'));
   for (const o of res.out) {
@@ -54,6 +60,11 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
     ok(k != null && o.plan.pp >= 0.75 && m === true, 'B. ' + o.file + ': plan on +' + k + ' (perfect press ' + (o.plan ? o.plan.pp : '-') + ', window ' + (o.plan ? o.plan.win : '-') + '), the model: Bowser ' + (m ? 'misses' : 'hits') + ' there');
   }
   for (const [t, c] of Object.entries(res.C)) ok(c.to === c.want && c.last && c.last.t === +t && (t !== '2' || c.still), 'C. T' + t + ': the confirm' + (t === '2' ? ' (read off the bar hiding; the Strategies close ignored)' : '') + ' moves the route to the next turn, its attack kept for the flags ' + JSON.stringify(c.last) + ' ' + c.ev.filter(e => /^fb2/.test(e)).join(','));
+  ok(res.D.first < 900 && res.D.replan < 250, 'D. a Goombario Charge plan on 900 hypotheses: ' + res.D.first + ' ms, its replan ' + res.D.replan + ' ms (v208 first build: ~2 s each)');
+  // E: one run of his Charge for every flag (NBG.turnMulti) = a run per flag
+  { const r = runs.find(x => x.move === 'charge'), vs = [X.vars, Object.assign({}, X.vars, { sinceSlam: 5 }), Object.assign({}, X.vars, { sinceClaw: 0 })];
+    const S = { s: r.s61, nc: r.nc61, inst: [] }, m = N.turnMulti(S, 61, { move: 'charge', G: r.G, ph: r.ph }, vs), one = vs.map(v => N.turn(S, 61, { move: 'charge', G: r.G, ph: r.ph, vars: v }));
+    ok(m.every((x, i) => x.cc === one[i].cc && x.atk === one[i].atk && x.ccAt === one[i].ccAt && x.S.s === one[i].S.s), 'E. turnMulti = turn for each of 3 vars (' + m.map(x => x.atk + ' ' + x.cc).join(', ') + ')'); }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

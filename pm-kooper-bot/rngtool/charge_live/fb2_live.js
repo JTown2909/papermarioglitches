@@ -100,11 +100,29 @@ const FB2_NBG_AI = { donothing: 13, charge: 149 };
 const fb2NbgAI = z => FB2_NBG_AI[(z && z.nbgMove) || 'donothing'];
 /* the state at the start of lever frame P (no sparkles alive) -> { lucky, atk, cc, T, menu, S } as fb2AI (S at the start of frame T + 1) */
 function fb2AInbg(S0, P, ph, slamOk, clawOk, z) {
-  const v = NBG.vars(z.nbg); if (!slamOk) v.sinceSlam = 0; if (!clawOk) v.sinceClaw = 0;
-  if (typeof window !== 'undefined' && window.__nbgVars) Object.assign(v, window.__nbgVars);      // tests: the emulator state's own vars
+  const v = fb2NbgVars(z, slamOk, clawOk);      // (tests: window.__nbgVars, the emulator state's own vars)
   const r = NBG.turn({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, vars: v, ph });
   const S = r.S || { s: S0.s, nc: S0.nc }; S.coins = (S0.coins || []).concat(r.coins || []);
   return { lucky: !!r.lucky, cc: r.cc, atk: r.atk, T: r.ccAt != null ? r.ccAt : r.aiAt, menu: r.menu, S };
+}
+/* v208 (e2e: a Goombario Charge plan took ~2 s on 400 hypotheses x 3 flags, each frame P re-running his 149-frame Charge; the plans came
+ * 0.01-1.2 s before their press): every flag from one run (NBG.turnMulti), each (hypothesis, P) kept for the replans, the Charge's plans
+ * on FB2_NBG_HMAX hypotheses sampled by weight */
+const FB2_NBG_HMAX = 150;
+function fb2NbgVars(z, so, co) { const v = NBG.vars(z.nbg); if (!so) v.sinceSlam = 0; if (!co) v.sinceClaw = 0; if (typeof window !== 'undefined' && window.__nbgVars) Object.assign(v, window.__nbgVars); return v; }
+function fb2NbgLucky(h, S0, P, F, z) {      // lucky (1 / 0) per flag of F, for hypothesis h with the state S0 at the start of frame P
+  const C = FB2.nbgC || (FB2.nbgC = new WeakMap()); let m = C.get(h); if (!m) { m = new Map(); C.set(h, m); }
+  const key = P + ':' + (z.nbgMove || 'donothing') + ':' + z.nbg; let r = m.get(key); if (r) return r;
+  const rs = NBG.turnMulti({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, ph: h.ph }, F.map(([so, co]) => fb2NbgVars(z, so, co)));
+  r = rs.map(x => (x.lucky ? 1 : 0)); m.set(key, r); return r;
+}
+function fb2TopHypsN(n) {     // fb2TopHyps with a cap of n
+  const H = FB2.hyps || []; if (H.length <= n) return H.map(h => ({ h, w: h.w }));      // ({ h, w } either way)
+  if (FB2.topHN && FB2.topHN.src === H && FB2.topHN.n === n) return FB2.topHN.list;
+  const tot = H.reduce((a, h) => a + h.w, 0), step = tot / n, out = []; let acc = 0, next = step / 2;
+  for (const h of H) { acc += h.w; while (acc >= next && out.length < n) { out.push(h); next += step; } }
+  const list = [...new Set(out)].map(h => Object.assign(Object.create(null), { h, w: out.filter(x => x === h).length * step }));
+  FB2.topHN = { src: H, n, list }; return list;
 }
 /* Bowser's attack flags (Body Slam / Claw allowed): T2 after his unknown T1 attack, T6 after T5's wave (both allowed), T3 / T7 after
  * the attack this module's last turn carried (FB2.nbgLast: the dodge states' attack shares) */
@@ -336,9 +354,12 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < earliestPress(now); i++) kFirst++; }
   const W = Math.max(10, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate())), KL = kAt == null && !window.__noKeyLater ? Math.round(FB2_KEY_S * 1000 / fb2Rate()) : 0, P0 = kFirst - 4, P1 = kFirst + W + KL + 4, rows = [];
   const zN = fb2Nbg();     // v208: the Normal Boots Goombario route (Goombario's lever, Bowser's AI by the turn's vars)
-  for (const h of H) for (const [so, co, wf] of F) {
+  if (zN) { const HN = zN.nbgMove === 'charge' ? fb2TopHypsN(FB2_NBG_HMAX).map(x => Object.assign({}, x.h, { w: x.w, _h: x.h })) : H;
+    for (const h0 of HN) { const h = h0._h || h0, Ls = F.map(() => new Uint8Array(P1 - P0 + 1)), S = { s: h.s, nc: h.nc }; fb2Idle(S, 61, P0, h.ph);
+      for (let P = P0; P <= P1; P++) { const r = fb2NbgLucky(h, S, P, F, zN); for (let i = 0; i < F.length; i++) Ls[i][P - P0] = r[i]; fb2Frame1(S, P, h.ph); }
+      F.forEach(([so, co, wf], i) => rows.push({ h: h0, w: h0.w * wf, L: Ls[i] })); } }
+  for (const h of zN ? [] : H) for (const [so, co, wf] of F) {
     const L = new Uint8Array(P1 - P0 + 1);
-    if (zN) { const S = { s: h.s, nc: h.nc }; fb2Idle(S, 61, P0, h.ph); for (let P = P0; P <= P1; P++) { L[P - P0] = fb2AInbg(S, P, h.ph, so, co, zN).lucky ? 1 : 0; fb2Frame1(S, P, h.ph); } rows.push({ h, w: h.w * wf, L }); continue; }
     const S = { s: h.s, nc: h.nc }; fb2Idle(S, 61, P0 + FB2_DNAI, h.ph);
     for (let P = P0; P <= P1; P++) { const r = b7 ? fb2AI7(S, P + FB2_DNAI, h.ph, so, co) : fb2AI(S, P + FB2_DNAI, h.ph, so, co, true); L[P - P0] = (b7 ? r.ok7 : r.lucky) ? 1 : 0; fb2Frame1(S, P + FB2_DNAI, h.ph); }
     rows.push({ h, w: h.w * wf, L });

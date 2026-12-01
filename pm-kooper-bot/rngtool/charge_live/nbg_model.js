@@ -36,6 +36,7 @@
     let res = { atk: null, cc: null, lucky: null, ccAt: null, aiAt: ai, coins: [] }, ccAt = null;
     const end = ai + 70;
     for (let f = f0; f <= end; f++) {
+      if (o.stopAt === f) return { S, f, coins: res.coins };      // (turnMulti: the state before Bowser's AI frame)
       if (trace) trace.push(S.s);
       for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = Rc.randInt(S.s, 359)[0];
       const e = ev.get(f);
@@ -61,6 +62,14 @@
     if (trace) res.trace = trace;
     return res;
   }
+  /* v208: the same turn for several Bowser vars (the Body Slam / Claw flags): the frames up to his AI run once (Goombario's Charge is
+   * 149 of them), then each vars from there. Returns one turn() result per vars, in order. */
+  const clone = S => ({ s: S.s, nc: S.nc, inst: S.inst.map(I => ({ rm: I.rm, p: I.p.slice() })) });
+  function turnMulti(S0, f0, o, varsList) {
+    const { ai } = events(o), pre = turn(S0, f0, Object.assign({}, o, { stopAt: ai }));
+    if (!pre || pre.f !== ai) return varsList.map(v => turn(S0, f0, Object.assign({}, o, { vars: v })));
+    return varsList.map(v => { const r = turn(clone(pre.S), ai, Object.assign({}, o, { vars: v })); r.coins = pre.coins.concat(r.coins); return r; });
+  }
   /* Bowser's vars before his turn on phase-2 turn t (the route: T1 Peach Beam, no Star Rod, no wave before T5; wave on T5) */
   function vars(t, last) {
     const v = Rc.fbnbVars(t);
@@ -68,6 +77,6 @@
     if (last) { v.sinceSlam = last.slam != null ? last.slam : v.sinceSlam; v.sinceClaw = last.claw != null ? last.claw : v.sinceClaw; }
     return v;
   }
-  const api = { bolts, events, turn, vars, DELTA, MENU, K };
+  const api = { bolts, events, turn, turnMulti, vars, DELTA, MENU, K };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NBG = api;
 })(typeof self !== 'undefined' ? self : this);
