@@ -5965,9 +5965,23 @@ line is gone; the version sits small beside the name.
   flag (NBG.turnMulti), kept across replans, 150 hypotheses: 495 ms on 900, replans 123 ms (test_v208 D). Rerun (Charge only): 9e3779b9
   66 % lead 2.7 s hit (lived on -1), c0ffee11 63 % 5.3 s lived (-1 / 0; hit on +1), a5a5a5a5 50 % 1.6 s hit, 5eed0fb2 91 % 4.5 s lived:
   2 of 4, against 2.7 the plans claimed. Do Nothing 3 / 3, Charge 3 / 7 over both runs.
-- **Not yet:** T4 (Headbonk x2: its hits in this arena are not measured), T5 (Jammin' Jelly and the wave: no Super Charge to read, it
-  needs T4's carry), T8 (the Power Bounce after T7: the carry is T6 -> T7's, but each hit's draws follow its damage, i.e. Mario's charge at
-  T8, which depends on whether T5's wave, dodged by Close Call, drains his earlier charges). Phase 1 is not tracked. They stay unbeeped.
+- **T4, T5, T8 too** (the runner: "continue on everything"; "it does survive dodges wave"):
+  - T4 "Charge; Headbonk x2" (fb2_route/nbg_log.py headbonk, Goombario's charge written to 6: three Charges, +2 each, measured): his two
+    hits' 10 sparks on G + 47 / + 73, Bowser's AI on G + 125; 4 turns exact to the roll (fixtures/nbg_turns.json). Its target A is read off
+    the bar (G + 4) as his Charge. Bowser's T4 choice: the Star Rod (75) and the wave (75, charged) fail it.
+  - T5 "Jammin' Jelly - Close Call Wave" (fb2_route/nbg_t5_log.py; Mario charged by a real Super Charge: a charge written to RAM has no
+    "charged" flag and the game clears it, which first looked like the Jelly clearing the charges - it does not, 3 before and after): the
+    Jelly's 10 sparkles of (359, 10, 10) on J + 118, Goombario's Do Nothing (G), Bowser's AI on G + 13; the wave: 1 draw on AI + 29, its
+    particles from AI + 66 (5, 10, 15 draws), the Close Call roll on AI + 72. 8 turns with T5's vars (all Star Rod) and 8 with the wave
+    likely (Star Rod aura and TurnsSinceShockwave 6 written: 5 waves exact to the roll, the two under 30 the two dodges; 3 Lightning Blasts,
+    roll on AI + 99) (fixtures/nbg_t5.json). No Super Charge on T5: T4's dodge states are carried (fb2NbgJelly: the Jelly read off the bar,
+    FB14_HIDE.jelly), each with its own lag, and the Do Nothing beeped for a dodged wave only (a dodged normal attack would leave T6 / T7
+    a wave chance). Blind about 6%.
+  - T8 "Bounce x6" from T7's dodge states (fb2PBnb): Normal Boots Power Bounce, first hit d + 45, cap rolls d + 70 + 26 k (120, 72, 43, 25,
+    15 ...), each passing roll's hit on the next frame, 11 sparks a hit at damage 9+ (Mario's charge 15: five Super Charges, kept through the
+    Jelly and the dodged wave); fb2_route/nbg_pb_log.py (charge 15 written in the attack's own turn): 3 Power Bounces exact through the last
+    roll, hits 5 / 3 / 3 as the model. Goal 6.
+- Phase 1 stays untracked (not manipulated on the route).
 
 ### v208 also: Normal Boots Hallway T3-T5 carried, T5's Power Bounce from the carry (the runner: "do jr troopa and hallway Bowser with normal boots as well")
 - Jr. Troopa on Normal Boots was already carried and beeped T1-T7 (v85-v112: JR_SEQ_NB); unchanged.
