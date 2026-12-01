@@ -451,8 +451,13 @@ function fb2NbgEnter(was, now) {
   if (b.nbgCarry) { Object.assign(FB2, { nbgJ: null, on: false, hyps: null, plan: null, plans: [], topH: null, topHN: null }); slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, carry: FB2.t7 && FB2.t7.states ? FB2.t7.states.length : 0 }); return; }     // T5: T4's states go on (no read)
   slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (typeof chgReset === 'function') chgReset('Normal Boots Goombario T' + b.nbg);
 }
+const FB2_NBG_SAME_MS = 1500;
 function fb2Confirm(tObs, cRead) {
   const zc = fb2Nbg(); if (zc && (zc.nbgMove === 'charge' || zc.nbgMove === 'headbonk') && cRead == null) return;      // v208: his Charge is read off the bar (fb2NbgHide)
+  // v211 (console 2026-12-01 16:17: T4's Headbonk target A, read off the bar, moved the route to T5, and the same target screen's close,
+  // 4 frames later, was taken for T5's Do Nothing: the route skipped to T6): a Normal Boots Goombario step ignores a confirm within
+  // FB2_NBG_SAME_MS of the confirm that moved the route onto it (each turn's own inputs are seconds apart)
+  if (zc && FB2.nbgStepT != null && tObs - FB2.nbgStepT < FB2_NBG_SAME_MS) { slog('fb2ConfirmSame', { at: Math.round(tObs), afterMs: Math.round(tObs - FB2.nbgStepT), step: routeStep }); return; }
   if (!CHG.trig) { slog('fb2ConfirmNoTrig', { at: Math.round(tObs) }); if (typeof FB2HP5 !== 'undefined' && !fb2BackupOn()) { FB2HP5.c5 = tObs; FB2HP5.tHit = null; FB2HP5.dt = null; } return; }     // v181: T5's Do Nothing, for the hit's time
   const c = cRead != null ? cRead : fb2Pic(tObs) - (typeof fb14Van === 'function' ? fb14Van('S') : -1.4), P = FB2.plan && FB2.plan.k != null ? FB2.plan : null;
   // v109 (console fb0722 T5: a Strategies-like close 87 frames after a false trigger moved the route to T7): without a T6 lock, a
@@ -466,6 +471,7 @@ function fb2Confirm(tObs, cRead) {
   // v146 (console 11-24 20:56: T6's Charge did not lock, Bowser's Fire Breath took the Life Shroom, and the page never knew: the HP watch
   // and the outcome hang on T7's states): without a lock T6's outcome is still read off the HP, on no states (a hit -> the backup ending)
   if (!FB2.on && !FB2.t7) { FB2.t7 = { states: [], pLucky: 0, noLock: true }; slog('fb2NoLockWatch', { at: Math.round(tObs) }); }
+  if (zc) FB2.nbgStepT = tObs;     // v211
   if (zc && FB2.on) fb2SetP(c, zc);     // v208: before the route moves on (the next turn's entry re-arms the reader and clears this one)
   if (typeof isRoute === 'function' && isRoute() && RT()[routeStep] && RT()[routeStep].turn === 'fb2_k') { const i = RT()[routeStep].nbg ? routeStep + 1 : RT().findIndex((x, j) => j > routeStep && x.turn === 'fb2_pb'); /* v114: the next one (T7 main / T8 backup); v208: Normal Boots Goombario, the next turn */ if (i >= 0) { slog('fb2StepByConfirm', { from: routeStep, to: i }); setStep(i); } }
   if (FB2.on && !zc) fb2SetP(c);

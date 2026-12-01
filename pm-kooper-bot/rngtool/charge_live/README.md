@@ -6066,3 +6066,11 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   like 4+ times will be too slow"): confirm Goombario's Charge whenever, then A on the beep closes his box (as Cloud Nine's skip on
   Final Bowser T1). Saved "Wait it out" settings move to Press A once (tot-nbccA). About 4.4 s saved a Close Call turn, about 5
   points lower with +-1-frame presses (README v85 table). The no-roll turns (Jr. T1, Hallway T2-T4) say to close his box right away.
+
+## v212: Final Bowser (Normal Boots Goombario) T4 -> T6 skip fixed (console 2026-12-01 16:17)
+- The run: T2's first Super Charge no lock (the Mario check failed: NCC 0.10), a retry locked (3.09x), but Goombario's Charge was
+  confirmed on +127 before the beeps (plan +191, 82%): Bowser hit. T3 locked (2.94x), plan +240 (56%, a 2-frame window), confirmed
+  2.15 frames early by the bar (the rays: 3 early, 1.23x): hit. T4's Super Charge no lock (best 1.07x). Then T4's Headbonk target A
+  (off the bar) moved the route to T5 and that target screen's close, 4 frames later, was taken for T5's Do Nothing: the route
+  skipped T5. Now a Goombario step ignores a confirm within FB2_NBG_SAME_MS (1.5 s) of the one that moved the route onto it.
+  test_v211.
