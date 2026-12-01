@@ -6189,3 +6189,15 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   test_v220: 30 model games, Time Out planned from the carry in 29, works in 28 of them. A guarded hit draws less (Body Slam / Claw):
   the coin would then not fit; not modelled.
 - test_nb_cc_page / test_nb_route: the Hallway T1 Close Call checks retired (test_v220 has the new T1).
+
+## v221: Hallway T1's hit guarded; Final Bowser Press A freeze / crash / leftover step (console 2026-12-01 18:29, page v219)
+- The runner: "you have to guard the butt and claw attacks because butt takes your abilities away, and claw has poison animation that wastes
+  time". nb_hwhit is guarded now (bowserT1's guarded branch: Body Slam / Claw Swipe only their 10 x rand(359); Fire Breath draws nothing).
+  test_v220: Time Out planned from the carry and works in 30 / 30 model games. The step says to guard.
+- Final Bowser T2 Press A (the run): the box A plan 58% (1 frame), read off the bar 2.18 frames early (not known yet whether the press or
+  the bar's return offset, NB_BACK_H taken from Jr. Troopa). Then fb2SetP built 75302 states (1182 seeds x 13 confirm frames x the box A's
+  3 x flags) and held the page 6.5 s; the capture restarted; on the route move the reader was reset and fb2Frame read the clock it had just
+  lost (frameError). Now the box-A turn builds its states on FB2_BOX_HMAX seeds drawn by weight and the box plan's confirm frames (test_v214 E:
+  a 1182-seed lock, 211 ms), and fb2Frame stops when the box A has reset the reader.
+- The route was on T2 from the attempt before: a bar hide 543 frames after a Super Charge moved it to T3. His confirm comes ~120-350 frames
+  after the turn's Super Charge: a hide past FB2_NBG_CMAX (450) is not counted.

@@ -70,6 +70,14 @@ const runs = X.runs.filter(r => r.move === 'charge').map(r => {
   ok(B.to === 3 && B.boxA.length === 1 && B.boxA[0].how === 'bar' && Math.abs(B.boxA[0].err) <= 0.5 && B.t7 && B.t7.pLucky > 0.5, 'B. the bar back reads the box A (' + JSON.stringify(B.boxA) + ') and moves the route to T3, the turn\'s states from that A (dodge share ' + JSON.stringify(B.t7) + ')');
   ok(res.C.to === 3 && !res.C.box, 'C. Wait it out: the bar hiding is the confirm (route on T' + res.C.to + ', no box)');
   ok(res.D.hold < 80 && res.D.toPlan < 2500 && res.D.replan < 400 && res.D.k != null, 'D. 60 made-up hypotheses (40 planned on): the page held at most ' + res.D.hold + ' ms at a time while his box\'s runs were made, the plan after ' + res.D.toPlan + ' ms (' + res.D.k + '), a replan ' + res.D.replan + ' ms');
+  // E. v221 (console 18:29: 1182 seeds at the lock, the box A's states 75302, the page held 6.5 s): the box A on a 1182-seed lock
+  const E = await p.evaluate(async () => { const T = window.__tot, ev = T.v111.ev, step = t => T.RT().findIndex(s => s.nbg === t); T.setStep(step(2)); const r = window.__r;
+    ev(`FB2.hyps = Array.from({ length: 1182 }, (_, i) => ({ s: (window.__r.s61 + i * 2654435761) >>> 0, nc: window.__r.nc61 + (i % 24), ph: [(window.__r.ph[0] + i) % 130, (window.__r.ph[1] + 3 * i) % 220], w: 1 / 1182, f0: 61 })); FB2.on = true; FB2.plan = null; FB2.box = null; FB2.boxC = null; FB2.pObs = null; FB2.nbgStepT = null; CHG.trig = { t: performance.now() - (window.__r.G - 60) * fb2Rate() };`);
+    ev(`fb2NbgHide(CHG.trig.t + (window.__r.G + FB2_NBG_HIDE - 16) * fb2Rate(), 3000)`); for (let i = 0; i < 300 && ev('FB2.box && FB2.box.prep'); i++) await new Promise(z => setTimeout(z, 20));
+    const kA = window.__r.G + 100, t0 = performance.now(); ev(`fb2BoxTick(CHG.trig.t + (${kA} + NB_BACK_H - 16) * fb2Rate(), true)`); ev(`fb2BoxTick(CHG.trig.t + (${kA} + NB_BACK_H - 16 + 4) * fb2Rate(), true)`);
+    return { ms: Math.round(performance.now() - t0), to: T.RT()[T.step()].nbg }; });
+  console.log('E.', JSON.stringify(E));
+  ok(E.to === 3 && E.ms < 800, 'E. v221: the box A on a 1182-seed lock builds the turn\'s states in ' + E.ms + ' ms (v214: 6.5 s on console)');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

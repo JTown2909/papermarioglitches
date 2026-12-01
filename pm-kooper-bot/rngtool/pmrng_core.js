@@ -413,7 +413,7 @@
    * Bowser's AI on P + 16 (nb_hwcc's measured frame) and his attack's hit as on the Ultra Boots T1 at 10 HP (bowserT1 with danger off:
    * Body Slam / Claw Swipe / Fire Breath draws measured there, 18 emulator runs; unguarded). The two measurements put together: not run
    * as one turn in the emulator. */
-  TURNS.nb_hwhit = { pre: {}, post: {}, aiAt: 16, safe: true };
+  TURNS.nb_hwhit = { pre: {}, post: {}, aiAt: 16, safe: true, guard: true };     // v221 (the runner: "you have to guard the butt and claw attacks"): guarded
   TURNS.nb_syrup = { pre: { 118: [].concat(...Array(10).fill([359, 10, 10])) }, post: {} };
   TURNS.nb_hb = { pre: { 54: X359(10), 80: X359(10), 143: [100] }, post: {} };
   TURNS.nb_hb_hit = { pre: { 54: X359(10), 80: X359(10), 170: X359(10) }, post: {} };
@@ -442,7 +442,7 @@
       for (const o in T.post) get(f + +o).post.push(...T.post[o]);
       for (const [c, r, per] of T.eio || []) get(f + c).eio.push([f + r, per || 10]);
       if (T.impact && imp != null) { get(f + imp).pre.push(...T.impact); if (T.ai != null) { const a = get(f + imp + T.ai); a.ai = id; a.guard = !!guard; a.danger = !!danger; } }     // v121 hw_spiny2: no AI (Bowser STOPped)
-      if (T.aiAt != null) { const a = get(f + T.aiAt); a.ai = id; a.guard = false; a.danger = !T.safe; }      // v85 nb_hwcc: Bowser's AI at 3 HP (v220 nb_hwhit: out of Danger, no roll)
+      if (T.aiAt != null) { const a = get(f + T.aiAt); a.ai = id; a.guard = !!T.guard; a.danger = !T.safe; }      // v85 nb_hwcc: Bowser's AI at 3 HP (v220 nb_hwhit: out of Danger, no roll)
     }
     return m;
   }

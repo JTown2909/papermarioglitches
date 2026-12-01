@@ -489,7 +489,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
 /* v208: Goombario's Charge confirm is read off the status bar hiding (G + FB2_NBG_HIDE on the page's clock, as the Normal Boots Jr.
  * Troopa route's nb_gch: the bar goes 4 frames after his target-screen A); his target screen is not the saved Strategies screen. A
  * hide before the Super Charge's trigger (Mario's own confirm) or under FB2_PMIN frames after it is not his. */
-const FB2_NBG_HIDE = 4;
+const FB2_NBG_HIDE = 4, FB2_NBG_CMAX = 450;
 const fb2LeverName = z => 'Final Bowser ' + (z ? 'T' + z.nbg + ', ' + (z.nbgMove === 'charge' ? 'Goombario\'s Charge' : z.nbgMove === 'headbonk' ? 'Goombario\'s Headbonk' : 'Do Nothing') : 'T6, Do Nothing');
 /* v208, T5 (Jammin' Jelly; Goombario's Do Nothing on the beep -> the wave's Close Call; nbg_t5_log.py): no Super Charge to read, so the
  * states are T4's dodge states (FB2.t7, T4's clock) carried through the arena to the Jelly's target A (read off the bar: FB14_HIDE.jelly
@@ -512,6 +512,9 @@ function fb2NbgHide(t, upMs) {
   { const z = fb2Nbg(); if (z && z.nbgCarry) { if (CHG.trig && FB2.nbgJ == null) { const J = fb2Pic(t) - FB14_HIDE.jelly; slog('fb2NbgHide', { at: Math.round(t), J: +J.toFixed(2), jelly: true }); fb2NbgJelly(J); } return; } }
   const z = fb2Nbg(); if (!z || !(z.nbgMove === 'charge' || z.nbgMove === 'headbonk') || !CHG.trig || FB2.pObs != null) return;     // v208: his Headbonk too (its target A, bar off 4 frames later)
   const c = fb2Pic(t) - FB2_NBG_HIDE; if (c < FB2_PMIN - 20) { slog('fb2NbgHideEarly', { c: +c.toFixed(2) }); return; }
+  // v221 (console 18:29: the route left on T2 from the attempt before, a bar hide 543 frames after a Super Charge moved it to T3): his confirm
+  // comes ~120-350 frames after the turn's Super Charge; a hide past FB2_NBG_CMAX is not this turn's
+  if (c > FB2_NBG_CMAX) { slog('fb2NbgHideLate', { c: +c.toFixed(2) }); return; }
   if (FB2.box) return;      // v214: his box is open (the A comes back on the bar)
   slog('fb2NbgHide', { at: Math.round(t), c: +c.toFixed(2), upMs: Math.round(upMs || 0) });
   if (fb2BoxMode(z) && FB2.on) { fb2BoxOpen(t, c); return; }
@@ -667,8 +670,11 @@ function fb2SetP(c, zArg) {
   // stepped on from there (they were re-run from frame 61 for every lag / shift / flag: 60866 states held the page 1.5 s)
   const combos = []; for (const [l, wl] of FB2_LAGS) for (const [d, wd] of fb2ReadShifts(c, shifts)) combos.push({ P: F0 + d - l, l, w: wl * wd });
   combos.sort((x, y) => x.P - y.P);
-  for (const h of FB2.hyps) { const S = { s: h.s, nc: h.nc, coins: [] }; let at = h.f0 || 61;
-    if (zN) { const cbs = h.lag != null ? fb2ReadShifts(c, shifts).map(([d, wd]) => ({ P: F0 + d - h.lag, l: h.lag, w: wd })).sort((x, y) => x.P - y.P) : combos;     // v208: T5's carried states, their own lag
+  // v221 (console 18:29: the box A's states on 1182 seeds x the read's shifts x the lag x the box A's -1..+1 = 75302, the page held 6.5 s):
+  // a box-A turn builds them on FB2_BOX_HMAX seeds drawn by weight and the confirm frames the box plan held
+  const BXS = zN && FB2.box && FB2.box.A != null, HL = BXS ? fb2TopHypsN(FB2_BOX_HMAX).map(x => Object.assign(Object.create(x.h), { w: x.w, _h: x.h })) : FB2.hyps;
+  for (const h of HL) { const S = { s: h.s, nc: h.nc, coins: [] }; let at = h.f0 || 61;
+    if (zN) { const cbs = BXS ? FB2.box.combos.slice().sort((x, y) => x.P - y.P) : h.lag != null ? fb2ReadShifts(c, shifts).map(([d, wd]) => ({ P: F0 + d - h.lag, l: h.lag, w: wd })).sort((x, y) => x.P - y.P) : combos;     // v208: T5's carried states, their own lag
       const BXA = FB2.box && FB2.box.A != null ? FB2.box.A : null;      // v214: his box A (clock), read with -1..+1
       for (const cb of cbs) { fb2Idle(S, at, cb.P, h.ph); at = Math.max(at, cb.P);
         if (BXA != null) { for (const [e, we] of FB2_BOX_SH) { const Pb = Math.round(BXA) + e - cb.l; for (const [so, co, wf] of F) out.push({ h, l: cb.l, P: cb.P, Pb, a: fb2AInbg(S, cb.P, h.ph, so, co, zN, Pb), w: h.w * cb.w * wf * we }); } continue; }
@@ -743,6 +749,7 @@ function fb2PopupBox() { const [SX, OX, SY, OY] = chgMap(); return { x: (OX + 80
 function fb2Frame(t, present) {
   if (!CHG.trig) return;
   fb2BoxTick(t, present);     // v214: Press A, his box A off the bar coming back
+  if (!CHG.trig) return;      // v221 (console 18:29 frameError): the box A moved the route on and reset the reader
   if (FB2.kSeen == null) {
     const g = sample(fb2PopupBox(), 32, 8); let m = 0; for (let i = 0; i < g.length; i += 4) m += 0.299 * g[i] + 0.587 * g[i + 1] + 0.114 * g[i + 2]; m /= 256;
     const P = FB2.popup || (FB2.popup = { seen: false }), f = fb2Pic(t);     // the popup is up on frames 76 .. K + 1 (K <= 137)
