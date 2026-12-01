@@ -1555,7 +1555,8 @@ function ppPick0(share, share4, a, b, from, W, sc, goal) {
   if ((goal === 'safe3' || goal === 'free') && !share4) { const bs = cand.filter(x => x.r.length >= 2).sort(cmp([SC, W3, M3]))[0]; if (bs && bs.sc > pick.sc + PP_SC_GAIN && !pick.r4) pick = bs; }
   return { target: pick.c, ok: true, run: { start: pick.r.start, end: pick.r.end, length: pick.r.length }, run4: pick.r4 ? { start: pick.r4.start, end: pick.r4.end, length: pick.r4.length } : null };
 }
-const KEY_LATER_S = { timeout: 3, jrpb5p: 3, jrpb5: 3, jrpb5n: 3, hwpb4: 3, hwpb6n: 3 }, KEY_AIM = 0.9, KEY_GAIN = 0.1;     // v124: the key levers' longer look-ahead (s past the base window)
+const KEY_LATER_S = { timeout: 3, jrpb5p: 3, jrpb5: 3, jrpb5n: 3, hwpb4: 3, hwpb6n: 3, hwcc_gchw: 3, jrcc_gchw: 3 },     // v219: the wait-mode Close Calls too (Hallway T1 at the runner's pace: 1 / 3 / 5 s ahead 85 / 94 / 90%; Press A 71%)
+      KEY_AIM = 0.9, KEY_GAIN = 0.1;     // v124: the key levers' longer look-ahead (s past the base window)
 const DUP4_AIM = 0.90;
 /* v210 (the runner, console 2026-12-01 16:06: "for the normal boots route in particular, it is super important to get the 4 transform,
  * so we should probably focus on getting that in a multiple frame window"): on Normal Boots the Duplighosts' Do Nothing aims at the
@@ -2074,7 +2075,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v218';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v219';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

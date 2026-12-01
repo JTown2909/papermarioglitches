@@ -6165,3 +6165,16 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
 - Press A against Wait it out on the Close Calls, console plans so far: Press A 45-61% (mostly 1-frame windows), wait 65-92%. The box
   A has to be planned around the confirm as the bar read it (-2..+1 frames), splitting the states; his rays pin the confirm (v209) but
   their read ends ~G + 110, too late for the box's G + 132 with the 1.5 s beep lead.
+
+## v219: Hallway T1's Close Call odds at the runner's pace; wait-mode Close Calls look 3 s ahead
+- fb2_route/hw_t1_odds.js: the page's own plans on model games at the console logs' pace (the T1 lock on its re-read, 157 frames after
+  Mario's confirm, or a first read, 108; 3 first-coin frames held; the coin from frame 100; Goombario confirmed on 112 for Press A, the
+  box A no earlier than the lock + 1.5 s; the press 25/50/25 over -1/0/+1). Real chance (page's claim):
+  | | lock at 157 (300 games) | lock at 108 (150 games) |
+  | Wait it out, 1 s ahead | 85.4% (78.9%) | 79.2% (71.4%) |
+  | Wait it out, 3 s ahead | 94.1% (87.5%) | 90.7% (81.8%) |
+  | Wait it out, 5 s ahead | 89.5% (91.4%) | 87.3% (85.1%) |
+  | Press A | 70.8% (61.8%) | 71.8% (64.3%) |
+  (5 s is under 3 s here because the simulation stops feeding coin at the lock; live, the coin keeps narrowing the states.) With the
+  seed known exactly the ceiling is 96.5% (the console's 0 / 1 frame lag stays unknown).
+- KEY_LATER_S: hwcc_gchw and jrcc_gchw (the wait-mode Close Calls) look up to 3 s past the base window when the first pick is under 90%.
