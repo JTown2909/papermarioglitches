@@ -64,7 +64,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   }, FIX.runs);
   console.log('  T7 replans (ms): ' + t7.ms.join(' ') + ' -> ' + JSON.stringify(t7.plan));
   ok(t7.ms.length > 1 && Math.max(...t7.ms) < 600 && t7.working === 1, '4. 3000 T7 states: worked out over ' + t7.ms.length + ' replans, the longest ' + Math.max(...t7.ms) + ' ms (was ~4 s each)');
-  ok(t7.plan && t7.plan.none !== 'working' && t7.plan.states === 3000 && t7.plan.planned === 1500, '4. then planned on the heaviest 1500 of 3000 states (' + JSON.stringify(t7.plan) + ')');
+  ok(t7.plan && t7.plan.none !== 'working' && t7.plan.states === 3000 && t7.plan.planned <= 400, '4. then planned on 400 states drawn by weight from 3000 (v216; v122: the heaviest 1500) (' + JSON.stringify(t7.plan) + ')');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close(); srv.close();
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

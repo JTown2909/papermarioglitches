@@ -242,17 +242,36 @@ function fb2PB(S0, f0, d, ph) {
 }
 /* v122: the bounces for target A frames d0..d1 of state o (as fb2PB(o.a.S, o.a.T + 1, d, o.h.ph) each), from a window kept on the
  * state's AI result and computed once FB2_PB_AHEAD frames past what is asked, so the replans as the screen runs reuse it */
-const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 1500, FB2_T7_BUDGET = 25;
+const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 400, FB2_T7_BUDGET = 25;
+const FB2_T7_KEEP = 1500;
+function fb2Resample(S, n) {     // systematic by weight; a state drawn c times keeps c shares (the total weight unchanged)
+  const tot = S.reduce((a, o) => a + o.w, 0), step = tot / n, c = new Map(); let acc = 0, next = step / 2;
+  for (const o of S) { acc += o.w; while (acc >= next && next <= tot) { c.set(o, (c.get(o) || 0) + 1); next += step; } }
+  return [...c].map(([o, k]) => Object.assign(o, { w: k * step }));
+}
+function fb2T7Sample(S) {
+  const tot = S.reduce((a, o) => a + o.w, 0), step = tot / FB2_T7_MAXS, n = new Map(); let acc = 0, next = step / 2;
+  for (const o of S) { acc += o.w; while (acc >= next && next <= tot) { n.set(o, (n.get(o) || 0) + 1); next += step; } }
+  return [...n].map(([o, c]) => { const x = Object.create(o); x.w = c * step; return x; });
+}
 /* v207 (console 11-30 17:14 T8: 'working out the bounces' ran 120 ms a replan, with the rest 166-236 ms page stalls, ten of them in the
  * 2 s before the beeps): FB2_T7_BUDGET ms inline, and the rest in fb2T7Work's own 25 ms slices with a yield between, then the plan */
 function fb2T7Work() {      // each slice is a replan's own FB2_T7_BUDGET pass on the window as it is now (the frames move on with the clock)
   if (FB2.t7Work) return;
   FB2.t7Work = setTimeout(() => { FB2.t7Work = null; if (!FB2.on || !FB2.t7 || FB2.t7.hit) return; try { fb2PlanT7(); } catch (e) { slog('fb2T7WorkError', { msg: String(e && e.message || e).slice(0, 120) }); } }, 4);
 }
-const fb2PBHas = (o, d0, d1) => { const C = o.a._pbc; return d0 < o.a.T + 2 || (!!C && C.ph === o.h.ph && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1); };
+const fb2PBHas = (o, d0, d1) => { const C = o.a._pbc; return d0 < o.a.T + 2 || (!!C && C.ph === o.h.ph && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1 + FB2_PB_CHEAP); };
+const FB2_PB_CHEAP = 0;     // v216: a row short of the window grows on from its end, under the replan budget like a new one
 function fb2PBRow(o, d0, d1) {
   const a = o.a, ph = o.h.ph; if (d0 < a.T + 2) { const r = []; for (let d = d0; d <= d1; d++) r.push(fb2PB(a.S, a.T + 1, d, ph)); return r; }
-  let C = a._pbc; if (!C || C.ph !== ph || d0 < C.lo || d1 > C.lo + C.arr.length - 1) { const W = d1 - d0 + FB2_PB_AHEAD; C = a._pbc = { ph, lo: d0, arr: fb2PBWin(a.S, a.T + 1, d0 + 1, W, ph) }; }
+  // v216 (console 2026-12-01 17:01 T7: 6734 states after the T6 dodge, 'working' from 816.7 to 845.0, the runner pressed unbeeped at 836.7 and
+  // got 3; the page lagged): a row covered FB2_PB_AHEAD frames past the window and was rebuilt from Bowser's T6 turn (~1000 idle frames) once
+  // the clock passed it, so with the page busy the first rows ran out before the last were made and the work never ended. Now each row
+  // keeps its state at its end and grows a frame at a time as the window moves (the idle frames from T6 run once per state)
+  let C = a._pbc;
+  if (!C || C.ph !== ph || d0 < C.lo) { const S = { s: a.S.s, nc: a.S.nc }; fb2Idle(S, a.T + 1, d0, ph); C = a._pbc = { ph, lo: d0, arr: [], S }; }
+  if (d0 - C.lo > 600) { C.arr = C.arr.slice(d0 - C.lo); C.lo = d0; }
+  if (C.lo + C.arr.length - 1 < d1) { const to = d1 + FB2_PB_AHEAD; for (let d = C.lo + C.arr.length; d <= to; d++) { C.arr.push(fb2PB(C.S, d, d, ph)); fb2Frame1(C.S, d, ph); } }
   return C.arr.slice(d0 - C.lo, d1 - C.lo + 1);
 }
 /* the same for every d in [D0 - 1, D0 + W + 1] (the idle frames up to D0 - 1 simulated once) */
@@ -654,7 +673,10 @@ function fb2SetP(c, zArg) {
   const tot = out.reduce((x, o) => x + o.w, 0), luck = out.reduce((x, o) => x + ((b7 ? o.a.ok7 : o.a.lucky) ? o.w : 0), 0) / tot;
   const atk = {}; out.forEach(o => { atk[o.a.atk] = (atk[o.a.atk] || 0) + o.w / tot; });
   const hitAtk = {}, hw = out.reduce((x, o) => x + (o.a.lucky ? 0 : o.w), 0); out.forEach(o => { if (!o.a.lucky) hitAtk[o.a.atk] = (hitAtk[o.a.atk] || 0) + o.w / (hw || 1); });
-  FB2.t7 = { states: out.filter(o => o.a.lucky), pLucky: luck, atk, hitAtk };
+  // v216 (console 17:01: 1321 seeds at the T6 lock x the read's shifts x the lag = 19953 states, 6734 after the dodge; each T7 replan's coin
+  // check took ~100 ms of them, 4 a second, and the page lagged): the dodge states drawn by weight down to FB2_T7_KEEP (each an equal share)
+  let st7 = out.filter(o => o.a.lucky); if (st7.length > FB2_T7_KEEP) { const n0 = st7.length; st7 = fb2Resample(st7, FB2_T7_KEEP); slog('fb2T7Resampled', { from: n0, to: st7.length }); }
+  FB2.t7 = { states: st7, pLucky: luck, atk, hitAtk };
   if (zN) { const la = {}, lw = out.reduce((x, o) => x + (o.a.lucky ? o.w : 0), 0); out.forEach(o => { if (o.a.lucky) la[o.a.atk] = (la[o.a.atk] || 0) + o.w / (lw || 1); }); FB2.nbgLast = { t: zN.nbg, atk: la }; slog('fb2NbgLast', FB2.nbgLast); }     // v208: the next turn's flags
   if (zN && zN.nbgMove === 'charge' && !(FB2.box && FB2.box.gch)) fb2GchStart(c, zN, out);     // v209: Goombario's rays, read after his confirm (v214: Press A started it at the confirm)
   if (FB2.box && FB2.box.gch) FB2.t7.gchC = c;
@@ -919,7 +941,9 @@ function fb2PlanT7(cScr) {
   // v122 (console 21:12: 8454 states after the T6 dodge, each replan ~10 s with the page frozen, the capture restarted twice and
   // the coins that narrow the states were never seen): the heaviest FB2_T7_MAXS states are planned on (the rest count as no 7,
   // as the background does), and their Power Bounce windows are worked out FB2_T7_BUDGET ms per replan, so the capture keeps running
-  const SP = S.length > FB2_T7_MAXS ? S.slice().sort((x, y) => y.w - x.w).slice(0, FB2_T7_MAXS) : S;
+  // v216: FB2_T7_MAXS states drawn by weight (systematic: each stands for an equal share, the odds those of the whole set; the heaviest
+  // 1500 of 19953 near-equal states left most of the weight out), so the rows stay few enough to keep up with the clock
+  const SP = S.length > FB2_T7_MAXS ? fb2T7Sample(S) : S;
   if (cScr == null) { const tb = performance.now(); let left = 0;
     for (const o of SP) { if (fb2PBHas(o, from - 1 - o.l, from + W + 1 - o.l)) continue; if (performance.now() - tb > FB2_T7_BUDGET) { left++; continue; } fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l); }
     if (left) { fb2T7Work(); if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } FB2.t7.plan = { none: 'working' }; st.msg = TN + ' Power Bounce: working out the bounces for ' + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%)'; if (FB2.t7.workLogged !== true) { FB2.t7.workLogged = true; slog('fb2T7Working', { states: S.length, planned: SP.length, left }); } fb2Show(); render(); return true; } }

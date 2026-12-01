@@ -6119,3 +6119,20 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   1.7 s wait. test_v215 4.
 - Time Out "worked on a fluke": no lock on Hallway T1 this time was not the cause; T1's Super Charge locked on its re-read (v213),
   T1's Close Call failed (wait mode), the carry ended at Mario's death, so T2's Time Out had no seed to plan from.
+
+## v216: Final Bowser T7 Power Bounce plan on many states (console 2026-12-01 17:01, Ultra Boots, page v214)
+- The run: Duplighosts 3 (the plan's 3+ goal, all 4 0.03%), Jr. Troopa T2 pressed 2.45 frames early (the relock kept the planned frame;
+  its press time on the new clock was 8 ms from the old: the beeps were right), Hallway and Phase 1 on the beeps, phase 2 T1's lock
+  came 9.1 s after the rays (the gap history's window from Phase 1, 31966 steps, as placed then a frame early: the second locked) after
+  Cloud Nine's skip window; T2-T4 dodged; T6 dodged; **T7 never planned**: 1321 seeds at the T6 lock x the read's shifts x the lag =
+  19953 states, 6734 after the dodge; 'working' from 816.7 s to 845.0 s; the runner pressed unbeeped at 836.7 and got 3. The page lagged.
+- Why: each state's Power Bounce row covered FB2_PB_AHEAD (60) frames past the window and was rebuilt from Bowser's T6 turn (~1000
+  idle frames, then a bounce chain per frame) once the clock passed it; on a busy page the first rows ran out before the last were made.
+  And the coin check (fb2Prune) on 6734 states took ~100 ms a replan, four replans a second.
+- Now: the dodge states are drawn by weight down to FB2_T7_KEEP 1500 at the T6 confirm (fb2Resample: each an equal share); the T7
+  plan runs on FB2_T7_MAXS 400 drawn by weight (was the heaviest 1500: of 19953 near-equal states that left most of the weight out);
+  each row keeps its state at its end and grows a frame at a time as the window moves, under the replan budget. test_v216: 6734
+  states on a busy page (8 ms of work every 16 ms), the plan in ~1.1 s, the drawn 7 share 0.102 against all states' 0.096, a grown
+  row = one made at once, a 1321-seed T6 lock -> 1500 states.
+- Phase 2 T1's frame-early retry first: 140 console stream locks, 136 as placed, 4 a frame early (all with the trigger fit <= -1.35, but
+  most fits that low locked as placed): no reorder.

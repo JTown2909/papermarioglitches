@@ -119,7 +119,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
       for (const li of lis) { const st = li.querySelector('.rngstar'), ch = li.querySelector('.chip') || li.lastElementChild; if (!st || !ch) continue; const a = st.getBoundingClientRect(), c = ch.getBoundingClientRect();
         out.rows.push({ t: ch.textContent.slice(0, 40), star: st.textContent, sr: a.right, cl: c.left, st: a.top, ct: c.top, cb: c.bottom, ch: c.height }); }
       out.docW = document.documentElement.scrollWidth; out.winW = window.innerWidth; return out; });
-    const long = r.rows.find(x => /Bombette Do Nothing/.test(x.t));
+    const long = r.rows.find(x => /Bombette Do Nothing|^T1: Charge; Do Nothing/.test(x.t));     // (v210: the Normal Boots Duplighosts text is Ultra Boots' short one)
     const bad = r.rows.filter(x => !(x.sr <= x.cl + 0.5 && x.st >= x.ct - 2 && x.st <= x.cb));
     ok(long && long.star === '★' && !bad.length, '3. ' + vp.width + ' px: every star (or spacer) left of its box and inside its height; the long Duplighosts line ' + (long ? 'h ' + Math.round(long.ch) + ' px, star.right ' + Math.round(long.sr) + ' <= box.left ' + Math.round(long.cl) : 'missing') + (bad.length ? ' BAD ' + JSON.stringify(bad[0]) : ''));
     const lefts = new Set(r.rows.map(x => Math.round(x.cl))); ok(lefts.size === 1, '3. ' + vp.width + ' px: all boxes line up (' + [...lefts] + ')');
