@@ -44,7 +44,7 @@ row['hp7'] = r.e.s8(PLAYER_DATA + 2); row['t7lives'] = row['hp7'] == hp0
 if not row['t7lives']: print(json.dumps(row)); sys.exit(0)
 r.e.w8(BSTATUS + 0x97, 15)                                                      # DIAGNOSTIC: Mario's jump charge (the route's 15)
 r.set_bowser_hp(99)                                                             # DIAGNOSTIC: Bowser's HP (every hit counted)
-sb.idle(20); sb.seq([(A, 0, 20)] + r.moves(-1) + [(A, 0, 15)])
+sb.idle(20); sb.seq([(A, 0, 20)] + r.moves(1) + [(A, 0, 15)])      # the Jump submenu opens on its top (Jump): Power Bounce is 1 down
 for i in range(60):
     if bstate(r.e) == 17: break
     sb.step(0)
