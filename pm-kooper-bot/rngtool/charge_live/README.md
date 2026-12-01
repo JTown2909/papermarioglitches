@@ -6074,3 +6074,14 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   (off the bar) moved the route to T5 and that target screen's close, 4 frames later, was taken for T5's Do Nothing: the route
   skipped T5. Now a Goombario step ignores a confirm within FB2_NBG_SAME_MS (1.5 s) of the one that moved the route onto it.
   test_v211.
+
+## v213: re-reads for Normal Boots Hallway T1 and the Goombario Final Bowser turns
+- Console 16:06 Hallway T1 (nbhw): no lock (best 1.02x) and no re-read: CHG_PRESS had no nbhw entry, so chgLockBy was 0 and
+  chgRetryTime refused every re-read. Replayed (chgReplay, the kept pictures), the first re-read locks: 9a2f4ab4, 6687, 3.92x. Now
+  nbhw has Jr. Troopa's 12 s (the same turn shape: Super Charge, then Goombario).
+- Console 16:17 Final Bowser T4 (fb2, Normal Boots Goombario): no lock (best 1.07x), no re-read (fb2 had no entry either). Replayed,
+  the first read itself locks (52727cfb, 5116, 3.47x): live, the search began on the early maps while pictures were still coming in
+  and the end of the capture had late frames (gaps to 46 ms). Now the Goombario turns get 12 s (Ultra Boots T6: still none), and a
+  first search begun on the early maps is re-read once on the same placement with every picture (chgNextG, info.full).
+- Final Bowser T2's first capture (Mario check NCC 0.10) does not lock replayed either, with or without re-reads.
+- test_v211 4.

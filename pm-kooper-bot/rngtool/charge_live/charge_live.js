@@ -959,7 +959,12 @@ function chgSearch(maps, opts) {
  * and the press is the lead plus at most the max extra wait after it; dup / jr / fb1: the v76 retry limits (6 / 9 / 12 s
  * to start one) plus a search and the default lead. */
 const CHG_FORCE = [13, 9, 17, 21, 11, 15, 7, 19, 23, 25, 5, 27, 29, 31, 33, 35], CHG_ALT_MAX = 40;
-const CHG_PRESS = { hw: () => 11800 + 1000 * (num('lead') + num('zwwin')), dup: () => 9000, jr: () => 12000, fb1: () => 15000 };
+// v213 (console 2026-12-01 16:06, Normal Boots Hallway T1: no lock, best 1.02x; the page's re-reads never ran: nbhw had no entry here,
+// so its lock-by was 0 ms; replayed, the first re-read locks at 3.92x): nbhw as Jr. Troopa (Super Charge, then Goombario's turn)
+const CHG_PRESS = { hw: () => 11800 + 1000 * (num('lead') + num('zwwin')), dup: () => 9000, jr: () => 12000, nbhw: () => 12000, fb1: () => 15000,
+  // v213 (console 16:17, Normal Boots Goombario Final Bowser T4: no lock, no re-read: fb2 had no entry; replayed, it locks at 3.47x):
+  // the Goombario turns' press (his Charge confirm or his box A) comes as late as Jr. Troopa's; Ultra Boots T6 keeps none
+  fb2: () => (typeof fb2Nbg === 'function' && fb2Nbg() ? 12000 : 0) };
 /* the shift retries in the order the trigger level suggests: a level under a cut by < 1.5 may be the next frame (shift -1:
  * every picture one frame later), over a cut by < 1.5 the frame before (+1) */
 function chgShiftOrder(SA, T) {
@@ -993,6 +998,8 @@ async function chgRetry() {
  * then every picture one frame earlier / later for the other profiles. null: none left. */
 function chgGKey(G) { return G.map(f => (f ? Math.round(f.t * 10) : '-')).join(','); }
 function chgNextG() {
+  // v213: a first search that began on the early maps (pictures still coming) is re-read once on the same placement with every picture
+  if (CHG.early && CHG.early.give && CHG.earlyRedo !== CHG.trig) { CHG.earlyRedo = CHG.trig; return { G: chgGameFrames(null), info: { full: true } }; }
   const SA = chgShiftOrder(chgP().shiftAlts, CHG.trig), GS = [-1, 1], CA = chgP().cenAlts;
   // v88: the centre half a world unit to either side first (the same placement), then back to the measured centre
   if (CA && CHG.cen0 && (CHG.cenAlt || 0) < CA.length && !(chgP().shiftWide && SA && CHG.sweep < SA.length)) { const [dx, dy] = CA[CHG.cenAlt++], c = CHG.cen0; CHG.cen = [c[0] + dx, c[1] + dy, c[2]]; return { G: chgGameFrames(null), info: { cen: [dx, dy] } }; }

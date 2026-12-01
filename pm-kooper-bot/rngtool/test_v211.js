@@ -37,6 +37,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     return out; });
   console.log(JSON.stringify(g));
   ok(g.normal.four > 0 && g.ultra.four === 0, '2. Normal Boots Duplighosts aim at all 4 (dupNb4), Ultra Boots do not');
+  // 4. v213: the re-read clock for Normal Boots Hallway T1 and the Goombario Final Bowser turns (the 16:06 / 16:17 no-locks); Ultra Boots T6 none
+  const lb = await p.evaluate(() => { const T = window.__tot, ev = T.v111.ev, out = {};
+    out.nbhw = ev('CHG_PRESS.nbhw ? CHG_PRESS.nbhw() : 0');
+    for (const [boots, rt] of [['normal', 'goomba'], ['ultra', null]]) { const bs = document.getElementById('s-boots'); bs.value = boots; bs.dispatchEvent(new Event('change')); if (rt) { const e = document.getElementById('s-fbnbroute'); e.value = rt; e.dispatchEvent(new Event('change')); }
+      const i = boots === 'normal' ? T.RT().findIndex(s => s.nbg === 2) : T.RT().findIndex(s => s.turn === 'fb2_k'); T.setStep(i); out[boots] = ev('CHG_PRESS.fb2()'); }
+    // the early-maps re-read: the same placement first, once per Charge
+    out.redo = ev(`(() => { const keep = { early: CHG.early, trig: CHG.trig, frames: CHG.frames }, gf = chgGameFrames, sg = CHG.seenG; chgGameFrames = () => []; CHG.seenG = new Set(); CHG.trig = { t: 1 }; CHG.early = { give: true }; let a, b2 = null; try { a = chgNextG(); b2 = CHG.earlyRedo === CHG.trig ? { info: {} } : null; } finally { chgGameFrames = gf; CHG.seenG = sg; Object.assign(CHG, keep); } const b = b2; return [a && a.info, b && b.info && !b.info.full]; })()`);
+    return out; });
+  console.log(JSON.stringify(lb));
+  ok(lb.nbhw === 12000 && lb.normal === 12000 && lb.ultra === 0, '4. v213: re-reads allowed for Normal Boots Hallway T1 and Goombario Final Bowser (12 s), none for Ultra Boots T6');
+  ok(lb.redo[0] && lb.redo[0].full === true, '4. v213: a search begun on the early maps is re-read first on the same placement with every picture (' + JSON.stringify(lb.redo) + ')');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
