@@ -29,7 +29,8 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
   await p.goto('file://' + PAGE); await p.waitForTimeout(500);
   const res = await p.evaluate(({ runs, vars }) => {
     const T = window.__tot, ev = T.v111.ev; window.__nbgVars = vars;
-    for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba']]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
+    for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba'], ['s-nbcc', 'wait']]) {     // (v214: Wait it out is this test's flow; Press A: test_v214)
+      const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
     const step = t => T.RT().findIndex(s => s.nbg === t), out = [];
     for (const r of runs) {
       T.setStep(step(r.move === 'charge' ? 2 : r.move === 'headbonk' ? 4 : 6)); window.__r = r;
@@ -75,7 +76,8 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
     const F5 = T5.runs.map(r => Object.assign({ r }, fit(r)));
     const p5 = await b.newPage(); p5.on('pageerror', e => errs.push(String(e))); await p5.goto('file://' + PAGE); await p5.waitForTimeout(500);
     const res5 = await p5.evaluate(({ F5, vars }) => { const T = window.__tot, ev = T.v111.ev; window.__nbgVars = vars;
-      for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba']]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
+      for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba'], ['s-nbcc', 'wait']]) {     // (v214: Wait it out is this test's flow; Press A: test_v214)
+      const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
       const i5 = T.RT().findIndex(s => s.nbg === 5), out = [];
       for (const x of F5) { T.setStep(i5); window.__x = x;
         ev(`CHG.trig = { t: performance.now() }; FB2.t7 = { states: [{ a: { S: { s: window.__x.s[0], nc: window.__x.r.nc, coins: [] }, T: window.__x.r.J0 - 1 }, h: { ph: window.__x.ph }, l: 0, w: 1 }] }; FB2.nbgJ = null; window.__noKeyLater = true;`);

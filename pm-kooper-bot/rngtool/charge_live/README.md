@@ -6085,3 +6085,20 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   first search begun on the early maps is re-read once on the same placement with every picture (chgNextG, info.full).
 - Final Bowser T2's first capture (Mario check NCC 0.10) does not lock replayed either, with or without re-reads.
 - test_v211 4.
+
+## v214: Press A on Final Bowser T2 / T3 (Normal Boots Goombario) (the runner: "yes add press A to final bowser too")
+- With Press A (the Normal Boots Close Call setting, the default since v211), T2 / T3 work as Jr. Troopa's: after the Super Charge lock
+  nothing is beeped ("confirm Goombario's Charge whenever"); the bar hiding gives his confirm G (fb2BoxOpen: the read's shifts x the
+  lag, as fb2SetP's); his box A is planned on G + 73 .. G + 132 (an A before does nothing, after it the box ran out) and beeped
+  (lever boxA); the bar coming back for 3 frames reads the A (NB_BACK_H = 6, as Jr. Troopa's; not seen by the box's end + 60: the
+  plan's frame) and the turn goes on as before (fb2Confirm -> fb2SetP with the box A, -1..+1, in every state; the route to T3 / T4).
+- The model: Bowser's AI on the A + 16 (nbg_model.js; fb2_route/nbg_log.py: 2 emulator turns closed with A, exact to the roll).
+  fb2BoxLucky runs his Charge once per (hypothesis, G), then a frame at a time (the A only moves the AI): equal to the model's own
+  turn on all 81 box A frames of the 5 fixture turns, and to the emulator's outcome at each real A / run-out. The runs are made
+  between pictures (fb2BoxPrep, 6 ms slices, 40 hypotheses: the page holds under 30 ms at a time while his rays are captured; the
+  plan about 1.4 s after his confirm), the plan then from cache (~10 ms).
+- His rays' read (v209) starts at his confirm (fb2GchStart on the held states x confirm frames), its reweighing applies to the
+  turn's states made at the box A (FB2.t7.gchC).
+- Wait it out keeps v208's flow (the bar hiding is the confirm). test_v214 (test_v208 sets Wait it out).
+- Not verified: the bar's return after his box A in Final Bowser (Jr. Troopa's NB_BACK_H taken; console 16:06 Jr. Troopa read it
+  off the bar: nbBoxA how bar), nothing on console.

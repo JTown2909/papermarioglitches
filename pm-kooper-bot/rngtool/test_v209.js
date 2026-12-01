@@ -44,7 +44,7 @@ const step = (s, k) => (k < 0 ? back(s, -k) : fwd(s, k));
   // 4
   const T = fs.readFileSync(path.join(D, 'page_template.html'), 'utf8'), F2 = fs.readFileSync(path.join(D, 'charge_live', 'fb2_live.js'), 'utf8'), CL = fs.readFileSync(path.join(D, 'charge_live', 'charge_live.js'), 'utf8');
   ok(/@include charge_live\/gch_live\.js/.test(T) && /CHG_CAMS_GCH\*\/null/.test(fs.readFileSync(path.join(D, 'build_page.py'), 'utf8')), '4. gch_live.js inlined, its camera table filled by the build');
-  ok(/zN\.nbgMove === 'charge'\) fb2GchStart\(c, zN, out\)/.test(F2) && /gchFrame\(t\)/.test(CL), '4. a Goombario Charge confirm starts the read (fb2SetP); every picture goes to it (chgFrame)');
+  ok(/zN\.nbgMove === 'charge' && !\(FB2\.box && FB2\.box\.gch\)\) fb2GchStart\(c, zN, out\)/.test(F2) && /fb2GchStart\(c, z, pseudo\)/.test(F2) && /gchFrame\(t\)/.test(CL), '4. a Goombario Charge confirm starts the read (fb2SetP); every picture goes to it (chgFrame)');
   const PAGE = process.env.PAGE;
   if (PAGE && fs.existsSync(PAGE)) { const h = fs.readFileSync(PAGE, 'utf8'); ok(h.includes('const CHG_CAMS_GCH = {"centre":[-95'), '4. the built page carries the table (' + path.basename(PAGE) + ')'); }
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
