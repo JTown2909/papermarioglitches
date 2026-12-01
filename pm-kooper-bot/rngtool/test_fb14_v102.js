@@ -61,7 +61,7 @@ const logs = n => (globalThis.__slog || []).filter(x => x[0] === n).map(x => x[1
   } else ok(false, 'fixtures/e2e_v102.json missing'); }
 // 5. the Press check row (the runner: "last frame seems to be stuck on 1.1"): a Final Bowser lever press on the beeps shows there
 { const pg = fs.readFileSync(path.join(__dirname, 'charge_live', 'fb14_live.js'), 'utf8'), f2 = fs.readFileSync(path.join(__dirname, 'charge_live', 'fb2_live.js'), 'utf8');
-  ok((pg.match(/leverPressNote\(/g) || []).length === 2 && /leverPressNote\('Final Bowser T6, Do Nothing'/.test(f2), 'fb14Confirm (T1-T4), the T1 skip and fb2\'s T6 confirm report their press to the Press check row'); }
+  ok((pg.match(/leverPressNote\(/g) || []).length === 2 && /leverPressNote\(fb2LeverName\(zc\)/.test(f2) && /'T6, Do Nothing'/.test(f2), 'fb14Confirm (T1-T4), the T1 skip and fb2\'s T6 confirm report their press to the Press check row'); }
 (async () => {
   const PAGE = process.env.PAGE || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
   if (!fs.existsSync(PAGE)) { ok(false, 'page not built: ' + PAGE); } else {

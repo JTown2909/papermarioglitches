@@ -126,11 +126,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     await p.close(); }
   { const p = await open({ boots: 'normal', duproute: 'charge', fbnbroute: 'goomba' });
     const r = await p.evaluate(() => { const T = window.__tot, rows = [...document.querySelectorAll('#route-list li')].map(l => l.textContent);
-      const i = T.RT().findIndex(s => s.timed && s.nomodel); T.setStep(i); return { route: T.v110.fbnbRoute(), rows, step: T.RT()[i] && T.RT()[i].label, i }; });
+      const RT = T.RT(), um = RT.filter(s => s.timed && s.nomodel && /Goombario/.test(s.label || '')).length, nb = RT.filter(s => s.nbg).length; return { route: T.v110.fbnbRoute(), rows, um, nb }; });
     const want = ['T1: Charge; Do Nothing', 'T2: Bounce x3; Do Nothing', 'T3: Star Beam', 'T1: Peach Beam; Charge', '★T2: Charge; Charge - Close Call', '★T3: Charge; Charge - Close Call', '★T4: Charge; Headbonk x2 - Close Call, No Star Shield', "★T5: Jammin' Jelly - Close Call Wave, No Star Shield", '★T6: Charge; Do Nothing - Close Call, No Star Shield', '★T7: Charge; Do Nothing - Close Call, No Star Shield', '★T8: Bounce x6'];
     const k = r.rows.findIndex(x => /Normal Boots Goombario\) Phase 1/.test(x));
     ok(r.route === 'goomba' && k >= 0 && want.every(w => r.rows.includes(w)), '3. Normal Boots Goombario Final Bowser: selectable, its turns verbatim, the timed ones starred (' + r.rows.slice(k, k + 14).join(' | ') + ')');
-    ok(r.i > 0 && /untested/.test(r.step || ''), '3. its timed steps say untested and beep nothing');
+    ok(r.um === 0 && r.nb === 7, '3. since v208 its Phase 2 T2-T8 are beeped (' + r.nb + ' nbg steps, ' + r.um + ' left untested)');
     await p.close(); }
   { const p = await open({ prof: 'endgame', duproute: 'charge' });
     const rows = await p.evaluate(() => [...document.querySelectorAll('#route-list li')].map(l => l.textContent));
