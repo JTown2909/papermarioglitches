@@ -6053,3 +6053,16 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
 - **Layout** (the runner: "more room on the right"): main up to 1040 px (at least 860 beside the route), the route sidebar up to
   500 px, the route list larger, the camera preview's column wider. The preview's size does not change the Charge read: chgGrab
   draws the video itself into its own 640 x 480 raster; the preview is a fixed 640 x 480 canvas scaled by CSS.
+
+## v211: Normal Boots Duplighosts aim at all 4; Press A closes Goombario's box (console 2026-12-01 16:06)
+- The run: Duplighosts locked (3+ plan 77%, all 4 28%), 3+ copied. Jr. Troopa: every Super Charge locked or cross-checked, and
+  Goombario's rays (v209) read on all four of his Charges: confident (scores 5784-6828, next seed x1.74-2.25, next frame x1.12-1.42),
+  the rays' confirm frame equal to the status bar's every time (no offset on Jr. Troopa). Hallway T1's Super Charge did not lock.
+- **Duplighosts on Normal Boots** (the runner: "it is super important to get the 4 transform ... in a multiple frame window"): the
+  Do Nothing aims at the likeliest all-4 frame with the press spread up to 3 s past the base window (DUP_NB_LATER_S, the earliest
+  within DUP_NB_TOL 0.03 of the best; any goal but "3+ safe"). 400 Charge-locked seeds, the runner's spread (rms 1.77): all 4
+  22.7% -> 48.6%, 3+ 76.9% -> 68.3%, the wait into the window 0.5 -> 1.8 s. Ultra Boots unchanged.
+- **Press A on the beep is the Normal Boots Close Call default** (the runner: "waiting around for that long for it to close on its own
+  like 4+ times will be too slow"): confirm Goombario's Charge whenever, then A on the beep closes his box (as Cloud Nine's skip on
+  Final Bowser T1). Saved "Wait it out" settings move to Press A once (tot-nbccA). About 4.4 s saved a Close Call turn, about 5
+  points lower with +-1-frame presses (README v85 table). The no-roll turns (Jr. T1, Hallway T2-T4) say to close his box right away.

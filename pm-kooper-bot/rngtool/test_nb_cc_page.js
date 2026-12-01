@@ -203,7 +203,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
   check(to.length && to.every(x => x.to.works), 'Hallway T2 Time Out from the T1 carry: every planned press works');
   console.log('live reads: ' + JSON.stringify(r.live));
   check(r.live.every(x => x.P != null && x.cG === x.G && x.cP === x.P && x.src === 'bar' && /T3$/.test(x.step) && (x.blind || x.planAt <= x.G + 14)), 'live: the Charge confirm read from the bar hiding (hide 4), the plan made at once, the box A read from the bar\'s return (P + 6), the route on to T3');
-  check(r.defaultMode === 'wait', 'default: wait it out (the higher perfect-press chance)');
+  check(r.defaultMode === 'cancel', 'default: press A on the beep to close his box (v210, the runner: waiting for the box 4+ times is too slow)');
   check(r.wait.filter(x => x.floor !== undefined).every(x => x.floor != null), 'wait mode: the early plan has its floor right after the Super Charge (no target screen needed)');
   check(r.waitProf === 'jrcc_gchw', 'wait mode: the step plans the Charge confirm (jrcc_gchw)');
   console.log('no lock: ' + r.nolock + '\nno Charge: ' + r.noCharge + '\ndeath: ' + JSON.stringify(r.death));
