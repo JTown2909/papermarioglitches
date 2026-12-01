@@ -24,7 +24,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     return { row: document.getElementById('press-msg').textContent, i }; });
   ok(fbp.i >= 0 && /Last press · 1\.1 frames early/.test(fbp.row), 'Final Bowser press on the Press check row over the generic note: "' + fbp.row.slice(0, 90) + '"');
   const jr = fs.readFileSync(path.join(__dirname, 'charge_live', 'jr_live.js'), 'utf8'), fb = fs.readFileSync(path.join(__dirname, 'charge_live', 'fb14_live.js'), 'utf8');
-  ok((jr.match(/num\('jrfix'\)/g) || []).length === 1 && (jr.match(/jrFix\(\)/g) || []).length === 3 && !/jrfix|jrFix/.test(fb), 'jrfix read by the Jr. press read and carry only (v110: through jrFix, the built-in value + the setting), never by Final Bowser');
+  ok((jr.match(/num\('jrfix'\)/g) || []).length === 1 && (jr.match(/jrFix\(\)/g) || []).length === 4 && !/jrfix|jrFix/.test(fb), 'jrfix read by the Jr. press read and carry only (v110: through jrFix, the built-in value + the setting), never by Final Bowser (v209: also the Goombario Charge read clock)');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);
 })();

@@ -58,7 +58,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     // the T7 screen: the clock at the T7 menu + 60 now
     T.CHG.trig = { t: performance.now() - (r.menu + 60 - 16) * 33.427 };
     const ms = []; let n = 0;
-    while (n++ < 60) { const t0 = performance.now(); F.v122.planT7(); ms.push(Math.round(performance.now() - t0)); if (!FB.t7.plan || FB.t7.plan.none !== 'working') break; await new Promise(z => setTimeout(z, 30)); }
+    while (n++ < 150) {   // v209: 60 polls (~2-4 s) ran out on a 4-CPU machine while the worker shared it (each replan still ~30 ms)
+      const t0 = performance.now(); F.v122.planT7(); ms.push(Math.round(performance.now() - t0)); if (!FB.t7.plan || FB.t7.plan.none !== 'working') break; await new Promise(z => setTimeout(z, 30)); }
     return { ms, plan: FB.t7.plan && { none: FB.t7.plan.none || null, states: FB.t7.plan.states, planned: FB.t7.plan.planned }, working: T.SLOG.filter(e => e.ev === 'fb2T7Working').length };
   }, FIX.runs);
   console.log('  T7 replans (ms): ' + t7.ms.join(' ') + ' -> ' + JSON.stringify(t7.plan));
