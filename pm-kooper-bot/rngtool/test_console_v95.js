@@ -53,7 +53,7 @@ const inWin = (c, x, a, b, ph) => { const F = Math.floor(c + x + (ph || 0) + 0.5
   // ---- 3. the FB2 edge rule
   const src = fs.readFileSync(path.join(__dirname, 'charge_live', 'fb2_live.js'), 'utf8');
   check(/if \(!\(plan\.pp7 >= num\('zwedge'\)\)\)/.test(src) && /No edge, press normally/.test(src), '3. fb2PlanT7: a perfect-press 7 share under Best chance (zwedge) is "No edge, press normally", no countdown (906bfb29 T7: pp7 ' + FIX.fb2_906.t7.pp7 + ', win 0, doubt ' + FIX.fb2_906.t7.doubt + ')');
-  check(/if \(!\(pl\.pp >= num\('zwedge'\)\)\)/.test(src), '3. fb2PlanK: the popup beep under the same rule');
+  check(/: !\(pl\.pp >= num\('zwedge'\)\)\)/.test(src), '3. fb2PlanK: the popup beep under the same rule (v224: the Ultra Boots side of the NB Goombario ternary)');
   const live = await p.evaluate(() => { const T = window.__tot, F = window.__fb2, FB = F.FB2; T.setStep(T.RT().findIndex(s => s.turn === 'fb2_pb'));
     // states that can never give 7: a T7 with one state whose Power Bounce is simulated; the edge set above any share
     document.getElementById('s-zwedge').value = '1.01';
