@@ -6298,3 +6298,15 @@ The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to 
   edge caption is now "on the edge".
 - test_v226 also covers the close hold (a dip that comes back is no close; the real close counts once at its own time; a Hallway close
   is not held).
+
+## v227 (console 2026-12-03 16:11, Ultra Boots Final Bowser)
+
+- T3 "flipping around": four replans on new bolts each picked the beeping frame at the same press time, yet cut and restarted the
+  beeps (the same-frame check looked only at a refine's `FB14.prevPlan`). A replan now compares with the plan beeping (`st.plan`).
+- T3 also went 1943 -> 1817 -> 1943: a beeping frame whose perfect-press share fell under the cut now stays while its realistic
+  chance is within `FB14_KEEP_SLACK` (0.02) of the pick's (`fb14ReplanKeptCurrent` with `cut: true`).
+- T4 waited 9.3 s on the Charge menu (keyLater): `FB14_KEY_S4` 10 -> 6 s, as T2 / T3.
+- The Phase 1 bounce cap (4 / 5 vs 3) is two rows with a check in the route list under the Phase 1 turns (Ultra Boots only);
+  the header dropdown is gone (`s-fbp1cap` stays as the hidden setting).
+- Open: T2 was a real hit with an on-time press on a 99.7% plan, and T4's wave never came: the states were off (T1's fresh lock
+  doubt 0.395; T4's lock matched 325 of 12000 carried). Needs an emulator replay.

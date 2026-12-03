@@ -902,7 +902,8 @@ function fb14EarlyT2(t) {
   slog('fb14StepByOutcome', { from: routeStep, to: j, why: hit ? 'T1 hit read' : 'T1 over (10 HP held through Bowser\'s turn)', afterMs: Math.round(t - FB14.pT[1]) });
   FB14.earlyT2 = { t, lb: FB14.lastBurst ? Object.assign({}, FB14.lastBurst) : null }; setStep(j);
 }
-const FB14_KEY_S = 6, FB14_KEY_S4 = 10;     // v169 (today's 44 T1-T3 beeps: the stated chance held - 75-85% plans missed 73% - so a 0.8 beep is a 1-in-5 hit; T4's 10 s look-ahead gave its 92-100% beeps): T2 / T3 look up to 6 s on (was 3) for a 90% frame (or 10 points more)     // v149 (the runner: "Turn 4 is non-negotiable"): T4 looks up to 10 s on for a 90% frame
+const FB14_KEY_S = 6, FB14_KEY_S4 = 6;     // v227 (console 12-03 16:11 T4: a 9.3 s wait on the Charge menu, the runner: "almost making me wait 10 seconds"): T4 looks 6 s on, as T2 / T3
+//     // v169 (today's 44 T1-T3 beeps: the stated chance held - 75-85% plans missed 73% - so a 0.8 beep is a 1-in-5 hit; T4's 10 s look-ahead gave its 92-100% beeps): T2 / T3 look up to 6 s on (was 3) for a 90% frame (or 10 points more)     // v149 (the runner: "Turn 4 is non-negotiable"): T4 looks up to 10 s on for a 90% frame
 function fb14HpWatch(t, present) {
   /* v86: the watch follows the last lever confirmed (T1-T3), not the route's step: the step moves on at the confirm, so v82-v85
    * watched the next turn instead and never saw a hit on the turn just played (the hit is read 2-25 s after the confirm). It
@@ -1411,7 +1412,9 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   const pl = { turn, sk: skp || undefined, target: C.target, p: C.p, pp: C.pp, win: C.w.length, pStates: C.pStates, doubt: +Wg.doubt.toFixed(3), floor: dEff > Wg.doubt ? +dEff.toFixed(3) : undefined, fresh: FB14.fresh ? true : undefined, relock: FB14.relock || undefined, states: Wg.list.length, broad: C.broad, ms, from, W, w: C.w, tPress: fbPressT(C.target), blind: fb14Blind(turn), coinWarn: coinWarn || undefined };
   const plan0 = FB14.plan; FB14.plan = pl; if (cAt != null) return pl;
   if (FB14.noEdge) FB14.noEdge[turn] = false;
-  const prev = FB14.prevPlan, same = prev && prev.target === C.target && Math.abs(prev.tPress - pl.tPress) < 5;   // v76: a replan on the same frame keeps the beeps already scheduled
+  // v227 (console 12-03 16:11 T3: four replans on new bolts kept 1943 / 1942 at the same press time, yet each cut and restarted the beeps):
+  // a replan outside a refine (no prevPlan) compares with the plan now beeping
+  const prev = FB14.prevPlan || (st.plan && st.plan.fb14 === turn && !st.plan.stopped ? st.plan : null), same = prev && prev.target === C.target && Math.abs(prev.tPress - pl.tPress) < 5;   // v76: a replan on the same frame keeps the beeps already scheduled
   // v106 (fb1006 T3: a plan's first beep fell before it was scheduled, two beeps, then a new series): a series plays whole or
   // not at all; one that has begun is never replaced (the plan stays the old one)
   if (!same && typeof beepsInFlight === 'function' && beepsInFlight() && st.plan && st.plan.fb14) { slog('fb14ReplanHeld', { turn, target: C.target, kept: st.plan.target }); FB14.plan = plan0; return true; }
@@ -1508,7 +1511,7 @@ function fb14FreshQuiet() {
   const SP = st.plan; if (!SP || SP.prof !== 'fb14' || SP.stopped || !SP.tPress || SP.fb14 !== (fb14Step() || {}).fb14) return null;
   const dt = SP.tPress - performance.now(); return dt > -300 && dt < FB14_FRESH_QUIET_MS && (FB14.doubt || 0) < FB14_FRESH_QUIET_DOUBT ? dt : null;
 }
-const FB14_KEEP_GAIN = 0.06, FB14_CARRY_FRESH = true, FB14_ANCHOR_RTOL = 0.03, FB14_NARROW_GAIN = 0.1, FB14_FREEZE_MS = 1200;
+const FB14_KEEP_SLACK = 0.02, FB14_KEEP_GAIN = 0.06, FB14_CARRY_FRESH = true, FB14_ANCHOR_RTOL = 0.03, FB14_NARROW_GAIN = 0.1, FB14_FREEZE_MS = 1200;
 function fb14Anchor(C, from, W, turn, PD, nKept) {
   FB14.anchor = FB14.anchor || {}; const A = FB14.anchor[turn];
   if (C.none || C.target == null) return C;
@@ -1540,7 +1543,11 @@ function fb14Anchor(C, from, W, turn, PD, nKept) {
   // v160 (console 11-26 10:52 T3: 2.2 s before the press a replan left the runner's 3-frame 1486 for a 1-frame 1464, 0.67 against 0.62 for
   // the best 2+ run; pressed 1 late, hit): a replan keeps the anchor's frame over a narrower pick unless it gains FB14_NARROW_GAIN
   if (pick != null && A !== pick && A >= from && A <= from + W && okA(A) && runL(pick) < runL(A) && real(pick) < real(A) + FB14_NARROW_GAIN) { slog('fb14ReplanKeptWide', { turn, anchor: A, runA: runL(A), realA: +real(A).toFixed(3), pick, runP: runL(pick), realP: +real(pick).toFixed(3) }); pick = A; }
-  if (pick != null && K != null && pick !== K && K >= from && K <= from + W && okA(K) && real(pick) < real(K) + FB14_KEEP_GAIN) { slog('fb14ReplanKeptCurrent', { turn, kept: K, realK: +real(K).toFixed(3), pick, realP: +real(pick).toFixed(3) }); pick = K; }
+  // v227 (console 12-03 16:11 T3: 1817 -> 1943 -> 1817 -> 1943, the beeping 1943 left for the anchor's 1817 on a 0.04 lower chance, the
+  // runner hearing the countdown restart each time): a beeping frame whose perfect-press share fell under the cut still stays while
+  // its realistic chance is within FB14_KEEP_SLACK of the pick's
+  const Kin = K != null && K >= from && K <= from + W && (C.b == null || K + Dk <= C.b);
+  if (pick != null && K != null && pick !== K && Kin && (okA(K) ? real(pick) < real(K) + FB14_KEEP_GAIN : real(K) >= real(pick) - FB14_KEEP_SLACK)) { slog('fb14ReplanKeptCurrent', { turn, kept: K, realK: +real(K).toFixed(3), pick, realP: +real(pick).toFixed(3), cut: okA(K) ? undefined : true }); pick = K; }
   if (pick === C.target) { if (C.target !== A) slog('fb14ReplanMoved', { turn, anchor: A, target: C.target, pp: +C.pp.toFixed(3), real: +real(pick).toFixed(3) }); return C; }
   const okR = c => honest(c) >= thr - 1e-12; let s0 = pick, e0 = pick; while (s0 - 1 >= from && okR(s0 - 1)) s0--; while (e0 + 1 <= from + W && okR(e0 + 1)) e0++;
   slog('fb14ReplanNear', { turn, anchor: A, best: C.target, bestPP: +C.pp.toFixed(3), bestReal: +real(C.target).toFixed(3), target: pick, pp: +honest(pick).toFixed(3), real: +real(pick).toFixed(3), win: e0 - s0 + 1 });
