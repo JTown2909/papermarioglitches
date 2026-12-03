@@ -31,7 +31,7 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
     const T = window.__tot, ev = T.v111.ev; window.__nbgVars = vars;
     for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba'], ['s-nbcc', 'wait']]) {     // (v214: Wait it out is this test's flow; Press A: test_v214)
       const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
-    const step = t => T.RT().findIndex(s => s.nbg === t), out = [];
+    const step = t => T.RT().findIndex(s => s.nbg === t && !s.nbgGoal), out = [];     // (v225: the v223 route's T5 / T6 are goal turns, test_v225b)
     for (const r of runs) { if (step(r.move === 'charge' ? 2 : r.move === 'headbonk' ? 4 : 6) < 0) continue;     // v223: the runner's new phase 2 has no T5-T8 steps (Do Nothing turns not on the route now)
       T.setStep(step(r.move === 'charge' ? 2 : r.move === 'headbonk' ? 4 : 6)); window.__r = r;
       const a = ev(`(() => { const r = window.__r, z = fb2Nbg(), S = { s: r.s61, nc: r.nc61 }; fb2Idle(S, 61, r.G, r.ph); return fb2AInbg(S, r.G, r.ph, true, true, z); })()`);
@@ -78,7 +78,7 @@ const runs = X.runs.filter(r => r.P == null).map(r => {
     const res5 = await p5.evaluate(({ F5, vars }) => { const T = window.__tot, ev = T.v111.ev; window.__nbgVars = vars;
       for (const [id, v] of [['s-boots', 'normal'], ['s-fbnbroute', 'goomba'], ['s-nbcc', 'wait']]) {     // (v214: Wait it out is this test's flow; Press A: test_v214)
       const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change')); }
-      const i5 = T.RT().findIndex(s => s.nbg === 5), out = [];
+      const i5 = T.RT().findIndex(s => s.nbg === 5 && !s.nbgGoal), out = [];     // (v225: the v223 route's T5 is Repel Gel, test_v225b)
       if (i5 < 0) return out;     // v223: the runner's new phase 2 has no T5 Jelly step (its model stays; test_nbg_model)
       for (const x of F5) { T.setStep(i5); window.__x = x;
         ev(`CHG.trig = { t: performance.now() }; FB2.t7 = { states: [{ a: { S: { s: window.__x.s[0], nc: window.__x.r.nc, coins: [] }, T: window.__x.r.J0 - 1 }, h: { ph: window.__x.ph }, l: 0, w: 1 }] }; FB2.nbgJ = null; window.__noKeyLater = true;`);
