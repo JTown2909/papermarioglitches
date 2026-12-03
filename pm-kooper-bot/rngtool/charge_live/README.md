@@ -6216,3 +6216,21 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   branches): no steps, nothing beeped; T9's step says it has no carried seed. The old T5 Jelly / T6-T7 Do Nothing / T8 models stay in
   fb2_live.js (test_nbg_model). Turn-level stars (timed / star) for turns with no beeped step. test_v110 / test_v208 / test_v211 /
   test_route_texts follow the new route.
+
+## v224: Normal Boots Goombario phase 2: T7 / T8 beeped (emulator, 2026-12-03)
+- fb2_route/nbg_route_log.py plays the runner's v223 route in the emulator from the T2 menu (MODE=make: T2 / T3 Super Charge +
+  Goombario Charge, T4 Super Charge + Headbonk, T5 Repel Gel, T6 Jammin' Jelly, Bowser's wave on T5, T6 or not yet) and logs T7-type
+  turns (MODE=turn). nbg_turn_check.js checks each against charge_live/nbg_model.js: 29 / 29 popup turns and 5 / 5 Do Nothing turns
+  exact, seed by seed, to Bowser's choice and the Close Call roll (4 seeds, the wave on T6 and on T5). fixtures/nbg_t7.json.
+- Bowser's wave KOs Goombario for 3 turns, so with it behind him (T5 or T6) there is no Goombario move on T7 / T8. The lever is
+  Mario's Super Charge "+3" popup: an A on popup frame K (from the Super Charge confirm) in 77..136 runs Bowser's AI on K + 40; a
+  press earlier or later does nothing and the popup runs out at 137 (AI on 177). The same window as the Ultra Boots route's.
+  With no wave yet, Goombario is up and his Do Nothing is the lever (as T2-T4).
+- T7 goal: no Star Shield (and not Recover); T8: no Star Shield and no wave. Blind odds: T7 about 24 %, T8 about 24 % with the
+  wave on T6, about 5 % with it on T5 (a wave possible again).
+- Settings "Bowser's wave" (Normal Boots Goombario only): T6 (default) / T5 / not yet. It sets Bowser's wave counter for T7 / T8
+  and whether the beep is the popup A or Goombario's Do Nothing.
+- The popup close read (fb2SeenK -> fb2NbgSeenK) moves the route T7 -> T8 -> T9; a popup not seen is taken as run out.
+- T5 / T6 and T9 are still not beeped: T9 needs Bowser's T8 attack (guarded, a Close Call or a KO + Life Shroom) carried to it.
+- test_v224 (model exact on the fixture, the page's AI at the real popup A, fb2PlanK aims at a no-Star-Shield frame, the route
+  moves, the setting); test_v110 follows the starred T8.

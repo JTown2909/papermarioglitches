@@ -19,7 +19,7 @@
    * 5 draws each, one more particle every 2 frames from AI + 66 (5, 10, 15); the roll comes before that frame's particles */
   const WAVE_PRE = { 29: 1, 66: 5, 68: 10, 70: 15 };
   const MENU = { slam: 101, fire: 134, claw: 83, wave: null };
-  const K = { dnAI: 13, boxLo: 73, boxHi: 132, boxNone: 133, boxAI: 16 };
+  const K = { dnAI: 13, boxLo: 73, boxHi: 132, boxNone: 133, boxAI: 16, popLo: 77, popNone: 137, popAI: 40 };     // v224: popLo / popNone / popAI: Mario's "+3" popup A (Goombario KO'd), as fb2's KMIN / KMAX
   /* the events of a turn: list of { f, what } with Mario's charge at 0 */
   function events(o) {
     const ev = new Map(), get = f => { let e = ev.get(f); if (!e) { e = { eio: [], ai: false, hits: 0 }; ev.set(f, e); } return e; };
@@ -28,6 +28,7 @@
     let ai;
     if (o.move === 'headbonk') { get(o.G + 47).hits = 10; get(o.G + 73).hits = 10; ai = o.G + 125; }     // v208: Headbonk x2 (Goombario charged 6: 10 sparks a hit; the action command in each window)
     else if (o.move === 'charge') { get(o.G + 14).eio.push(o.G + 59); get(o.G + 17).eio.push(o.G + 62); ai = (o.P != null ? o.P : o.G + K.boxNone) + K.boxAI; }
+    else if (o.move === 'popup') ai = (o.P != null && o.P >= K.popLo && o.P < K.popNone ? o.P : K.popNone) + K.popAI;     // v224: no Goombario turn (KO'd by the wave); P = the popup A
     else ai = o.G + K.dnAI;
     get(ai).ai = true;
     return { ev, ai };
@@ -78,10 +79,13 @@
     if (!pre || pre.f !== ai) return varsList.map(v => turn(S0, f0, Object.assign({}, o, { vars: v })));
     return varsList.map(v => { const r = turn(clone(pre.S), ai, Object.assign({}, o, { vars: v })); r.coins = pre.coins.concat(r.coins); return r; });
   }
-  /* Bowser's vars before his turn on phase-2 turn t (the route: T1 Peach Beam, no Star Rod, no wave before T5; wave on T5) */
-  function vars(t, last) {
+  /* Bowser's vars before his turn on phase-2 turn t (the route: T1 Peach Beam, no Star Rod, no wave before T5; wave on T5).
+   * v224, wave: the turn of Bowser's Draining Shockwave on the runner's v223 route (5 / 6, 0: none yet; undefined: the old route's T5) */
+  function vars(t, last, wave) {
     const v = Rc.fbnbVars(t);
-    if (t >= 6) v.sinceShock = t - 6;           // the T5 wave
+    if (wave === 5 || wave === 6) v.sinceShock = Math.max(0, t - 1 - wave);
+    else if (wave === 0) v.sinceShock = t - 1;
+    else if (t >= 6) v.sinceShock = t - 6;           // the T5 wave
     if (last) { v.sinceSlam = last.slam != null ? last.slam : v.sinceSlam; v.sinceClaw = last.claw != null ? last.claw : v.sinceClaw; }
     return v;
   }

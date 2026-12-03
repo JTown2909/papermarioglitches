@@ -378,6 +378,7 @@ details[open] summary { margin-bottom: 10px; }
     <label class="f" style="margin:0">Duplighosts route<select id="s-duproute"><option value="rta">Ultra Boots Spiny Surge (no lock)</option><option value="charge" selected>Ultra Boots Bombette</option></select><small id="duproute-note"></small></label>
     <label class="f" style="margin:0">Jr. Troopa route<select id="s-jrroute"><option value="pl">Ultra Boots Partnerless</option><option value="charge">Ultra Boots Bombette</option><option value="shine">Ultra Boots Bombette (old shine lock)</option></select></label>
     <label class="f" style="margin:0">Final Bowser route<select id="s-fbroute"></select><select id="s-fbnbroute" hidden><option value="cap">Normal Boots Power Bounce cap</option><option value="goomba">Normal Boots Goombario (untested)</option></select></label>
+    <label class="f" style="margin:0" id="nbgwave-row" hidden>Bowser's wave (Normal Boots Goombario phase 2)<select id="s-nbgwave"><option value="6" selected>on T6 (the plan: no wave possible on T8)</option><option value="5">on T5</option><option value="0">not yet</option></select><small>sets his counters for the T7 / T8 beeps</small></label>
     <p class="note cat-none" style="margin:0"><b class="cat-name">This category</b>: no route yet.</p>
 </aside>
 </div>
@@ -392,7 +393,7 @@ const FRAME = R.FRAME_MS;
 const $ = id => document.getElementById(id);
 
 /* ---------- settings ---------- */
-const SET = ['react', 'lag', 'off', 'min', 'lead', 'beeps', 'gapms', 'range', 'vlag', 'wthr', 'tmatch', 'cpu', 'zoom', 'voff', 'pfix', 'jrfix', 'prof', 'chgsc', 'chgdx', 'chgdy', 'fb2t5', 'wtype', 'zwwin', 'zwlater', 'zwedge', 'chgcpu', 'crate', 'duproute', 'jrroute', 'dupgoal', 'boots', 'nbcc', 'fbhp', 'fbc9', 'fbnbroute', 'fbp1cap', 'menustart', 'menums'];
+const SET = ['react', 'lag', 'off', 'min', 'lead', 'beeps', 'gapms', 'range', 'vlag', 'wthr', 'tmatch', 'cpu', 'zoom', 'voff', 'pfix', 'jrfix', 'prof', 'chgsc', 'chgdx', 'chgdy', 'fb2t5', 'wtype', 'zwwin', 'zwlater', 'zwedge', 'chgcpu', 'crate', 'duproute', 'jrroute', 'dupgoal', 'boots', 'nbcc', 'fbhp', 'fbc9', 'fbnbroute', 'fbp1cap', 'menustart', 'menums', 'nbgwave'];
 function loadSettings() { try { const s = JSON.parse(localStorage.getItem('tot-settings') || '{}'); if (s.lead === '4' && !localStorage.getItem('tot-lead15')) { s.lead = '1.5'; localStorage.setItem('tot-lead15', '1'); } if (!localStorage.getItem('tot-beeps3')) { if (s.beeps === '4' || s.beeps === undefined) s.beeps = '3'; localStorage.setItem('tot-beeps3', '1'); } let mig = false; if (!localStorage.getItem('tot-nbccA2')) { if (s.nbcc === 'wait' || s.nbcc === undefined) { s.nbcc = 'cancel'; mig = true; } localStorage.setItem('tot-nbccA', '1'); localStorage.setItem('tot-nbccA2', '1'); }     // v211: Press A once for everyone (the runner); v215: saved (v211-v214 set it on screen only, so a reload went back to Wait it out)
   if (!localStorage.getItem('tot-jrpl')) { if (s.jrroute === 'charge' || s.jrroute === undefined) s.jrroute = 'pl'; localStorage.setItem('tot-jrpl', '1'); } SET.forEach(k => { if (s[k] !== undefined && $('s-' + k)) { $('s-' + k).value = s[k]; if ($('s-' + k).tagName === 'SELECT' && $('s-' + k).selectedIndex < 0) $('s-' + k).selectedIndex = 0; } }); if (mig) saveSettings(); } catch (e) {} }
 function saveSettings() { try { const s = {}; SET.forEach(k => s[k] = $('s-' + k).value); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} }
@@ -768,9 +769,13 @@ const ENDGAME_NB_FBG = [
     // here, Bowser's blocked hits in this fight): no steps, nothing beeped there; T9 has no carry to plan from yet
     { text: 'T5: Repel Gel; Do Nothing - Wave? No Star Shield', steps: [], timed: true },
     { text: 'T6: Jammin\' Jelly; Do Nothing - Wave? No Star Shield', steps: [], timed: true },
-    { text: 'T7: Charge; Do Nothing - No Star Shield', steps: [], timed: true },
-    { text: 'T8: Charge; Do Nothing - No Star Shield, No Wave', steps: [] },
-    { text: 'T9: Bounce x6', star: true, steps: [{ label: 'Power Bounce → 6, with Mario on 1 or 3 HP (not beeped yet: T5-T8 are not modelled, so no seed is carried to it)', cat: 'B', nb: true, nomodel: 'T5-T8 of this route (Repel Gel, the Jelly turn, Bowser\'s blocked hits) are not modelled yet, so nothing carries the seed to T9: no beep' }] } ] } ];
+    // v224: T7 / T8 beeped (fb2_route/nbg_route_log.py: the route played to T7 in the emulator, T5's Repel Gel lasting Bowser's T5 / T6 turns;
+    // nbg_turn_check.js: the Do Nothing model exact to his choice with the game's vars): the Super Charge locks the seed, Goombario's Do Nothing
+    // is the lever, the goal Bowser's choice alone (NBG_GOALS: Mario guards, the Life Shrooms catch a KO). Bowser's wave counter: Settings s-nbgwave
+    // (the wave KOs Goombario for 3 turns: with it behind, Settings "Bowser's wave" T5 / T6, the lever is the Super Charge's "+3" popup A: nbgPopup)
+    { text: 'T7: Charge; Do Nothing - No Star Shield', steps: [{ label: 'Super Charge (its rays lock the seed), then the beep: Goombario KO\'d by the wave → close the +3 popup with A on it; Goombario up (no wave yet) → his Do Nothing on it → no Star Shield (guard his attack)', cat: 'S', nb: true, chg: 'fb2', turn: 'fb2_k', nbg: 7, nbgMove: 'donothing', nbgGoal: 'noshield', nbgPopup: true, pre: [{ cat: 'M', id: 'fb2_charge' }] }] },
+    { text: 'T8: Charge; Do Nothing - No Star Shield, No Wave', steps: [{ label: 'Super Charge (its rays lock the seed again), then the beep: +3 popup A (Goombario KO\'d) or his Do Nothing (Goombario up) → no Star Shield, no wave (guard his attack)', cat: 'S', nb: true, chg: 'fb2', turn: 'fb2_k', nbg: 8, nbgMove: 'donothing', nbgGoal: 'noshieldwave', nbgPopup: true, pre: [{ cat: 'M', id: 'fb2_charge' }] }] },
+    { text: 'T9: Bounce x6', star: true, steps: [{ label: 'Power Bounce → 6, with Mario on 1 or 3 HP (not beeped yet: T8 is beeped, but Bowser\'s T8 attack is not carried to T9 yet)', cat: 'B', nb: true, nomodel: 'Bowser\'s T8 attack in this route (guarded, a Close Call or a KO and Life Shroom) is not modelled yet, so nothing carries the seed from T8 to T9: no beep' }] } ] } ];
 const FBNB_CAP = (() => { const c = [120, 72, 43, 25, 15, 9]; let p = 1; const out = {}; for (let n = 3; n <= 8; n++) { p *= Math.min(101, c[n - 3] + 1) / 101; out[n] = p; } return out; })();
 const fbnbCapText = () => [4, 5, 6, 7].map(n => n + '+ ' + (FBNB_CAP[n] >= 0.1 ? Math.round(100 * FBNB_CAP[n]) : (100 * FBNB_CAP[n]).toFixed(1)) + '%').join(', ');
 /* v86 (charge_live/README.md v86 section 3): Bowser's turn after Goombario's Charge and the Power Bounce against him are now
@@ -2080,7 +2085,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v223';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v224';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2721,6 +2726,7 @@ function applyProfile() {
   const P = PROF(); useTarget(); cancelBeeps(); st.plan = null; stripData.key = null;
   { const z = isRoute() && RT()[routeStep]; st.fightNow = z ? fightName(z) : null; }     // v121: the fight on screen, for a boots change (the menu has switched routes by then)
   { const l = $('s-fbp1cap') && $('s-fbp1cap').closest('label'); if (l) l.style.display = bootsNow() === 'normal' ? 'none' : ''; }     // v222 (the runner: "remove the P1 bounce tab for the normal boots route")
+  { const l = $('nbgwave-row'); if (l) l.hidden = !(bootsNow() === 'normal' && fbnbRoute() === 'goomba'); }     // v224: the wave's turn for T7 / T8
   $('route').hidden = !isRoute(); $('legend4').hidden = !R.TOP[PROF().id]; $('legend4-text').textContent = /^jrpb5/.test(PROF().id) ? 'top band: 6+ bounces' : 'top band: all 4 copy';
   if (isRoute()) {
     routeStep = Math.min(routeStep, RT().length - 1); const S = RT()[routeStep], C = CAT[S.cat];
@@ -2782,6 +2788,7 @@ function dupRouteNote() {
 }
 $('s-nbcc').addEventListener('change', () => { saveSettings(); slog('nbccMode', { mode: nbccMode() }); if (typeof JRT !== 'undefined' && JRT.cancel && !JRT.cancel.done) cancelBeeps(); applyProfile(); if (typeof routeOddsShow === 'function') routeOddsShow(); });
 $('s-fbnbroute').addEventListener('change', () => { saveSettings(); slog('fbnbRoute', { route: fbnbRoute() }); applyProfile(); fbRouteMenu(); });
+$('s-nbgwave').addEventListener('change', () => { saveSettings(); slog('nbgWave', { wave: $('s-nbgwave').value }); applyProfile(); });
 /* v112 (3): one Final Bowser route menu that follows the Boots selector: Ultra Boots lists its one route, Normal Boots its two (the
  * choice is kept in the hidden s-fbnbroute, the saved fbnbroute key, so it survives a trip to Ultra Boots and back) */
 function fbRouteMenu() {
