@@ -261,6 +261,14 @@ function chgCostAdd(a, b, m) {
   const pts = m.concat([b]); for (let k = 0; k < 5 && k + 1 < pts.length; k++) C.p[k] += pts[k + 1] - pts[k];
 }
 function chgCostSum() { const C = CHG.cost; if (!C || !C.n) return null; const f = x => +(x / C.n).toFixed(1); return { n: C.n, ms: f(C.tot), over16: +(C.over / C.n).toFixed(2), max: Math.round(C.max), coin: f(C.p[0]), chg: f(C.p[1]), jr: f(C.p[2]), hpfb: f(C.p[3]), rest: f(C.p[4]) }; }
+/* v226 (console 2026-12-03 15:15, Normal Boots Goombario: Hallway T4's lock left the reader 'locked' (the coin tracker only) through the
+ * Hallway's T5 Power Bounce, Phase 1's holding step and phase 2 T2: no Super Charge was triggered until the route was stepped by hand to T3
+ * (whose step change resets the reader). On a Normal Boots Final Bowser step the lock of an earlier fight (Duplighosts, Jr. Troopa,
+ * Hallway) is stale: the reader watches again */
+function chgNbFbStale() {
+  const s = isRoute() && RT()[routeStep]; if (!s || !s.nb || s.chg !== 'fb2' || !CHG.prof) return false;
+  return ['hw', 'nbhw', 'jr', 'dup'].includes(CHG.prof.id);
+}
 function chgFrame(t, present) {
   if (typeof gchFrame === 'function') gchFrame(t);     // v209: Goombario's Charge rays (gch_live.js), whatever the reader does
   if (V.frames % 15 === 0) chgShow();
@@ -273,7 +281,7 @@ function chgFrame(t, present) {
   // Charge were never seen): once the Hallway is done, the reader watches again (a retry's Charge, or Final Bowser's arena -> Phase 1)
   // v194 (console 11-29 16:59, on v193: v192's move to Phase 1 at the Hallway's last press left the Hallway's lock in the reader on Phase 1's
   // step, where this check did not run: Phase 1's Charge was never read, no beep): a Hallway lock on Phase 1's step is reset too
-  if (['locked', 'nolock', 'failed'].includes(CHG.state) && isRoute() && ((st.hwDone && chgHallStep(RT()[routeStep])) || (RT()[routeStep] && RT()[routeStep].fbp1 && CHG.prof && CHG.prof.id === 'hw'))) { slog('chargeRearmAfterHallway', { from: CHG.state, step: routeStep }); chgReset(); }
+  if (['locked', 'nolock', 'failed'].includes(CHG.state) && isRoute() && ((st.hwDone && chgHallStep(RT()[routeStep])) || (RT()[routeStep] && RT()[routeStep].fbp1 && CHG.prof && CHG.prof.id === 'hw') || chgNbFbStale())) { slog('chargeRearmAfterHallway', { from: CHG.state, step: routeStep, prof: CHG.prof && CHG.prof.id }); chgReset(); }
   if (CHG.state !== 'idle' && CHG.state !== 'notseen' && CHG.state !== 'armed' && CHG.state !== 'capture') { chgCoin(t, present); return; }
   if (!chgStepActive()) { if (CHG.state !== 'idle') chgReset(); return; }
   if (present && V.presentSince) CHG.menuSince = V.presentSince;            // the turn-1 menu's coin (for the q check)

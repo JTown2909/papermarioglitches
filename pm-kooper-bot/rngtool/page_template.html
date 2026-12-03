@@ -106,6 +106,12 @@ canvas { display: block; width: 100%; height: 86px; }
 .spins { font-family: var(--mono); font-size: .9rem; letter-spacing: .12em; word-break: break-all; color: var(--muted); min-height: 1.5em; }
 .spins b { color: var(--gold); font-weight: 700; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+/* v226: the Boots setting as two rows with a check (Normal Boots on top; Ultra Boots the default); the hidden select keeps the value */
+.bootspick { margin: 0 0 0 auto; display: grid; gap: 2px; font-size: .86rem; }
+.bootspick button { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--muted); font: inherit; cursor: pointer; text-align: left; }
+.bootspick button[aria-checked="true"] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
+.bootspick .ck { display: inline-block; width: 1em; text-align: center; }
+.bootspick button[aria-checked="true"] .ck::before { content: "\2713"; }
 label.f { display: grid; gap: 4px; align-content: start; font-size: .86rem; color: var(--muted); }
 label.f input, label.f select { font-family: var(--mono); font-size: .95rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
 label.c { display: flex; gap: 8px; align-items: center; font-size: .88rem; }
@@ -366,7 +372,7 @@ details[open] summary { margin-bottom: 10px; }
       <div id="route" hidden style="display:grid; gap:6px">
         <!-- v81 (the runner): Restart route and the step buttons on top, the route list of the four fights directly below, then
              everything a human does not use mid-run in "Details" (open / closed remembered: tot-route-details) -->
-        <div class="row" style="gap:6px"><button class="b" id="route-prev" title="Back one step ([)">◀</button><button class="b" id="route-next" title="Forward one step (])">▶</button><button class="b" id="route-reset">Restart route</button><label class="f" style="margin:0 0 0 auto; flex:0 1 auto" title="v84: switches all four fights' routes, beeps and odds">Boots<select id="s-boots"><option value="ultra" selected>Ultra Boots</option><option value="normal">Normal Boots</option></select></label><label class="f" style="margin:0; flex:0 1 auto" title="v161 (the runner's route: 99 - 2 - 6 - 5 - 4 - 3 - 2 = 77; 77 - 75 - 2 = 0): Phase 1 T2 Power Bounce cap: a 4 or 5 cap needs 6+ on Phase 2 T7 (then Spiny Flip), a 3 cap needs 7">P1 bounce<select id="s-fbp1cap"><option value="5" selected>4 / 5 cap: need 6+</option><option value="34">3 cap: need 7</option></select></label></div>
+        <div class="row" style="gap:6px"><button class="b" id="route-prev" title="Back one step ([)">◀</button><button class="b" id="route-next" title="Forward one step (])">▶</button><button class="b" id="route-reset">Restart route</button><div class="bootspick" role="radiogroup" aria-label="Boots" title="v84: switches all four fights' routes, beeps and odds"><button type="button" role="radio" data-boots="normal"><span class="ck"></span>Normal Boots</button><button type="button" role="radio" data-boots="ultra"><span class="ck"></span>Ultra Boots</button><select id="s-boots" hidden><option value="ultra" selected>Ultra Boots</option><option value="normal">Normal Boots</option></select></div><label class="f" style="margin:0; flex:0 1 auto" title="v161 (the runner's route: 99 - 2 - 6 - 5 - 4 - 3 - 2 = 77; 77 - 75 - 2 = 0): Phase 1 T2 Power Bounce cap: a 4 or 5 cap needs 6+ on Phase 2 T7 (then Spiny Flip), a 3 cap needs 7">P1 bounce<select id="s-fbp1cap"><option value="5" selected>4 / 5 cap: need 6+</option><option value="34">3 cap: need 7</option></select></label></div>
         <ol id="route-list" class="note" style="margin:0; padding-left:1.4em"></ol>
         <details id="route-details"><summary>Details</summary><div>
           <p class="note" style="margin:0; padding:8px 10px; border-left:3px solid var(--gold); background:color-mix(in srgb, var(--gold) 12%, transparent); color:var(--ink)"><b>Zero-wait route: never stop for the page.</b><ol style="margin:4px 0 6px; padding-left:1.4em"><li>No coin is needed on the walks: each fight's Super Charge reads the seed.</li><li>Duplighosts on the Charge-lock route: Mario's Super Charge first (the page reads the seed from its rays), then keep the C-up bar up in Bombette's menu: its shines decide between the possible first coin frames. Do Nothing on the beep.</li><li>Jr. Troopa: Mario's Super Charge first on T1 (its rays lock the seed; the T3 and T5 Charges check it). The page counts your confirms from the status bar hiding and moves the route by itself; it beeps the T3 Bomb, the T4 Maple Syrup, the T5 Do Nothing (save the Partner’s Strategies screen once: its closing is the confirm) and the T6 Power Bounce. It reads Mario's HP after each Close Call: after a Life Shroom the next turn has no roll, and the next Charge locks again. No lock: play it blind (Close Call 30%; Power Bounce 5+ 67.5%, 6+ 32%).</li><li>Hallway Bowser T1: Mario's Charge locks the seed by itself. The coin in the T1 and T2 menus only confirms it and tells apart what the Spiny Flip and Bowser's attack left open.</li><li>Time Out's target screen: the page beeps its best frame and shows the chance it works, or says <i>no edge, press normally</i>. Following a beep is the only time it adds: the lead plus up to the max extra wait (Settings, Advanced), about 1-1.5 s.</li><li>Final Bowser T1-T4: Mario's Super Charge on T1 locks the seed (T2 and T4's Charges check it). Wait with the hand on Mario for Cloud Nine (T1), then on Lakilester's Do Nothing (T2-T4), and confirm on the beep: Bowser misses (T4: the wave comes; block it, Laki may take it). Do not press A while Cloud Nine's message prints (only its three action presses). Peach Beam on T5 as usual: the seed it carries makes the T6 Charge lock fast. No lock: <i>play it blind</i> (about 50% a turn, 39% on T4).</li></ol>With no lock, or when the coin no longer fits the lock (<i>doubtful</i>), the page says <i>no edge</i> and you press normally (31%). Numbers: charge_live/README.md.</p>
@@ -2090,7 +2096,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v225';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v226';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2848,6 +2854,10 @@ function bootsChange() {
   applyProfile(); routeOddsShow();
 }
 $('s-boots').addEventListener('change', bootsChange);
+/* v226: the two Boots rows: a click sets the hidden select (and its change event); the checks follow the select, set any way */
+function bootsPickShow() { const v = bootsNow(); document.querySelectorAll('.bootspick [data-boots]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.boots === v))); }
+document.querySelectorAll('.bootspick [data-boots]').forEach(b => b.addEventListener('click', () => { const sel = $('s-boots'); if (sel.value === b.dataset.boots) return; sel.value = b.dataset.boots; sel.dispatchEvent(new Event('change')); }));
+$('s-boots').addEventListener('change', bootsPickShow); bootsPickShow();
 routeOddsShow();
 /* leaving the Duplighost step (the Do Nothing confirm moves the route on): its tracker ends, so the Hallway's walk tracker
  * can start later (zwStart needs zw off); entering it drops any other fight's tracker (an earlier save was loaded) */

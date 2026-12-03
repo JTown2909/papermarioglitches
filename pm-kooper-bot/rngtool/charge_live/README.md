@@ -6261,3 +6261,24 @@ The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to 
   sequence, the same number of draws), so the Jelly carry merges them.
 - Tests: test_v225 (T8 → T9 carry, the T9 bounce); test_v225b (the item fixture, fixtures/nbg_items.json; the page's T5 carry, plan and
   close carrying the true state to T6's menu; T6's two levers; the logged T6 states); test_v110 counts 8 beeped steps (T2-T9).
+
+## v226: Phase 1 / phase 2 T2 reader re-armed after the Hallway (Normal Boots); the Boots setting as two rows (2026-12-03)
+
+- Console 2026-12-03 15:15 (v225, Normal Boots Goombario, from the Duplighosts): the Hallway T4 Charge lock left the reader `locked`
+  (frames go only to the coin tracker) through the Hallway's T5 Power Bounce, Phase 1's holding step (`fbnbP1`) and phase 2 T2. No
+  Super Charge was triggered from 408 s to 821 s, not even Phase 1's own. The runner stepped to T2 and then to T3 by hand, and only T3's
+  step change reset the reader. The v188 / v194 re-arm covered Hallway steps once the Hallway was done and `fbp1` steps with the `hw`
+  profile, but not the Normal Boots Final Bowser steps (`nbhw` profile). `chgNbFbStale()` now resets a Duplighosts / Jr. Troopa /
+  Hallway lock on any Normal Boots `chg: 'fb2'` step. A Final Bowser lock there stays.
+- Same log, checked against the video (the page's beeps are on audio track 1 of the recording; tPress − last beep = 56.38 ± 0.01 s on
+  every plan, so the beeps played on time despite the stalls):
+  - Jr. Troopa T4: the HUD came back 200 ms after the last beep, against 167 ms on T2 (read −0.54). That is one game frame later, so about
+    +1.5 frames (±1), against the page's +2.45. Jr. Troopa hit Mario either way.
+  - Phase 2 T3's box A went in on the first beep (planned 244, read 196.95).
+  - Hallway T5's 5 cap: T5 was planned from a fresh T4 lock (q 30, cross-check agreed). T4's Goombario rays read (P 114, ratio 1.92)
+    matched only a carried state of near-zero weight (`bestShare [0, 0]`). The rays most likely saw the true state, one frame further
+    on than the page's. Open: Jr. T3 had `bestShare [0, 0]` too, and its press worked.
+- The Boots setting: two rows with a check (Normal Boots on top, Ultra Boots the default) instead of a dropdown. The hidden `s-boots`
+  select still holds the value (settings, tests).
+- Test: test_v226 (the re-arm on Phase 1's holding step and phase 2 T2; a Final Bowser lock and a Hallway lock stay; the next bar
+  hide arms with the fb2 profile; the Boots rows).
