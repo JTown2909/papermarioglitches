@@ -6102,6 +6102,8 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
 - Wait it out keeps v208's flow (the bar hiding is the confirm). test_v214 (test_v208 sets Wait it out).
 - Not verified: the bar's return after his box A in Final Bowser (Jr. Troopa's NB_BACK_H taken; console 16:06 Jr. Troopa read it
   off the bar: nbBoxA how bar), nothing on console.
+  Verified later (emulator, 2026-12-03, fb2_route/nbg_log.py 'dis', boss_2304_nbg_t2menu, A on the box at G + 75 / 80 / 100 / 125):
+  gStatusBar.disabled goes on at G + 3 and off at **P + 5** every time, as Jr. Troopa's: NB_BACK_H = 6 holds for Final Bowser.
 
 ## v215: console 2026-12-01 16:51 (v214): the Press A switch saved, Hallway T3 / T4 counted, Duplighosts all 4 under doubt
 - **The run was on Wait it out** (the log's settings: nbcc wait): v211-v214's one-time switch to Press A set the menu but never saved
@@ -6195,7 +6197,8 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
   time". nb_hwhit is guarded now (bowserT1's guarded branch: Body Slam / Claw Swipe only their 10 x rand(359); Fire Breath draws nothing).
   test_v220: Time Out planned from the carry and works in 30 / 30 model games. The step says to guard.
 - Final Bowser T2 Press A (the run): the box A plan 58% (1 frame), read off the bar 2.18 frames early (not known yet whether the press or
-  the bar's return offset, NB_BACK_H taken from Jr. Troopa). Then fb2SetP built 75302 states (1182 seeds x 13 confirm frames x the box A's
+  the bar's return offset, NB_BACK_H taken from Jr. Troopa). (Later: the offset is right, emulator P + 5 as Jr. Troopa's, v214's note; the early
+  read was the press or the capture.) Then fb2SetP built 75302 states (1182 seeds x 13 confirm frames x the box A's
   3 x flags) and held the page 6.5 s; the capture restarted; on the route move the reader was reset and fb2Frame read the clock it had just
   lost (frameError). Now the box-A turn builds its states on FB2_BOX_HMAX seeds drawn by weight and the box plan's confirm frames (test_v214 E:
   a 1182-seed lock, 211 ms), and fb2Frame stops when the box A has reset the reader.

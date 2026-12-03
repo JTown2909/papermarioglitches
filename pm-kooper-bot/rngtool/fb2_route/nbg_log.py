@@ -1,5 +1,5 @@
 """Normal Boots Goombario Final Bowser, phase 2 (JP, emulator, debug core): one turn from a Mario menu state, every rand_int
-logged per frame (caller, max, value), gBattleState, Mario's HP, the seed after the frame.
+logged per frame (caller, max, value), gBattleState, Mario's HP, the seed after the frame, gStatusBar.disabled (0x8010F118 + 0x47: the bar the page watches).
 Turn: PRE idle frames, Mario's Super Charge (menu moves WHEEL / SUB; confirm logged as frame M), its "+3" popup closed with A
 on M + K (K < 0: left alone), the partner menu, then Goombario's MOVE confirmed GD frames after its target screen shows
 (logged as frame G): charge (then A on G + BOX to close his box, BOX < 0: it runs out), donothing (Strategies -> Do Nothing;
@@ -30,7 +30,7 @@ def step(b=0, y=0):
         mx = v['a0'] if v['a0'] < 0x80000000 else v['a0'] - (1 << 32)
         if v['ra'] == 0x800269AC: continue
         calls.append(['%08x' % v['ra'], mx])
-    log.append({'c': calls, 'bs': bstate(e), 'hp': e.s8(PLAYER_DATA + 2), 'b': b, 's0': '%08x' % s0, 'seed': '%08x' % e.u32(SEED)})
+    log.append({'c': calls, 'bs': bstate(e), 'hp': e.s8(PLAYER_DATA + 2), 'b': b, 's0': '%08x' % s0, 'seed': '%08x' % e.u32(SEED), 'dis': e.s8(0x8010F15F)})
 def w(n, b=0, y=0):
     for i in range(n): step(b if i == 0 else 0, y if i == 0 else 0)
 def until(states, cap=3000):
