@@ -98,7 +98,7 @@
   const HIT = { g: { claw: { 64: 10 }, slam: { 69: 10 }, fire: {} }, u: { claw: { 64: [100, 10], 223: 6 }, slam: { 69: 10, 74: [[2, 2]], 127: 6, 133: 6, 139: 6 }, fire: {} } };
   const HITKO = { g: {}, u: { claw: { 64: 10 } } };     // an unguarded Claw that KOs Mario: its sparks only (the swipe's rand_int(100) and the second swipe come when he stands)
   const DMG = { g: { claw: 7, slam: 7, fire: 9 }, u: { claw: 9, slam: 8, fire: 10 } };
-  const HMENU = { g: { claw: 126, slam: 144, fire: 160 }, u: { claw: 279, slam: 212, fire: null } };
+  const HMENU = { g: { claw: 126, slam: 144, fire: 160 }, u: { claw: 279, slam: 211, fire: null } };     // (the unguarded Body Slam's menu a frame before the Ultra Boots fight's 212)
   const R0 = { g: { claw: 58, slam: 63, fire: 51 }, u: { claw: 58, slam: 63, fire: 55 } }, RV = { e: 205, b1: 265, b2: 305, menu: 406 };
   // the revive's last sparkles, sets of 6 draws (20, 20, 20, 20, 15, 15) on r0 + 360 .. 395 (as fb14_live.js FB14_REVIVE_SP, the Ultra Boots fight's)
   const RVSP = (() => { const t = {}; [[360, 1], [362, 1], [363, 1], [364, 1], [365, 1], [390, 1], [391, 1], [392, 1], [393, 1], [395, 1]].forEach(([d, n]) => { t[d] = n; }); for (let d = 366; d < 390; d++) t[d] = (d - 366) % 3 === 1 ? 1 : 2; return t; })();
