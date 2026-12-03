@@ -25,7 +25,7 @@ else: ST, seed, OUT = sys.argv[1], int(sys.argv[2], 16), sys.argv[3]
 e = Emu('pm-jp.z64', '/dev/shm/pmbot/nbrl%d' % os.getpid())
 e.load(ST); e.step(0, 0, 0, 2)
 e.w32(SEED, seed); e.w32(SEED2, seed)                                       # DIAGNOSTIC: chosen seed
-if MODE == 'make' and os.environ.get('ITEMS', '1') == '1':                  # DIAGNOSTIC: the route's items (Repel Gel, Jelly, 3 Life Shrooms)
+if (MODE == 'make' and os.environ.get('ITEMS', '1') == '1') or (MODE != 'make' and os.environ.get('ITEMS') == '1'):                  # DIAGNOSTIC: the route's items (Repel Gel, Jelly, 3 Life Shrooms)
     for i, it in enumerate([0x97, 0xA2, 0x95, 0x95, 0x95] + [0] * 5): e.w16(PLAYER_DATA + 0x1B4 + 2 * i, it)
 UP, DOWN = 70, -70
 out = dict(mode=MODE, state=os.path.basename(ST), seed='%08x' % seed)
@@ -133,12 +133,22 @@ def g_go(kind, GD):                   # the lever: GD frames, his confirm (G), t
             step(A if pr else 0)
             if bstate(e) not in (17, 18, 19, 20, 21) and f > 30: break
 def g_donothing(GD): g_open('donothing'); g_go('donothing', GD)
-def bowser_turn():                    # to the next Mario menu (13) or a game over; A every 25 frames late on for texts
-    v0 = bvars()
+def guard_frame():                    # GUARD=1 (the runner guards each hit, "ナイス"): a dry run, the first frame whose step lowers Mario's HP, else None
+    global LOG
+    lg = LOG; LOG = False; tmp = '/dev/shm/pmbot/nbrl%d_ag.st' % os.getpid(); e.save(tmp); hp0 = e.s8(PLAYER_DATA + 2); h = None
+    for f in range(1500):
+        e.step(0, 0, 0, 2)
+        hn = e.s8(PLAYER_DATA + 2)
+        if hn != hp0: h = f if hn < hp0 else None; break
+        if bstate(e) == 13 and f > 20: break
+    e.load(tmp); e.dbg_events(); LOG = lg; return h      # (the dry run's rand_int events drained: they are not the logged frame's)
+def bowser_turn():                    # to the next Mario menu (13) or a game over; A every 25 frames late on for texts; GUARD=1: one A GUARD_D (2) frames before the hit
+    v0 = bvars(); g = guard_frame() if os.environ.get('GUARD') == '1' else None
+    if g is not None: g -= env('GUARD_D', 2); marks.setdefault('guard', []).append(len(log) + g); out['guard_at'] = g
     for f in range(5000):
         if bstate(e) == 13 and f > 20: break
         if e.s16(GAME_MODE) != GM0: raise RuntimeError('game over (mode %d)' % e.s16(GAME_MODE))
-        step(A if f > 1500 and f % 25 == 0 else 0)
+        step(A if (f > 1500 and f % 25 == 0) or f == g else 0)
     else: raise RuntimeError('stuck')
     v1 = bvars(); atk = 'starrod' if enchanted() and not v0_ench[0] else 'wave' if v1[2] == 0 else 'slam' if v1[5] == 0 else 'claw' if v1[4] == 0 else 'recover' if v1[6] == 0 else 'other'
     return atk
@@ -154,6 +164,8 @@ try:
             wantwave = os.environ.get('WAVE', '') == str(t)
             for GD in range(30, 30 + 7 * 40, 7):      # the runner's manipulation: Mario's action delayed GD frames until Bowser does not shield
                 e.load(MN); os.environ['PRE'] = str(GD)
+                if GD == 30 and str(t) in os.environ.get('SAVET', '').split(','):     # the turn's menu state (T5 / T6 logs; copied once loaded: a second save straight after the first is lost)
+                    import shutil; shutil.copyfile(MN, '/tmp/claude-0/pm/bot1/states/nbg_t%d_%08x_w%s.st' % (t, seed, os.environ.get('WAVE', '0') or '0'))
                 try:
                     (super_charge(90) if mario == 'sc' else item_first(mario))
                     if bstate(e) == 14: g_open(gmove); g_go(gmove, 20)
@@ -168,7 +180,12 @@ try:
         out['turns'] = turns; until([13])
         p = '/tmp/claude-0/pm/bot1/states/nbg_t7_%08x_w%s.st' % (seed, os.environ.get('WAVE', '0')); e.save(p); out['saved'] = p; out['t7'] = info()
     elif MODE == 'turn':
-        out['pre'] = info(); super_charge(env('K', 90)); out['goomba_up'] = bstate(e) == 14
+        if os.environ.get('HP'): e.w8(PLAYER_DATA + 2, env('HP', 10))       # DIAGNOSTIC: Mario's HP at the menu (1: after the wave / a dodge; 10: after a revive)
+        e.w8(PLAYER_DATA + 5, 10)                                           # DIAGNOSTIC: FP refilled
+        out['pre'] = info()
+        if os.environ.get('ITEM'): item_first(int(os.environ['ITEM'], 16))     # T5 Repel Gel (97) / T6 Jammin' Jelly (a2): its target A = marks I
+        else: super_charge(env('K', 90))
+        out['goomba_up'] = bstate(e) == 14
         if out['goomba_up']: g_open('donothing'); g_go('donothing', env('GD', 20))
         v0_ench = [enchanted()]
         out['atk'] = bowser_turn(); out['post'] = info(); marks['end'] = len(log)

@@ -51,7 +51,7 @@
       if (aiF != null && res.atk === 'wave' && WAVE_PRE[f - aiF]) for (let i = WAVE_PRE[f - aiF]; i; i--) S.s = Rc.randInt(S.s, 359)[0];
       if (e && e.ai) {
         const A = Rc.fbnbAi(S.s, o.vars); S.s = A.s; res.atk = A.atk; res.v = A.v; res.draws = A.draws; aiF = f;
-        if (DELTA[A.atk] != null) ccAt = f + DELTA[A.atk];
+        if (DELTA[A.atk] != null && o.danger !== false && !o.transparent) ccAt = f + DELTA[A.atk];     // v225: no Close Call roll out of Danger (Mario 6+ HP) or through Repel Gel (a plain miss)
       }
       if (e) for (const rm of e.eio) {
         S.s = Rc.randInt(S.s, 360)[0]; const p = [];
@@ -83,12 +83,59 @@
    * v224, wave: the turn of Bowser's Draining Shockwave on the runner's v223 route (5 / 6, 0: none yet; undefined: the old route's T5) */
   function vars(t, last, wave) {
     const v = Rc.fbnbVars(t);
-    if (wave === 5 || wave === 6) v.sinceShock = Math.max(0, t - 1 - wave);
-    else if (wave === 0) v.sinceShock = t - 1;
+    if ((wave === 5 || wave === 6) && t > wave) v.sinceShock = t - 1 - wave;
+    else if (wave === 0 || wave === 5 || wave === 6) v.sinceShock = t - 1;     // v225: before (or on) the wave's own turn, none yet
     else if (t >= 6) v.sinceShock = t - 6;           // the T5 wave
     if (last) { v.sinceSlam = last.slam != null ? last.slam : v.sinceSlam; v.sinceClaw = last.claw != null ? last.claw : v.sinceClaw; }
     return v;
   }
-  const api = { bolts, events, turn, turnMulti, vars, DELTA, MENU, K };
+  /* v225, Bowser's attack carried on to the next Mario menu (fb2_route/nbg_route_log.py GUARD=1 HP=1 / 10: the runner guards each hit).
+   * From turn()'s end (res.S before frame res.f): a Close Call dodge draws nothing more (the menu on the roll + MENU); a hit draws its
+   * sparks (frames after the AI A; guarded / not), takes Mario's HP (DMG) and, at 0, the Life Shroom: its energy effect on r0 + 205
+   * (1 x 360, 10 x (10, 20), each part again on + 19 + p and every 20 frames while under + 40), 32 x (359, 10, 10) on r0 + 265 and
+   * r0 + 305, the menu on r0 + 406 (r0 = A + R0). o = { atk, aiAt, cc (null: no roll), hp, gd, ph, shroom }. Returns { S, f (the menu
+   * frame: S is the state before it), hp, ko, dodge } or null (not carried: no attack, the wave, the Lightning Blast). */
+  const HIT = { g: { claw: { 64: 10 }, slam: { 69: 10 }, fire: {} }, u: { claw: { 64: [100, 10], 223: 6 }, slam: { 69: 10, 74: [[2, 2]], 127: 6, 133: 6, 139: 6 }, fire: {} } };
+  const HITKO = { g: {}, u: { claw: { 64: 10 } } };     // an unguarded Claw that KOs Mario: its sparks only (the swipe's rand_int(100) and the second swipe come when he stands)
+  const DMG = { g: { claw: 7, slam: 7, fire: 9 }, u: { claw: 9, slam: 8, fire: 10 } };
+  const HMENU = { g: { claw: 126, slam: 144, fire: 160 }, u: { claw: 279, slam: 212, fire: null } };
+  const R0 = { g: { claw: 58, slam: 63, fire: 51 }, u: { claw: 58, slam: 63, fire: 55 } }, RV = { e: 205, b1: 265, b2: 305, menu: 406 };
+  // the revive's last sparkles, sets of 6 draws (20, 20, 20, 20, 15, 15) on r0 + 360 .. 395 (as fb14_live.js FB14_REVIVE_SP, the Ultra Boots fight's)
+  const RVSP = (() => { const t = {}; [[360, 1], [362, 1], [363, 1], [364, 1], [365, 1], [390, 1], [391, 1], [392, 1], [393, 1], [395, 1]].forEach(([d, n]) => { t[d] = n; }); for (let d = 366; d < 390; d++) t[d] = (d - 366) % 3 === 1 ? 1 : 2; return t; })();
+  function after(S0, f0, o) {
+    const A = o.aiAt, atk = o.atk; if (!HIT.g[atk]) return null;
+    const S = { s: S0.s >>> 0, nc: S0.nc }, ph = o.ph, ri = m => { const q = Rc.randInt(S.s, m); S.s = q[0]; return q[1]; }, coins = [];
+    const dodge = o.cc != null && o.cc < 30, k = o.gd ? 'g' : 'u';
+    let hp = o.hp, ko = false, menu, r0 = null, H = {};
+    if (dodge) menu = A + DELTA[atk] + MENU[atk];
+    else { H = HIT[k][atk]; hp -= DMG[k][atk]; if (hp <= 0) { ko = true; if (HITKO[k][atk]) H = HITKO[k][atk]; r0 = A + R0[k][atk]; menu = r0 + RV.menu; hp = o.shroom === false ? 0 : 10; } else menu = A + HMENU[k][atk]; }
+    if (ko && o.shroom === false) return null;
+    if (menu == null) return null;
+    const resp = new Map(), trace = o.trace ? [] : null;
+    for (let f = f0; f < menu; f++) {
+      if (trace) trace.push(S.s);
+      for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = Rc.randInt(S.s, 359)[0];
+      const h = H[f - A];
+      if (h != null) for (const x of [].concat(h)) { if (Array.isArray(x)) x.forEach(ri); else if (x === 100) ri(100); else for (let i = x; i; i--) ri(359); }
+      if (r0 != null) {
+        if (f === r0 + RV.e) { ri(360); for (let i = 0; i < 10; i++) { ri(10); const p = ri(20); for (let n = f + 19 + p; n < f + 40; n += 20) resp.set(n, (resp.get(n) || 0) + 1); } }
+        if (f === r0 + RV.b1 || f === r0 + RV.b2) for (let i = 0; i < 32; i++) { ri(359); ri(10); ri(10); }
+      }
+      if (f === S.nc) { const q = ri(100); S.nc = f + (q >= 70 ? 48 : 24); coins.push([f, q >= 70]); }
+      if (r0 != null) for (let i = RVSP[f - r0] || 0; i; i--) { ri(20); ri(20); ri(20); ri(20); ri(15); ri(15); }
+      for (let i = resp.get(f) || 0; i; i--) ri(359);
+      S.s = Rc.adv(S.s);
+    }
+    return { S, f: menu, hp, ko, dodge, trace, coins };
+  }
+  /* Mario's HP after Bowser's turn (no draws): a dodge or no attack keeps it, a hit takes DMG, a KO is the Life Shroom's 10; null: not
+   * known here (the wave, the Lightning Blast) */
+  function hpAfter(atk, cc, hp, gd) {
+    if (atk === 'starrod' || atk === 'recover') return hp;
+    if (!HIT.g[atk]) return null;
+    if (cc != null && cc < 30) return hp;
+    const h = hp - DMG[gd ? 'g' : 'u'][atk]; return h <= 0 ? 10 : h;
+  }
+  const api = { bolts, events, turn, turnMulti, vars, after, hpAfter, DELTA, MENU, K, HIT, DMG, HMENU, R0, RV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NBG = api;
 })(typeof self !== 'undefined' ? self : this);
