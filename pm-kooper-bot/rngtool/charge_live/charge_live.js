@@ -593,7 +593,11 @@ function chgCentre(G) {
 function chgEarly() {
   try {
     if (CHG.state !== 'capture' || !CHG.early) return;
-    const t0 = performance.now(), G = CHG.Gfix || chgGameFrames(), c = chgCentre(G), maps = chgMaps(G, c.cen, CHG_EARLY_N);
+    // (tests: __chgEarlyCut ms - the pictures up to that long after the trigger picture only, as live when stage 1 starts while the rays go on)
+    const cut = CHG.replay && window.__chgEarlyCut && CHG.trig && CHG.frames[CHG.trig.i] ? CHG.frames[CHG.trig.i].t + window.__chgEarlyCut : null, F0 = CHG.frames;
+    if (cut != null) CHG.frames = F0.filter(f => f.t <= cut);
+    let G; try { G = CHG.Gfix || chgGameFrames(); } finally { CHG.frames = F0; }
+    const t0 = performance.now(), c = chgCentre(G), maps = chgMaps(G, c.cen, CHG_EARLY_N);
     let give; const full = new Promise(r => { give = r; });
     Object.assign(CHG.early, { c, give, mapsMs: Math.round(performance.now() - t0), t1: performance.now(), prev: { G, S: maps.S, C: maps.C, N: CHG_EARLY_N } });
     CHG.searchP = chgSearch(maps, { N: CHG_EARLY_N, full }); CHG.searchP.catch(() => {});
@@ -802,7 +806,13 @@ if (window.__chgDebug) {
         if (lone && lone.top[0] && full.top[0]) { const N1 = near(lone.top[0].seed), agree = N1.has(full.top[0].seed >>> 0);
           slog('chargeNarrowCheck', { narrow: (lone.top[0].seed >>> 0).toString(16), full: (full.top[0].seed >>> 0).toString(16), agree, nScore: Math.round(lone.top[0].sc), fScore: Math.round(full.top[0].sc) });
           if (agree) { res = lone; ok = true; CHG.info.narrow.locked = true; CHG.info.narrow.checked = true; res.top = [res.top[0]].concat(res.top.slice(1).filter(x => !N1.has(x.seed >>> 0))); } else res = full; } else res = full; }
-    } else if (E) { E.give(maps); res = await CHG.searchP; } else if (GW) {     // v201: the previous fight's stream (gapfFrom): its gaps' window, the full search, the wide window
+    } else if (E) { E.give(maps); res = await CHG.searchP;
+      // v228 (console 12-03 16:22, Normal Boots Phase 2 T2: stage 1 began on the pictures 0.7 s in, placed before the rest came; its 14
+      // hypotheses missed the seed (best 1317, 1.0x) that the whole read locks at 5518, 3.7x): an early search that does not lock is
+      // searched again on the full maps (~1.5 s)
+      if (!chgLockOk(res, !!res.fb1)) { const b0 = res.top && res.top[0], t2 = performance.now(), r2 = await chgSearch(maps), b2 = r2.top && r2.top[0], ok2 = chgLockOk(r2, !!r2.fb1);
+        CHG.info.earlyRedo = { ms: Math.round(performance.now() - t2), locked: ok2, early: b0 ? Math.round(b0.sc) : null, full: b2 ? Math.round(b2.sc) : null };
+        if (!CHG.replay) slog('chargeEarlyRedo', CHG.info.earlyRedo); if (ok2 || (b2 && (!b0 || b2.sc > b0.sc))) res = r2; } } else if (GW) {     // v201: the previous fight's stream (gapfFrom): its gaps' window, the full search, the wide window
       // Jr. Troopa -> Hallway: the gaps spread too far for their window (offsets -1080 .. +690 steps on 37 a second), and the wide window
       // (~7000 seeds) costs 0.2 s on the Hallway's reader: it goes first. Hallway -> Phase 1: the gaps' window (~400 seeds), the wide one last
       const wideFirst = GW.kind === 'jh'; res = await gapfTry(GW, wideFirst);     // (dj, hp: the gaps' window first)

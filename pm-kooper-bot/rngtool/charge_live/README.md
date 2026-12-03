@@ -6310,3 +6310,13 @@ The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to 
   the header dropdown is gone (`s-fbp1cap` stays as the hidden setting).
 - Open: T2 was a real hit with an on-time press on a 99.7% plan, and T4's wave never came: the states were off (T1's fresh lock
   doubt 0.395; T4's lock matched 325 of 12000 carried). Needs an emulator replay.
+
+## v228 (console 2026-12-03 16:22, Normal Boots Goombario Final Bowser phase 2)
+
+- Phase 2 T2's Super Charge did not lock live (best 1317, 1.0x), yet its saved read locks 2be9a1f3 (5518, 3.7x) on replay. The
+  Final Bowser search starts stage 1 about 0.7 s into the rays (`chgEarly`) on the pictures in by then; placed before the rest came,
+  its 14 hypotheses missed the seed. An early search that does not lock is now searched again on the full maps (~2 s,
+  `chargeEarlyRedo`). `__chgEarlyCut` (replays only) gives stage 1 the live cut; fixtures/console_1622_nbp2t2.json, test_v228.js.
+- Seen, not fixed: the first T3 read at 16:2x had a trigger 150 ms after the bar hid that failed the 330 ms rise check
+  (`chargeFalseTrigger`), and no real burst triggered after it. The video did not settle it (a save-slot load to skip the Twink
+  interlude made the log-to-video mapping unclear).
