@@ -34,6 +34,20 @@ const PAGE = process.env.PAGE || process.argv[2];
   ok(bp.a.join() === 'normal:false,ultra:true' && bp.hidden, 'Boots rows: Normal Boots on top, Ultra Boots checked, no dropdown (' + JSON.stringify(bp.a) + ')');
   ok(bp.b.v === 'normal' && bp.b.nb && bp.b.rows.join() === 'normal:true,ultra:false', 'clicking Normal Boots checks it and switches the route');
   ok(bp.v2 === 'ultra' && bp.c.join() === 'normal:false,ultra:true', 'clicking Ultra Boots switches back');
+  // the close hold (Final Bowser T6, the stage lightning through Lakilester's box 4 frames before its real close): a dip that comes back is
+  // no close; the real close 4 frames later counts with its own time; a Hallway close is not held
+  const ch = JSON.parse(await E(`(() => { const T = window.__tot, R = T.RT(); localStorage.setItem('tot-settings', JSON.stringify({ prof: 'endgame', boots: 'ultra' }));
+    const sel = document.getElementById('s-boots'); sel.value = 'ultra'; sel.dispatchEvent(new Event('change'));
+    const i = T.RT().findIndex(s => s.turn === 'fb2_k'); T.setStep(i); const got = []; const cp = checkPress; checkPress = t => got.push(Math.round(t));
+    const t0 = 1e6, F = 1000 / 30; V.onFor = 3000; V.closeCand = null;
+    T.closeStart(t0); for (let k = 1; k <= 2; k++) T.closeHoldTick(t0 + k * F / 2, false); T.closeHoldTick(t0 + 3 * F / 2, true);
+    const dip = { got: got.slice(), cand: !!V.closeCand, onFor: Math.round(V.onFor) };
+    const t1 = t0 + 4 * F; T.closeStart(t1); for (let k = 1; k <= 8; k++) T.closeHoldTick(t1 + k * F / 2, false);
+    const real = got.slice(); const hw = T.RT().findIndex(s => s.turn === 'hw_to'); T.setStep(hw >= 0 ? hw : 0); got.length = 0; T.closeStart(2e6); const hwNow = got.slice();
+    checkPress = cp; return JSON.stringify({ i, dip, real, t1: Math.round(t1), hwNow, dips: SLOG.filter(e => e.ev === 'closeDip').length }); })()`));
+  ok(ch.i >= 0 && !ch.dip.got.length && !ch.dip.cand && ch.dip.onFor >= 3000 && ch.dips >= 1, 'T6: a dip back on within the hold is no close (' + JSON.stringify(ch.dip) + ')');
+  ok(ch.real.length === 1 && ch.real[0] === ch.t1, 'T6: the real close counts once, at its own first frame (' + JSON.stringify(ch.real) + ' vs ' + ch.t1 + ')');
+  ok(ch.hwNow.length === 1, 'a Hallway close is not held (' + JSON.stringify(ch.hwNow) + ')');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();

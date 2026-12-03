@@ -6282,3 +6282,19 @@ The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to 
   select still holds the value (settings, tests).
 - Test: test_v226 (the re-arm on Phase 1's holding step and phase 2 T2; a Final Bowser lock and a Hallway lock stay; the next bar
   hide arms with the fb2 profile; the Boots rows).
+- Console 2026-12-03 15:42 (v225, Ultra Boots, Final Bowser from Phase 1). In the video, Lakilester's Do Nothing box closed the same
+  time after the last beep on T2, T3, T4 and T6 (267 / 283 / 250 / 250 ms; the page's beeps are not readable over phase 2's music, so
+  the presses are compared with each other and the clock is the Charge captures).
+  - T2 (+1.07) and T4 (+0.34) read right; T3 (+2.57) read about one frame high: its close was seen ~30 ms late, with pictures coming
+    at ~38 a second.
+  - T6 read −4.01 ("missed") and Bowser's fire breath was dodged. Its close was taken 107 ms after the beep (the page's own fb2
+    conversion: c 158.99 for k 163 at +107 ms, 163.4 at +255 ms). That is 4 game frames before the box went: the stage lightning was
+    running through the box then, and the target match dipped under the cutoff.
+  - Fix: on the Final Bowser Do Nothing steps (fb14 S steps, fbp1dn, fb2_k) a close counts only once the screen has stayed off
+    `CLOSE_HOLD_MS` (120 ms). Back on sooner is a dip (`closeDip`), and the time it was up still counts toward the next close. A close
+    keeps its first frame's time (`closeStart` / `closeHoldTick`).
+  - T7's Power Bounce (−0.66, "on the edge") hit 7 times and ended the fight: the edge call was right to say the read could not tell.
+- The plan's % tile: its caption wraps inside the tile (it was nowrap, and "on the edge · either way · aimed 61%" ran out of it); the
+  edge caption is now "on the edge".
+- test_v226 also covers the close hold (a dip that comes back is no close; the real close counts once at its own time; a Hallway close
+  is not held).

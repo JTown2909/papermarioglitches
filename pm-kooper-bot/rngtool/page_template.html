@@ -73,9 +73,9 @@ h2 { font-family: var(--display); font-size: 1.05rem; letter-spacing: .06em; tex
 .lockb b { font-family: var(--display); font-weight: 700; font-size: 1.45rem; letter-spacing: .06em; white-space: nowrap; }
 .lockb small { display: block; max-width: 100%; font-family: var(--mono); font-size: .68rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .92; }
 .lockb.ok { background: var(--lock-ok); color: var(--lock-ok-ink); }
-.pctb { box-sizing: border-box; width: 150px; height: 54px; flex: 0 0 150px; display: grid; align-content: center; justify-items: center; border-radius: 8px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.pctb { box-sizing: border-box; width: 150px; min-height: 54px; padding: 4px 6px; flex: 0 0 150px; display: grid; align-content: center; justify-items: center; border-radius: 8px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
 .pctb b { font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1; }
-.pctb small { font-family: var(--mono); font-size: .68rem; font-weight: 700; white-space: nowrap; opacity: .9; }
+.pctb small { font-family: var(--mono); font-size: .68rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; max-width: 100%; opacity: .9; }     /* v226: a long caption wraps inside the tile (was nowrap: 'on the edge · either way · aimed 61%' ran out of it) */
 .pctb.good { background: var(--run3); color: #fff; } .pctb.bad { background: var(--run1); color: #fff; }
 .lockb.no { background: var(--lock-no); color: var(--lock-no-ink); }
 .lockb.doubt { background: var(--lock-doubt); color: var(--lock-doubt-ink); }
@@ -2303,7 +2303,7 @@ function pctBoxShow() {
     // v156 (console 11-26 09:50 T4: "84% you hit" on a press 1.4 frames past the window): after a press the frames' own chances (no press
     // spread: the spread is in the plan's number before the press, not in a press already made)
     const arr = ps.frameP || ps.chance, at = c => (arr && arr[Math.round(c) - ps.first] != null ? +arr[Math.round(c) - ps.first] : null), qA = at(ps.target), qH = ps.pFrame != null ? ps.pFrame : ps.p != null ? ps.p : at(ps.hit);
-    big = qH != null ? pc(qH) : ps.works ? '✓' : '✗'; small = (ps.edge ? 'on the edge · either way' : 'you hit') + (qA != null ? ' · aimed ' + pc(qA) : ''); cls += ps.edge ? '' : ps.works ? ' good' : ' bad';
+    big = qH != null ? pc(qH) : ps.works ? '✓' : '✗'; small = (ps.edge ? 'on the edge' : 'you hit') + (qA != null ? ' · aimed ' + pc(qA) : ''); cls += ps.edge ? '' : ps.works ? ' good' : ' bad';
   } else if (P && P.mix && P.mix.p != null && !P.stopped && P.tPress > now - 1500) { big = pc(P.mix.p); small = 'plan · aim frame ' + Math.round(P.target) + calText(P.mix.p); }
   if (box.className !== cls) box.className = cls; if ($('pct-big').textContent !== big) $('pct-big').textContent = big; if ($('pct-small').textContent !== small) $('pct-small').textContent = small;
 }
@@ -2635,10 +2635,12 @@ function onFrame0(t) {
     // hysteresis: a score hovering around the cutoff must not flicker the screen on and off (that restarted the plan)
     const on = V.wasOn ? V.score >= num('tmatch') - 0.04 : V.score >= num('tmatch');
     // an item on Mario confirmed quickly shows the hand screen only for a moment: count it from one frame (cat M)
+    // v226: a close on a Final Bowser Do Nothing step held for CLOSE_HOLD_MS (see closeHoldMs): back on within it = a dip, not a close
+    closeHoldTick(t, on);
     if (V.wasOn && !on && V.onFor > closeMinMs()) {   // the target screen just closed (after being up for a moment)
       // a hand-on-Bowser screen (Spiny Flip, Time Out) with the status bar still up: a confirm hides the bar 2-3 frames
       // later, B (back to the menu) leaves it up. Decided below; a back-out is not a press and does not move the route.
-      screenClosed(t);
+      closeStart(t);
     } else if (V.wasOn && !on && V.onFor > 0) V.shortClose = { t, step: routeStep, onFor: Math.round(V.onFor) };     // v109: too short to count, kept for jrStepGap
     closeTick(t, on);
     if (on && !V.onSeen && V.onFor > 300) { V.onSeen = true; hwStepByTarget(t); } else if (!on) V.onSeen = false;
@@ -2689,6 +2691,19 @@ function closeMinMs() {
   if (s.cat === 'M' || s.turn === 'hw_spiny') return 20;
   if (s.cat === 'S' && (s.jr != null || s.fb14 || s.fbp1dn || s.turn === 'fb2_k')) return 2 * FRAME - 1;     // v133: Phase 1's Do Nothing too     // (fb0722 T3: Do Nothing after a hit, no plan, a quick press)
   return 200;
+}
+/* v226 (console 2026-12-03 15:42, Final Bowser T6: the stage lightning ran through Lakilester's Do Nothing box 4 game frames before its
+ * real close; the match dipped under the cutoff there, that dip was taken as the confirm (read -4.01, "missed"; the video: the box went
+ * 250 ms after the last beep, as on T4, read +0.34) and the real close was the same box): on the Final Bowser Do Nothing steps a close
+ * counts only once the screen has stayed off CLOSE_HOLD_MS; back on before that, it was a dip. The close keeps its first frame's time */
+const CLOSE_HOLD_MS = 120;
+function closeHoldMs() { const s = isRoute() && RT()[routeStep]; return s && s.cat === 'S' && (s.fb14 || s.fbp1dn || s.turn === 'fb2_k') ? CLOSE_HOLD_MS : 0; }
+function closeStart(t) { if (closeHoldMs()) V.closeCand = { t, step: routeStep, onFor: V.onFor || 0 }; else screenClosed(t); }
+function closeHoldTick(t, on) {
+  const C = V.closeCand; if (!C) return;
+  if (routeStep !== C.step) V.closeCand = null;
+  else if (on) { slog('closeDip', { at: Math.round(C.t), offMs: Math.round(t - C.t), step: routeStep }); V.onFor = C.onFor + (t - C.t); V.closeCand = null; }
+  else if (t - C.t >= CLOSE_HOLD_MS) { V.closeCand = null; screenClosed(C.t); }
 }
 function screenClosed(t) {
   // v92 (e2e 5eed0fb2: the saved Mario screen matched Mario's and Lakilester's action wheels at 0.92, and the wheel
@@ -3291,7 +3306,7 @@ window.__tot = { VERSION, v111: { ev: src => eval(src) }, v107: { likelyText: (m
   jrTrackerAt: (seed, qs, trigT, k, hp10) => { chgReset(); jrReset(); const trig = { t: trigT }; Object.assign(JRT, { on: true, k: k || 0, t0: trigT, trigSeen: trig }, hp10 ? { hp10 } : {}); jrConfirm(k || 0, trigT - 16 * FRAME, 3, 'test'); Object.assign(CHG, { prof: CHG_PROF.jr, trig, taps: [], pres: [], state: 'locked', qs }); chgStartTracker(seed >>> 0, qs); return zw.on && zw.fight === 'jr'; },
   dupPlanAt, dupClasses, dupStatesAt: h => zwStatesAt(h).list.map(q => ({ s: q.s >>> 0, nc: q.nc, g: q.g, w: q.w })), dupRoute, dupNoLockMsg, chgArena: () => chgArena(), chgProfNow: () => chgProfNow(), CHG_PROF,
   dupTrackerAt: (seed, qs, trigT) => { chgReset(); Object.assign(CHG, { prof: CHG_PROF.dup, trig: { t: trigT }, taps: [], pres: [], state: 'locked', qs }); chgStartTracker(seed >>> 0, qs); return zw.on && zw.fight === 'dup'; },
-  pressShow: (P, c, l) => pressShow(P, c, l), stripState: () => stripState(stripData()), zwTap: t => zwTap(t), zwShareX: (L, a, b, pid) => zwShare(L, a, b, pid ? R.PROFILES[pid] : PROF()), screenClosed, closeTick, hwStepByTarget, presses, calPreview, zwStates: n => zwStates(n), fastTable, pickRun, nBeeps, earliestFrame, pressTime, consoleRate, CR, stripData, CHG, chgReset, chgMap, chgGame, chgFrameBox, chgEvalAt, chgPlanAt, zwF: (t, l) => zwF(t, l), zw, WALK, walkWatch, EDGES, st, R, evaluate, find, newSegment, makePlan, tap, V, startCam, onFrame, addShine, coinBack, checkPress, preConfirm, baseState, setStep, userStep, RT, showPresses, SLOG, step: () => routeStep,
+  pressShow: (P, c, l) => pressShow(P, c, l), stripState: () => stripState(stripData()), zwTap: t => zwTap(t), zwShareX: (L, a, b, pid) => zwShare(L, a, b, pid ? R.PROFILES[pid] : PROF()), screenClosed, closeTick, closeStart, closeHoldTick, hwStepByTarget, presses, calPreview, zwStates: n => zwStates(n), fastTable, pickRun, nBeeps, earliestFrame, pressTime, consoleRate, CR, stripData, CHG, chgReset, chgMap, chgGame, chgFrameBox, chgEvalAt, chgPlanAt, zwF: (t, l) => zwF(t, l), zw, WALK, walkWatch, EDGES, st, R, evaluate, find, newSegment, makePlan, tap, V, startCam, onFrame, addShine, coinBack, checkPress, preConfirm, baseState, setStep, userStep, RT, showPresses, SLOG, step: () => routeStep,
   // v76 (test_console_1107.js)
   // v77 (charge_live/test_capture_replay.js)
   chgReplay: (c, o) => chgReplay(c, o), chgCapFromV1: (c, f) => chgCapFromV1(c, f), CHG_CAPS, CHG_CAP_FMT, chgDbAll: () => chgDbAll(), chgDbStats: () => chgDbStats(), chgDbClear: () => chgDbClear(), chgLockBy: P => chgLockBy(P || chgP()), chgPicEncode: (Y, f) => chgPicEncode(Y, f), chgPicDecode: (b, f) => chgPicDecode(b, f),
