@@ -130,7 +130,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     const want = ['T1: Charge; Do Nothing', 'T2: Bounce x3; Do Nothing', 'T3: Star Beam', 'T1: Peach Beam; Charge', '★T2: Charge; Charge - Close Call', '★T3: Charge; Charge - Close Call', '★T4: Charge; Headbonk x2 - Close Call, No Star Shield', '★T5: Repel Gel; Do Nothing - Wave? No Star Shield', "★T6: Jammin' Jelly; Do Nothing - Wave? No Star Shield", '★T7: Charge; Do Nothing - No Star Shield', '★T8: Charge; Do Nothing - No Star Shield, No Wave', '★T9: Bounce x6'];     // v223: the runner's new phase 2 (v224: T8 beeped too)
     const k = r.rows.findIndex(x => /Normal Boots Goombario\) Phase 1/.test(x));
     ok(r.route === 'goomba' && k >= 0 && want.every(w => r.rows.includes(w)), '3. Normal Boots Goombario Final Bowser: selectable, its turns verbatim, the timed ones starred (' + r.rows.slice(k, k + 14).join(' | ') + ')');
-    ok(r.um === 0 && r.nb === 6, '3. v225 (the runner\'s new phase 2): T2-T4, T7, T8, T9 beeped (' + r.nb + ' nbg steps, ' + r.um + ' left untested)');
+    ok(r.um === 0 && r.nb === 8, '3. v225 (the runner\'s new phase 2): T2-T9 beeped (' + r.nb + ' nbg steps, ' + r.um + ' left untested)');
     await p.close(); }
   { const p = await open({ prof: 'endgame', duproute: 'charge' });
     const rows = await p.evaluate(() => [...document.querySelectorAll('#route-list li')].map(l => l.textContent));

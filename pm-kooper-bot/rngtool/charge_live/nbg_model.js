@@ -19,7 +19,7 @@
    * 5 draws each, one more particle every 2 frames from AI + 66 (5, 10, 15); the roll comes before that frame's particles */
   const WAVE_PRE = { 29: 1, 66: 5, 68: 10, 70: 15 };
   const MENU = { slam: 101, fire: 134, claw: 83, wave: null };
-  const K = { dnAI: 13, boxLo: 73, boxHi: 132, boxNone: 133, boxAI: 16, popLo: 77, popNone: 137, popAI: 40 };     // v224: popLo / popNone / popAI: Mario's "+3" popup A (Goombario KO'd), as fb2's KMIN / KMAX
+  const K = { dnAI: 13, boxLo: 73, boxHi: 132, boxNone: 133, boxAI: 16, popLo: 77, popNone: 137, popAI: 40, jAI: 177 };     // v224: popLo / popNone / popAI: Mario's "+3" popup A (Goombario KO'd), as fb2's KMIN / KMAX
   /* the events of a turn: list of { f, what } with Mario's charge at 0 */
   function events(o) {
     const ev = new Map(), get = f => { let e = ev.get(f); if (!e) { e = { eio: [], ai: false, hits: 0 }; ev.set(f, e); } return e; };
@@ -29,6 +29,7 @@
     if (o.move === 'headbonk') { get(o.G + 47).hits = 10; get(o.G + 73).hits = 10; ai = o.G + 125; }     // v208: Headbonk x2 (Goombario charged 6: 10 sparks a hit; the action command in each window)
     else if (o.move === 'charge') { get(o.G + 14).eio.push(o.G + 59); get(o.G + 17).eio.push(o.G + 62); ai = (o.P != null ? o.P : o.G + K.boxNone) + K.boxAI; }
     else if (o.move === 'popup') ai = (o.P != null && o.P >= K.popLo && o.P < K.popNone ? o.P : K.popNone) + K.popAI;     // v224: no Goombario turn (KO'd by the wave); P = the popup A
+    else if (o.move === 'none') ai = o.J + K.jAI;     // v225, T6 with Goombario KO'd (the wave on T5): the Jelly's A is the turn's last input
     else ai = o.G + K.dnAI;
     get(ai).ai = true;
     return { ev, ai };
@@ -102,7 +103,26 @@
   const R0 = { g: { claw: 58, slam: 63, fire: 51 }, u: { claw: 58, slam: 63, fire: 55 } }, RV = { e: 205, b1: 265, b2: 305, menu: 406 };
   // the revive's last sparkles, sets of 6 draws (20, 20, 20, 20, 15, 15) on r0 + 360 .. 395 (as fb14_live.js FB14_REVIVE_SP, the Ultra Boots fight's)
   const RVSP = (() => { const t = {}; [[360, 1], [362, 1], [363, 1], [364, 1], [365, 1], [390, 1], [391, 1], [392, 1], [393, 1], [395, 1]].forEach(([d, n]) => { t[d] = n; }); for (let d = 366; d < 390; d++) t[d] = (d - 366) % 3 === 1 ? 1 : 2; return t; })();
+  /* v225, Repel Gel (T5: Mario transparent through Bowser's T5 / T6 turns; nbg_route_log.py ITEM=97, 18 turns): his Claw / Body Slam / Fire
+   * Breath miss with no draws of their own (no Close Call roll either), the menu on AI + RMISS; his wave KOs Goombario alone: 1 draw on
+   * AI + 29, its particles (one more every 2 frames from AI + 66, 9 in all, each 5 draws on every even frame for 30 frames: RWAVE), 8 sparks
+   * on AI + 76, the menu on AI + 202. The Star Rod (not a goal) is not carried. */
+  const RMISS = { claw: 146, slam: 154, fire: 190, wave: 202 };
+  const RWAVE = d => { if (d < 66 || d > 140 || d % 2) return 0; let n = 0; for (let k = 0; k < 9; k++) if (d >= 66 + 2 * k && d <= 124 + 2 * k) n++; return 5 * n; };
+  function afterRepel(S0, f0, o) {
+    const A = o.aiAt, atk = o.atk; if (RMISS[atk] == null) return null;
+    const S = { s: S0.s >>> 0, nc: S0.nc }, ph = o.ph, ri = m => { const q = Rc.randInt(S.s, m); S.s = q[0]; return q[1]; }, coins = [], trace = o.trace ? [] : null, menu = A + RMISS[atk];
+    for (let f = f0; f < menu; f++) {
+      if (trace) trace.push(S.s);
+      for (let i = bolts(f, ph[0], ph[1]); i; i--) S.s = Rc.randInt(S.s, 359)[0];
+      if (atk === 'wave') { const d = f - A; if (d === 29) ri(7); if (d === 76) for (let i = 0; i < 8; i++) ri(359); for (let i = RWAVE(d); i; i--) ri(359); }
+      if (f === S.nc) { const q = ri(100); S.nc = f + (q >= 70 ? 48 : 24); coins.push([f, q >= 70]); }
+      S.s = Rc.adv(S.s);
+    }
+    return { S, f: menu, hp: o.hp, ko: false, dodge: true, wave: atk === 'wave', trace, coins };
+  }
   function after(S0, f0, o) {
+    if (o.repel) return afterRepel(S0, f0, o);
     const A = o.aiAt, atk = o.atk; if (!HIT.g[atk]) return null;
     const S = { s: S0.s >>> 0, nc: S0.nc }, ph = o.ph, ri = m => { const q = Rc.randInt(S.s, m); S.s = q[0]; return q[1]; }, coins = [];
     const dodge = o.cc != null && o.cc < 30, k = o.gd ? 'g' : 'u';
@@ -136,6 +156,6 @@
     if (cc != null && cc < 30) return hp;
     const h = hp - DMG[gd ? 'g' : 'u'][atk]; return h <= 0 ? 10 : h;
   }
-  const api = { bolts, events, turn, turnMulti, vars, after, hpAfter, DELTA, MENU, K, HIT, DMG, HMENU, R0, RV };
+  const api = { bolts, events, turn, turnMulti, vars, after, hpAfter, RMISS, DELTA, MENU, K, HIT, DMG, HMENU, R0, RV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NBG = api;
 })(typeof self !== 'undefined' ? self : this);

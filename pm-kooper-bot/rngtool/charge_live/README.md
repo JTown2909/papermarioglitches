@@ -6234,3 +6234,30 @@ G + 14; the Hallway's too: gch_render.py on states/boss_2302_nbhw_menu.st, all 4
 - T5 / T6 and T9 are still not beeped: T9 needs Bowser's T8 attack (guarded, a Close Call or a KO + Life Shroom) carried to it.
 - test_v224 (model exact on the fixture, the page's AI at the real popup A, fb2PlanK aims at a no-Star-Shield frame, the route
   moves, the setting); test_v110 follows the starred T8.
+
+## v225: Normal Boots Goombario phase 2 complete: T5, T6 and T9 beeped (emulator, 2026-12-03)
+The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to T9 now has a beep.
+- **T9 (Bounce x6)**: T8's states are carried through Bowser's T8 attack to T9's menu (nbg_model.js after()). fb2_route/nbg_after_check.js
+  checks 21 / 21 turns to the menu: Close Call dodges (no draws, the menu at the roll + 101 / 134 / 83), guarded hits (10 sparks on AI + 64 /
+  69, Mario at 3 or 1, the menu at AI + 126 / 144 / 160), unguarded hits, KOs and the Life Shroom's revive (r0 = AI + 58 / 63 / 51, energy
+  on r0 + 205, bursts on + 265 / + 305, sparkles on + 360..395, the menu at r0 + 406). T7's close gives T8 Mario's HP shares (FB2.nbgHp).
+  The Normal Boots Power Bounce (fb2PBnb) is exact on 16 emulator bounces from T9 menu states (fixtures/nbg_t9pb.json). fb2PlanT7 plans T9's
+  target A from those states. Blind: 6+ bounces about 8 %.
+- **T5 (Repel Gel; Do Nothing)**: there is no Super Charge to read on T5, so T4's dodge states are carried to the Repel Gel's A, read off the
+  bar hiding (FB14_HIDE.jelly, as the Jelly). nbg_route_log.py ITEM=97 logged 18 T5 turns: Repel Gel draws nothing of its own, Goombario's
+  Do Nothing puts Bowser's AI on G + 13, all 18 exact to his choice. Repel Gel makes Mario transparent through Bowser's T5 and T6 turns, so
+  there is no Close Call roll and his Claw / Body Slam / Fire Breath miss with no draws: T6's menu comes at AI + 146 / 154 / 190. His wave KOs
+  Goombario alone: 1 draw on AI + 29, 9 particles (one every 2 frames from AI + 66, 5 draws on every even frame for 30 frames), 8 sparks on
+  AI + 76, the menu at AI + 202. 14 / 14 carried turns are exact to T6's menu (NBG.after with repel). The Star Rod is not carried.
+  Goal: no Star Shield (the wave is fine). At T5 the Star Rod is about 75 % of frames and the wave about 20 %.
+- **T6 (Jammin' Jelly; Do Nothing)**: T5's states go on from T6's menu. With Goombario up, the Jelly's A is read off the bar, its 10
+  sparkles (359, 10, 10) land on J + 118 and his Do Nothing is the lever, as T5's. With Goombario KO'd by T5's wave there is no partner turn:
+  Bowser's AI comes on J + 177 (5 / 5 logged turns), so the Jelly's own A is the lever. It is planned on T5's wave states the same way T9's
+  bounce is (fb2PlanT7 with fb2NbgJGoal), and the Jelly read moves the route to T7. 9 T6 turns are exact (nbg_item_check.js).
+- Settings "Bowser's wave" now follows the carry. T5's carried states 80 %+ the wave → on T5 (T6 beeps the Jelly's A), 80 %+ a miss → back to
+  T6. T6's Do Nothing 80 %+ the wave → on T6, 80 %+ not → not yet. In between, the setting is left alone (fb2NbgWaveUnsure in the log): the
+  read's shifts can disagree, and test_v225b had a 0.53 share that turned out to be a Body Slam. The runner sees the wave and can set it.
+- States that differ only in when Bowser's choice fell (the read's ±1 shifts, the same attack) reach the same seed later on (one
+  sequence, the same number of draws), so the Jelly carry merges them.
+- Tests: test_v225 (T8 → T9 carry, the T9 bounce); test_v225b (the item fixture, fixtures/nbg_items.json; the page's T5 carry, plan and
+  close carrying the true state to T6's menu; T6's two levers; the logged T6 states); test_v110 counts 8 beeped steps (T2-T9).
