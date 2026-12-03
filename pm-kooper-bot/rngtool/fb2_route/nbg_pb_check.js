@@ -19,8 +19,9 @@ function pb(s0, nc, d, ph, trace) {      // fb2PBnb from the state before frame 
   }
   return { n: k + 2, f: null };
 }
+const args = process.argv.slice(2), fxi = args.indexOf('--fixture'), FX = fxi >= 0 ? args.splice(fxi, 2)[1] : null, runs = [];
 let fails = 0;
-for (const file of process.argv.slice(2)) {
+for (const file of args) {
   const d = JSON.parse(fs.readFileSync(file, 'utf8')), L = d.log, D = d.D, name = path.basename(file);
   const s = L.slice(D).map(x => parseInt(x.s0, 16) >>> 0);
   let nc = null; for (let i = D; i < L.length; i++) if (L[i].c.some(c => c[0] === '80146d54')) { nc = i - D; break; }
@@ -30,7 +31,9 @@ for (const file of process.argv.slice(2)) {
     const full = k === tr.length; if (!best || k > best.k) best = { k, o, n: tr.length, ph: [p1, p2], full }; if (full) break;
   }
   const ok = best.full && best.o.n === d.hits;
-  if (!ok) fails++;
+  if (!ok) fails++; else runs.push({ file: name, s0: s[0].toString(16), nc, D, ph: best.ph, n: best.n, last: s[best.n - 1].toString(16), hits: d.hits, hp: d.hp });
   console.log((ok ? 'ok   ' : 'FAIL ') + name + ': Mario ' + d.hp + ' HP, ' + best.o.n + ' bounces (game ' + d.hits + ' hits), seeds ' + best.k + ' / ' + best.n + ' from the target A (ph ' + best.ph + ')');
 }
+if (FX) fs.writeFileSync(FX, JSON.stringify({ about: 'v225: nbg_pb_log.py Power Bounces from T9 menu states (s from the target A)', runs }));
+module.exports = { pb };
 console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);

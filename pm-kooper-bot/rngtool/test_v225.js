@@ -23,6 +23,8 @@ for (const r of X.runs) {
 }
 const kinds = new Set(X.runs.map(r => (r.cc != null && r.cc < 30 ? 'dodge' : r.hpPost === 10 && r.hp < 10 ? 'ko' : 'hit') + (r.gd ? 'g' : 'u')));
 ok(X.runs.length >= 20 && ['dodgeu', 'kog', 'kou', 'hitg'].every(k => kinds.has(k)), 'A. ' + X.runs.length + ' turns: dodges, guarded hits, KOs (guarded and not): ' + [...kinds].join(', '));
+// E. T9's Power Bounce (the page's fb2PBnb, here as the page runs it) on 16 emulator bounces from T9 menu states (fixtures/nbg_t9pb.json)
+const PB = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'nbg_t9pb.json'), 'utf8')).runs;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + PAGE); await p.waitForTimeout(500);
@@ -53,6 +55,9 @@ ok(X.runs.length >= 20 && ['dodgeu', 'kog', 'kou', 'hitg'].every(k => kinds.has(
   ok(res.B.length >= 5, 'B. ' + res.B.length + ' T8 closes checked');
   const C = res.C, hm = C.hp && new Map(C.hp.hp);
   ok(C.hp && C.hp.t === 7 && hm.has(C.r.post) && C.to === C.want, 'C. T7 close (Mario ' + C.r.hp + ', roll ' + C.r.cc + ', game: ' + C.r.post + ' after): T8\'s HP shares ' + JSON.stringify(C.hp && C.hp.hp) + ', the route on to T8');
+  const pbr = await p.evaluate(PB => { const ev = window.__tot.v111.ev, T = window.__tot; T.setStep(T.RT().findIndex(s => s.nbg === 9));
+    return PB.map(r => ev(`fb2PB({ s: 0x${r.s0} >>> 0, nc: ${r.nc} + ${r.D} }, ${r.D}, ${r.D}, [${r.ph}])`)); }, PB);
+  PB.forEach((r, i) => ok(pbr[i] === r.hits, 'E. ' + r.file + ' (Mario ' + r.hp + ' HP): the page\'s T9 Power Bounce ' + pbr[i] + ' / game ' + r.hits));
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
