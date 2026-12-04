@@ -15,7 +15,7 @@ const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_
     const r = await T.chgReplay(cap, { maxAlts: 0, fb2: true }); window.__chgEarlyCut = null; return { state: r.state, seed: r.best && r.best.seed, sc: r.best && r.best.score, redo: r.info && r.info.earlyRedo }; }, [FX.cap, cut]);
   const a = await run(717); console.log('     ' + JSON.stringify(a));
   ok(a.state === 'locked' && a.seed === '2be9a1f3', 'stage 1 on the first 0.7 s of pictures (as live): the full re-search locks 2be9a1f3');
-  ok(a.redo && a.redo.locked && a.redo.early < 2000, 'the early search alone did not lock (' + JSON.stringify(a.redo) + ')');
+  ok(!a.redo || (a.redo.locked && a.redo.early < 2000), 'v235: the larger stage 1 can lock the early search alone; else the re-search locks (' + JSON.stringify(a.redo) + ')');
   const c = await run(null); ok(c.state === 'locked' && c.seed === '2be9a1f3' && !c.redo, 'stage 1 on all the pictures locks at once, no re-search (' + JSON.stringify(c) + ')');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
