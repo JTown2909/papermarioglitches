@@ -26,7 +26,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     out.p2 = ev('fbnbHold(0.89)'); out.p2Nbg = T.RT()[T.step()].nbg;
     // 3
     const t3 = T.RT().findIndex(s => s.nbg === 3); T.setStep(t3);
-    ev(`CHG.state = 'armed'; CHG.trig = { t: performance.now() - 6000 };`); const n0 = ev('SLOG.length');
+    ev(`CHG.state = 'armed'; CHG.trig = { t: performance.now() - 6000, fal: true };`); const n0 = ev('SLOG.length');
     ev('fb2NbgHide(performance.now(), 6500)'); out.menuStep = T.RT()[T.step()].nbg; out.menuEv = ev(`SLOG.slice(${n0}).map(e => e.ev).join()`);
     return out; });
   console.log(JSON.stringify(r));

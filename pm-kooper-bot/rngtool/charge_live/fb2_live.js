@@ -624,8 +624,8 @@ function fb2NbgHide(t, upMs) {
   const z = fb2Nbg(); if (!z || !(z.nbgMove === 'charge' || z.nbgMove === 'headbonk')) return;
   // v232 (console 12-03 19:30, phase 2 T2 with no lock: a false trigger (Bowser's attack) left a trigger, Mario's own menu closing for the
   // Super Charge was taken for Goombario's confirm and the route went to T3 before the Super Charge): with no Charge read on this turn
-  // yet, the turn's first bar hide is Mario's menu; a second one is taken as Goombario's (a Super Charge the reader missed)
-  if (!['capture', 'maps', 'search', 'locked', 'nolock', 'failed'].includes(CHG.state) && !FB2.nbgMenuSeen) { FB2.nbgMenuSeen = true; slog('fb2NbgMenuHide', { at: Math.round(t), upMs: Math.round(upMs || 0), step: routeStep, state: CHG.state }); return; }
+  // yet (no trigger, or only a false one: CHG.trig.fal), the turn's first bar hide is Mario's menu; a second one is taken as Goombario's
+  if ((!CHG.trig || CHG.trig.fal) && !['capture', 'maps', 'search', 'locked', 'nolock', 'failed'].includes(CHG.state) && !FB2.nbgMenuSeen) { FB2.nbgMenuSeen = true; slog('fb2NbgMenuHide', { at: Math.round(t), upMs: Math.round(upMs || 0), step: routeStep, state: CHG.state }); return; }
   if (!CHG.trig || FB2.pObs != null) return;     // v208: his Headbonk too (its target A, bar off 4 frames later)
   const c = fb2Pic(t) - FB2_NBG_HIDE; if (c < FB2_PMIN - 20) { slog('fb2NbgHideEarly', { c: +c.toFixed(2) }); return; }
   // v221 (console 18:29: the route left on T2 from the attempt before, a bar hide 543 frames after a Super Charge moved it to T3): his confirm
