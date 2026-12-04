@@ -6409,3 +6409,8 @@ frame could give its Close Call. test_v234.js (needs the 19:30 log for the repla
    seed is 26085th of stage 1's 65536 and 1st after the joint stage: stage 1 is a loose filter, and small picture differences (the raw
    pictures against the WebP copy) move a seed that deep across the cut - the likeliest reason the live read missed.
 5. test_v126's hidden-page check wants > 60 frames in 2 s (a throttled page gets ~1; the full suite's load gave 88).
+6. Final Bowser's search keeps 196608 stage-1 seeds (was 65536) and sends 1000 on to stage 2 (was 300): on the 30 kept reads that locked
+   live on a full search, replayed from the kept copies with the true seed's rank logged, the true seed was past 65536 once and past the
+   300 once (f0b4baf8 T6: 27572nd, then 463rd); the larger search gives 28 / 30 true locks (27), no wrong lock, median 3.3 -> 3.7 s.
+   (Survey of all 213 kept fb2 reads replayed: 129 lock both live and replayed, 19 locked live only - some on carried candidates the
+   replay does not have - and 3 replayed only, the 19:30 T4 among them: neither picture form is the better one.)

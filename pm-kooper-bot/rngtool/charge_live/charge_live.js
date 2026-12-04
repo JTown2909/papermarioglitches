@@ -107,8 +107,13 @@ const CHG_NCC_MIN = 0.5;     // Mario on frame 0 (route clips and live 0.94, FB2
 const CHG_EARLY_N = 23;      // stage 1 and the joint stage need frames 0..21 (A's initial rays on 0..18, B's on 3..21)
 const CHG_M2_OWN = 64;     // v116: the aura profile's extra stage-2 candidates per effect, by stage 1's own score (chgSearch)
 const CHG_K = 16384, CHG_K_FB2 = 65536, CHG_M2 = 300, CHG_K_WIDE = 65536, CHG_M2_WIDE = 1000, CHG_IMPS = Array.from({ length: 136 }, (_, i) => 40 + i);   // Spiny Flip thrown with A: impact +40..+175
-const chgKfb2 = () => (typeof window !== 'undefined' && window.__chgKfb2) || CHG_K_FB2;     // (tests: window.__chgKfb2)
-const chgM2fb2 = () => (typeof window !== 'undefined' && window.__chgM2fb2) || CHG_M2;     // (tests: window.__chgM2fb2)
+/* v235 (the true seed's rank on the 30 kept fb2 reads that locked live on a full search, window.__chgTrue: stage 1 median 1362, 90% 16129,
+ * max 47261, one beyond 65536; the 19:30 T4's 26085th; f0b4baf8's 27572nd and 463rd after the joint stage, past the 300 sent on): Final
+ * Bowser keeps CHG_K_FB2V stage-1 seeds and sends CHG_M2_FB2 on. Replayed: 28 / 30 true locks (27 before), no wrong lock, median search
+ * 3.3 -> 3.7 s (a miss runs longer) */
+const CHG_K_FB2V = 196608, CHG_M2_FB2 = 1000;
+const chgKfb2 = () => (typeof window !== 'undefined' && window.__chgKfb2) || CHG_K_FB2V;     // (tests: window.__chgKfb2)
+const chgM2fb2 = () => (typeof window !== 'undefined' && window.__chgM2fb2) || CHG_M2_FB2;     // (tests: window.__chgM2fb2)
 const CHG_LAGS = [[0, 0.75], [1, 0.25]], CHG_QMAX = 10, CHG_QTOL = 0.02;   // console lag frames after the rays (weights); most q kept, within 2% of the best q
 const CHG_SHIFTS = [[-2, 0.15], [-1, 0.25], [0, 0.4], [1, 0.2]];     // Spiny Flip confirm vs the bar's hiding (a dropped picture reads it late)
 const CHG = { state: 'idle', ring: [], frames: [], res: null };
