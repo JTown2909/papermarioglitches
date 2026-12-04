@@ -6365,3 +6365,12 @@ Console 2026-12-03 19:30 (v230, video 19-24-32; the page's own clock on the OBS 
    the press itself, ~1.2 s after the planned frame.
 test_v232.js; test_v210 / test_v215 expect the new T2 step; test_fix_proposal shadows MessageChannel (v229's chgYield bypassed its
 synchronous setTimeout stub: 14 false failures).
+
+## v233: the Do Nothing carry keeps presses 2-4 frames before the reading
+Emulator replay of console 2026-12-03 16:11 (Ultra Boots phase 2, page v226; scripts in the session scratchpad emu1611/): the locked seeds
+were right (T2 rays 2240aada, T4 rays a56aa8da 4608 draws on) and the page's T2 / T3 model, Life Shroom revive included, matched the
+emulator to the frame (0 mismatches in 1786; a surviving lineage played: T2 claw hit test 50, T3 fire hit test 64, as on console). The
+presses were the miss: the true Do Nothing frames 938 / 1940 against readings 940.58 / 1941.67 (-2.6 / -1.7), where Bowser's tables
+give the hits seen; FB14_SHIFTS_S carried -3 at 0.03 and -2 at 0.06, so the true lineage was crowded out and the next turns were planned
+on wrong states. FB14_SHIFTS_S now runs -4 .. +3 with 0.22 on -2 .. -4 (the reading itself is not moved: v94's input-display clips
+said the other way; one log's evidence, at the loose shine tolerance). test_v233.js; test_v200 expects -7 .. +3 for a 133 ms gap.

@@ -1615,7 +1615,11 @@ const FB14_C9WAIT = 1200;
  * on; -1.03 off a one-frame window, hit): the carried states take the confirm on -2 .. +5 of the reading so that the true
  * one stays in the carry whichever it is (v92's -2 .. +2 cut it: the T4 carried check matched 16 wrong states, then none) */
 // v94: the reading moved +3.4 (FB14_READX): the -2 .. +5 hedge of v93 (peak +3 / +4) is now centred on 0, -3 .. +3
-const FB14_SHIFTS_S = [[-3, 0.03], [-2, 0.06], [-1, 0.16], [0, 0.44], [1, 0.19], [2, 0.08], [3, 0.04]];
+// v233 (emulator replay of console 2026-12-03 16:11, Ultra Boots phase 2: the seeds and the T2 / T3 / T3->T4 model exact to the frame in
+// the emulator; the true Do Nothing presses were 938 / 1940 against readings 940.58 / 1941.67, -2.6 / -1.7: -3 carried at 0.03 and -2 at
+// 0.06, the true lineage was crowded out and the page called hits misses): more weight early, down to -4 (the reading itself is kept:
+// v94's input-display clips put it the other way)
+const FB14_SHIFTS_S = [[-4, 0.03], [-3, 0.07], [-2, 0.12], [-1, 0.18], [0, 0.32], [1, 0.16], [2, 0.08], [3, 0.04]];
 /* v94 (README v94; fixtures/console_v94.json): the Final Bowser lever readings against the true press.
  * The practice ROM's own input display (11-09 clips) shows the A 8 vblanks after the external overlay; the Strategies panel
  * closes (the page's grey read) 2 vblanks after it on Final Bowser as on Jr. Troopa / Duplighosts, Cloud Nine's bar hides
