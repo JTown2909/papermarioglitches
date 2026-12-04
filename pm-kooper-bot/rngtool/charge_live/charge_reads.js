@@ -73,7 +73,7 @@ async function chgCapEncode(R, fmt0) {
     if (b64 == null && fmt.codec === 'webp') { fmt = Object.assign({}, fmt, { codec: 'jpeg', q: 0.85 }); b64 = await chgPicEncode(Y, fmt); }   // no WebP writer here
     if (b64 == null) throw new Error('no image encoder');
     picOf.set(Y, pics.length); pics.push(b64);
-    await new Promise(r => setTimeout(r, 0));
+    await (typeof chgYieldP === 'function' ? chgYieldP() : new Promise(r => setTimeout(r, 0)));
   }
   const r1 = x => Math.round(x * 10) / 10, rel = t => (t == null ? null : r1(t - T.tRaw));
   const cap = { v: 2, id: String(R.wall).padStart(15, '0') + '-' + Math.random().toString(36).slice(2, 8), wall: new Date(R.wall).toISOString(), page: VERSION,

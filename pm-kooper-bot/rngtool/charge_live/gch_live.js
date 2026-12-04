@@ -74,7 +74,7 @@ function gchScoreWorker(maps, seeds) {
   });
 }
 async function gchSolve(G) {
-  const t0 = performance.now(), yieldFn = () => new Promise(r => setTimeout(r, 0));
+  const t0 = performance.now(), yieldFn = () => (typeof chgYieldP === 'function' ? chgYieldP() : new Promise(r => setTimeout(r, 0)));
   const res = await gchRead(G.pics, G.Ps, G.src.cands, gchScoreWorker, yieldFn);
   const b = res.best;
   slog('gchRead', { tag: G.src.tag, c: +G.c.toFixed(2), pics: G.pics.length, frames: res.frames, ms: Math.round(performance.now() - t0),

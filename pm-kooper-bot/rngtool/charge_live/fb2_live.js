@@ -647,7 +647,7 @@ async function fb2BoxPrep() {
   const jobs = []; for (const { h } of fb2TopHypsN(FB2_BOX_HMAX)) for (const G of Gs) jobs.push([h, G]);
   let ts = performance.now();
   for (const [h, G] of jobs) { if (FB2.box !== B) return; fb2BoxLucky(h, G, G + 100, G + 100, F, z);
-    if (performance.now() - ts > FB2_BOX_SLICE_MS) { await new Promise(r => setTimeout(r, 0)); ts = performance.now(); } }
+    if (performance.now() - ts > FB2_BOX_SLICE_MS) { await (typeof chgYieldP === 'function' ? chgYieldP() : new Promise(r => setTimeout(r, 0))); ts = performance.now(); } }
   if (FB2.box !== B) return; B.prep = false; slog('fb2BoxPrep', { jobs: jobs.length, ms: Math.round(performance.now() - t0) }); fb2PlanP();
 }
 /* the bar back on frame f (clock): his box A on f - NB_BACK_H; not seen by the box's end + 60: the plan's frame (beeps not stopped), else the box ran out */

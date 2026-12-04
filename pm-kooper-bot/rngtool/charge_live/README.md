@@ -6320,3 +6320,10 @@ The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to 
 - Seen, not fixed: the first T3 read at 16:2x had a trigger 150 ms after the bar hid that failed the 330 ms rise check
   (`chargeFalseTrigger`), and no real burst triggered after it. The video did not settle it (a save-slot load to skip the Twink
   interlude made the log-to-video mapping unclear).
+
+## v229 (console 2026-12-03 18:49, Normal Boots Hallway T1: "didnt lock turn 1?")
+
+- The lock came 6.8 s after the rays: the maps took 3.8 s (0.17 s on every other read) and the search 3.0 s (1.5 s). The reader's
+  yields were `setTimeout(0)`, which Chrome stretches to about 1 s while the page is hidden or its window is covered by another
+  window. They are MessageChannel messages now (`chgYield` / `chgYieldP`, also in charge_reads, fb2 box prep and gch).
+- `pageVisibility` is logged on each visibility change, and a read taken while hidden carries `hidden: true` in `chargeMaps`.

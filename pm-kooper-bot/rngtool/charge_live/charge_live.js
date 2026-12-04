@@ -348,8 +348,8 @@ function chgPic(t, m, Yw, msW) {
     if (n >= 5 && n <= 27) { let lo = 1e9, hi = -1e9; for (let k = Math.max(3, Math.floor(n - 1.5)); k <= Math.min(45, Math.ceil(n + 1.5)); k++) { lo = Math.min(lo, BRS[k - 3]); hi = Math.max(hi, BRS[k - 3]); }
       const d = m - CHG.trig.base; if (d < lo - 10 || d > hi + 10 + (chgP().shapeUp || 0) * Math.abs(hi)) CHG.shapeBad++; } }
   if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
-  if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else { CHG.early = { t }; setTimeout(chgEarly, 0); } }   // stage 1 while the rays go on
-  if (dt > CHG_N * FRAME) { chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; setTimeout(chgSolve, 0); }
+  if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else { CHG.early = { t }; chgYield(chgEarly); } }   // stage 1 while the rays go on
+  if (dt > CHG_N * FRAME) { chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; chgYield(chgSolve); }
 }
 /* the coin while the seed is searched: kept, so the tracker gets the Lakilester menu's shines once it is locked */
 function chgCoin(t, present) { if (CHG.state === 'search' || CHG.state === 'maps') { CHG.pres.push([t, present]); if (CHG.pres.length > 4000) CHG.pres.shift(); } }
@@ -502,7 +502,7 @@ function chgMaps(G, cen, nf, prev) { const g = chgMapsGen(G, cen, nf, prev); let
 async function chgMapsA(G, cen, nf, prev) {
   if (window.__chgMapsSync) return chgMaps(G, cen, nf, prev);
   const g = chgMapsGen(G, cen, nf, prev); let r, t0 = performance.now();
-  for (;;) { r = g.next(); if (r.done) return r.value; if (performance.now() - t0 > CHG_MAPS_MS) { await new Promise(res => setTimeout(res, 0)); t0 = performance.now(); } }
+  for (;;) { r = g.next(); if (r.done) return r.value; if (performance.now() - t0 > CHG_MAPS_MS) { await chgYieldP(); t0 = performance.now(); } }
 }
 const CHG_INVN = 0x6A76AE6D | 0;   // inverse of the LCG multiplier 0x5D588B65 mod 2^32
 function chgBack(s, n) { let x = s >>> 0; for (let i = 0; i < n; i++) x = Math.imul((x - 1) >>> 0, CHG_INVN) >>> 0; return x; }
@@ -572,6 +572,12 @@ onmessage = async e => {
     }
   } catch (err) { postMessage({ type: 'error', msg: String(err) }); }
 };`;
+/* v229 (console 2026-12-03 18:49, Hallway T1: the lock 6.8 s after the rays, the maps 3.8 s (0.17 s on every other read) and the search
+ * 3.0 s (1.5 s)): the reader's yields were setTimeout(0), which Chrome stretches to 1 s when the page is hidden or its window covered
+ * (another window on top, on Windows too); a MessageChannel message is not throttled */
+const chgYield = (() => { let ch = null; const q = []; return f => { if (!ch) { try { ch = new MessageChannel(); ch.port1.onmessage = () => { const g = q.shift(); if (g) g(); }; } catch (e) { ch = false; } }
+  if (!ch) { setTimeout(f, 0); return; } q.push(f); ch.port2.postMessage(0); }; })();
+const chgYieldP = () => new Promise(r => chgYield(r));
 function chgWorkerCount() { const n = num('chgcpu'); return Math.max(1, Math.min(16, n > 0 ? n : Math.max(1, (navigator.hardwareConcurrency || 4) - 1))); }
 /* Mario before the Charge (the reference is frame -1, standing): frames -2..1 by time; when he is not there, every new
  * picture from 9 frames before the trigger picture to 1 after it (v80: console 2026-11-08 Jr. Troopa T5, clip 11-08-04:
@@ -704,6 +710,7 @@ if (window.__chgDebug) {
     CHG.cen = cen; CHG.cen0 = cen; CHG.cenAlt = 0; CHG.alt = 0; CHG.forced = 0; CHG.ban = new Set(); CHG.attShift = 0; CHG.sweep = 0; CHG.gshift = 0; CHG.seenG = new Set([chgGKey(G)]);
     if (!CHG.replay) chgRecStart();
     CHG.frames = []; CHG.G = G; CHG.state = 'search'; CHG.tSearch = E ? E.t1 : t1; chgShow();
+    if (typeof document !== 'undefined' && document.hidden) CHG.info.hidden = true;     // v229: the page hidden / its window covered while the rays came
     if (!CHG.replay) slog('chargeMaps', CHG.info);
     let res;
     let cands = CHG.replay ? CHG.replay.cands : !E && chgP().id === 'fb2' && chgFb2Wide() && typeof fb2T7Cands === 'function' && (CHG.c7 = fb2T7Cands()) ? CHG.c7 : !E && chgP().id === 'fb2' && typeof fb14T6Cands === 'function' ? fb14T6Cands() : !E && chgP().id === 'fb1' && typeof fb14ChgCands === 'function' ? fb14ChgCands() : null;   // v87: T2 / T4 on the carried stream too
@@ -874,7 +881,7 @@ function chgSearch(maps, opts) {
       const hs = await Promise.all(W.map(w => call(w, { type: 'heaps' }, 'heaps')));
       // v136 (console 17:10: a 233 ms stall here, 3.3 s after the burst, hid Lakilester's Strategies box (up ~150 ms): the Do Nothing
       // confirm was never read, no Phase 1 plan): the page's part of the end of stage 1 runs in slices, the page draws between them
-      const yieldP = () => new Promise(r => setTimeout(r, 0));
+      const yieldP = chgYieldP;
       const lists = [0, 1].map(e => { const a = []; for (const h of hs) { const L = h.out[e]; for (let i = 0; i < L.s.length; i++) a.push([L.s[i], L.d[i]]); } a.sort((x, y) => y[0] - x[0]); return a.slice(0, P.bolts ? CHG_K_FB2 : opts.wide ? CHG_K_WIDE : CHG_K); });
       // joint initial-ray score: candidate s0 (the seed before A's base-angle draw) with A's and B's initial rays (B's
       // base-angle draw is P.offs + 1 LCG steps after s0: Hallway 25 or 26)
@@ -1099,7 +1106,7 @@ function chgDecide() {
     CHG.state = 'nolock'; CHG.why = a ? 'no clear seed (best ' + Math.round(a.sc) + ', ' + (a.sc / b.sc).toFixed(2) + 'x the next)' : 'no candidates';
     if (!CHG.replay) slog('chargeNoLock', CHG.info);
     if (!fb2 && CHG.info.marioNcc >= CHG_NCC_MIN && CHG.F0 && !CHG.Gfix) {
-      if (chgRetryTime()) { CHG.why += '; re-reading (placement ' + (CHG.alt + 2) + ')'; chgShow(); setTimeout(chgRetry, 0); return; }   // a task of its own: the page stays responsive
+      if (chgRetryTime()) { CHG.why += '; re-reading (placement ' + (CHG.alt + 2) + ')'; chgShow(); chgYield(chgRetry); return; }   // a task of its own: the page stays responsive
       chgRetryStop('time'); return;
     }
     CHG.F0 = null; chgShow(); chgWeakEnd(); if (CHG.replay) chgReplayDone({ state: 'nolock' }); else { chgRecEnd('nolock'); if (typeof fbp1Done === 'function') fbp1Done('nolock'); } return;
