@@ -6409,6 +6409,9 @@ frame could give its Close Call. test_v234.js (needs the 19:30 log for the repla
    stage) is skipped: T6's narrowed search on carried seeds locked 19:08's read at NCC 0.11 (Mario 22 px off). Replays of all 213 kept
    FB2 reads: 42 no-locks become not seen, every lock stays. (__chgFb2AnyMario: the old search.)
 4. Unused code removed (lostTrack, zwAdvance, fb14TruthScoreD, fb2NbgAI, fbbReset, applyF).
+5. A re-read whose placement is shifted onto a picture-less frame (a kept read's repeated frame, e.g. alt 31 of the 1112 a87486a0 T1
+   replay) leaves that frame out of the maps instead of throwing (chgMapsGen); a replay that errors sets the state to failed, so the
+   next replay can start (test_console_v100: before v236 the error came before the state went to search, so it went unnoticed).
 
 ## v235: Normal Boots Goombario Close Call turns out of Danger play for Bowser's attack; stage-1 diagnostics; two stack overflows
 

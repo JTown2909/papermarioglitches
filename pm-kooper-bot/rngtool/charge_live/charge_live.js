@@ -477,7 +477,7 @@ function* chgMapsGen(G, cen, nf, prev, camsArg) {     // prev (FB2): the early m
   const cs = new Float32Array(360), sn = new Float32Array(360); for (let a = 0; a < 360; a++) { cs[a] = Math.cos(a * Math.PI / 180); sn[a] = Math.sin(a * Math.PI / 180); }
   const Rv = new Float32Array(ND), ok = new Uint8Array(ND), tmp = new Float32Array(ND);
   for (let n = 0; n < N; n++) {
-    const f = G[n]; if (!f) continue;
+    const f = G[n]; if (!f || !f.Y) continue;     // v236: a placement shifted onto a picture-less frame (a kept read's repeat) leaves that frame out
     if (prev && prev.G[n] === f && n < prev.N) { const L = 360 * (ND + 1); S.set(prev.S.subarray(n * L, (n + 1) * L), n * L); C.set(prev.C.subarray(n * L, (n + 1) * L), n * L); continue; }
     const Y = f.Y, cam = CAMS.cams[Math.min(n, CAMS.cams.length - 1)], M = cam, Wv = cam[16], Hv = cam[17], X0 = cam[18], Y0 = cam[19];
     const pj = (x, y, z) => { const v0 = x * M[0] + y * M[4] + z * M[8] + M[12], v1 = x * M[1] + y * M[5] + z * M[9] + M[13], v3 = x * M[3] + y * M[7] + z * M[11] + M[15]; return [X0 + Wv / 2 * (1 + v0 / v3), Y0 + Hv / 2 * (1 - v1 / v3), v3]; };
@@ -894,7 +894,7 @@ if (window.__chgDebug) {
     CHG.res = res; CHG.tLock = performance.now(); CHG.attMs = CHG.tLock - t0; CHG.attStreamMs = CHG.info.stream && CHG.info.stream.ms ? CHG.info.stream.ms : 0; CHG.info.searchMs = Math.round(CHG.tLock - CHG.tSearch); CHG.info.lockAfterRaysMs = Math.round(CHG.tLock - CHG.tEnd);
     if (res.fb2) CHG.info.stage = res.fb2.times;
     chgDecide();
-  } catch (e) { if (CHG.replay) { chgReplayDone({ state: 'error', msg: String(e && e.message || e) }); return; } slog('chargeError', { msg: String(e && e.message || e) }); CHG.state = 'failed'; CHG.why = 'error: ' + (e && e.message || e); chgShow(); }
+  } catch (e) { if (CHG.replay) { CHG.state = 'failed'; chgReplayDone({ state: 'error', msg: String(e && e.message || e) }); return; } slog('chargeError', { msg: String(e && e.message || e) }); CHG.state = 'failed'; CHG.why = 'error: ' + (e && e.message || e); chgShow(); }
 }
 /* opts (FB2): N = frames in these maps (early stage 1), full = a promise of the full maps, awaited before the joint stage */
 function chgSearch(maps, opts) {
@@ -1075,7 +1075,7 @@ async function chgRetry() {
     CHG.res = res; CHG.tLock = performance.now(); CHG.attMs = CHG.tLock - t1;
     Object.assign(CHG.info, { alt: CHG.alt, shift: CHG.attShift, searchMs: Math.round(CHG.tLock - CHG.tSearch), lockAfterRaysMs: Math.round(CHG.tLock - CHG.tEnd), frames: nf });
     chgDecide();
-  } catch (e) { if (CHG.replay) { chgReplayDone({ state: 'error', msg: 'retry: ' + String(e && e.message || e) }); return; } slog('chargeError', { msg: 'retry: ' + String(e && e.message || e) }); CHG.state = 'failed'; CHG.why = 'error: ' + (e && e.message || e); chgShow(); if (CHG.rec) chgRecEnd('error'); }
+  } catch (e) { if (CHG.replay) { CHG.state = 'failed'; CHG.F0 = null; chgReplayDone({ state: 'error', msg: 'retry: ' + String(e && e.message || e) }); return; } slog('chargeError', { msg: 'retry: ' + String(e && e.message || e) }); CHG.state = 'failed'; CHG.why = 'error: ' + (e && e.message || e); chgShow(); if (CHG.rec) chgRecEnd('error'); }
 }
 /* v77: the placements a re-read tries, in order, each one new (a placement already searched is skipped at no cost):
  * the profile's shift alternatives (fb1: every picture one frame earlier / later), the skips of the last placement banned
