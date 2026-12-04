@@ -107,6 +107,8 @@ const CHG_NCC_MIN = 0.5;     // Mario on frame 0 (route clips and live 0.94, FB2
 const CHG_EARLY_N = 23;      // stage 1 and the joint stage need frames 0..21 (A's initial rays on 0..18, B's on 3..21)
 const CHG_M2_OWN = 64;     // v116: the aura profile's extra stage-2 candidates per effect, by stage 1's own score (chgSearch)
 const CHG_K = 16384, CHG_K_FB2 = 65536, CHG_M2 = 300, CHG_K_WIDE = 65536, CHG_M2_WIDE = 1000, CHG_IMPS = Array.from({ length: 136 }, (_, i) => 40 + i);   // Spiny Flip thrown with A: impact +40..+175
+const chgKfb2 = () => (typeof window !== 'undefined' && window.__chgKfb2) || CHG_K_FB2;     // (tests: window.__chgKfb2)
+const chgM2fb2 = () => (typeof window !== 'undefined' && window.__chgM2fb2) || CHG_M2;     // (tests: window.__chgM2fb2)
 const CHG_LAGS = [[0, 0.75], [1, 0.25]], CHG_QMAX = 10, CHG_QTOL = 0.02;   // console lag frames after the rays (weights); most q kept, within 2% of the best q
 const CHG_SHIFTS = [[-2, 0.15], [-1, 0.25], [0, 0.4], [1, 0.2]];     // Spiny Flip confirm vs the bar's hiding (a dropped picture reads it late)
 const CHG = { state: 'idle', ring: [], frames: [], res: null };
@@ -891,7 +893,7 @@ function chgSearch(maps, opts) {
       // v136 (console 17:10: a 233 ms stall here, 3.3 s after the burst, hid Lakilester's Strategies box (up ~150 ms): the Do Nothing
       // confirm was never read, no Phase 1 plan): the page's part of the end of stage 1 runs in slices, the page draws between them
       const yieldP = chgYieldP;
-      const lists = [0, 1].map(e => { const a = []; for (const h of hs) { const L = h.out[e]; for (let i = 0; i < L.s.length; i++) a.push([L.s[i], L.d[i]]); } a.sort((x, y) => y[0] - x[0]); return a.slice(0, P.bolts ? CHG_K_FB2 : opts.wide ? CHG_K_WIDE : CHG_K); });
+      const lists = [0, 1].map(e => { const a = []; for (const h of hs) { const L = h.out[e]; for (let i = 0; i < L.s.length; i++) a.push([L.s[i], L.d[i]]); } a.sort((x, y) => y[0] - x[0]); return a.slice(0, P.bolts ? chgKfb2() : opts.wide ? CHG_K_WIDE : CHG_K); });
       // joint initial-ray score: candidate s0 (the seed before A's base-angle draw) with A's and B's initial rays (B's
       // base-angle draw is P.offs + 1 LCG steps after s0: Hallway 25 or 26)
       await yieldP(); const items = [];
@@ -911,7 +913,7 @@ function chgSearch(maps, opts) {
       let pool = items; if (items.length > 20000) { const v = Float32Array.from(items, x => x[4]).sort(); const thr = v[v.length - 8000]; pool = items.filter(x => x[4] >= thr); await yieldP(); }
       pool.sort((a, b) => b[4] - a[4]); const seen = new Set(), top = [];
       const topV = [];
-      for (const x of pool) { if (seen.has(x[2])) continue; seen.add(x[2]); top.push(x[2]); topV.push(x[5] != null ? x[5] - 24 : null); if (top.length >= (opts.wide ? CHG_M2_WIDE : CHG_M2)) break; }
+      for (const x of pool) { if (seen.has(x[2])) continue; seen.add(x[2]); top.push(x[2]); topV.push(x[5] != null ? x[5] - 24 : null); if (top.length >= (opts.wide ? CHG_M2_WIDE : P.bolts ? chgM2fb2() : CHG_M2)) break; }
       // v116 (console 484e3220, Final Bowser T1 after a real Phase 1): the true seed's A rays ranked 10th of stage 1 (943) but B's
       // were faint (380), so its joint score ranked 479th and the 300 sent on missed it. The aura profile also sends each
       // effect's best CHG_M2_OWN of stage 1 by its own score (A: with B's best offset; B: its best offset), stage 2 decides.
@@ -920,6 +922,9 @@ function chgSearch(maps, opts) {
         for (let i = 0; i < Math.min(nA, CHG_M2_OWN); i++) add(items[i]);
         for (let i = nA, k = 0; i < items.length && k < CHG_M2_OWN; k++) { let b = items[i], j = i; for (; j < items.length && items[j][1] === items[i][1]; j++) if (items[j][4] > b[4]) b = items[j]; add(b); i = j; } }
       top.v = topV;      // the aura profile: B's offset the joint stage found best for each (fb1Stage2 scores v +-1 around it)
+      if (window.__chgTrue != null) { const T0 = window.__chgTrue >>> 0, rk = (L, f) => L.findIndex(f);     // (diagnostic: where a known seed stands at each stage)
+        stats.truth = { A: rk(lists[0], x => chgBack(x[1], 1) === T0), nA: lists[0].length, B: rk(items, x => x[0] === 1 && x[2] === T0), items: rk(items, x => x[2] === T0), nItems: items.length,
+          pool: rk(pool, x => x[2] === T0), nPool: pool.length, top: top.indexOf(T0), nTop: top.length, sc: (items.find(x => x[2] === T0) || [])[4] }; }
       times.joint = Math.round(performance.now() - t2);
       stage2(top, lists);
     };
@@ -972,7 +977,7 @@ function chgSearch(maps, opts) {
           if (++ready === nw) deal();
         } else if (m.type === 'done') { busy--; stats.tasks += m.n; stats.skipped += m.skipped; gthr[0] = Math.max(gthr[0], m.thr[0]); gthr[1] = Math.max(gthr[1], m.thr[1]); if (!busy) finish(); }
       };
-      w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? CHG_K_FB2 : opts.wide ? CHG_K_WIDE : CHG_K, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
+      w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.wide ? CHG_K_WIDE : CHG_K, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
     }
   });
 }
@@ -1104,6 +1109,7 @@ function chgDecide() {
   const b = fb2 ? (T.slice(1).find(x => x.sc > -1e29) || { sc: a ? a.sc / (CHG_RATIO * 1.0001) : 1, skipped: true }) : CHG.res.fb1 ? (T[1] || { sc: 1 }) : chgRunnerUp(T);
   CHG.info.best = a && { seed: (a.seed >>> 0).toString(16).padStart(8, '0'), q: a.q, score: Math.round(a.sc), ratio: +(a.sc / b.sc).toFixed(2) };
   if (CHG.res.s1) CHG.info.s1 = CHG.res.s1;
+  if (CHG.res.stats && CHG.res.stats.truth) CHG.info.truth = CHG.res.stats.truth;     // (diagnostic: window.__chgTrue)
   if (CHG.res.fb1 && CHG.res.fb1.times) CHG.info.stage = CHG.res.fb1.times;
   const G = CHG.G; CHG.G = null;
   const locked = CHG.res.stream ? true : !!a && a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO;   // v89: a stream lock passed its own threshold (chgSolve)

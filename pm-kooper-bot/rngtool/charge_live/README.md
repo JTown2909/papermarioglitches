@@ -6389,3 +6389,23 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
    the confirm as that turn's (fb2SetP with that step) and enters the carry step again on its states (fb2LateLock).
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
+
+## v235: Normal Boots Goombario Close Call turns out of Danger play for Bowser's attack; stage-1 diagnostics; two stack overflows
+
+1. Out of Danger (console 2026-12-03 19:30: T3's Fire Breath KO'd Mario, the Life Shroom put him on 10 HP, T4's Close Call could not
+   roll). A Close Call turn (T2-T4) with Mario on 6+ HP read since the route came onto it (FB2HP5: a steady 0 then the Life Shroom's 10,
+   or 6-9; FB2HP5.koT / vT and FB2NBG_IN, the step's entry time, so a late lock reads it from T5 too) plays for his attack (Body Slam /
+   Claw / Fire Breath, guarded: 7 / 7 / 9 from 10 leaves 3 or 1, back in Danger): fb2NbgOutOk, NBG.turn with danger false, the planners'
+   caches keyed by it. T4's states carry through the hit to T5's menu (NBG.after; FB2_NBG_GD guarded / not), so T5's Repel Gel plans on
+   them. The step text says so (fb2NbgTxt: "Bowser's attack, guard it"). On the 19:30 T4 read: blind ~5% (Star Shield ~80%), the plan
+   beeps frame 342 at 0.61 (0.69 with a perfect press); in Danger the same lock gave 0.25 for a Close Call no roll could give. A confirm
+   on 342 carries 1500 states to T5 (Mario 1 / 3 mostly). test_v235.js.
+2. fb14Joint's Math.max(...S) overflowed the stack on a big key set (console 12-03 19:21: fb14JointError "Maximum call stack size
+   exceeded", the joint fit lost for that turn): a loop. fb2's hypothesis dedup push(...) likewise.
+3. The fb14 bolt read keeps each state's run (S._bb) between reads instead of cloning and running every state from its own frame on every
+   read (the 19:08 log's 1.7 s stall after T2's Do Nothing was not this: nothing was logged during it).
+4. Diagnostics: window.__chgTrue (hex) puts the known seed's rank at each search stage in the read's info (truth: stage-1 A list, joint
+   pool, the M2 sent on); window.__chgKfb2 / __chgM2fb2 override the fb2 stage-1 keep / stage-2 count. On the 19:30 T4 kept copy the true
+   seed is 26085th of stage 1's 65536 and 1st after the joint stage: stage 1 is a loose filter, and small picture differences (the raw
+   pictures against the WebP copy) move a seed that deep across the cut - the likeliest reason the live read missed.
+5. test_v126's hidden-page check wants > 60 frames in 2 s (a throttled page gets ~1; the full suite's load gave 88).

@@ -196,7 +196,10 @@ function fbbApply(R) {
       const ai = R.bt ? fbbAiOf(S) : null; if (R.bt && (ai == null || R.F1 - S.l < ai + FBB_BT[0] || R.F1 + R.n - 1 - S.l > ai + FBB_BT[1])) { n++; w0 += S.w; w1 += S.w; continue; }
       const f = fbbFactor(R, S.ph, S.l, g => {
         if (g < S.f) { for (const e of [S.b0, S.b1, S.b2, S.b3]) if (e && Math.floor(e / 4096) === g && want(e)) return { ty: (e >> 9) & 7, v: e & 511 }; return null; }
-        const T = fbClone(S); fbRun(T, g); return fbbDrawAt(T.s, g, T.ph, kind);
+        // v235 (console 12-03 19:08: a sky read on 12000 states held the page 1.7 s, each state cloned and run from its own frame to the
+        // bolt on every read): each state keeps its run (S._bb, valid while S itself has not moved) and steps on from there
+        let B = S._bb; if (!B || B.sf !== S.f || B.ss !== S.s || B.T.f > g) B = S._bb = { sf: S.f, ss: S.s, T: fbClone(S) };
+        fbRun(B.T, g); return fbbDrawAt(B.T.s, g, B.T.ph, kind);
       }, o1); note(f);
       w0 += S.w; S.w *= f; w1 += S.w; n++;
     }

@@ -1975,7 +1975,8 @@ async function fb14Joint(res, maps, one) {
   for (const ch of prev) (await scoreOf(ch, 0)).forEach((x, i) => { sp[i] += x; });
   // this Charge's confirm on the clock is good to a frame (the trigger picture): each of M - 1, M, M + 1 is tried
   let bestD = 0, bestMx = -1e30, bestS = null;
-  for (const dM of [0, -1, 1]) { const sc = await scoreOf(cur, dM), S = sc.map((x, i) => x + sp[i]), mx = Math.max(...S); if (mx > bestMx + 1e-6) { bestMx = mx; bestD = dM; bestS = S; } }
+  for (const dM of [0, -1, 1]) { const sc = await scoreOf(cur, dM), S = sc.map((x, i) => x + sp[i]); let mx = -Infinity; for (let i = 0; i < S.length; i++) if (S[i] > mx) mx = S[i];     // v235: no spread (19:21 log: 'Maximum call stack size exceeded' on a big key set)
+     if (mx > bestMx + 1e-6) { bestMx = mx; bestD = dM; bestS = S; } }
   const keep = new Map(); keys.forEach((k, i) => { if (bestS[i] >= bestMx - FB14_JTOL * tot) keep.set(k, bestS[i] - bestMx); });
   if (keep.size > 64) { const top = [...keep.entries()].sort((x, y) => y[1] - x[1]).slice(0, 64); keep.clear(); for (const [k, v] of top) keep.set(k, v); }
   slog('fb14Joint', { charges: prev.length + 1, cands: keys.length, kept: keep.size, best: Math.round(bestMx), dM: bestD });
