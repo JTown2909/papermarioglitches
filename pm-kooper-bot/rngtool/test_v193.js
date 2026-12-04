@@ -13,7 +13,7 @@ const PAGE = process.env.PAGE || process.argv[2];
     out.off = earliestPress(now) - now;
     $('s-menustart').value = '1'; V.menuStep = routeStep; V.menuSeenT = now - 1000; V.wasOn = false; out.on = earliestPress(now) - now;
     V.wasOn = true; out.onScreen = earliestPress(now) - now; V.wasOn = false; V.menuSeenT = now - 10000; out.expired = earliestPress(now) - now;
-    st.plan = { early: true, tMade: now - 500, tPress: now + 3000, prof: 'timeout', target: 1, w: { length: 1 } }; V.onAt = 0; V.lostSince = now - 3000; out.kept = planScreenLost(now, now) === false && !!st.plan;
+    st.plan = { early: true, tMade: now - 500, tPress: now + 3000, prof: 'timeout', target: 1, w: { length: 1 } }; V.onAt = now - 600; V.lostSince = now - 3000; out.kept = planScreenLost(now, now) === false && !!st.plan;
     st.plan = null; $('s-menustart').value = '0'; out.lead = lead; return JSON.stringify(out); })()`));
   console.log('     ' + JSON.stringify(r));
   ok(r.def === '0' && r.ms === 3 && r.btn, 'off by default, a 3 s allowance, the menu box and its save button');

@@ -57,7 +57,7 @@ const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   check(r3.readS === 3.4 && r3.readBar === 2.5 && r3.readM === 0 && Math.abs(r3.vanS - (2 - 3.4)) < 1e-9, '3. FB14_READX: Do Nothing +3.4, Cloud Nine by the bar +2.5 (v96, pinned: test_console_v96; v94 +1.15), a Mario target screen 0 (vanish S ' + r3.vanS.toFixed(2) + ')');
   FIX.doNothing.forEach((r, k) => check(r3.c[k] != null && Math.abs(r3.c[k] - (r.c + 3.4)) < 0.02, '3. ' + r.log + ' T' + r.turn + ': the close that v92 read ' + r.c + ' reads ' + (r3.c[k] == null ? '-' : r3.c[k].toFixed(2))));
   check(r3.cnScreen != null && Math.abs(r3.cnScreen - 344.55) < 0.02, '3. Cloud Nine\'s own screen close (cat M, not the bar) is read as before: ' + r3.cnScreen);
-  check(r3.shifts.join() === '-3,-2,-1,0,1,2,3', '3. the Do Nothing shifts -3 .. +3 around the v94 reading (v93: -2 .. +5 around v92\'s)');
+  check(r3.shifts.join() === '-4,-3,-2,-1,0,1,2,3', '3. (v233) the Do Nothing shifts -4 .. +3 around the v94 reading (v94: -3 .. +3; v93: -2 .. +5 around v92\'s)');
   check(Math.abs(r3.pt - r3.v85) < 0.01, '3. the beeps are not moved (pressT on v85\'s frame): the runner on the beep landed on the frame');
   // ---- 4. the burst phase
   const r4 = await p.evaluate(C => C.map(c => window.__fb14.phaseFit(c.pts)), FIX.fb1Captures);
