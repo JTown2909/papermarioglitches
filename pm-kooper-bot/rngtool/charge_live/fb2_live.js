@@ -621,7 +621,12 @@ function fb2NbgJRead(J) {
 }
 function fb2NbgHide(t, upMs) {
   { const z = fb2Nbg(); if (z && z.nbgCarry) { if (CHG.trig && FB2.nbgJ == null) { const J = fb2Pic(t) - FB14_HIDE.jelly; slog('fb2NbgHide', { at: Math.round(t), J: +J.toFixed(2), jelly: true, item: z.nbgItem || 'jelly' }); if (fb2NbgJLever()) fb2NbgJRead(J); else fb2NbgJelly(J); } return; } }
-  const z = fb2Nbg(); if (!z || !(z.nbgMove === 'charge' || z.nbgMove === 'headbonk') || !CHG.trig || FB2.pObs != null) return;     // v208: his Headbonk too (its target A, bar off 4 frames later)
+  const z = fb2Nbg(); if (!z || !(z.nbgMove === 'charge' || z.nbgMove === 'headbonk')) return;
+  // v232 (console 12-03 19:30, phase 2 T2 with no lock: a false trigger (Bowser's attack) left a trigger, Mario's own menu closing for the
+  // Super Charge was taken for Goombario's confirm and the route went to T3 before the Super Charge): with no Charge read on this turn
+  // yet, the turn's first bar hide is Mario's menu; a second one is taken as Goombario's (a Super Charge the reader missed)
+  if (!['capture', 'maps', 'search', 'locked', 'nolock', 'failed'].includes(CHG.state) && !FB2.nbgMenuSeen) { FB2.nbgMenuSeen = true; slog('fb2NbgMenuHide', { at: Math.round(t), upMs: Math.round(upMs || 0), step: routeStep, state: CHG.state }); return; }
+  if (!CHG.trig || FB2.pObs != null) return;     // v208: his Headbonk too (its target A, bar off 4 frames later)
   const c = fb2Pic(t) - FB2_NBG_HIDE; if (c < FB2_PMIN - 20) { slog('fb2NbgHideEarly', { c: +c.toFixed(2) }); return; }
   // v221 (console 18:29: the route left on T2 from the attempt before, a bar hide 543 frames after a Super Charge moved it to T3): his confirm
   // comes ~120-350 frames after the turn's Super Charge; a hide past FB2_NBG_CMAX is not this turn's
@@ -671,10 +676,28 @@ function fb2BoxTick(t, present) {
 /* v217: the Normal Boots Goombario route's Phase 1 holding step: a Super Charge read there with Mario where phase 2 has him is phase 2 T2's
  * (the route moves on with the read); else Phase 1's (the read dropped, the step held). Returns 'p2' | 'p1' | null (not that step) */
 const FBNB_P2_NCC = 0.6;
+/* v232 (console 12-03 19:30: phase 1 T1's Charge, Mario on the spot phase 2 has him (NCC 0.89; the 0.15 / 0.17 of 12-01 were another
+ * camera), moved the route to phase 2 T2 at the start of phase 1; every phase 2 read after it was phase 1's turns): Mario's spot does
+ * not tell the phases apart. The battle does: phase 2 T2's Super Charge comes after a long break with no status bar (the phase change
+ * cutscene, or a save loaded into it) and at least FBNB_P2_HIDES menus closed since (Peach Beam, Goombario's T1 Charge, Mario's T2
+ * menu); phase 1 T1's Charge comes after one (Mario's T1 menu, right after the arena's intro cutscene). FBNB counts the status bar's
+ * hides since the last break of FBNB_GAP_MS or more (fbnbBar, from the page's barHide). Mario off the phase 2 spot is phase 1 as before. */
+const FBNB_GAP_MS = 20000, FBNB_P2_HIDES = 3, FBNB = { last: null, hides: 0, gapAt: null, p1At: null };
+function fbnbBar(t, upMs) {
+  const from = t - (upMs || 0); if (FBNB.last != null && from - FBNB.last >= FBNB_GAP_MS) { FBNB.hides = 0; FBNB.gapAt = from; slog('fbnbBreak', { at: Math.round(from), gapMs: Math.round(from - FBNB.last) }); fbnbMsg(); }
+  FBNB.last = t; FBNB.hides++;
+}
+function fbnbMsg() {
+  const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; if (!s || !s.fbnbP1) return;
+  st.msg = FBNB.p1At != null && FBNB.gapAt != null && FBNB.gapAt > FBNB.p1At ? 'Phase change seen: waiting for phase 2 T2\'s Super Charge (after T1\'s Peach Beam and Goombario\'s Charge).'
+    : FBNB.p1At != null ? 'Phase 1: T1\'s Charge seen. Nothing is beeped in phase 1; the page waits for the phase change, then phase 2 T2\'s Super Charge.' : null;
+  if (typeof render === 'function') render();
+}
 function fbnbHold(ncc) {
   const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; if (!s || !s.fbnbP1) return null;
-  if (ncc >= FBNB_P2_NCC) { const j = RT().findIndex(x => x.nbg === 2); slog('fbnbPhase2', { ncc: +(+ncc).toFixed(2), to: j }); if (j >= 0) setStep(j); return 'p2'; }
-  slog('fbnbPhase1Charge', { ncc: +(+ncc).toFixed(2) }); return 'p1';
+  const n = FBNB.hides, gap = FBNB.gapAt != null;
+  if (ncc >= FBNB_P2_NCC && (!gap || n >= FBNB_P2_HIDES)) { const j = RT().findIndex(x => x.nbg === 2); slog('fbnbPhase2', { ncc: +(+ncc).toFixed(2), to: j, hides: n, gap }); if (j >= 0) setStep(j); return 'p2'; }
+  FBNB.p1At = performance.now(); slog('fbnbPhase1Charge', { ncc: +(+ncc).toFixed(2), hides: n, gap }); fbnbMsg(); return 'p1';
 }
 /* v208: a new Normal Boots Goombario Close Call turn: a fresh Super Charge read (the last turn's attack shares stay for the flags) */
 function fb2NbgEnter(was, now) {
@@ -685,7 +708,7 @@ function fb2NbgEnter(was, now) {
       const ko = fb2NbgWave() === 5, keep = T.states.filter(o => !!o.a.wave === ko); if (keep.length) T.states = keep;
       if (ko) { jl = true; Object.assign(FB2, { on: true, hyps: [] }); Object.assign(T, { plan: null, next: null, edgeLogged: null, workLogged: null, pLucky: 1 }); } }     // (Goombario KO'd: the wave happened, its states are all there is: no background for the rest)
     slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, carry: T && T.states ? T.states.length : 0, jelly: jl }); return; }
-  FB2.box = null; FB2.boxC = null;     // v214
+  FB2.box = null; FB2.boxC = null; FB2.nbgMenuSeen = false;     // v214; v232
   slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (typeof chgReset === 'function' && !(a && a.fbnbP1)) chgReset('Normal Boots Goombario T' + b.nbg);     // v217: from Phase 1's holding step the read in hand is T2's
 }
 const FB2_NBG_SAME_MS = 1500;

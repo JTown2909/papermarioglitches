@@ -138,7 +138,8 @@ function loadChg(src) {
   const stub = 'const $ = () => null, num = () => 0, FRAME = 1000 / (60000 / 1001 / 2), isRoute = () => true, RT = () => [{ turn: "hw_spiny" }], routeStep = 0, zw = {}, R = {}, st = {}, render = () => {}, dims = () => [1280, 720];\n' +
     'let __m = 0; const sample = () => { const a = new Array(768 * 4); for (let i = 0; i < a.length; i++) a[i] = __m; return a; };\n';
   const tail = '\nchgGrab = () => null; chgSolve = () => { SLOG.push({ ev: "solve" }); };\nreturn { chgFrame, CHG, setM: m => { __m = m; } };';
-  return new Function('V', 'slog', 'SLOG', 'performance', 'setTimeout', stub + src.replace('/*CHG_WASM*/', 'x'.repeat(200)) + tail);
+  // v232: MessageChannel shadowed (undefined): the v229 reader's chgYield falls back to the stubbed setTimeout, which runs at once
+  return new Function('V', 'slog', 'SLOG', 'performance', 'setTimeout', 'MessageChannel', stub + src.replace('/*CHG_WASM*/', 'x'.repeat(200)) + tail);
 }
 function trigRun(src, pics) {     // as onFrame: the coin fragment's present / bar bookkeeping (hudWatch), then chgFrame
   const V = { frames: 0, hudUp: 0, hudGone: 0, presentSince: 0 }, SLOG = [];

@@ -38,7 +38,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     out.dup = { p4: pl.p4, four: T.SLOG.filter(e => e.ev === 'dupNb4').length };
     return out; });
   console.log(JSON.stringify(r));
-  ok(r.timeOut.k1 === r.want.afterTO && r.timeOut.kept === 1 && /T3$/.test(r.timeOut.step), '2. Time Out\'s held hide with a 13.6 s gap counts (its screen closed with it): the next confirm is Goombario\'s T2 Charge, the route on ' + r.timeOut.step);
+  ok(r.timeOut.k1 === r.want.afterTO && r.timeOut.kept === 1 && /T2$/.test(r.timeOut.step), '2. Time Out\'s held hide with a 13.6 s gap counts (its screen closed with it): the next confirm is Goombario\'s T2 Charge, the route on ' + r.timeOut.step);
   ok(r.timeOutNoClose === r.want.afterTO, '2. without the screen close too: Time Out is the expected confirm');
   ok(r.otherDropped, '2. another confirm\'s hide with a 13.6 s gap is still dropped (a reset)');
   ok(/T4$/.test(r.noRoll.step) && r.noRoll.cancelOpen, '3. Hallway T3: Goombario\'s Charge confirm moves the route to ' + r.noRoll.step + ' at once (his box A still read later)');

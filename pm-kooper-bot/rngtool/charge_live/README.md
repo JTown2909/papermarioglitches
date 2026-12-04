@@ -6346,3 +6346,22 @@ Now the page asks for the camera itself (Chrome's prompt once, or straight throu
 busy default camera counts as allowed. With no OBS camera yet it starts as soon as one appears (devicechange, and every 3 s
 for 2 minutes). The outcome is kept in `V.camAutoWhy` and saved in the log as `more.camAuto`, so a Clear log does not lose it.
 test_v231.js; test_v230.js now expects the start on `prompt` and none on `denied`.
+
+## v232: Normal Boots Goombario: phase 1 no longer passes for phase 2; Mario's menu is not Goombario's confirm; Hallway T2 step
+Console 2026-12-03 19:30 (v230, video 19-24-32; the page's own clock on the OBS layout gives video = (t - 391200) / 1000 s).
+1. Phase 1 T1's Charge (fight start, 10/10 HP) had Mario on the spot phase 2 has him (NCC 0.89; v217's 0.15 / 0.17 came from another
+   camera), so `fbnbHold` moved the route to phase 2 T2 at the start of phase 1: every "phase 2" read after it was phase 1 (the video shows
+   phase 1's Bounce x3 and Goombario's Do Nothing where the page read T2's box A, 15 frames "late"). Now the battle's shape decides:
+   `fbnbBar` counts status-bar hides since the last break of 20 s+ with no bar (the arena intro, the phase change cutscene, a save loaded
+   into it); a Super Charge is phase 2 T2's only with 3+ menus since the break (Peach Beam, Goombario's T1 Charge, Mario's T2 menu) — phase
+   1 T1's comes after one. With no break seen (the page opened mid-fight) the NCC rule alone, as before. The holding step says what it saw.
+2. Phase 2 with no lock (attempt 2, T2): a false trigger (Bowser's attack) left `CHG.trig`, and Mario's own menu closing for the Super
+   Charge was taken for Goombario's confirm (fb2NbgHide -> fb2Confirm): the route went to T3 before the Super Charge, whose read was then
+   lost. Now, with no Charge read on the turn yet, the turn's first bar hide is Mario's menu (`fb2NbgMenuHide`); a second one is taken as
+   Goombario's (a Super Charge the reader missed).
+3. Hallway: Goombario's T2 Charge is a T2 step of its own (jr 3), so the route shows T3 only after it ("after time out is used it
+   immediately jumps to turn 3 before goombario uses charge").
+4. The box A read off the bar matched the video (box gone ~v325.55, bar back v325.65, the page's A just before): T3's 34-frame error was
+   the press itself, ~1.2 s after the planned frame.
+test_v232.js; test_v210 / test_v215 expect the new T2 step; test_fix_proposal shadows MessageChannel (v229's chgYield bypassed its
+synchronous setTimeout stub: 14 false failures).
