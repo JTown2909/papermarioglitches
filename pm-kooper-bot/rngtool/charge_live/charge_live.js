@@ -840,6 +840,15 @@ if (window.__chgDebug) {
         if (chgLockOk(r2)) { res = r2; A.shift = d; CHG.trig.n -= d; CHG.G = fbShiftG(G, d); break; } }     /* v184: the clock not moved, as T6's narrow shift (v183) */
       A.ms = Math.round(performance.now() - t1a); CHG.info.shiftAssist = A; if (!CHG.replay) slog('chargeShiftAssist', A);
     }
+    // v234 (console 12-03 19:30, Normal Boots phase 2 T4 after the Life Shroom: the live search's best was 1688, 1.18x; the same read's
+    // kept copy - its pictures stored as WebP - locks ff8f02e0 at 5291, 4.1x, the true seed 1603 steps after T3's): a Final Bowser read that
+    // does not lock is searched once more on its pictures passed through the kept copy's format (chgCompactG), centred on them
+    if (chgP().id === 'fb2' && window.__fb2ForceMiss) res = { top: [], fb2: res.fb2 };     // (tests: the live miss)
+    if (chgP().id === 'fb2' && !chgLockOk(res) && !window.__noCompactRedo && typeof chgCompactG === 'function') {
+      const t4 = performance.now(), b0 = res.top && res.top[0]; let G2 = null; try { G2 = await chgCompactG(G); } catch (e) { G2 = null; }
+      if (G2) { const c2 = chgCentre(G2), r4 = await chgSearch(await chgMapsA(G2, c2.cen, CHG_N)), b4 = r4.top && r4.top[0], ok4 = chgLockOk(r4);
+        CHG.info.compactRedo = { ms: Math.round(performance.now() - t4), locked: ok4, before: b0 ? Math.round(b0.sc) : null, score: b4 ? Math.round(b4.sc) : null, seed: b4 ? (b4.seed >>> 0).toString(16).padStart(8, '0') : null };
+        if (!CHG.replay) slog('chargeCompactRedo', CHG.info.compactRedo); if (ok4) res = r4; } }
     CHG.res = res; CHG.tLock = performance.now(); CHG.attMs = CHG.tLock - t0; CHG.attStreamMs = CHG.info.stream && CHG.info.stream.ms ? CHG.info.stream.ms : 0; CHG.info.searchMs = Math.round(CHG.tLock - CHG.tSearch); CHG.info.lockAfterRaysMs = Math.round(CHG.tLock - CHG.tEnd);
     if (res.fb2) CHG.info.stage = res.fb2.times;
     chgDecide();

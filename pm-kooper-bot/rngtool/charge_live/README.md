@@ -6374,3 +6374,18 @@ presses were the miss: the true Do Nothing frames 938 / 1940 against readings 94
 give the hits seen; FB14_SHIFTS_S carried -3 at 0.03 and -2 at 0.06, so the true lineage was crowded out and the next turns were planned
 on wrong states. FB14_SHIFTS_S now runs -4 .. +3 with 0.22 on -2 .. -4 (the reading itself is not moved: v94's input-display clips
 said the other way; one log's evidence, at the loose shine tolerance). test_v233.js; test_v200 expects -7 .. +3 for a 133 ms gap.
+
+## v234: a Final Bowser Charge that does not lock is searched again on its kept-copy pictures; a lock after the turn applies its confirm
+
+Console 2026-12-03 19:30, Normal Boots Goombario phase 2: T3's Fire Breath KO'd Mario, the Life Shroom revived him, and T4's Super Charge
+read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its kept copy replays to a clean lock, ff8f02e0 at 5291, 4.1x,
+1603 RNG steps after T3's seed: the same game-frame placement as live, the same centre, so the difference is the pictures themselves
+(the kept copy's are WebP q 0.1, cropped). The cause on the raw pictures is not found. Two changes:
+1. An fb2 read whose searches all miss is searched once more on its game frames passed through the kept copy's format (chgCompactG:
+   encoded and decoded back with CHG_CAP_FMT, centred again on them): ~3-5 s more, logged as chargeCompactRedo. Replayed with the first
+   search forced to miss (window.__fb2ForceMiss), the T4 read locks ff8f02e0.
+2. Goombario's confirm came 1 s into that read and moved the route to T5 with no states. A Normal Boots Goombario confirm while the read
+   is still capturing / searching is kept (FB2.lateC, fb2ConfirmBeforeLock); a lock that comes after the route has left that turn applies
+   the confirm as that turn's (fb2SetP with that step) and enters the carry step again on its states (fb2LateLock).
+On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
+frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).

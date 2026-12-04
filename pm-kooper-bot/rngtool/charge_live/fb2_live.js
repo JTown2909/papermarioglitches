@@ -50,7 +50,7 @@ const FB2_GOAL7 = () => ((typeof $ === 'function' && $('s-fbp1cap') && $('s-fbp1
 /* the step's words (T6 main / the backup T7) */
 const fb2Txt = () => (fb2Nbg() ? fb2NbgTxt(fb2Nbg()) : fb2BackupOn() ? { turn: 'T7', goal: 'a Body Slam / Claw (no wave, Mario in Danger)', blind: 'a Body Slam / Claw about 8%', b: 0.08 } : { turn: 'T6', goal: 'Close Call', blind: 'Close Call about 30%', b: 0.3 });
 const fb2Leg = () => { const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return s && s.b7 ? 'b7' : s && s.b8 ? 'b8' : 'main'; };
-function fb2Reset() { if (!FB2) return; Object.assign(FB2, { rate: typeof chgRate === 'function' && typeof consoleRate === 'function' ? chgRate() : null, on: false, hyps: null, plan: null, plans: [], pObs: null, kObs: null, kSeen: null, kHow: null, t7: null, popup: null, why: null, taps: [], vis: [], visFrom: null, pT: null, hpw: null }); fb2Show(); }
+function fb2Reset() { if (!FB2) return; Object.assign(FB2, { rate: typeof chgRate === 'function' && typeof consoleRate === 'function' ? chgRate() : null, on: false, hyps: null, plan: null, plans: [], pObs: null, lateC: null, kObs: null, kSeen: null, kHow: null, t7: null, popup: null, why: null, taps: [], vis: [], visFrom: null, pT: null, hpw: null }); fb2Show(); }
 const fb2nb = (f, p1, p2) => (FB2_P130.includes(((f + p1) % 130 + 130) % 130) ? 1 : 0) + (FB2_P220.includes(((f + p2) % 220 + 220) % 220) ? 1 : 0);     // (v142: negative frames)
 /* the window patterns (bolt counts on rays frames 0..47 = confirm + 13..60) and the phase pairs behind each */
 /* v179 (console log v109b, Nov 15, T6 -> T7: with the dodge seen, only states on the pair 58 / 73 fit Bowser's coin - doubt 0.02 on
@@ -484,7 +484,21 @@ function fb2Lock(res) {
   slog('fb2Lock', { pairs: hy.pairs.length, hyps: H.length, states: new Set(H.map(h => h.s + ':' + h.nc)).size, kSeen: FB2.kSeen });
   // v97: the lever is Lakilester's Do Nothing (the popup A plays no part): a confirm seen before the lock is applied now
   if (fb2NbgPopup(fb2Nbg())) { if (FB2.kSeen != null && FB2.kSeen >= 0) { FB2.plan = { none: 'the lock came after the popup closed' }; fb2NbgSeenK(FB2.kSeen, FB2.kHow, FB2.kFrom); } else fb2PlanK(); return; }     // v224: Goombario KO'd, the popup A
+  if (fb2LateLock()) return;
   if (FB2.pObs != null) { FB2.plan = { none: 'the lock came after the Do Nothing confirm' }; fb2SetP(FB2.pObs); } else fb2PlanP();
+}
+/* v234 (console 12-03 19:30, Normal Boots phase 2 T4 after the Life Shroom: Goombario's confirm came 1 s into the Super Charge read, the
+ * route went on to T5 (its states carried from T4's), and the read finished after it): a lock whose turn the route has left applies that
+ * turn's confirm (FB2.lateC) as that turn, so the next turn's carry has its states */
+function fb2LateLock() {
+  const L = FB2.lateC; FB2.lateC = null;
+  if (!L || !CHG.trig || L.trigT !== CHG.trig.t || L.step === routeStep) return false;
+  const z0 = RT()[L.step], z1 = RT()[routeStep]; if (!z0 || !z0.nbg) return false;
+  slog('fb2LateLock', { c: +L.c.toFixed(2), from: L.step, now: routeStep, nbg: z0.nbg, carry: !!(z1 && z1.nbgCarry) });
+  FB2.plan = { none: 'the lock came after this turn' }; const box0 = FB2.box; FB2.box = { gch: true };     // (no box A, no Goombario rays read: that turn is over)
+  try { fb2SetP(L.c, z0); } finally { FB2.box = box0 || null; }
+  if (z1 && z1.nbgCarry && z1.turn === 'fb2_k') fb2NbgEnter(L.step, routeStep);     // the carry step entered with no states: entered again with these
+  fb2Show(); return true;
 }
 /* ---- v97: the T6 lever, Lakilester's Do Nothing (fb2_route/t6dn_log.py) ----
  * The press is read as T2-T4's Do Nothing (fb14_live.js): the Strategies box closing, FB14_VAN.S minus v94's +3.4
@@ -731,6 +745,7 @@ function fb2Confirm(tObs, cRead) {
   // v146 (console 11-24 20:56: T6's Charge did not lock, Bowser's Fire Breath took the Life Shroom, and the page never knew: the HP watch
   // and the outcome hang on T7's states): without a lock T6's outcome is still read off the HP, on no states (a hit -> the backup ending)
   if (!FB2.on && !FB2.t7) { FB2.t7 = { states: [], pLucky: 0, noLock: true }; slog('fb2NoLockWatch', { at: Math.round(tObs) }); }
+  if (zc && !FB2.on && CHG.trig && ['capture', 'maps', 'search'].includes(CHG.state)) { FB2.lateC = { c, step: routeStep, trigT: CHG.trig.t }; slog('fb2ConfirmBeforeLock', { c: +c.toFixed(2), step: routeStep, state: CHG.state }); }     // v234 (fb2LateLock)
   if (zc) FB2.nbgStepT = tObs;     // v211
   if (zc && FB2.on) fb2SetP(c, zc);     // v208: before the route moves on (the next turn's entry re-arms the reader and clears this one)
   if (typeof isRoute === 'function' && isRoute() && RT()[routeStep] && RT()[routeStep].turn === 'fb2_k') { const i = RT()[routeStep].nbg ? routeStep + 1 : RT().findIndex((x, j) => j > routeStep && x.turn === 'fb2_pb'); /* v114: the next one (T7 main / T8 backup); v208: Normal Boots Goombario, the next turn */ if (i >= 0) { slog('fb2StepByConfirm', { from: routeStep, to: i }); setStep(i); } }

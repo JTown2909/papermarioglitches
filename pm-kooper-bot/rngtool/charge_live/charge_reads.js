@@ -90,6 +90,15 @@ function chgB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s 
 function chgUnB64(b) { return Uint8Array.from(atob(b), c => c.charCodeAt(0)); }
 let chgEncCv = null;
 function chgCapCv(w, h) { if (!chgEncCv) chgEncCv = document.createElement('canvas'); if (chgEncCv.width !== w) chgEncCv.width = w; if (chgEncCv.height !== h) chgEncCv.height = h; return chgEncCv; }
+/* v234: the read's game frames with their pictures passed through the kept copy's format (CHG_CAP_FMT: encoded and decoded back), as a
+ * replay of the kept read sees them; null when the browser has no encoder for it */
+async function chgCompactG(G) {
+  const M = new Map(), out = [];
+  for (const f of G) { if (!f || !f.Y) { out.push(f); continue; } let Y2 = M.get(f.Y);
+    if (!Y2) { const b = await chgPicEncode(f.Y, CHG_CAP_FMT); if (b == null) return null; Y2 = await chgPicDecode(b, CHG_CAP_FMT); M.set(f.Y, Y2); }
+    out.push(Object.assign({}, f, { Y: Y2 })); }
+  return out;
+}
 /* 640x480 luma -> the stored picture (a scale x scale mean, cropped), base64; null when the browser does not write fmt.codec */
 async function chgPicEncode(Y, fmt) {
   const { w, h, x0, y0 } = fmt, s = fmt.scale, c = chgCapCv(w, h), cx = c.getContext('2d'), img = cx.createImageData(w, h), d = img.data, k = s * s;
