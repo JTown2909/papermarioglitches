@@ -303,7 +303,7 @@
   function patSteps(p) { let L = 0; for (let i = 0; i < p.length; i++) { L++; if (i < p.length - 1) L += p.charCodeAt(i) === 83 ? 48 : 24; } return L; }
   function inv32(a) { let x = a; for (let i = 0; i < 5; i++) x = Math.imul(x, (2 - Math.imul(a, x)) >>> 0) >>> 0; return x; }
   function affInv(n) { const [A, C] = affine(n); return [A, C, inv32(A)]; }
-  const applyF = (f, s) => (Math.imul(s, f[0]) + f[1]) >>> 0, applyB = (f, s) => Math.imul((s - f[1]) >>> 0, f[2]) >>> 0;
+  const applyB = (f, s) => Math.imul((s - f[1]) >>> 0, f[2]) >>> 0;
   const F24 = affInv(24), F48 = affInv(48);
   /* forward across a gap: prevPattern starts from seed c; returns seeds before nextPattern's first draw */
   // m1: the first m1 draws after the previous stretch's last shine were seen (coin still visible) and did not shine;

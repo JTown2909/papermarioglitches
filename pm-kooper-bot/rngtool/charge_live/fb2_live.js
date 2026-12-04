@@ -207,7 +207,6 @@ function fb2NbgAfterSet(out, z) {
 const fb2AIK = (S, E, ph, so, co) => { const z = fb2Nbg(); return fb2NbgPopup(z) ? fb2AInbgK(S, E, ph, so, co, z) : fb2AI(S, E, ph, so, co); };
 const fb2NbgWave = () => { const el = typeof $ === 'function' && $('s-nbgwave'); const v = el ? el.value : '6'; return v === '5' ? 5 : v === '0' ? 0 : 6; };
 const FB2_NBG_AI = { donothing: 13, charge: 149, headbonk: 125 };     // (T5's Do Nothing too: its states carried, fb2NbgJelly)
-const fb2NbgAI = z => FB2_NBG_AI[(z && z.nbgMove) || 'donothing'];
 /* the state at the start of lever frame P (no sparkles alive) -> { lucky, atk, cc, T, menu, S } as fb2AI (S at the start of frame T + 1) */
 function fb2AInbg(S0, P, ph, slamOk, clawOk, z, Pbox, gd) {
   const v = fb2NbgVars(z, slamOk, clawOk), hpN = fb2NbgHpNow(z), dz = !(hpN != null && hpN >= 6);      // (tests: window.__nbgVars, the emulator state's own vars)

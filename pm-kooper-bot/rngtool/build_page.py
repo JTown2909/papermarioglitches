@@ -1,6 +1,6 @@
 """Build the Time Out Timer pages: timeout_timer_standalone.html (open from disk for OBS mode) and the claude.ai
 version, which also carries the standalone file (base64) for its Save for OBS mode button."""
-import base64, os, sys
+import base64, gzip, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shared'))
 from inline import inline
 D = os.environ.get('TOT_OUT') or '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer'   # TOT_OUT: another folder (parallel worktrees)
@@ -17,7 +17,7 @@ core = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pmrng_core
 assert '</script' not in core
 standalone = t.replace('/*CORE*/', core)
 open(os.path.join(D, 'timeout_timer_standalone.html'), 'w').write(standalone)
-b64 = base64.b64encode(standalone.encode()).decode()
-art = standalone.replace('<script id="core-src">', '<script type="text/plain" id="standalone">' + b64 + '</script>\n<script id="core-src">', 1)
+b64 = base64.b64encode(gzip.compress(standalone.encode(), 9, mtime=0)).decode()   # v236: gzipped (the Save button inflates it)
+art = standalone.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + b64 + '</script>\n<script id="core-src">', 1)
 open(os.path.join(D, 'timeout_timer.html'), 'w').write(art)
 print('standalone', len(standalone), 'artifact', len(art))

@@ -17,7 +17,6 @@ const FBB_KINDS = {
   fr: { types: [5], nf: 4, L0: [2, 3], on: 20, box: () => fbbFrBox(), wide: 0.4 } };
 let FBB_L0 = FBB_KINDS.sky.L0;     // the lifetimes of the reading being applied (fbbFactor)
 var FBB = { col: null, base: null, det: {}, reads: [], busy: false, qn: 0, lastOn: -1e9 };
-function fbbReset() { FBB = { col: null, base: null, det: {}, reads: [], busy: false, qn: 0, lastOn: -1e9 }; }
 // the front-right bolt's box: 320-space x 200..308, y 195..230 (its projected path, inside the viewport's right edge)
 function fbbFrBox() { const [SX, OX, SY, OY] = chgMap(); return { x: (OX + 200 * SX) / 1280, y: (OY + 195 * SY) / 720, w: 108 * SX / 1280, h: 35 * SY / 720 }; }
 // the clock of the fight the page is in: phase 2 from the T6 / T7 Charge (fb2Pic), phase 1 from T1's confirm (fbPic)

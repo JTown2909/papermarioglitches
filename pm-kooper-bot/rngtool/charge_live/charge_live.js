@@ -511,6 +511,25 @@ async function chgMapsA(G, cen, nf, prev) {
   const g = chgMapsGen(G, cen, nf, prev); let r, t0 = performance.now();
   for (;;) { r = g.next(); if (r.done) return r.value; if (performance.now() - t0 > CHG_MAPS_MS) { await chgYieldP(); t0 = performance.now(); } }
 }
+/* v236: the best K of the workers' stage-1 heaps (L: [{ s: scores, d: seeds }]), best first, ties in concatenation order (as
+ * the old stable sort of [s, d] pairs): a histogram finds the K-th best's bucket, one native sort of (score bits, index) keys */
+async function chgTopK(L, K, yieldP) {
+  let n = 0; for (const x of L) n += x.s.length;
+  const S = new Float32Array(n), D = new Uint32Array(n); { let o = 0; for (const x of L) { S.set(x.s, o); D.set(x.d, o); o += x.s.length; } }
+  const U = new Uint32Array(S.buffer.slice(0)); for (let i = 0; i < n; i++) { const b = U[i] === 0x80000000 ? 0 : U[i]; U[i] = b & 0x80000000 ? ~b >>> 0 : (b | 0x80000000) >>> 0; }   // sortable score bits (-0 as 0)
+  K = Math.max(0, Math.min(K, n));
+  // the bucket (top 16 key bits) the K-th best falls in, by a histogram: candidates are every score from that bucket up
+  let lo = 0; if (K < n) { const H = new Uint32Array(65536); for (let i = 0; i < n; i++) H[U[i] >>> 16]++; let c = 0; for (let b = 65535; b >= 0; b--) { c += H[b]; if (c >= K) { lo = b; break; } } }
+  if (yieldP) await yieldP();
+  const ci = []; for (let i = 0; i < n; i++) if ((U[i] >>> 16) >= lo) ci.push(i);
+  if (yieldP) await yieldP();
+  const m = ci.length, R = 2097152;      // (score bits, local index) keys: 32 + 21 bits, exact in a double
+  let ord;
+  if (m < R) { const key = new Float64Array(m); for (let j = 0; j < m; j++) key[j] = U[ci[j]] * R + (R - 1 - j); key.sort(); ord = new Uint32Array(K); for (let j = 0; j < K; j++) ord[j] = R - 1 - (key[m - 1 - j] % R); }
+  else ord = Uint32Array.from(Array.from({ length: m }, (_, j) => j).sort((a, b) => U[ci[b]] - U[ci[a]] || a - b).slice(0, K));
+  const s = new Float32Array(K), d = new Uint32Array(K); for (let j = 0; j < K; j++) { const i = ci[ord[j]]; s[j] = S[i]; d[j] = D[i]; }
+  return { s, d, n: K };
+}
 const CHG_INVN = 0x6A76AE6D | 0;   // inverse of the LCG multiplier 0x5D588B65 mod 2^32
 function chgBack(s, n) { let x = s >>> 0; for (let i = 0; i < n; i++) x = Math.imul((x - 1) >>> 0, CHG_INVN) >>> 0; return x; }
 function chgFwd(s, n) { let x = s >>> 0; for (let i = 0; i < n; i++) x = (Math.imul(x, 0x5D588B65) + 1) >>> 0; return x; }
@@ -536,8 +555,8 @@ onmessage = async e => {
       postMessage({ type: 'mapsok' });
     } else if (m.type === 'heaps') {
       const out = [];
-      for (let e2 = 0; e2 < 2; e2++) { const n = X.heapN(e2); out.push({ s: Array.from(new Float32Array(X.memory.buffer, X.heapS(e2), n)), d: Array.from(new Uint32Array(X.memory.buffer, X.heapD(e2), n)) }); }
-      postMessage({ type: 'heaps', out });
+      for (let e2 = 0; e2 < 2; e2++) { const n = X.heapN(e2); out.push({ s: new Float32Array(X.memory.buffer, X.heapS(e2), n).slice(), d: new Uint32Array(X.memory.buffer, X.heapD(e2), n).slice() }); }
+      postMessage({ type: 'heaps', out }, out.flatMap(o => [o.s.buffer, o.d.buffer]));     // v236: typed and moved (plain arrays cost the page ~45 ms to unpack)
     } else if (m.type === 'joint') {      // A's candidates get B's best initial rays over the offsets, B's get A's
       const sc = new Float32Array(m.e.length), vb = new Int16Array(m.e.length);
       for (let i = 0; i < m.e.length; i++) { const s0 = m.s0[i];
@@ -602,6 +621,12 @@ function chgCentre(G) {
   const dxw = window.__chgDxw != null ? window.__chgDxw : Math.abs(sh.dx) >= 3 && sh.ncc > 0.6 ? sh.dx * (chgP().dxK || 0.37) : 0;     // __chgDxw: tests / offline checks only
   const c = chgP().cams().centre; return { sh, dxw, cen: [c[0] + dxw, c[1], c[2]] };
 }
+/* v236 (logs Nov 29 - Dec 3: 8 of Final Bowser's 16 no-locks had Mario at NCC 0.10-0.17 on 19-36 pictures, all on the Normal
+ * Boots Goombario turns after his T1, each a 2.4-8.6 s search beside Goombario's own read; no Final Bowser read under 0.37 ever
+ * locked): Final Bowser's full search (the early stage: not T6's narrowed one, whose carried seeds locked a read at NCC 0.11 with
+ * Mario 22 px off, 19:08 log) with no Mario where his Super Charge has him is not searched (not seen, as the other fights) */
+const CHG_FB2_NCC_MIN = 0.25;
+const chgFb2NoMario = sh => chgP().id === 'fb2' && !window.__chgFb2AnyMario && !(sh && sh.ncc >= CHG_FB2_NCC_MIN);   // (__chgFb2AnyMario: tests, the old search)
 /* FB2: stage 1 from frames 0..22 while the rays go on (chgSearch waits for the full maps before the joint stage) */
 function chgEarly() {
   try {
@@ -610,11 +635,20 @@ function chgEarly() {
     const cut = CHG.replay && window.__chgEarlyCut && CHG.trig && CHG.frames[CHG.trig.i] ? CHG.frames[CHG.trig.i].t + window.__chgEarlyCut : null, F0 = CHG.frames;
     if (cut != null) CHG.frames = F0.filter(f => f.t <= cut);
     let G; try { G = CHG.Gfix || chgGameFrames(); } finally { CHG.frames = F0; }
-    const t0 = performance.now(), c = chgCentre(G), maps = chgMaps(G, c.cen, CHG_EARLY_N);
-    let give; const full = new Promise(r => { give = r; });
-    Object.assign(CHG.early, { c, give, mapsMs: Math.round(performance.now() - t0), t1: performance.now(), prev: { G, S: maps.S, C: maps.C, N: CHG_EARLY_N } });
-    CHG.searchP = chgSearch(maps, { N: CHG_EARLY_N, full }); CHG.searchP.catch(() => {});
-    if (!CHG.replay) slog('chargeEarly', { mapsMs: CHG.early.mapsMs, frames: G.slice(0, CHG_EARLY_N).filter(Boolean).length });
+    // v236 (console logs: a ~190 ms stall at every chargeEarly, while the rays still play): the early maps are made in slices
+    // (chgMapsA) as the full ones are; chgSolve waits for them (E0.pending) before it reads CHG.early
+    const E0 = CHG.early, t0 = performance.now(), c = chgCentre(G);
+    if (chgFb2NoMario(c.sh)) { E0.noMario = true; return; }     // v236: not Mario's Super Charge (chgSolve calls it not seen)
+    E0.pending = (async () => {
+      try {
+        const maps = await chgMapsA(G, c.cen, CHG_EARLY_N);
+        if (CHG.early !== E0) return;
+        let give; const full = new Promise(r => { give = r; });
+        Object.assign(E0, { c, give, mapsMs: Math.round(performance.now() - t0), t1: performance.now(), prev: { G, S: maps.S, C: maps.C, N: CHG_EARLY_N } });
+        CHG.searchP = chgSearch(maps, { N: CHG_EARLY_N, full }); CHG.searchP.catch(() => {});
+        if (!CHG.replay) slog('chargeEarly', { mapsMs: E0.mapsMs, frames: G.slice(0, CHG_EARLY_N).filter(Boolean).length });
+      } catch (e) { slog('chargeError', { msg: 'early: ' + String(e && e.message || e) }); if (CHG.early === E0) CHG.early = { failed: true }; }
+    })();
   } catch (e) { slog('chargeError', { msg: 'early: ' + String(e && e.message || e) }); CHG.early = { failed: true }; }
 }
 const fb2NarrowBestOn = () => !window.__noNarrowBest;     // v187 (tests: the old pick)
@@ -682,6 +716,7 @@ async function gapfTryM(maps, GW, wide) {
 
 async function chgSolve() {
   try {
+    if (CHG.early && CHG.early.pending) await CHG.early.pending;     // v236: the early maps are made in slices
     const t0 = performance.now(), G = CHG.Gfix || chgGameFrames(window.__chgBan0 ? new Set(window.__chgBan0) : null);   // __chgBan0: tests only; Gfix: a replayed v1 capture
     const E = CHG.early && CHG.early.give ? CHG.early : null, c = E ? E.c : chgCentre(G), sh = c.sh, dxw = c.dxw, cen = c.cen;
     // v80: Mario only faintly there (CHG_NCC_WEAK..CHG_NCC_MIN, even on the wider frames) after a burst that kept the Charge's
@@ -689,7 +724,7 @@ async function chgSolve() {
     // v217: the Normal Boots Goombario Phase 1 holding step (fb2_live.js fbnbHold): Mario where Phase 1 has him -> Phase 1's Charge, dropped
     if (!CHG.replay && typeof fbnbHold === 'function' && fbnbHold(sh.ncc) === 'p1') { chgReset('Phase 1 Super Charge'); chgShow(); return; }
     const weak = !E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && sh.ncc >= CHG_NCC_WEAK && (CHG.shapeBad || 0) <= 3;
-    if (!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) {     // no Mario where the Charge has him: not the Charge, do not search it
+    if ((!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) || (CHG.early && CHG.early.noMario)) {     // no Mario where the Charge has him: not the Charge, do not search it
       const scan = chgMarioScan();
       CHG.info = { raw: CHG.frames.length, marioNcc: +(+sh.ncc).toFixed(2), mario: +(+sh.dx).toFixed(1), scan };
       // v80: a "not seen" read is kept too (charge_reads.js), with its pictures, so it can be watched and replayed
@@ -898,38 +933,40 @@ function chgSearch(maps, opts) {
       // v136 (console 17:10: a 233 ms stall here, 3.3 s after the burst, hid Lakilester's Strategies box (up ~150 ms): the Do Nothing
       // confirm was never read, no Phase 1 plan): the page's part of the end of stage 1 runs in slices, the page draws between them
       const yieldP = chgYieldP;
-      const lists = [0, 1].map(e => { const a = []; for (const h of hs) { const L = h.out[e]; for (let i = 0; i < L.s.length; i++) a.push([L.s[i], L.d[i]]); } a.sort((x, y) => y[0] - x[0]); return a.slice(0, P.bolts ? chgKfb2() : opts.wide ? CHG_K_WIDE : CHG_K); });
-      // joint initial-ray score: candidate s0 (the seed before A's base-angle draw) with A's and B's initial rays (B's
-      // base-angle draw is P.offs + 1 LCG steps after s0: Hallway 25 or 26)
-      await yieldP(); const items = [];
-      for (const [sc, s1] of lists[0]) items.push([0, s1, chgBack(s1, 1), sc]);
-      // (B's candidates: the seed P.offs + 1 steps back, stepped back once per offset instead of from B each time: the aura
-      // profile has 15 offsets, and this runs on the page's thread)
-      const oMin = Math.min(...P.offs), oMax = Math.max(...P.offs);
-      { let tY = performance.now(); for (const [sc, sb] of lists[1]) { let x = chgBack(sb, oMin + 1); for (let o = oMin; o <= oMax; o++) { if (P.offs.includes(o)) items.push([1, sb, x, sc, 0, o]); x = Math.imul((x - 1) >>> 0, CHG_INVN) >>> 0; } if (performance.now() - tY > 25) { await yieldP(); tY = performance.now(); } } }
+      // v236 (console logs: a ~200 ms stall after every read's maps, the v235 FB2 list is 196608 long): stage 1's lists and the
+      // joint items are typed arrays (one small JS array per candidate before), same order and ties as the old stable sorts
+      const K1 = P.bolts ? chgKfb2() : opts.wide ? CHG_K_WIDE : CHG_K;
+      const lists = [];
+      for (const e of [0, 1]) { lists.push(await chgTopK(hs.map(h => h.out[e]), K1, yieldP)); await yieldP(); }
+      const nA = lists[0].n, nO = P.offs.length, oMin = Math.min(...P.offs), oMax = Math.max(...P.offs), nI = nA + lists[1].n * nO;
+      const IE = new Uint8Array(nI), IS1 = new Uint32Array(nI), IS0 = new Uint32Array(nI), ISC = new Float32Array(nI), IJ = new Float32Array(nI), IV = new Float32Array(nI).fill(NaN);
+      for (let i = 0; i < nA; i++) { IS1[i] = lists[0].d[i]; IS0[i] = chgBack(lists[0].d[i], 1); ISC[i] = lists[0].s[i]; }
+      // (B's candidates: the seed P.offs + 1 steps back, stepped back once per offset instead of from B each time)
+      { let tY = performance.now(), j = nA; const L = lists[1];
+        for (let i = 0; i < L.n; i++) { const sb = L.d[i]; let x = chgBack(sb, oMin + 1); for (let o = oMin; o <= oMax; o++) { if (P.offs.includes(o)) { IE[j] = 1; IS1[j] = sb; IS0[j] = x; ISC[j] = L.s[i]; j++; } x = Math.imul((x - 1) >>> 0, CHG_INVN) >>> 0; } if (performance.now() - tY > 25) { await yieldP(); tY = performance.now(); } } }
       await yieldP();
-      const per = Math.ceil(items.length / W.length), parts = [];
-      for (let k = 0; k < W.length; k++) { const it = items.slice(k * per, (k + 1) * per), e = new Uint8Array(it.length), s0 = new Uint32Array(it.length), sc = new Float32Array(it.length);
-        it.forEach((x, i) => { e[i] = x[0]; s0[i] = x[2]; sc[i] = x[3]; });
-        parts.push(call(W[k], { type: 'joint', e, s0, sc, offs: P.offs }, 'joint').then(r => r.sc.forEach((v, i) => { it[i][4] = v; if (it[i][0] === 0) it[i][5] = r.vb[i]; }))); }
+      const per = Math.ceil(nI / W.length), parts = [];
+      for (let k = 0; k < W.length; k++) { const o0 = k * per, o1 = Math.min(nI, o0 + per); if (o1 <= o0) continue;
+        parts.push(call(W[k], { type: 'joint', e: IE.slice(o0, o1), s0: IS0.slice(o0, o1), sc: ISC.slice(o0, o1), offs: P.offs }, 'joint').then(r => { IJ.set(r.sc, o0); for (let i = 0; i < r.sc.length; i++) if (IE[o0 + i] === 0 && r.vb[i] != null) IV[o0 + i] = r.vb[i]; })); }
       await Promise.all(parts); await yieldP();
-      // the best few thousand by a typed-array threshold, then sorted (a full sort of the aura profile's ~260k items
-      // stalled the page's thread)
-      let pool = items; if (items.length > 20000) { const v = Float32Array.from(items, x => x[4]).sort(); const thr = v[v.length - 8000]; pool = items.filter(x => x[4] >= thr); await yieldP(); }
-      pool.sort((a, b) => b[4] - a[4]); const seen = new Set(), top = [];
-      const topV = [];
-      for (const x of pool) { if (seen.has(x[2])) continue; seen.add(x[2]); top.push(x[2]); topV.push(x[5] != null ? x[5] - 24 : null); if (top.length >= (opts.wide ? CHG_M2_WIDE : P.bolts ? chgM2fb2() : CHG_M2)) break; }
+      // the best few thousand by a typed-array threshold, then sorted
+      let pool; if (nI > 20000) { const v = IJ.slice().sort(), thr = v[v.length - 8000]; pool = []; for (let i = 0; i < nI; i++) if (IJ[i] >= thr) pool.push(i); await yieldP(); } else pool = Array.from({ length: nI }, (_, i) => i);
+      pool.sort((a, b) => IJ[b] - IJ[a]); const seen = new Set(), top = [];
+      const topV = [], vOf = i => (Number.isNaN(IV[i]) ? null : IV[i] - 24);
+      for (const i of pool) { if (seen.has(IS0[i])) continue; seen.add(IS0[i]); top.push(IS0[i]); topV.push(vOf(i)); if (top.length >= (opts.wide ? CHG_M2_WIDE : P.bolts ? chgM2fb2() : CHG_M2)) break; }
       // v116 (console 484e3220, Final Bowser T1 after a real Phase 1): the true seed's A rays ranked 10th of stage 1 (943) but B's
       // were faint (380), so its joint score ranked 479th and the 300 sent on missed it. The aura profile also sends each
       // effect's best CHG_M2_OWN of stage 1 by its own score (A: with B's best offset; B: its best offset), stage 2 decides.
-      if (P.aura) { stats.own = 0; const n0 = items.findIndex(x => x[0] === 1), nA = n0 < 0 ? items.length : n0;
-        const add = x => { if (seen.has(x[2])) return; seen.add(x[2]); top.push(x[2]); topV.push(x[5] != null ? x[5] - 24 : null); stats.own++; };
-        for (let i = 0; i < Math.min(nA, CHG_M2_OWN); i++) add(items[i]);
-        for (let i = nA, k = 0; i < items.length && k < CHG_M2_OWN; k++) { let b = items[i], j = i; for (; j < items.length && items[j][1] === items[i][1]; j++) if (items[j][4] > b[4]) b = items[j]; add(b); i = j; } }
+      if (P.aura) { stats.own = 0; const n0 = IE.indexOf(1), nAi = n0 < 0 ? nI : n0;
+        const add = i => { if (seen.has(IS0[i])) return; seen.add(IS0[i]); top.push(IS0[i]); topV.push(vOf(i)); stats.own++; };
+        for (let i = 0; i < Math.min(nAi, CHG_M2_OWN); i++) add(i);
+        for (let i = nAi, k = 0; i < nI && k < CHG_M2_OWN; k++) { let bi = i, j = i; for (; j < nI && IS1[j] === IS1[i]; j++) if (IJ[j] > IJ[bi]) bi = j; add(bi); i = j; } }
       top.v = topV;      // the aura profile: B's offset the joint stage found best for each (fb1Stage2 scores v +-1 around it)
-      if (window.__chgTrue != null) { const T0 = window.__chgTrue >>> 0, rk = (L, f) => L.findIndex(f);     // (diagnostic: where a known seed stands at each stage)
-        stats.truth = { A: rk(lists[0], x => chgBack(x[1], 1) === T0), nA: lists[0].length, B: rk(items, x => x[0] === 1 && x[2] === T0), items: rk(items, x => x[2] === T0), nItems: items.length,
-          pool: rk(pool, x => x[2] === T0), nPool: pool.length, top: top.indexOf(T0), nTop: top.length, sc: (items.find(x => x[2] === T0) || [])[4] }; }
+      if (window.__chgTrue != null) { const T0 = window.__chgTrue >>> 0, first = f => { for (let i = 0; i < nI; i++) if (f(i)) return i; return -1; };     // (diagnostic: where a known seed stands at each stage)
+        let rA = -1; for (let i = 0; i < nA; i++) if (IS0[i] === T0) { rA = i; break; }
+        const iT = first(i => IS0[i] === T0);
+        stats.truth = { A: rA, nA, B: first(i => IE[i] === 1 && IS0[i] === T0), items: iT, nItems: nI,
+          pool: pool.findIndex(i => IS0[i] === T0), nPool: pool.length, top: top.indexOf(T0), nTop: top.length, sc: iT >= 0 ? IJ[iT] : undefined }; }
       times.joint = Math.round(performance.now() - t2);
       stage2(top, lists);
     };
@@ -938,7 +975,7 @@ function chgSearch(maps, opts) {
       try {
       // stage 1 per effect: the best base score and the K-th (a no-lock with a clear stage-1 best for one effect read its
       // rays right and missed on the other effect or the draws between; both at the noise level: the rays were misread)
-      const s1 = lists ? lists.map(l => (l.length ? [Math.round(l[0][0]), Math.round(l[l.length - 1][0])] : null)) : null;
+      const s1 = lists ? lists.map(l => (l.n ? [Math.round(l.s[0]), Math.round(l.s[l.n - 1])] : null)) : null;
       if (opts.full) { const tw = performance.now(), M = await opts.full; times.waitMaps = Math.round(performance.now() - tw); await Promise.all(W.map(w => call(w, { type: 'maps', S: M.S, C: M.C, N: CHG_N }, 'mapsok'))); }   // stage 2 needs all 48 frames
       const t3 = performance.now();
       const per2 = Math.ceil(top.length / W.length), qs = [];
@@ -1025,7 +1062,9 @@ async function chgRetry() {
     const t1 = performance.now(); CHG.frames = CHG.F0; const nx = chgNextG(); CHG.frames = [];
     if (!nx) { chgRetryStop('no other placement'); return; }
     const G = nx.G; CHG.alt++; CHG.attShift = nx.info.shift || 0;
-    const maps = chgMaps(G, CHG.cen, CHG_N); CHG.G = G; CHG.state = 'search'; CHG.tSearch = performance.now(); chgShow();
+    // v236: the retry's maps in slices too (a ~190 ms stall at every chargeRetry); a reset or new Charge meanwhile ends the retry
+    const F0 = CHG.F0; CHG.state = 'search'; const maps = await chgMapsA(G, CHG.cen, CHG_N); if (CHG.F0 !== F0 || CHG.state !== 'search') return;
+    CHG.G = G; CHG.tSearch = performance.now(); chgShow();
     const nf = G.slice(0, CHG_N).filter(Boolean).length;
     if (!CHG.replay) slog('chargeRetry', Object.assign({ alt: CHG.alt }, nx.info, { frames: nf, mapsMs: Math.round(CHG.tSearch - t1), atMs: Math.round(t1 - CHG.tEnd), lockByMs: Math.round(chgLockBy(chgP())) }));
     // v89: Final Bowser's whole-Charge shifts search stage 1 4x wider (the initial rays of a read one frame off rank 20k-60k)

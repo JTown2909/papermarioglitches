@@ -6390,6 +6390,26 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v236: Any% (No ACE) speed pass: the page 1.2 MB lighter, no Charge read stalls the page over ~80 ms, Final Bowser's false Super Charge reads skipped
+
+1. The claude.ai page carries its Save for OBS copy gzipped (build_page.py, `data-enc="gzip"`; standaloneHtml inflates it with
+   DecompressionStream on Save): 3.13 MB -> 1.94 MB to load. The saved file is byte for byte the standalone page.
+2. Long tasks (38 console logs since Nov 29: ~190 ms stalls after every chargeEarly, chargeMaps and chargeRetry, 200-275 ms on the
+   CPU profile of a replay):
+   - stage 1's merge of the workers' heaps (and the joint items) is typed arrays (chgTopK: a histogram finds the K-th best's bucket,
+     one native sort of (score bits, index) keys; same order and ties as the old stable sort of [s, d] pairs, checked on random lists)
+     instead of one JS array per candidate (196608 x workers for FB2 since v235); the workers send their heaps typed and transferred;
+   - the early FB2 maps (chgEarly) and a retry's maps (chgRetry) are made in slices (chgMapsA) as the full maps were; chgSolve waits
+     for the early ones (CHG.early.pending).
+   Replays of 19:30's Hallway and FB2 reads: longest task 236 -> 0 ms (Hallway, besides the replay's own picture decoding) and
+   275 -> 78 ms (FB2), same seeds.
+3. Final Bowser reads with no Mario (chgFb2NoMario, NCC under CHG_FB2_NCC_MIN 0.25) are "Charge not seen", not searched: 8 of the 16
+   live FB2 no-locks since Nov 29 had Mario at 0.10-0.17 on 19-36 pictures, all on the Normal Boots Goombario turns after T1, each a
+   2.4-8.6 s all-worker search beside Goombario's own read; no full FB2 search under 0.37 ever locked. Only the full search (the early
+   stage) is skipped: T6's narrowed search on carried seeds locked 19:08's read at NCC 0.11 (Mario 22 px off). Replays of all 213 kept
+   FB2 reads: 42 no-locks become not seen, every lock stays. (__chgFb2AnyMario: the old search.)
+4. Unused code removed (lostTrack, zwAdvance, fb14TruthScoreD, fb2NbgAI, fbbReset, applyF).
+
 ## v235: Normal Boots Goombario Close Call turns out of Danger play for Bowser's attack; stage-1 diagnostics; two stack overflows
 
 1. Out of Danger (console 2026-12-03 19:30: T3's Fire Breath KO'd Mario, the Life Shroom put him on 10 HP, T4's Close Call could not

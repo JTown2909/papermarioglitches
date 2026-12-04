@@ -785,7 +785,6 @@ function fb14IsTrue(S) { const T = window.__fb14seeds; if (!T) return false; con
 // it meets the true seed on every frame of the next 90 (as far as the trace reaches)
 function fb14TruthScore(S, dd) { const T = window.__fb14seeds, C = fbClone(S); let n = 0, m = 0, first = null;
   while (C.f < S.f + 90) { const i = C.f + C.l - T.off + (dd || 0); if (i < 0 || i >= T.s.length) break; n++; if ((C.s >>> 0) === (T.s[i] >>> 0)) m++; else if (first == null) first = C.f - S.f; fbStep(C); } return { r: n ? m / n : 0, n, first, dd: dd || 0 }; }
-function fb14TruthScoreD(S) { let b = null; for (let dd = -3; dd <= 3; dd++) { const x = fb14TruthScore(S, dd); if (!b || x.r > b.r) b = x; } return b; }
 function fb14TruthTop(L) { const sc = (L.length > 1500 ? L.slice(0, 1500) : L).map(S => [fb14TruthScore(S, 0), S]).sort((a, b) => b[0].r - a[0].r); return sc.slice(0, 3).map(([x, S]) => [+x.r.toFixed(2), x.first, x.dd, S.l, S.p1, +(S.w * (S.lw || 1)).toExponential(1)]); }
 function fb14IsTrueS(S) { if (!fb14IsTrue(S)) return false; const T = window.__fb14seeds, C = fbClone(S);
   while (C.f < S.f + 90) { fbStep(C); const i = C.f + C.l - T.off; if (i >= T.s.length) break; if ((C.s >>> 0) !== (T.s[i] >>> 0)) return false; } return true; }

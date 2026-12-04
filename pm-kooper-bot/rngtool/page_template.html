@@ -1156,12 +1156,6 @@ async function maybeProbe() {
     cancelBeeps(); evaluate();
   } else { st.note = 'Ignored ' + raw.length + ' shines that fit no seed (a room or screen with other random numbers: enemies, confetti, torches). The seed is kept.'; render(); }
 }
-function lostTrack() {
-  const taps = seg().taps.slice();
-  Object.assign(st, { segs: [{ taps, auto: true }], chain: [], carry: null, turnEv: [], needResync: false, cands: null, lock: null, prevLock: null, clock: null, plan: null, msg: null,
-    note: 'Lost track of the RNG (a savestate, reset or long menu moves it). Finding the seed again from the next shines.' });
-  cancelBeeps(); render(); autoAfterShine();
-}
 // is the running plan on the same RNG path as the current lock? (the plan's anchor seed must lead to the current
 // last-shine seed within a few thousand draws)
 function planOnTrack() {
@@ -1458,8 +1452,6 @@ function zwShare(list, a, b, prof) {
   return sh;
 }
 /* the coin-only state anchored on its next coin draw: seedBL (the seed before that draw) and its frame */
-// a coin-only state stepped on to frame g (as R.works steps it: the coin draw on its frame, then the per-frame step)
-function zwAdvance(q, g) { let x = q.s >>> 0, n = q.nc; for (let t = q.g; t < g; t++) { if (t === n) { const r = R.randInt(x, 100); x = r[0]; n = t + (r[1] >= 70 ? 48 : 24); } x = R.adv(x); } return { s: x, nc: n, g: Math.max(g, q.g) }; }
 function zwAnchor(q) { let x = q.s >>> 0; for (let g = q.g; g < q.nc; g++) x = R.adv(x); return { seedBL: x, F: q.nc }; }
 /* what a zero-wait plan says per fight: Time Out (Hallway T2) or the Duplighosts' Do Nothing (Charge-lock route) */
 function zwFight() {
@@ -2100,7 +2092,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v235';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v236';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -3315,12 +3307,16 @@ function autoPlan() {
   const again = !!st.plan, P0 = st.plan; st.planTry = performance.now(); makePlan(); if (st.plan && st.plan !== P0) { st.plan.again = again; st.planTry = 0; }
 }
 // claude.ai: offer the page as a file, since the camera only works outside the claude.ai frame
+// v236: the copy is gzipped (data-enc="gzip"), 1.1 MB less to load; inflated on Save
+async function standaloneHtml(src) { const b = Uint8Array.from(atob(src.textContent.trim()), c => c.charCodeAt(0));
+  if (src.dataset.enc !== 'gzip') return new TextDecoder().decode(b);
+  return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
 (async function () {
   const src = document.getElementById('standalone'); if (!src || !window.claude || !window.claude.use) return;
   const dl = await window.claude.use('downloads'); if (!dl) return;
   const btn = $('save-standalone'); btn.hidden = false;
   btn.onclick = async () => {
-    try { const html = new TextDecoder().decode(Uint8Array.from(atob(src.textContent.trim()), c => c.charCodeAt(0))); await dl.save({ filename: 'pm-rng-manipulation.html', data: html }); camMsg('Saved. Open pm-rng-manipulation.html in Chrome or Edge, then press Start watching.'); }
+    try { const html = await standaloneHtml(src); await dl.save({ filename: 'pm-rng-manipulation.html', data: html }); camMsg('Saved. Open pm-rng-manipulation.html in Chrome or Edge, then press Start watching.'); }
     catch (e) { if (e && e.code !== 'declined') camMsg('Could not save the file (' + (e && e.code || 'error') + ').'); }
   };
 })();
