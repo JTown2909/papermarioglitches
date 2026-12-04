@@ -200,7 +200,14 @@
       rolls: [[77, 140], [103, 98], [129, 68]].map(([at, c]) => ({ at, max: 100, ok: v => v <= c })), vanish: 2, minRun: 2,
       screen: 'Power Bounce target screen (hand on Jr. Troopa)', box: 'the name box in the top-left' },
     // Hallway Bowser (chance 65: 130, 84, 54, 35, 22), Normal Boots, charge 6: 6+ hits = the first four cap rolls pass
+    // v230 (console 12-03 15:15 / 16:28 / 18:59: three 5 caps on presses the page called 6+; emulator, scratchpad emuhw): Mario is in
+    // Danger here (Bowser's T1 hit from 10 HP leaves 2-5) with Power Rush on, so the hits are 8, 7, 6, 5 - every one 5+ damage, ten
+    // effect draws each (hwpb6n_nopr: 6, 5, 4, 3 without Power Rush, the emulator fixtures' loadout)
     hwpb6n: { id: 'hwpb6n', name: 'Hallway Bowser: Power Bounce 6+ hits (Normal Boots)', short: '6+ bounces', nb: true,
+      effects: { 48: Array(10).fill(359), 74: Array(10).fill(359), 100: Array(10).fill(359), 126: Array(10).fill(359) },
+      rolls: [[73, 130], [99, 84], [125, 54], [151, 35]].map(([at, c]) => ({ at, max: 100, ok: v => v <= c })), vanish: 2, minRun: 1,
+      screen: 'Power Bounce target screen (hand on Bowser)', box: 'the クッパ name box in the top-left' },
+    hwpb6n_nopr: { id: 'hwpb6n_nopr', name: 'Hallway Bowser: Power Bounce 6+ hits (Normal Boots, no Power Rush)', short: '6+ bounces', nb: true, testOnly: true,
       effects: { 48: Array(10).fill(359), 74: Array(10).fill(359), 100: Array(8).fill(359), 126: Array(8).fill(359) },
       rolls: [[73, 130], [99, 84], [125, 54], [151, 35]].map(([at, c]) => ({ at, max: 100, ok: v => v <= c })), vanish: 2, minRun: 1,
       screen: 'Power Bounce target screen (hand on Bowser)', box: 'the クッパ name box in the top-left' },

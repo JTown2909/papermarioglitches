@@ -27,8 +27,8 @@ function simRolls(prof, seed, nc, nR) {     // the profile's per-frame model (as
 for (const [k, G] of Object.entries(FX)) {
   let rollsOk = 0, drawsOk = 0, capOk = 0, worksOk = 0; const n = G.cases.length;
   for (const c of G.cases) {
-    const seed = parseInt(c.seed, 16), nc = c.coins.length ? c.coins[0] : 1e9, P = R.PROFILES[G.prof], nR = Math.min(c.rolls.length, P.rolls.length);
-    const M = simRolls(G.prof, seed, nc, nR);
+    const seed = parseInt(c.seed, 16), nc = c.coins.length ? c.coins[0] : 1e9, pid = G.prof === 'hwpb6n' ? 'hwpb6n_nopr' : G.prof, P = R.PROFILES[pid], nR = Math.min(c.rolls.length, P.rolls.length);
+    const M = simRolls(pid, seed, nc, nR);
     if (JSON.stringify(M.rolls) === JSON.stringify(c.rolls.slice(0, nR))) rollsOk++; else console.log(k + ' ' + c.seed + ': model rolls ' + JSON.stringify(M.rolls) + ' game ' + JSON.stringify(c.rolls));
     // the other draws up to the profile's last roll
     const lastF = c.rolls.length > nR ? M.last : Math.min(M.last, c.rolls.length ? c.rolls[c.rolls.length - 1][0] : 0);

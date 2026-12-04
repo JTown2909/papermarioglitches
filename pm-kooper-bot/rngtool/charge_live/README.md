@@ -6327,3 +6327,14 @@ The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to 
   yields were `setTimeout(0)`, which Chrome stretches to about 1 s while the page is hidden or its window is covered by another
   window. They are MessageChannel messages now (`chgYield` / `chgYieldP`, also in charge_reads, fb2 box prep and gch).
 - `pageVisibility` is logged on each visibility change, and a read taken while hidden carries `hidden: true` in `chargeMaps`.
+
+## v230
+
+- Normal Boots Hallway T5 Power Bounce (`hwpb6n`): Mario is in Danger there with Power Rush on, so the hits do 8, 7, 6, 5 and draw ten
+  effect values each. The profile gave hits 3 and 4 eight draws (6, 5, 4, 3 damage, no Power Rush), which moved cap rolls 3 and 4 onto
+  the wrong values. That is why the console runs of 12-03 15:15, 16:28 and 18:59 all capped at 5 on frames the page called 6+. The
+  emulator replay is in the scratchpad (emuhw: pr0_hp3.json / pr1_hp3.json). With the old profile, a frame called 6+ was 6+ about
+  19% of the time, no better than blind (~16%). `hwpb6n_nopr` keeps the old draws for the emulator fixtures, which have no Power Rush
+  (test_pb_nb, test_hw_nb_route); the fixture state should be rebuilt with badge 0x10D some day.
+- The OBS Virtual Camera starts by itself on load when Chrome already allows the camera for the page (`cam-auto`, remembered in
+  `tot-camauto`; logged as `camAuto`). The first click or key turns the beeps on (the browser's autoplay rule).

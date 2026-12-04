@@ -14,7 +14,7 @@ const S = { s: s[0], nc: X.nc, inst: [] }; let k = 0;
 for (; k < PB; k++) { if (S.s !== s[k]) break; R.frameEv(S, k, E); }
 check(k === PB, 'every seed from the Time Out confirm to the T5 target A (' + k + ' / ' + PB + ' frames; T4\'s Super Charge on +' + m['T4 Super Charge'] + ')');
 // the bounces from the target A frame's seed (hwpb6n: hits' draws and the cap rolls; hits = 2 + the rolls passed in a row)
-const P = R.PROFILES.hwpb6n, T = { s: s[PB], nc: S.nc }; let passed = 0, stop = false, f = PB, okSeeds = true;
+const P = R.PROFILES.hwpb6n_nopr,     /* v230: the emulator fight (fixture) has no Power Rush; the route's hwpb6n has it */ T = { s: s[PB], nc: S.nc }; let passed = 0, stop = false, f = PB, okSeeds = true;
 for (; f < PB + 152; f++) { if (T.s !== s[f]) { okSeeds = false; break; } const roll = P.rolls.find(r => r.at === f - PB);
   if (f === T.nc) { const q = R.randInt(T.s, 100); T.s = q[0]; T.nc = f + (q[1] >= 70 ? 48 : 24); }
   if (roll) { const q = R.randInt(T.s, 100); T.s = q[0]; if (!stop && roll.ok(q[1])) passed++; else stop = true; }

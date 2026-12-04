@@ -354,6 +354,7 @@ details[open] summary { margin-bottom: 10px; }
           <button class="b" id="test-beep">Test beeps</button>
           <button class="b" id="save-standalone" hidden>Save for OBS mode</button>
         </div>
+        <label class="c" title="v230: when Chrome already allows the camera and an OBS Virtual Camera is present, start watching it as the page opens"><input type="checkbox" id="cam-auto" checked> Start watching the OBS Virtual Camera automatically</label>
         <p class="note" id="fight-help"></p>
         <p class="note" id="cam-msg">Reads the game from an OBS projector window (or the OBS Virtual Camera). This works when the page is opened from a file in Chrome or Edge; inside claude.ai it is blocked, so use Save for OBS mode first.</p>
         <dl class="read">
@@ -2096,7 +2097,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v229';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v230';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2905,6 +2906,22 @@ $('cap-target').onclick = () => {
   V.ref = ref; storeTarget();
   camMsg('Target screen saved. The page will plan and beep whenever it sees this screen with a locked seed.');
 };
+/* v230 (the runner: "have the page automatically watch obs virtual cam"): with camera access already allowed for this page and an OBS
+ * Virtual Camera listed, the page starts watching it on load (cam-auto, remembered: tot-camauto). Chrome's own prompt still decides
+ * access; nothing starts without it. Audio needs a click or key first (the browser's autoplay rule): the first one turns the beeps on. */
+{ const cb = $('cam-auto'); try { cb.checked = localStorage.getItem('tot-camauto') !== '0'; } catch (e) {} cb.onchange = () => { try { localStorage.setItem('tot-camauto', cb.checked ? '1' : '0'); } catch (e) {} }; }
+['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { try { audio(); } catch (e) {} }, { capture: true, passive: true }));
+async function camAuto() {
+  try {
+    if (!$('cam-auto').checked || V.camOn || catOther() || !navigator.mediaDevices || !navigator.permissions) return 'off';
+    const pm = await navigator.permissions.query({ name: 'camera' }).catch(() => null); if (!pm || pm.state !== 'granted') { slog('camAuto', { why: 'no permission yet', state: pm && pm.state }); return 'noperm'; }
+    const obs = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /obs/i.test(d.label)); if (!obs) { slog('camAuto', { why: 'no OBS camera' }); camMsg('No OBS Virtual Camera found: press Start Virtual Camera in OBS, then Start watching.'); return 'noobs'; }
+    await listCams(); $('cam-sel').value = obs.deviceId; await startCam(); slog('camAuto', { started: !!V.camOn, label: obs.label });
+    if (V.camOn) camMsg($('cam-msg').textContent + ' (started automatically; click anywhere on the page once so the beeps can play)');
+    return V.camOn ? 'started' : 'failed';
+  } catch (e) { slog('camAuto', { error: String(e && e.message || e) }); return 'error'; }
+}
+setTimeout(camAuto, 300);
 $('cam-start').onclick = () => { if (!catOther()) startCam(); }; $('cam-stop').onclick = () => { V.camOn = false; stopCam(); };     // v109: a stop by hand is no stall
 // segments follow the coin: when it comes back after being hidden, the gap is a new segment
 /* hiddenMs: how long the coin was gone. A short gap (a room load with C-up held) cannot hide other random numbers;
