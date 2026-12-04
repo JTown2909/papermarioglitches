@@ -6390,6 +6390,21 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v237: Normal Boots Goombario phase 2 (console 12-04 17:11): the box A's window drawn whole, "Bowser mostly does not attack", abandoned reads logged
+
+1. T3 out of Danger (Mario on 10 after T2's KO and the Life Shroom): the plan aimed 256 and every frame 246-261 worked (any frame where
+   Bowser attacks; he used Fire Breath, 95% predicted, Mario guarded to 3), but the window drawn was ppPick's 6 frames 253-258 and the box
+   A on 252.79 showed outside it. The box plan's window is now the whole run of working frames around the target (fb2TabRun), and the box A
+   goes to the Press check row (leverPressNote; it kept an older press).
+2. T4 (Mario on 3): no frame over ~18% at any earliest frame (60-600), because the locked states (true: the full search agrees) give the Star
+   Rod power-up 71% at the runner's press - the video shows it. The no-plan message leads with "Bowser mostly does not attack this turn (his
+   Star Rod power-up N%)" when no-attack moves (Star Rod, heal) are FB2_NOATK_MIN of the window (fb2NoAtkNote; NBG turns, fb2NbgLucky keeps
+   each state's move).
+3. T7's read was still searching at Goombario's confirm; T8's entry (fb2NbgEnter -> chgReset) ended it with no line. chgReset now logs
+   `chargeAbandoned` when it ends a capture / maps / search.
+Also found (no change): T2's 40% (49 states; Goombario's rays narrow the seed, 74% of the weight agrees, not the bolt phase: 41% replanned);
+T4's live early search missed (2282; 7224 on the kept copy) and its redo locked 6 s after the trigger. test_v237.js.
+
 ## v236: Any% (No ACE) speed pass: the page 1.2 MB lighter, no Charge read stalls the page over ~80 ms, Final Bowser's false Super Charge reads skipped
 
 1. The claude.ai page carries its Save for OBS copy gzipped (build_page.py, `data-enc="gzip"`; standaloneHtml inflates it with

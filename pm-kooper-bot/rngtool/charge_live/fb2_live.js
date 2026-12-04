@@ -254,7 +254,7 @@ function fb2NbgLucky(h, S0, P, F, z) {      // lucky (1 / 0) per flag of F, for 
   const C = FB2.nbgC || (FB2.nbgC = new WeakMap()); let m = C.get(h); if (!m) { m = new Map(); C.set(h, m); }
   const dz = fb2NbgDz(z), key = P + ':' + (z.nbgMove || 'donothing') + ':' + z.nbg + ':' + dz; let r = m.get(key); if (r) return r;
   const rs = NBG.turnMulti({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, ph: h.ph, transparent: fb2NbgRepel(z), mario: fb2NbgRepel(z) ? false : undefined, danger: dz }, F.map(([so, co]) => fb2NbgVars(z, so, co)));
-  r = rs.map(x => (fb2NbgOk(z, x, dz) ? 1 : 0)); m.set(key, r); return r;
+  r = rs.map(x => (fb2NbgOk(z, x, dz) ? 1 : 0)); r.atk = rs.map(x => x.atk); m.set(key, r); return r;     // v237: his move per flag (the no-plan message)
 }
 function fb2TopHypsN(n) {     // fb2TopHyps with a cap of n
   const H = FB2.hyps || []; if (H.length <= n) return H.map(h => ({ h, w: h.w }));      // ({ h, w } either way)
@@ -530,6 +530,18 @@ function fb2LateLock() {
  * runner), the confirm carried on FB14_SHIFTS_S. Game frame = clock frame - console lag (FB2_LAGS), as the popup was. */
 const fb2Bias = () => (typeof fb14Bias === 'function' ? fb14Bias() : 0);
 const fb2DnPressT = k => fb2PressT(k) + fb2Bias() * fb2Rate();
+const FB2_NOATK = { starrod: 'his Star Rod power-up', recover: 'his heal' }, FB2_NOATK_MIN = 0.5;
+/* v237: the share of moves that are no attack (nothing to dodge) over the plan window; a phrase when they are the most of it */
+function fb2NoAtkNote(atkW) {
+  let tot = 0, na = 0, top = null; for (const k in atkW) { tot += atkW[k]; if (FB2_NOATK[k]) { na += atkW[k]; if (!top || atkW[k] > atkW[top]) top = k; } }
+  if (!tot || na / tot < FB2_NOATK_MIN) return null;
+  return 'Bowser mostly does not attack this turn (' + FB2_NOATK[top] + ' ' + Math.round(100 * atkW[top] / tot) + '%' + (na - atkW[top] > 0.005 * tot ? ', no attack ' + Math.round(100 * na / tot) + '% in all' : '') + ')';
+}
+/* the run of working frames (tab, frame first + i) that holds k; w0 if k's frame does not work */
+function fb2TabRun(tab, first, k, w0) {
+  const i = k - first; if (!tab[i]) return w0; let lo = i, hi = i; while (lo > 0 && tab[lo - 1]) lo--; while (hi < tab.length - 1 && tab[hi + 1]) hi++;
+  return { start: first + lo, end: first + hi, length: hi - lo + 1 };
+}
 function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable frame were kAt, no beeps
   if (kAt == null && typeof seriesHold === 'function' && seriesHold('fb2')) return st.plan;      // v106: a begun series plays out
   const t0 = performance.now(), H = fb2TopHyps(), b7 = fb2BackupOn(), F = fb2Flags(), now = performance.now(), bias = fb2Bias();
@@ -567,12 +579,15 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
     if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b)) { const nl = { none: 'no box A frame gives the Close Call for enough of the states (best ' + Math.round(100 * (pl.pp || 0)) + '% with a perfect press): close his box whenever', edge: true, box: true, blind: blindB, kFirst, pp: pl.pp, p: pl.p, lever: 'boxA' }; if (kAt != null) return nl; cancelBeeps(); FB2.plan = nl; if (st.plan && st.plan.prof === 'fb2') st.plan = null; slog('fb2PlanP', nl); st.msg = 'No edge: ' + nl.none + '.'; fb2Show(); if (typeof render === 'function') render(); return nl; }
     if (kAt != null) return pl;
     cancelBeeps(); playBeeps(pl.tPress); FB2.plan = pl; FB2.plans = (FB2.plans || []).concat([Object.assign({ tMade: now }, pl)]); slog('fb2PlanP', pl);
-    const r6 = fb2Rate(), w6 = pk.ok ? pk.run : { start: k, end: k, length: 1 };
-    st.msg = null; st.plan = { tMade: now, w: { start: w6.start, end: w6.end, length: w6.length }, target: k, tPress: pl.tPress, tLast: pl.tPress - (k - 0.5 + num('off')) * r6, rate: r6, carried: true, early: true, from: kFirst, to: kLast, first: a, prof: 'fb2', tab: sh.map(v => v >= Math.min(0.5, 0.8 * Math.max(...sh))), tab4: null, chance: sh, beeps: nBeeps(), mix: { p: pl.p, pp: pl.pp, win: pl.win, zw: true, groups: rows.length } };
+    // v237 (console 12-04 17:11 T3, out of Danger: every frame 246-261 worked but the window drawn was ppPick's 6 frames 253-258; the A on 252.79
+    // was shown outside it, though it worked): the window drawn is the whole run of working frames around the target
+    const r6 = fb2Rate(), tabB = sh.map(v => v >= Math.min(0.5, 0.8 * Math.max(...sh))), w6 = fb2TabRun(tabB, a, k, pk.ok ? pk.run : { start: k, end: k, length: 1 });
+    st.msg = null; st.plan = { tMade: now, w: { start: w6.start, end: w6.end, length: w6.length }, target: k, tPress: pl.tPress, tLast: pl.tPress - (k - 0.5 + num('off')) * r6, rate: r6, carried: true, early: true, from: kFirst, to: kLast, first: a, prof: 'fb2', tab: tabB, tab4: null, chance: sh, beeps: nBeeps(), mix: { p: pl.p, pp: pl.pp, win: pl.win, zw: true, groups: rows.length } };
     fb2Show(); if (typeof render === 'function') render(); return pl; }
+  const atkW = {};     // v237: his move over the window's frames (weight), for the no-plan message
   if (zN) { const HN = (zN.nbgMove === 'charge' || zN.nbgMove === 'headbonk') ? fb2TopHypsN(FB2_NBG_HMAX).map(x => Object.assign({}, x.h, { w: x.w, _h: x.h })) : H;
     for (const h0 of HN) { const h = h0._h || h0, Ls = F.map(() => new Uint8Array(P1 - P0 + 1)), S = { s: h.s, nc: h.nc }; fb2Idle(S, h.f0 || 61, P0, h.ph);
-      for (let P = P0; P <= P1; P++) { const r = fb2NbgLucky(h, S, P, F, zN); for (let i = 0; i < F.length; i++) Ls[i][P - P0] = r[i]; fb2Frame1(S, P, h.ph); }
+      for (let P = P0; P <= P1; P++) { const r = fb2NbgLucky(h, S, P, F, zN); for (let i = 0; i < F.length; i++) { Ls[i][P - P0] = r[i]; if (P >= kFirst && P <= kFirst + W && r.atk) { const k = r.atk[i] || 'none'; atkW[k] = (atkW[k] || 0) + h0.w * F[i][2]; } } fb2Frame1(S, P, h.ph); }
       F.forEach(([so, co, wf], i) => rows.push({ h: h0, w: h0.w * wf, L: Ls[i], lags: h.lag != null ? [[h.lag, 1]] : null })); } }     // v208: T5's carried states keep their own lag
   for (const h of zN ? [] : H) for (const [so, co, wf] of F) {
     const L = new Uint8Array(P1 - P0 + 1);
@@ -600,7 +615,10 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // v122 (console 21:08, the backup T7: best 28% with a perfect press against ~8% blind, no beeps, Do Nothing pressed blind): the
   // edge is measured against the blind odds: beeps when the plan is twice blind and 15 points over it (the main T6, 30% blind,
   // keeps zwedge), and its realistic chance still beats blind
-  if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b)) { const nl = { none: 'no Do Nothing frame gives ' + fb2Txt().goal + ' for enough of the states (best ' + Math.round(100 * (pl.pp || 0)) + '% with a perfect press)', edge: true, blind: fb2Txt().b, kFirst, pp: pl.pp, p: pl.p, lever: 'nothing' }; if (kAt != null) return nl; cancelBeeps(); FB2.plan = nl; if (st.plan && st.plan.prof === 'fb2') st.plan = null; st.msg = 'No edge: ' + nl.none + '. Do Nothing whenever you like (' + fb2Txt().blind + ').'; slog('fb2PlanP', { none: 'edge', pp: +(pl.pp || 0).toFixed(3), kFirst }); fb2Show(); if (typeof render === 'function') render(); return nl; }     // v99: the No edge text at once (v98 left it to makePlan, which the T6 step never reached)
+  // v237 (console 12-04 17:11 T4, Mario on 3: no frame over 18%, Bowser used the Star Rod - 71% at the runner's press): when the states say he
+  // mostly does not attack, the message says so (no Close Call to time this turn) instead of only "no frame"
+  const noAtk = fb2NoAtkNote(atkW);
+  if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b)) { const nl = { none: (noAtk ? noAtk + ': ' : '') + 'no Do Nothing frame gives ' + fb2Txt().goal + ' for enough of the states (best ' + Math.round(100 * (pl.pp || 0)) + '% with a perfect press)', noAtk: noAtk || undefined, edge: true, blind: fb2Txt().b, kFirst, pp: pl.pp, p: pl.p, lever: 'nothing' }; if (kAt != null) return nl; cancelBeeps(); FB2.plan = nl; if (st.plan && st.plan.prof === 'fb2') st.plan = null; st.msg = 'No edge: ' + nl.none + '. Do Nothing whenever you like (' + fb2Txt().blind + ').'; slog('fb2PlanP', { none: 'edge', pp: +(pl.pp || 0).toFixed(3), kFirst }); fb2Show(); if (typeof render === 'function') render(); return nl; }     // v99: the No edge text at once (v98 left it to makePlan, which the T6 step never reached)
   if (kAt != null) return pl;
   cancelBeeps(); playBeeps(pl.tPress);
   FB2.plan = pl; FB2.plans = (FB2.plans || []).concat([Object.assign({ tMade: now }, pl)]); slog('fb2PlanP', pl);
@@ -700,7 +718,7 @@ function fb2BoxBack(t, why) {
   const f = t != null ? fb2Pic(t) - (typeof NB_BACK_H !== 'undefined' ? NB_BACK_H : 6) : P && !(st.plan && st.plan.stopped) ? P.k : null;
   B.A = f; B.how = t != null ? 'bar' : why;
   slog('fb2BoxA', { c: +B.c.toFixed(2), A: f != null ? +f.toFixed(2) : null, K: f != null ? +(f - B.c).toFixed(2) : null, how: B.how, planned: P ? P.k : null, err: P && f != null ? +(f - P.k).toFixed(2) : null });
-  if (P && f != null && typeof pressShow === 'function') { const SP = st.plan && st.plan.prof === 'fb2' && st.plan.target === P.k ? st.plan : null; if (SP) pressShow(SP, f, fb2LeverName(fb2Nbg()) + ' (box A)'); }
+  if (P && f != null && typeof pressShow === 'function') { const SP = st.plan && st.plan.prof === 'fb2' && st.plan.target === P.k ? st.plan : null; if (SP) { const lb = fb2LeverName(fb2Nbg()) + ' (box A)', wk = pressShow(SP, f, lb); if (typeof leverPressNote === 'function') leverPressNote(lb, f - P.k, 'fb14', wk); } }     // v237: the Press check row shows the box A (it kept an older press)
   FB2.plan = null; fb2Confirm(B.t, B.c);
 }
 /* per picture while his box is open: the bar back for 3 frames after the box's first frame */
