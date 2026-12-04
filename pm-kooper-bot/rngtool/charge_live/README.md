@@ -6390,6 +6390,19 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v238: phase 2 Do Nothing odds measured on console (12-04 trials)
+
+All 43 T6 Do Nothing presses that hit their beep (logs v114-v236) were replayed on this page (fb2SetP at the confirm read,
+shifted by d frames). 17 Close Calls worked (40%); the plans had said 70-80%, blind is 30%.
+
+- No fixed shift of the confirm frame from -24 to +24 fits the outcomes better than a flat 40% (best -28.6 at d = -4 against
+  flat -28.9; d = 0 gives -30.4). Neither does a spread of shifts (Gaussian, mean -20..+20, sd 1-8).
+- The hit rate does not change with how late the confirm came (c 137-337), so it is not drift that builds up with time.
+- The predicted attack type misses too (fire at 93% came 67%). The RNG state at Bowser's AI is off on console, not only
+  the press frame. The emulator end-to-end runs matched the model, so the difference is something the console does
+  (lag frames are the leading suspect, unproven: the capture's interlaced fields hide which pictures are repeats).
+- The plan line now says this (FB2_DN_REAL): the % shown is the model's, console has given about 40%.
+
 ## v237: Normal Boots Goombario phase 2 (console 12-04 17:11): the box A's window drawn whole, "Bowser mostly does not attack", abandoned reads logged
 
 1. T3 out of Danger (Mario on 10 after T2's KO and the Life Shroom): the plan aimed 256 and every frame 246-261 worked (any frame where
