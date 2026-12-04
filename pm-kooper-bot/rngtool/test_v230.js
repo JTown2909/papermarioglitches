@@ -17,7 +17,7 @@ const fakeCam = (perm, auto) => { try { localStorage.setItem('tot-camauto', auto
     const r = await p.evaluate(() => { const P = window.__tot.v111.ev('R.PROFILES'); const n = id => Object.values(P[id].effects).map(a => a.length).join(); return { v: window.__tot.VERSION, pr: n('hwpb6n'), nopr: n('hwpb6n_nopr') }; }); await p.close(); return r; })();
   ok(R.v >= 'v230', 'page version v230+');
   ok(R.pr === '10,10,10,10' && R.nopr === '10,10,8,8', 'hwpb6n: ten draws on each of hits 1-4 (Power Rush, Danger); the no-Power-Rush profile 10,10,8,8 (' + JSON.stringify(R) + ')');
-  for (const [perm, auto, want] of [['granted', true, true], ['granted', false, false], ['prompt', true, false]]) {
+  for (const [perm, auto, want] of [['granted', true, true], ['granted', false, false], ['prompt', true, true], ['denied', true, false]]) {
     const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.addInitScript(`(${fakeCam.toString()})(${JSON.stringify(perm)}, ${auto})`);
     await p.goto('file://' + PAGE); await p.waitForTimeout(1500);

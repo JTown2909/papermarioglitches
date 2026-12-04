@@ -354,7 +354,7 @@ details[open] summary { margin-bottom: 10px; }
           <button class="b" id="test-beep">Test beeps</button>
           <button class="b" id="save-standalone" hidden>Save for OBS mode</button>
         </div>
-        <label class="c" title="v230: when Chrome already allows the camera and an OBS Virtual Camera is present, start watching it as the page opens"><input type="checkbox" id="cam-auto" checked> Start watching the OBS Virtual Camera automatically</label>
+        <label class="c" title="v231: as the page opens, ask Chrome for the camera and start watching the OBS Virtual Camera (or as soon as it is started in OBS)"><input type="checkbox" id="cam-auto" checked> Start watching the OBS Virtual Camera automatically</label>
         <p class="note" id="fight-help"></p>
         <p class="note" id="cam-msg">Reads the game from an OBS projector window (or the OBS Virtual Camera). This works when the page is opened from a file in Chrome or Edge; inside claude.ai it is blocked, so use Save for OBS mode first.</p>
         <dl class="read">
@@ -2097,7 +2097,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v230';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v231';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2114,7 +2114,7 @@ function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.no
  * last event before it, so a saved log shows where the page held up (the capture and the beeps share that thread) */
 try { let nLT = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) { if (e.duration < 150 || nLT >= 400) continue; nLT++; const last = SLOG.length ? SLOG[SLOG.length - 1].ev : null; slog('longTask', { ms: Math.round(e.duration), step: routeStep, after: last }); } }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
 function downloadLog() {
-  const blob = new Blob([JSON.stringify({ version: 1, page: VERSION, saved: new Date().toISOString(), settings: (() => { const o = {}; SET.forEach(k => o[k] = $('s-' + k).value); return o; })(), route: routeStep, more: { zwwin: num('zwwin'), zwedge: num('zwedge'), chgcpu: num('chgcpu'), presses: presses.slice(), levers: (() => { const o = {}; try { for (const k of Object.keys(LEVER_STORE)) o[k] = leverList(k); } catch (e) {} return o; })(), fbGaps: typeof fbHistLoad === 'function' ? fbHistLoad() : [], boxes: V.boxes, coinThr: (() => { try { return +threshold().toFixed(3); } catch (e) { return null; } })() },     /* v191: where the boxes sat */ events: SLOG, chargeCaptures: typeof CHG_CAPS !== 'undefined' ? CHG_CAPS : [] }, null, 0)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ version: 1, page: VERSION, saved: new Date().toISOString(), settings: (() => { const o = {}; SET.forEach(k => o[k] = $('s-' + k).value); return o; })(), route: routeStep, more: { zwwin: num('zwwin'), zwedge: num('zwedge'), chgcpu: num('chgcpu'), presses: presses.slice(), levers: (() => { const o = {}; try { for (const k of Object.keys(LEVER_STORE)) o[k] = leverList(k); } catch (e) {} return o; })(), fbGaps: typeof fbHistLoad === 'function' ? fbHistLoad() : [], boxes: V.boxes, coinThr: (() => { try { return +threshold().toFixed(3); } catch (e) { return null; } })(), camAuto: V.camAutoWhy || null },     /* v191: where the boxes sat */ events: SLOG, chargeCaptures: typeof CHG_CAPS !== 'undefined' ? CHG_CAPS : [] }, null, 0)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = logFileName(new Date()); document.body.appendChild(a); a.click(); a.remove();
 }
 // v106: the log's file name in local time, as OBS names its clips (pm-rng-log-2026-11-14_10-10-55.json)
@@ -2911,17 +2911,34 @@ $('cap-target').onclick = () => {
  * access; nothing starts without it. Audio needs a click or key first (the browser's autoplay rule): the first one turns the beeps on. */
 { const cb = $('cam-auto'); try { cb.checked = localStorage.getItem('tot-camauto') !== '0'; } catch (e) {} cb.onchange = () => { try { localStorage.setItem('tot-camauto', cb.checked ? '1' : '0'); } catch (e) {} }; }
 ['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { try { audio(); } catch (e) {} }, { capture: true, passive: true }));
-async function camAuto() {
+/* v231 (console 12-03, "the page didnt automatically read the capture"): inside claude.ai the artifact frame does not get Chrome's
+ * saved camera grant, so permissions.query said "prompt" and v230 waited for a click. Now the page asks Chrome for the camera
+ * itself (Chrome shows its prompt once, or lets it through), then opens the OBS Virtual Camera. With no OBS camera yet (Virtual
+ * Camera not started), it tries again when a camera appears (devicechange) and every 3 s for 2 minutes. The outcome is kept in
+ * V.camAutoWhy and saved in the log (more.camAuto), so a "Clear log" does not lose it. */
+let camAutoN = 0;
+async function camAuto(why) {
+  const note = (o) => { V.camAutoWhy = Object.assign({ n: camAutoN, t: Math.round(performance.now()), why: why || 'load' }, o); slog('camAuto', V.camAutoWhy); };
   try {
-    if (!$('cam-auto').checked || V.camOn || catOther() || !navigator.mediaDevices || !navigator.permissions) return 'off';
-    const pm = await navigator.permissions.query({ name: 'camera' }).catch(() => null); if (!pm || pm.state !== 'granted') { slog('camAuto', { why: 'no permission yet', state: pm && pm.state }); return 'noperm'; }
-    const obs = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /obs/i.test(d.label)); if (!obs) { slog('camAuto', { why: 'no OBS camera' }); camMsg('No OBS Virtual Camera found: press Start Virtual Camera in OBS, then Start watching.'); return 'noobs'; }
-    await listCams(); $('cam-sel').value = obs.deviceId; await startCam(); slog('camAuto', { started: !!V.camOn, label: obs.label });
+    if (!$('cam-auto').checked || V.camOn || V.camAutoBusy || catOther() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'off';
+    V.camAutoBusy = true; camAutoN++;
+    const pm = navigator.permissions ? await navigator.permissions.query({ name: 'camera' }).catch(() => null) : null;
+    if (pm && pm.state === 'denied') { note({ state: 'denied' }); camMsg('Chrome blocks the camera for this page: allow it (the camera icon in the address bar), then press Start watching.'); return 'denied'; }
+    let devs = await navigator.mediaDevices.enumerateDevices(), obs = devs.find(d => d.kind === 'videoinput' && /obs/i.test(d.label));
+    if (!obs && !devs.some(d => d.kind === 'videoinput' && d.label)) {     // no labels: no grant in this frame yet, so ask Chrome
+      let s = null; try { s = await navigator.mediaDevices.getUserMedia({ video: true }); } catch (e) { if (!e || e.name === 'NotAllowedError' || e.name === 'SecurityError') { note({ state: pm && pm.state, ask: String(e && e.name || e) }); camMsg('Camera not allowed: press Start watching to try again.'); return 'noperm'; } }     // busy (OBS holds the default camera): allowed all the same
+      if (s) s.getTracks().forEach(t => t.stop());
+      devs = await navigator.mediaDevices.enumerateDevices(); obs = devs.find(d => d.kind === 'videoinput' && /obs/i.test(d.label)); }
+    if (!obs) { note({ state: pm && pm.state, why2: 'no OBS camera', cams: devs.filter(d => d.kind === 'videoinput').length }); camMsg('No OBS Virtual Camera yet: press Start Virtual Camera in OBS, and the page starts watching it by itself.'); return 'noobs'; }
+    await listCams(); $('cam-sel').value = obs.deviceId; await startCam(); note({ state: pm && pm.state, started: !!V.camOn, label: obs.label });
     if (V.camOn) camMsg($('cam-msg').textContent + ' (started automatically; click anywhere on the page once so the beeps can play)');
     return V.camOn ? 'started' : 'failed';
-  } catch (e) { slog('camAuto', { error: String(e && e.message || e) }); return 'error'; }
+  } catch (e) { note({ error: String(e && e.message || e) }); return 'error'; }
+  finally { V.camAutoBusy = false; }
 }
-setTimeout(camAuto, 300);
+setTimeout(async () => { const t0 = performance.now(); let r = await camAuto('load');
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (!V.camOn) camAuto('devicechange'); });
+  while (r === 'noobs' && performance.now() - t0 < 120000) { await new Promise(f => setTimeout(f, 3000)); if (V.camOn) break; r = await camAuto('retry'); } }, 300);
 $('cam-start').onclick = () => { if (!catOther()) startCam(); }; $('cam-stop').onclick = () => { V.camOn = false; stopCam(); };     // v109: a stop by hand is no stall
 // segments follow the coin: when it comes back after being hidden, the gap is a new segment
 /* hiddenMs: how long the coin was gone. A short gap (a room load with C-up held) cannot hide other random numbers;

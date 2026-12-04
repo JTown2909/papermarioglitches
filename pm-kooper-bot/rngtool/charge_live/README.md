@@ -6338,3 +6338,11 @@ The runner: "Complete phase 2 with normal boots". Every phase 2 turn from T2 to 
   (test_pb_nb, test_hw_nb_route); the fixture state should be rebuilt with badge 0x10D some day.
 - The OBS Virtual Camera starts by itself on load when Chrome already allows the camera for the page (`cam-auto`, remembered in
   `tot-camauto`; logged as `camAuto`). The first click or key turns the beeps on (the browser's autoplay rule).
+
+## v231: the OBS Virtual Camera auto-start asks Chrome itself
+Console 12-03: "the page didnt automatically read the capture". v230 only started when `permissions.query` said `granted`;
+in the claude.ai frame Chrome's saved grant is not seen there (state `prompt`, empty device labels), so it never started.
+Now the page asks for the camera itself (Chrome's prompt once, or straight through), then opens the OBS Virtual Camera; a
+busy default camera counts as allowed. With no OBS camera yet it starts as soon as one appears (devicechange, and every 3 s
+for 2 minutes). The outcome is kept in `V.camAutoWhy` and saved in the log as `more.camAuto`, so a Clear log does not lose it.
+test_v231.js; test_v230.js now expects the start on `prompt` and none on `denied`.
