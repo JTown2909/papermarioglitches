@@ -1371,6 +1371,43 @@ This clips from 13 of 13 spots.
 **Direct "hole in one" rides** from the miss spot to the riding target (`kpa62_miss_backup.py`) exist from only 2 of
 the 13 spots, each with different exact counts. Riding straight from the corner point to the target found none.
 
+## Front Door Exterior (kpa_62), right door to kpa_11: no clip at the door frame's bottom-right corner
+
+**The question.** In kpa_62 (the lava room with the padlocked front door), the upper right door leads to kpa_11, where
+the Koopatrol holds the Castle Key. Its collision looks odd: Mario's sprite overlaps the frame. Can Mario clip out of
+bounds at the frame's bottom-right corner?
+
+**The corner** (`dump_collision_kpa62_door.py` → `data/kpa62_collision.json`; screenshot `figures/kpa62_door_corner.png`).
+In this camera, holding right moves Mario toward (+x, −z), up toward (−x, −z) and down toward (+x, +z). So the frame's
+bottom-right corner is its +x jamb, where the room floor meets the lava drop.
+- **The doorway:** floor 38 at x 250–301, z −321 to −371. This is the exit trigger to kpa_11 entry 0. The jambs
+  (collider 40) are one-sided walls facing into the doorway. The +x jamb leans 1 unit, from (300, −321) to (301, −371).
+- **The back wall** (collider 27, one-sided, facing +z) runs from the jamb at (300, −321) to the room corner at
+  (330, −320).
+- **The ledge to the lava:** a two-sided invisible wall, collider 14 (flag 0x8000). It runs from (330, −320) to
+  (325, −250) and on to (350, −150), on the floor's edge.
+- **The overlap is only the sprite:** the floor's back edge sits up to 0.55 units in front of the wall, and the
+  corner is 88°. Mario's collision keeps his centre about 14 units from both walls, at about (314.6, −307.5). The
+  sprite is drawn over the jamb from there.
+- **No gaps:** wall 27's lower and upper triangles share their edges, so there is no gap in the wall.
+- **What lies behind:** behind wall 27 right of the jamb (x 300–330, z < −321) there is no floor at all. Past
+  collider 14 there is lava (y −45). Neither leads anywhere useful, even with a clip.
+
+**Searches** (state `PRA_MAP=kpa_62 PRA_AREA=22 PRA_ENTRY=1 make_state_pra.py`, Lakilester, Speedy Spin equipped,
+Laki settled with `kpa62_place`). A hit is any frame where Mario's centre leaves the floor polygon (floors 5 and 38),
+or y drops below −5, or the map changes other than through the doorway.
+
+| script | what it tried | hits |
+|---|---|---|
+| `kpa62_door_search.py` | 166 standing spots on a 3-unit grid (x 270–315, z −319 to −286) × 72 directions × stick 80 and 30 × walk / spin / jump / hammer / Laki mount and ride, 35 frames each (119,520 runs) | 0 |
+| `kpa62_door_search2.py` | 70 spots near the corner and along the wall: pin toward the wall, the jamb or the corner for 4/8/14/24 frames, then switch to any of 36 directions with walk / spin / jump / Laki ride (161,280 programs) | 0 (only normal doorway exits) |
+| `kpa62_door_mount.py` | RAM Laki mounts with moveSpeed forced to 4–185 at every spot x 296–330, z −321 to −291, y 0 and 30 (12,672 mounts) | 0 from standable spots* |
+
+\*Mounts from x 328–330 throw Mario through collider 14 into the lava (x ≈ 342). Mario can't reach x > 316 there, and the
+lava gives nothing. The other mount hits were the normal doorway exit.
+
+**Result: no clip at this corner.**
+
 ## Tubba's Castle main hall (dgb_01): Laki speed needed to clip out, at every spot
 
 **State:** `make_state_pra.py` with `PRA_MAP=dgb_01 PRA_AREA=15 PRA_ENTRY=0 GB_SET=0x0=0xE4`.
