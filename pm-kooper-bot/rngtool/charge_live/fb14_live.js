@@ -1312,6 +1312,17 @@ function fb14Kind(turn) { return turn === 1 ? 'cn' : 'nothing'; }
 function fb14Blind(turn) { return FB14_BLIND[turn] || 0.5; }
 function fb14Goal(turn) { return turn === 4 ? 'the wave, and it misses Mario' : 'Bowser misses'; }
 function fb14BlindText(turn) { return 'play it blind: ' + (turn === 1 ? (fb14SkipMode() ? 'skip Cloud Nine\'s message (A)' : 'Cloud Nine') : 'Do Nothing') + ' whenever you like (' + fb14Goal(turn) + ' about ' + Math.round(100 * fb14Blind(turn)) + '%; T1-T4 all blind about 5%)'; }
+/* v246 (10:21 log T4: planned +2364 at 100% wave; the true state (M 1903, seed exact on the stream from T2) has a 1-frame Fire Breath gap on
+ * 2360, 4 frames early, and the runner's press landed there: the beeps were 1.5 early from a press bias learned off late panel reads,
+ * FB14_READX): T4 (one wrong press is a KO) scores each frame over a press spread of sd FB14_T4_SD or more, -4 .. +4, so a frame with
+ * fire 3-4 frames away is never claimed 100% (the runner's own spread, pressDist, wins when wider) */
+const FB14_T4_SD = 1.5;
+function fb14PD(PD, turn, skp) {
+  if (turn !== 4 || skp || window.__fb14NoT4Sd) return PD;     // (__fb14NoT4Sd: tests)
+  const m = PD.reduce((a, [d, q]) => a + d * q, 0), v = PD.reduce((a, [d, q]) => a + q * (d - m) * (d - m), 0); if (v >= FB14_T4_SD * FB14_T4_SD) return PD;
+  const out = []; let s = 0; for (let d = -4; d <= 4; d++) { const w = Math.exp(-d * d / (2 * FB14_T4_SD * FB14_T4_SD)); out.push([d, w]); s += w; }
+  return out.map(([d, w]) => [d, w / s]);
+}
 function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on clock frame cAt, no beeps
   // v101: in T1's skip phase the plan is T1's skip whatever step the route shows (Cloud Nine's screen closing moves it to T2's Charge)
   const skp = fb14SkipPhase(), stp0 = fb14Step(), stp = skp ? (RT().find(x => x.fb14 === 1 && x.fb14role === 'lever') || stp0) : stp0, turn = stp && stp.fb14;
@@ -1387,7 +1398,7 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
     if (W < 0 && cAt == null && FB14.prevPlan) { let f2 = Math.max(w0, Math.ceil(fbPic(now) + 1)); const g = Math.min(num('gapms') || 500, 500); for (let i = 0; i < 300 && fbPressT(f2) - (nBeeps() - 1) * g <= now + FB14_PLAN_MS + 60; i++) f2++;
       if (f2 <= w1) { slog('fb14SkipReach', { from, to: f2, end: w1 }); from = f2; W = w1 - from; } }
     if (W < 0) { const pl = { none: 'the message window is over', turn, sk: true }; FB14.plan = pl; if (cAt != null) return pl; st.msg = 'No edge: Cloud Nine\'s message window is over. ' + fb14BlindText(1)[0].toUpperCase() + fb14BlindText(1).slice(1) + '.'; slog('fb14NoEdge', { turn, why: 'skip window over' }); cancelBeeps(); fb14Show(); render(); return true; } }
-  const L = fb14Sample(Wg.list, FB14_NSAMPLE), PD = cAt != null ? PRESS_ERR : pressDist(), D = Math.max(...PD.map(x => Math.abs(x[0]))), X = 10;
+  const L = fb14Sample(Wg.list, FB14_NSAMPLE), PD = fb14PD(cAt != null ? PRESS_ERR : pressDist(), turn, skp), D = Math.max(...PD.map(x => Math.abs(x[0]))), X = 10;
   const keyT = turn >= 2 && turn <= 4 && !skp && cAt == null && !window.__noKeyLater, keyS = turn === 4 ? FB14_KEY_S4 : FB14_KEY_S, KF = keyT ? Math.round(keyS * 1000 / fbRate()) : 0;     // v124: T4 (the wave must miss Mario) may wait FB14_KEY_S more for a 90% frame (zwChoose's key look-ahead); v126: T2 and T3 too (the runner: T2-T7 menus can wait; T1's Lakilester menu closes by itself, so not T1)
   const live = cAt == null && typeof fbsOn === 'function' && fbsOn(); if (live) fbsBegin();
   const t1 = performance.now(), share = fb14ShareU(L, from - D, from + W + KF + X + D, turn), ms = Math.round(performance.now() - t1);
@@ -1628,7 +1639,8 @@ const FB14_C9WAIT = 1200;
 // the emulator; the true Do Nothing presses were 938 / 1940 against readings 940.58 / 1941.67, -2.6 / -1.7: -3 carried at 0.03 and -2 at
 // 0.06, the true lineage was crowded out and the page called hits misses): more weight early, down to -4 (the reading itself is kept:
 // v94's input-display clips put it the other way)
-const FB14_SHIFTS_S = [[-4, 0.03], [-3, 0.07], [-2, 0.12], [-1, 0.18], [0, 0.32], [1, 0.16], [2, 0.08], [3, 0.04]];
+// v246: the reading 2.4 earlier (FB14_READX.S 1.0): v233's early lean is no longer needed, -4 .. +4 about the reading
+const FB14_SHIFTS_S = [[-4, 0.03], [-3, 0.06], [-2, 0.12], [-1, 0.19], [0, 0.26], [1, 0.17], [2, 0.1], [3, 0.05], [4, 0.02]];
 /* v94 (README v94; fixtures/console_v94.json): the Final Bowser lever readings against the true press.
  * The practice ROM's own input display (11-09 clips) shows the A 8 vblanks after the external overlay; the Strategies panel
  * closes (the page's grey read) 2 vblanks after it on Final Bowser as on Jr. Troopa / Duplighosts, Cloud Nine's bar hides
@@ -1646,7 +1658,15 @@ const FB14_SHIFTS_S = [[-4, 0.03], [-3, 0.07], [-2, 0.12], [-1, 0.18], [0, 0.32]
 /* v102 (console skip clips fb0443 / fb0447 / fb0449, frame by frame against the in-game A icon): the page sees the message box and the
  * Strategies panel with the same delay (to 1 ms), and on console the box goes 2 game frames after the A icon, the panel 1 (VAN.K 3 -
  * VAN.S 2): the emulator's "box 2.0 early against the panel's 0.72" does not carry over, so K is the panel's 3.4 (v101: 4.7) */
-const FB14_READX = { S: 3.4, bar: 2.5, K: 3.4 };
+/* v246 (the true presses where the seed is exact: console 12-03 16:11 T2 / T3 in the emulator, 938 / 1940 against readings 940.58 / 1941.67;
+ * 12-05 10:21 T4, M 1903 seed exact on the stream from T2, the Fire Breath it got only on 2360 (lag 0) / 2361 (lag 1), read 2363.12; its
+ * clip: the panel gone 24 frames after the coin flash before it, read 27): the panel reading sat 2.6 / 1.7 / 3.1 (2.1) frames late, on
+ * average 2.4: S 3.4 -> 1.0. The beeps were never timed off the reading (fbPressT), but the learned press bias was (the stored errors
+ * +0.6 .. +2.7, capped -1.5: the beeps moved 1.5 early, the 10:21 T4 press 4 early): its store starts over (LEVER_STORE.fb14 below).
+ * The Normal Boots Goombario / no-ACE phase 2 (fb2) and Phase 1 (fbp1) read the same panel with the same fb14Van('S') and feed the
+ * same store, so they move with it. K (Cloud Nine's message box) and the bar keep their own fits (v96 / v102). */
+const FB14_READX = { S: 1.0, bar: 2.5, K: 3.4 };
+if (typeof LEVER_STORE === 'object' && LEVER_STORE) LEVER_STORE.fb14 = 'tot-fb14press-v246';     // v246: the bias learned off the late reading (above) is not reused
 const fb14ReadX = (cat, src) => src === 'bar' ? FB14_READX.bar : (FB14_READX[cat] || 0);
 const fb14Van = (cat, src) => (FB14_VAN[cat] || 2) + num('pfix') - fb14ReadX(cat, src);
 /* v94: which burst frame the fb1 trigger picture is. The page takes it as frame 3; the console's levels (base-relative) by

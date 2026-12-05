@@ -34,7 +34,7 @@ const logs = n => (globalThis.__slog || []).filter(x => x[0] === n).map(x => x[1
   F.reset(); ok(X.fresh === null, 'a new attempt clears it'); }
 // 2b. the skip's box reading (console skip clips fb0443 / fb0447 / fb0449): K as the panel's, the onset guarded against picture gaps
 { const K1 = F.v101, P = 3000;
-  ok(F.FB14_READX.K === 3.4 && K1.VAN.K === 3 && K1.VAN.Kon === 0 && F.FB14_READX.S === 3.4, 'FB14_READX.K 3.4 (the panel\'s; v101 4.7), VAN.K 3 / Kon 0 kept');
+  ok(F.FB14_READX.K === 3.4 && K1.VAN.K === 3 && K1.VAN.Kon === 0 && F.FB14_READX.S === 1.0, 'FB14_READX.K 3.4 (the panel\'s; v101 4.7), VAN.K 3 / Kon 0 kept (S 1.0: v246)');
   const grid = up => { const g = new Uint8ClampedArray(K1.BOX.gw * K1.BOX.gh * 4); for (let j = 0; j < K1.BOX.gw * K1.BOX.gh; j++) g.set([...(up ? [200, 191, 164] : [28, 22, 50]), 255], j * 4); return g; };
   const run = drop => { F.reset(); Object.assign(X, { on: true, t0: 0, rate: 33.367, taps: [], states: [], pT: { 1: 1 }, P: { 1: P }, M: { 1: P - 300 }, sk: null, box: null, boxW: null, skTestNow: 1 });
     const onPic = P + K1.SKIP.lo + K1.VAN.Kon - F.FB14_READX.K;

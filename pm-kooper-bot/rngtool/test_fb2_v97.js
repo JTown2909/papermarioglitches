@@ -23,7 +23,7 @@ let bad = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') +
   check(FIX.runs.every(r => r.E - r.P === 13), '1. Bowser\'s AI on the Do Nothing confirm + 13 on all ' + FIX.runs.length + ' runs (as T2-T4)');
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
   const L = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_v96.json'), 'utf8')).leverStore;      // the runner's six Do Nothing presses (v96): the beeps 0.97 frame earlier
-  await p.addInitScript(L => { try { localStorage.clear(); localStorage.setItem('tot-settings', JSON.stringify({ prof: 'endgame', off: '0', vlag: '0' })); localStorage.setItem('tot-fb14press-v93', JSON.stringify(L)); } catch (e) {} }, L);
+  await p.addInitScript(L => { try { localStorage.clear(); localStorage.setItem('tot-settings', JSON.stringify({ prof: 'endgame', off: '0', vlag: '0' })); localStorage.setItem('tot-fb14press-v246', JSON.stringify(L)); } catch (e) {} }, L);
   await p.goto('file://' + PAGE);
   check(await p.evaluate(() => window.__tot.VERSION) >= 'v156', 'page version v106');
   // ---- 1. the model against every run
@@ -50,7 +50,7 @@ let bad = 0; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') +
   }, { R: FIX.runs, seeds });
   for (const o of pl.out) check(o.P.k != null && o.sh[1] && o.P.pp >= 0.75 && o.P.lever === 'nothing', '2. ' + o.seed + ': Do Nothing beeped on +' + o.P.k + ' (perfect press ' + Math.round(100 * o.P.pp) + '%, window ' + o.P.win + '); the model says Close Call there (and on -1 / +1: ' + o.sh[0] + ' / ' + o.sh[2] + ')');
   check(pl.bias < -0.5 && Math.abs(pl.dt - pl.bias) < 1e-6, '2. the beep moves by the learned Do Nothing correction (fb14\'s store ' + L.join(', ') + ': ' + pl.bias.toFixed(2) + ' frame), as T2-T4');
-  check(Math.abs(pl.van - (2 - 3.4)) < 1e-9, '2. the confirm is read as T2-T4\'s Do Nothing: the Strategies box closing, ' + pl.van.toFixed(1) + ' (2 - 3.4)');
+  check(Math.abs(pl.van - (2 - 1.0)) < 1e-9, '2. the confirm is read as T2-T4\'s Do Nothing: the Strategies box closing, ' + pl.van.toFixed(1) + ' (2 - 1.0, v246)');
   // the emulator check (fb2_route/t6dn_log.py): the page plans the Do Nothing on each seed's true state from frame 157; the
   // emulator then pressed Do Nothing on that frame: Close Call on every one
   const ec = await p.evaluate(E => { const T = window.__tot, F = window.__fb2, FB = F.FB2; document.getElementById('s-fb2t5').value = 'claw'; T.CHG.trig = { t: performance.now() - 3000 };

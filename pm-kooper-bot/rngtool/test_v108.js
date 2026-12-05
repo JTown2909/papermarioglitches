@@ -76,7 +76,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
         T.setStep(T.RT().findIndex(s => s.turn === 'fb2_k'));
         const TR = 2544621, t0 = performance.now() - 3000, rel = t => t0 + (t - TR);      // the log's Charge trigger, shine and plan times
         await T.chgReplay(cap, { t0, fb2: true }); out.states = FB2.on ? new Set(FB2.hyps.map(h => h.s + ':' + h.nc)).size : 0; if (!FB2.on) return out;
-        FB2.pObs = 161.5; X.setP(161.5); out.pL = +FB2.t7.pLucky.toFixed(3);
+        { const c = 161.5 + window.__tot.v111.ev('FB14_READX.S') - 3.4; FB2.pObs = c; X.setP(c); } out.pL = +FB2.t7.pLucky.toFixed(3);
         FB2.taps = [X.pic(rel(2549697)) - 4.8]; FB2.vis = []; FB2.visFrom = null;
         const c = X.pic(rel(2558994) + 50), S0 = X.v108.prune(c); out.d0 = +S0.doubt.toFixed(3); out.none = X.planT7At(c);
         X.v108.outcome('dodge', { test: true }); FB2.t7.outT = t0;     /* (v110: the coin counts from the outcome read; here all of it, as v108) */ const S1 = X.v108.prune(c); out.d1 = +S1.doubt.toFixed(3); out.dodge = X.planT7At(c);

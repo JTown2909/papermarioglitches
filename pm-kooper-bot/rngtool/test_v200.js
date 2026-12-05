@@ -20,7 +20,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   ok(r.p0 === 60 && r.p1 >= 140 && r.p1 <= 180 && r.p2 === 180, '(a) pad 60 at first, ~147 after a 2.8 s job, capped at 180');
   ok(r.part && r.part[0] === 281 && r.part[1] === 0.02 && r.part[2] === 0.16 && r.part[3] === 0 && r.part[4] === 0 && r.soft, '(b) a half-covering answer stands in, zeros past it, a soft refresh asked');
   ok(r.tooShort === true, '(b) under half: the plan waits on a hard job (zeros meanwhile)');
-  ok(r.gap[0] === -7 && r.gap[1] === 3 && r.gap[2] === 1, '(c) a 133 ms gap carries the confirm on -7 .. +3 (v233: the spread from -4)');
+  ok(r.gap[0] === -7 && r.gap[1] === 4 && r.gap[2] === 1, '(c) a 133 ms gap carries the confirm on -7 .. +4 (v246: the spread -4 .. +4)');
   ok(r.wid.join() === '-2,-1,0,1,2', '(c) a backup-feed read is widened 2 frames either way');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);

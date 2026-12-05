@@ -1151,7 +1151,12 @@ const chgFb1Strong = (r, a, b) => !!(r && r.fb1 && a && b && chgP() && chgP().id
  * draw off, not a rival: the ratio is taken against the best seed off that stream, and the best must still beat its
  * stream neighbour by CHG_NEAR_RATIO. */
 const CHG_NEAR_RATIO = 1.4;
-function chgNearSet(a) { const S = new Set(); let x = a >>> 0, y = a >>> 0; for (let k = 0; k <= 48; k++) { S.add(x); S.add(y); x = chgFwd(x, 1); y = chgBack(y, 1); } return S; }
+/* v246 (the T1 reads that did not lock: seeds 49-62 steps after the true one score 2000-3600, a runner-up just past the 48 steps: ee4290fe's
+ * true seed at 1.59x on it): the stream is CHG_NEAR_STEPS either way, and a Final Bowser phase 2 full search (fb1, which took its plain
+ * runner-up T[1]) takes its runner-up off the best one's stream too (chgFb1Rival). Either can only raise a best's ratio */
+const CHG_NEAR_STEPS = 64;
+function chgFb1Rival(T) { if (window.__noFb1Rival) return T[1] || { sc: 1 }; const N = chgNearSet(T[0].seed); return T.slice(1).find(x => !N.has(x.seed >>> 0)) || { sc: 1 }; }     // (__noFb1Rival: tests)
+function chgNearSet(a) { const S = new Set(), n = window.__chgNear != null ? window.__chgNear : CHG_NEAR_STEPS; let x = a >>> 0, y = a >>> 0; for (let k = 0; k <= n; k++) { S.add(x); S.add(y); x = chgFwd(x, 1); y = chgBack(y, 1); } return S; }     // (__chgNear: tests)
 function chgRunnerUp(T) {
   const a = T[0]; if (!a) return { sc: 1 };
   const N0 = chgNearSet(a.seed), nb = T.slice(1).find(x => N0.has(x.seed >>> 0)), b = T.slice(1).find(x => !N0.has(x.seed >>> 0)) || { sc: 1 };
@@ -1161,13 +1166,13 @@ function chgRunnerUp(T) {
 /* would chgDecide lock on this result (v114: the backup T7's fb1 assist; fb1: its own result, with no FB2 skipping) */
 function chgLockOk(r, plain) {
   const T = r && r.top, a = T && T[0]; if (!a) return false;
-  const b = !plain && r.fb2 ? (T.slice(1).find(x => x.sc > -1e29) || { sc: a.sc / (CHG_RATIO * 1.0001) }) : plain ? (T[1] || { sc: 1 }) : chgRunnerUp(T);
+  const b = !plain && r.fb2 ? (T.slice(1).find(x => x.sc > -1e29) || { sc: a.sc / (CHG_RATIO * 1.0001) }) : plain ? (r.fb1 ? chgFb1Rival(T) : (T[1] || { sc: 1 })) : chgRunnerUp(T);
   return !!r.stream || (a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO) || (plain && chgFb1Strong(r, a, b));
 }
 function chgDecide() {
   const T = CHG.res.top, a = T[0], fb2 = !!CHG.res.fb2;
   // FB2: candidates whose best case could not reach 1/CHG_RATIO of the best were skipped (score -1e30): below that ratio
-  const b = fb2 ? (T.slice(1).find(x => x.sc > -1e29) || { sc: a ? a.sc / (CHG_RATIO * 1.0001) : 1, skipped: true }) : CHG.res.fb1 ? (T[1] || { sc: 1 }) : chgRunnerUp(T);
+  const b = fb2 ? (T.slice(1).find(x => x.sc > -1e29) || { sc: a ? a.sc / (CHG_RATIO * 1.0001) : 1, skipped: true }) : CHG.res.fb1 ? (a ? chgFb1Rival(T) : { sc: 1 }) : chgRunnerUp(T);
   CHG.info.best = a && { seed: (a.seed >>> 0).toString(16).padStart(8, '0'), q: a.q, score: Math.round(a.sc), ratio: +(a.sc / b.sc).toFixed(2) };
   if (CHG.res.s1) CHG.info.s1 = CHG.res.s1;
   if (CHG.res.stats && CHG.res.stats.truth) CHG.info.truth = CHG.res.stats.truth;     // (diagnostic: window.__chgTrue)

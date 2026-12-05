@@ -6581,3 +6581,36 @@ T4's live early search missed (2282; 7224 on the kept copy) and its redo locked 
    300 once (f0b4baf8 T6: 27572nd, then 463rd); the larger search gives 28 / 30 true locks (27), no wrong lock, median 3.3 -> 3.7 s.
    (Survey of all 213 kept fb2 reads replayed: 129 lock both live and replayed, 19 locked live only - some on carried candidates the
    replay does not have - and 3 replayed only, the 19:30 T4 among them: neither picture form is the better one.)
+
+## v246: the panel reading 2.4 frames earlier, a fresh press bias, T4 scored over a wider press spread, T1 locks that were missed
+
+Console 12-05 10:21 T4, worked out from the seed: T4's rays seed 8a0d9b38 is exactly 3182 steps on the stream from T2's lock 99a74247.
+The page's fbStep matches an emulator run through T3's guarded fire hit, the KO and the Life Shroom revive, frame for frame to Bowser's
+T4 decision. The true state (M 1903, coin q 9, lag 0) breathes fire only on 2360 near the plan; 2362-2364 give the wave. The press
+landed on 2360 (lag 1: 2361) and was read 2363.12.
+- **The Strategies panel reading sat ~2.4 frames late** (FB14_READX.S 3.4 -> 1.0). The true presses where the seed is exact: 12-03 16:11
+  T2 / T3 (emulator) -2.6 / -1.7 against the reading; 12-05 10:21 T4 -3.1 (lag 1: -2.1). The 10:21 clip agrees: the panel is gone
+  24 frames after the coin flash before it, where the page read 27. The beeps were never timed off the reading (fbPressT), but the
+  learned press bias was: the stored errors ran +0.6 .. +2.7, the bias sat at its -1.5 cap and moved every beep 1.5 frames early (the
+  10:21 T4 press: 4 frames early). The store starts over (LEVER_STORE.fb14 'tot-fb14press-v246'). The Normal Boots Goombario / no-ACE
+  phase 2 (fb2) and Phase 1 (fbp1) read the same panel through fb14Van('S') and feed the same store, so they move too (task: fb2's
+  Do Nothing plans hit 35% against 70% predicted). Cloud Nine's bar (2.5) and message box (K 3.4) keep their own fits.
+  The v94 fit (Nov 12, true = reading + 3.26 .. 3.51) does not hold on today's clock: its four one-frame windows came from the v94
+  model, before the T4 burst anchor ran live (v95) and the clock fixes (v245).
+- **The Do Nothing carry spread is centred again** (FB14_SHIFTS_S -4 .. +4, peak 0.26 on the reading): v233's lean to early frames
+  made up for the same late reading.
+- **T4 scores each frame over a press spread of sd 1.5 or more** (FB14_T4_SD, fb14PD; the runner's own spread when wider). The 10:21
+  plan claimed +2364 at 100% with fire 4 frames before it; on that state it is now 99.2%, and +2365 is chosen over it. T2 / T3 and
+  the skip keep pressDist.
+- **T1 locks that were missed** (the 8 uploaded Final Bowser T1 reads that no placement locked; each one's true seed found back from
+  its next lock, every one 4600-7100 in stage 2 where no wrong seed of the 404 kept fb1 reads passed 3546):
+  - A's own picks for the aura profile's stage 2: 256 (CHG_M2_OWN_A, was 64). Two reads (10:26's, ee4290fe) had A's initial rays
+    51st-135th by their own score. About 0.2-0.5 s more per search.
+  - A full Final Bowser phase 2 search whose best clears 4000 locks at 1.5x (CHG_FB1_STRONG / _Q; 1.8x below 4000). Over the 404
+    reads all 25 bests of 4000+ under 1.8x were that read's true seed. 139f2ff2 (4194, 1.76x) and 8cc2055f (4743, 1.76x) now lock.
+  - Its runner-up is the best seed off the best one's stream (chgFb1Rival), and the stream is 64 steps either way (CHG_NEAR_STEPS,
+    was 48). It can only raise a ratio; on the 12 T1 reads that never locked live it changed none.
+  Replayed: 10:26's T1, ee4290fe, 8cc2055f and c4503620 lock their true seeds on the first read, 139f2ff2 on the shift -1 re-read; on
+  48 reads that locked live no lock was lost or changed seed. Still not locked: 6b0ea0f2, 9c35f7c3, a39b0c04 (A's initial rays at the
+  noise level in every placement; on two thirds of locked reads the true seed scores higher on the pictures one frame earlier).
+test_v246.js.
