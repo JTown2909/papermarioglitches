@@ -6390,6 +6390,20 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v244: no camera prompt until Start watching
+
+The runner (12-05): "it keeps saying the file wants to see the camera even after i press yes; it should not appear until after i press
+start watching". v231's automatic start asked Chrome for the camera on load, and again on every retry while no OBS camera was listed
+(every 3 s for 2 minutes, and on each device change); a page opened from a file whose grant Chrome does not keep prompted each time.
+
+- The automatic start (cam-auto) no longer asks Chrome. With camera access already granted for the page it opens the OBS Virtual Camera
+  by itself as before (and when OBS starts it later); otherwise it waits and says to press Start watching (logged: camAuto
+  {waits: 'Start watching'}).
+- Start watching asks Chrome. If Chrome's default camera is busy (a capture card OBS holds), it opens the OBS Virtual Camera by its id
+  (what v231's automatic start did).
+- test_v230 / test_v231 changed to this rule (no prompt on load; Start watching asks, then watches the OBS camera; a refusal does not
+  start).
+
 ## v243: the OBS Virtual Camera is the default video source
 
 The Video source list started on "A window (OBS projector)", so before Chrome's camera grant (or a Start watching pressed before

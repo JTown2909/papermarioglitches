@@ -15,7 +15,12 @@ async function listCams() {
 const VIDEO = { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 60 } };
 async function openCamera(id) {
   // only ever keep the OBS Virtual Camera open: a capture card opened here would be taken away from OBS
-  let s = await navigator.mediaDevices.getUserMedia({ video: Object.assign({}, VIDEO, id ? { deviceId: { exact: id } } : {}) });
+  let s;
+  try { s = await navigator.mediaDevices.getUserMedia({ video: Object.assign({}, VIDEO, id ? { deviceId: { exact: id } } : {}) }); }
+  catch (e) {     // v244: Chrome's default camera busy (a capture card OBS holds): the grant is given, so open the OBS camera by its id
+    if (id || !e || e.name !== 'NotReadableError') throw e;
+    const o = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /obs/i.test(d.label)); if (!o) throw e;
+    return navigator.mediaDevices.getUserMedia({ video: Object.assign({}, VIDEO, { deviceId: { exact: o.deviceId } }) }); }
   const label = s.getVideoTracks()[0].label || '';
   if (/obs/i.test(label)) return s;
   s.getTracks().forEach(t => t.stop());

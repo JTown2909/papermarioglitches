@@ -2094,7 +2094,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v243';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v244';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2921,8 +2921,12 @@ async function camAuto(why) {
     V.camAutoBusy = true; camAutoN++;
     const pm = navigator.permissions ? await navigator.permissions.query({ name: 'camera' }).catch(() => null) : null;
     if (pm && pm.state === 'denied') { note({ state: 'denied' }); camMsg('Chrome blocks the camera for this page: allow it (the camera icon in the address bar), then press Start watching.'); return 'denied'; }
+    // v244 (the runner: "it keeps saying the file wants to see the camera even after i press yes; it should not appear until after i
+    // press start watching"): the automatic start never asks Chrome. Only with camera access already granted for this page does it open
+    // the OBS Virtual Camera by itself; otherwise Chrome's prompt comes from Start watching only (v231 asked on load and on every retry).
+    if (!pm || pm.state !== 'granted') { note({ state: pm ? pm.state : 'unknown', waits: 'Start watching' }); camMsg('Press Start watching to read the OBS Virtual Camera (Chrome asks for the camera once; choose "Allow while visiting the site" and later visits start by themselves).'); return 'noperm'; }
     let devs = await navigator.mediaDevices.enumerateDevices(), obs = devs.find(d => d.kind === 'videoinput' && /obs/i.test(d.label));
-    if (!obs && !devs.some(d => d.kind === 'videoinput' && d.label)) {     // no labels: no grant in this frame yet, so ask Chrome
+    if (!obs && !devs.some(d => d.kind === 'videoinput' && d.label)) {     // granted but no labels yet: opening it does not prompt
       let s = null; try { s = await navigator.mediaDevices.getUserMedia({ video: true }); } catch (e) { if (!e || e.name === 'NotAllowedError' || e.name === 'SecurityError') { note({ state: pm && pm.state, ask: String(e && e.name || e) }); camMsg('Camera not allowed: press Start watching to try again.'); return 'noperm'; } }     // busy (OBS holds the default camera): allowed all the same
       if (s) s.getTracks().forEach(t => t.stop());
       devs = await navigator.mediaDevices.enumerateDevices(); obs = devs.find(d => d.kind === 'videoinput' && /obs/i.test(d.label)); }
