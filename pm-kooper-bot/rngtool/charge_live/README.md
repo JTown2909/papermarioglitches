@@ -6390,6 +6390,13 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v241: an HP read of 2 after T5 is a misread (the runner always guards T5)
+
+The runner guards T5 every run, so T6 starts on 3 (Body Slam or Claw guarded) or 1 (Fire Breath guarded); 2 (an unguarded Body Slam)
+does not happen in a run. fb2T5Flags(2) returned Body Slam only; it is now null as a 4 (a misread: T6 plans on any attack). On the
+46 Ultra Boots T6 presses with an HP read the page held 1 or 3 in 43 (the others: a 10 on v164, a 4 on v196), so no past plan read
+a 2. test_v241.
+
 ## v240: T6's Do Nothing plans use the runner's real press spread (Ultra Boots T6: plans 70%, 47% came over 74 presses)
 
 1. **Why T6's Close Call came less often than planned.** The T1-T4 plans spread the press over the runner's own presses

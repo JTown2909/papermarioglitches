@@ -449,7 +449,7 @@ function fb2T5HitW() { const H = FB2_T5HIT; if (!H.on || FB2HP5.dt == null) retu
   const a = g(H.slam), b = g(H.claw); if (!(a + b > 1e-6)) return null; return Math.min(1 - H.lo, Math.max(H.lo, a / (a + b))); }
 function fb2T5Flags(hp) {
   if (hp === 3) { const w = fb2T5HitW(); return w == null ? [[false, true, 0.5], [true, false, 0.5]] : [[false, true, w], [true, false, 1 - w]]; }
-  if (hp === 2) return [[false, true, 1]];
+  if (hp === 2) return null;     // v241: the runner always guards T5 (3 or 1 only); a 2 is a misread, as a 4
   if (hp === 1) return [[true, true, 1]];
   if (hp === 10) return [[true, true, 1]];
   return null;
