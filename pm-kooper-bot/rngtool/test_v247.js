@@ -11,7 +11,7 @@ const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4d
 const U = process.env.UPLOADS || '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887';
 const READS = [     // [log, capture index, true seed (before A's base-angle draw), where it locks: 0 the first read, 1 the shift -1 re-read, 2 the held pass on the first placement]
   ['139f2ff2-pm-rng-log-1794669128310.json', 3, '1c403dbf', 1],
-  ['6b0ea0f2-pm-rng-log-2026-11-18_17-35-35.json', 0, '380824d5', 2],
+  ['6b0ea0f2-pm-rng-log-2026-11-18_17-35-35.json', 0, '380824d5', 0],     // v248: the first read (the held tables in its own scan; v247: the third)
   ['8cc2055f-pm-rng-log-1794343342044.json', 0, 'ec60ec34', 0],
   ['9c35f7c3-pm-rng-log-2026-11-15_14-51-41.json', 0, '681fb2fe', 1],
   ['a39b0c04-pm-rng-log-2026-11-26_12-26-46.json', 0, '5007d584', 1],

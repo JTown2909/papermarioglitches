@@ -2103,7 +2103,7 @@ function fb1OffStream(all) {
   const b0 = all[0].seed >>> 0, near = new Set(); let x = b0, y = b0; for (let k = 0; k <= 48; k++) { near.add(x >>> 0); near.add(y >>> 0); x = fbAdv(x); y = Math.imul((y - 1) >>> 0, 0x6A76AE6D) >>> 0; }
   return [all[0]].concat(all.slice(1).filter(o => !near.has(o.seed >>> 0)));
 }
-async function fb1Stage2(W, call, top, times, t3, narrow) {
+async function fb1Stage2(W, call, top, times, t3, narrow, noHy) {     // noHy (v248): no fit here (chgSearch fits the winner of its two passes, fb1Hyps)
   const V = top.v && top.v.every(x => x != null) ? top.v : null;
   const score = async idxAll => { const ps = []; for (let k = 0; k < W.length; k++) { const idx = idxAll.filter((i, j) => j % W.length === k), sd = idx.map(i => top[i]); if (sd.length) ps.push(call(W[k], { type: 'fb1', seeds: sd, v: V ? idx.map(i => V[i]) : null }, 'fb1').then(r => r.out.map((o, i) => ({ seed: sd[i], sc: o.sc })))); } return [].concat(...(await Promise.all(ps))); };
   const nOwn = top.own || 0, early = !narrow && top.length - nOwn > 2 * FB1_S2_FIRST && !window.__fb1NoEarly;
@@ -2121,7 +2121,12 @@ async function fb1Stage2(W, call, top, times, t3, narrow) {
   // seed 5853, the one 1 step off 4645). The runner-up for the lock's ratio is the best candidate off that stream.
   if (all.length > 1) { const b0 = all[0].seed >>> 0, near = new Set(); let x = b0, y = b0; for (let k = 0; k <= 48; k++) { near.add(x >>> 0); near.add(y >>> 0); x = fbAdv(x); y = Math.imul((y - 1) >>> 0, 0x6A76AE6D) >>> 0; }
     const same = all.filter((o, i) => i > 0 && near.has(o.seed >>> 0)); all = [all[0]].concat(all.slice(1).filter(o => !near.has(o.seed >>> 0))); times.sameStream = same.length; }
-  times.stage2 = Math.round(performance.now() - t3); const t4 = performance.now();
+  times.stage2 = Math.round(performance.now() - t3);
+  if (noHy) return { top: all.slice(0, 5), fb1: { hyps: null, times } };
+  return { top: all.slice(0, 5), fb1: { hyps: await fb1Hyps(W, call, all[0], times, narrow), times } };
+}
+async function fb1Hyps(W, call, best, times, narrow) {
+  const t4 = performance.now(), all = best ? [best] : [];
   // v87: on the carried stream (T2 / T4 narrowed) the fits are kept wider: the carried states pick among them
   let hy = all.length ? await call(W[0], { type: 'fb1h', s0: all[0].seed, tol: narrow ? FB14_NTOL : FB14_TOL, max: narrow ? 20000 : 4000, light: narrow && !window.__fb14full }, 'fb1h') : null;
   // v192 (console 11-29 16:27, Phase 1: the fit within FB14_TOL of the best held 7 (other Phase 1 locks 120-200), 14 states, the coin ruled
@@ -2129,7 +2134,7 @@ async function fb1Stage2(W, call, top, times, t3, narrow) {
   // that thin is taken again FB14_TOL_WIDE wide
   if (hy && !narrow && !window.__noWideFit && (hy.n || 0) < FB14_HY_MIN) { const h2 = await call(W[0], { type: 'fb1h', s0: all[0].seed, tol: FB14_TOL_WIDE, max: 4000 }, 'fb1h'); if (h2 && (h2.n || 0) > (hy.n || 0)) { slog('fb14FitsWidened', { n: hy.n, to: h2.n, tol: FB14_TOL_WIDE }); hy = h2; } }
   times.hyps = Math.round(performance.now() - t4);
-  return { top: all.slice(0, 5), fb1: { hyps: hy, times } };
+  return hy;
 }
 window.__fb14 = { v103: { boltLik: (S, h, b, c) => fb14BoltLik(S, h, b, c), SIG: FB14_BOLT_SIG, FLOOR: FB14_BOLT_FLOOR, Q: FB14_BOLT_Q, BOLT: FB14_BOLT }, v100: { atkFrame: (t, p) => fbAtkFrame(t, p), atkDecide: k => fbAtkDecide(k), boltFrame: (t, p) => fbBoltFrame(t, p), V: (S, h, b, c) => fb14V100(S, h, b, c), setBoltD: d => { FB14_BOLT_D = d; }, boltD: () => FB14_BOLT_D, FIRE: FB14_FIRE, CLS: FB14_CLS, ATKW: FB14_ATKW, CLSW: FB14_CLSW, BOLT: FB14_BOLT, BOLT_W: FB14_BOLT_W, UP: FB14_UP, hasV: () => fb14HasV(), weigh0: h => fb14Weigh(h, true) }, FB14_READX, armOk: (P, t) => fb14ArmOk(P, t), shareRaw: (L, a, b, turn) => fb14ShareU(L, a, b, turn), stSample: (L, n) => fb14Sample(L, n), resample: (Ls, l) => fb14Resample(Ls, l), doubtFloor: (t, d) => fb14DoubtFloor(t, d), relock3: h => fb14Relock3(h), T3: { FLOOR: FB14_T3_FLOOR, RELOCK: FB14_T3_RELOCK, WIDE: FB14_WIDE, NSAMPLE: FB14_NSAMPLE }, readX: (c, s) => fb14ReadX(c, s), van: (c, s) => fb14Van(c, s), phaseFit: pts => fb14PhaseFit(pts), trigPhase: () => fb14TrigPhase(), trigT: () => fb14TrigT(), SHIFTS_S: FB14_SHIFTS_S, FB14, FB14_DELTA, FB14_JELLY, FB14_MAXH, FB14_CHGD, cap: L => fb14Cap(L), held: () => fb14Held(), chgCands: () => fb14ChgCands(), preCands: () => fb14PreCands(), ownClose: (t, s) => fb14OwnClose(t, s), streamCands: S => fbStreamCands(S), streamSteps: (x, S) => fbStreamSteps(x, S), streamNote: (x, h) => fbStreamNote(x, h), slogTail: n => SLOG.slice(-n), frame: (t, pr) => fb14Frame(t, pr), chgState: v => { if (v != null) CHG.state = v; return CHG.state; }, msg: () => st.msg, FBS: () => ({ FBS_LO, FBS_HI, FBS_RATIO, FBS_MIN, FBS_HIMAX }), streamHi: (S, now) => fbStreamHi(S, now), streamWin: now => fbStreamWin(now), gapShifts: (b, g) => fb14GapShifts(b, g), gapCheck: (t, p) => fb14GapCheck(t, p), waveSplit: L => fb14WaveSplit(L), fbVars, trigger: () => fb14Trigger(), advance: h => fb14Advance(h), turnOver: k => fb14TurnOver(k), hpWatch: (t, pr) => fb14HpWatch(t, pr), fbStep, fbRun, fbClone, fbRi, fbAdv, plan: c => fb14Plan(c), weigh: h => fb14Weigh(h), input: (k, F, turn, sh) => fb14Input(k, F, turn, sh), lock: r => fb14Lock(r), reset: () => fb14Reset(), confirm: (t, s) => fb14Confirm(t, s), pic: t => fbPic(t), pressT: F => fbPressT(F), bias: () => fb14Bias(), pressAdd: e => fb14PressAdd(e), t6cands: () => fb14T6Cands(), peach: () => fb14Peach(), fbNew: o => fbNew(o),
   v101: { SKIP: FB14_SKIP, BOX: FB14_BOX, VAN: FB14_VAN, win: () => fb14SkipWin(), LATE: FB14_SKIP_LATE, M: FB14_SKIP_M, SKSHIFTS: FB14_SKSHIFTS, SKUNC: FB14_SKUNC, skipMode: () => fb14SkipMode(), skipPhase: () => fb14SkipPhase(), skipBase: () => fb14SkipBase(), boxShare: g => fb14BoxShare(g), boxFrame: t => fb14BoxFrame(t), skipConfirm: t => fb14SkipConfirm(t), skipEv: (T, F, turn) => fbSkipEv(T, F, turn), leverId: () => fb14CurLever(), bias: id => fb14Bias(id), pressT: (F, id) => fbPressT(F, id) },
