@@ -1,0 +1,47 @@
+{
+ "calib_kmr03_p1": {
+  "state": "/dev/shm/pmbot/alloclib/kmr03_p1.st",
+  "actions": [
+   [
+    "wait",
+    400
+   ]
+  ]
+ },
+ "calib_tik23_p1": {
+  "state": "/dev/shm/pmbot/alloclib/tik23_p1.st",
+  "actions": [
+   [
+    "wait",
+    400
+   ]
+  ]
+ },
+ "calib_nok01_p1": {
+  "state": "/dev/shm/pmbot/alloclib/nok01_p1.st",
+  "actions": [
+   [
+    "wait",
+    400
+   ]
+  ]
+ },
+ "calib_kmr04_p1": {
+  "state": "/dev/shm/pmbot/alloclib/kmr04_p1.st",
+  "actions": [
+   [
+    "wait",
+    400
+   ]
+  ]
+ },
+ "calib_mac02_p1": {
+  "state": "/dev/shm/pmbot/alloclib/mac02_p1.st",
+  "actions": [
+   [
+    "wait",
+    400
+   ]
+  ]
+ }
+}

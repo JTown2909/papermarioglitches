@@ -20,6 +20,9 @@ FX_INST, FX_SHARED = 0x800B4378, 0x800A1E10
 CAM = 0x800B1D60
 HIST_STATE, HIST_IDX, HIST_PTR = 0x8010D188, 0x8010D178, 0x8010D17C
 TMP = '/dev/shm/pmbot/alloclib'
+ROOMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'alloclib', 'rooms')
+SHIM_IDS = (1, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 0x18, 0x19, 0x1D, 0x21, 0x22, 0x23, 0x2C, 0x46, 0x49, 0x72, 0x73)
+SKIP_SHIMS = (0x34, 0x66, 0x78, 0x79, 0x83)    # ending_decals, tubba_heart_attack, peach_star_beam, chapter_change, star_spirits_energy
 
 
 def partner_npc(e):
@@ -33,7 +36,10 @@ def effects(e):
     out = []
     for i in range(96):
         p = e.u32(FX_INST + 4 * i)
-        if p: out.append([i, p, e.s32(p + 4), e.s32(p + 8), e.u32(p + 0xC), e.u32(p)])
+        if p:
+            d = e.u32(p + 0xC)
+            words = [e.u32(d + 4 * k) for k in range(64)] if 0x80000000 <= d < 0x80800000 else []
+            out.append([i, p, e.s32(p + 4), e.s32(p + 8), d, e.u32(p), words])
     return out
 
 
@@ -50,7 +56,7 @@ def snap(e, g):
     p = PLAYER
     m = [round(e.f32(p + 0x28), 4), round(e.f32(p + 0x2C), 4), round(e.f32(p + 0x30), 4), e.u32(p), e.u32(p + 4),
          e.s8(p + 0xB4), e.s8(p + 0xB6), round(e.f32(p + 0x54), 4), e.s16(p + 0xC0), round(e.f32(p + 0x80), 3),
-         round(e.f32(p + 0x84), 3)]
+         round(e.f32(p + 0x84), 3), round(e.f32(p + 0xA8), 3)]
     s = {'m': m, 'cam': round(e.f32(CAM + 0x6C), 3), 'mode': e.s16(GAME_MODE)}
     if g:
         s['p'] = [round(e.f32(g + 0x38), 4), round(e.f32(g + 0x3C), 4), round(e.f32(g + 0x40), 4), e.u32(g),
@@ -63,6 +69,17 @@ class Cap:
         os.makedirs(TMP, exist_ok=True)
         self.e = Emu('pm-jp.z64', os.path.join(TMP, 'd%d' % os.getpid()))
         for a in (MALLOC, MALLOC_TAIL, FREE, REALLOC, LOAD_EFFECT, REMOVE_EFFECT): self.e.bp_add(a)
+        # fx_<name> shim entries: ra = the code that spawned the effect.  Every breakpoint slows the debugger core
+        # (it scans the list per instruction: 128 breakpoints ~10x slower), so by default only the common world
+        # effects (SHIM_IDS); SHIMS=all for 122 of the 127 effects (128 breakpoints max), SHIMS=0 for none.
+        self.shims = {}
+        mode = os.environ.get('SHIMS', 'common')
+        if mode != '0':
+            import alloclib_effects as AE
+            for fx in AE.load():
+                if not fx.get('name') or fx['id'] in SKIP_SHIMS: continue
+                if mode == 'all' or fx['id'] in SHIM_IDS:
+                    self.e.bp_add(fx['shim']); self.shims[fx['shim']] = fx['id']
 
     def start(self, state):
         e = self.e
@@ -73,6 +90,11 @@ class Cap:
         self.g = partner_npc(e)
         self.events, self.snaps, self.nstep = [], [snap(e, self.g)], 0
         self.info0 = info(e)
+        room = 'a%d_m%d' % tuple(self.info0['where'][:2])
+        cp = os.path.join(ROOMS, room + '.coll.json')
+        if not os.path.exists(cp):
+            os.makedirs(ROOMS, exist_ok=True); dump_collision(e, cp)
+        self.info0['room'] = room
         self.info0['heap'] = {'%x' % k: v for k, v in self.h0.n.items()}
         self.info0['next_id'] = self.h0.next_id
 
@@ -88,6 +110,7 @@ class Cap:
                 else:
                     r = apply_event(self.sim, ev)
                     if r is not None: ev['ret'] = r
+            if pc in self.shims: ev['fx'] = self.shims[pc]
             ev['step'] = self.nstep; ev['k'] = k; k += 1
             for f in ('sp', 'frame'): ev.pop(f, None)
             self.events.append(ev)
@@ -100,7 +123,10 @@ class Cap:
         inputs = S.expand(scen['actions'], cam)
         res = {}
         def go():
-            for (b, x, y) in inputs: self.step(b, x, y)
+            for (b, x, y, w, m) in inputs:
+                if w is not None:                   # steer toward the world yaw with the live camera
+                    x, y = S.stick(self.e.f32(CAM + 0x6C), w, m)
+                self.step(b, x, y)
             res['ok'] = True
         th = threading.Thread(target=go, daemon=True); th.start(); th.join(timeout)
         out = {'scenario': scen, 'camyaw': cam, 'inputs': inputs, 'start': self.info0, 'events': self.events,
@@ -112,14 +138,60 @@ class Cap:
 
 
 def info(e):
-    return {'where': where(e), 'partner': e.s8(PLAYER_DATA + 0x12), 'camyaw': round(e.f32(CAM + 0x6C), 3),
-            'effects': effects(e), 'shared': shared(e), 'mario': snap(e, 0)['m'], 'mode': e.s16(GAME_MODE)}
+    g = partner_npc(e)
+    m = snap(e, 0)['m'] + [e.f32(PLAYER + 0xA8)]
+    out = {'where': where(e), 'partner': e.s8(PLAYER_DATA + 0x12), 'camyaw': e.f32(CAM + 0x6C),
+           'effects': effects(e), 'shared': shared(e), 'mario': m, 'mode': e.s16(GAME_MODE),
+           'dust_counter': e.s16(0x80109618), 'npc_dust_counter': e.s16(0x80077BE4), 'npc_land_angle': e.f32(0x80077BE0),
+           'cam_mtx': [e.f32(CAM + 0xD4 + 4 * k) for k in range(16)], 'partner_npc': g, 'entities': entities(e)}
+    if g:
+        out['g'] = [e.f32(g + o) for o in (0x38, 0x3C, 0x40, 0x0C, 0x18, 0x1C, 0x14)] + [e.u32(g), e.s16(g + 0x84), e.s16(g + 0x86)] + \
+                   [e.f32(g + o) for o in (0x60, 0x64, 0x68, 0x10)] + [e.s16(g + 0x8E)]
+        out['v'] = [e.s32(HIST_IDX), e.s32(HIST_PTR), e.f32(0x8010D180), e.s32(0x8010D184), e.s16(HIST_STATE),
+                    e.s16(0x8010D18A), e.s16(0x80077BE4), e.f32(0x80077BE0)]
+        out['ring'] = [[e.s8(0x8010CEF8 + 16 * i)] + [e.f32(0x8010CEF8 + 16 * i + 4 + 4 * k) for k in range(3)] for i in range(40)]
+        out['partner_size'] = [e.s16(g + 0xA6), e.s16(g + 0xA8)]
+    return out
+
+
+def entities(e):
+    """world entities: [index, type, flags, aabb(x, y, z), pos(x, y, z), rot(x, y, z), effectiveSize]"""
+    out = []
+    for i in range(30):
+        p = e.u32(0x801563C0 + 4 * i)
+        if not (0x80000000 <= p < 0x80800000): continue
+        out.append([i, e.u8(p + 0xA), e.u32(p), [e.s16(p + 0xC), e.s16(p + 0xE), e.s16(p + 0x10)],
+                    [e.f32(p + 0x48 + 4 * k) for k in range(3)], [e.f32(p + 0x60 + 4 * k) for k in range(3)],
+                    e.f32(p + 0xB0)])
+    return out
+
+
+def dump_collision(e, path):
+    from apglib_trace import read_collision
+    json.dump({'colliders': read_collision(e)}, open(path, 'w'))
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == '--info':
-        c = Cap(); c.e.load(sys.argv[2]); c.e.step(0, 0, 0, 2)
-        print(json.dumps(info(c.e)))
+    if sys.argv[1] == '--info':                 # --info STATE... : start info -> data/alloclib/rooms/<state>.info.json
+        c = Cap()
+        for st in sys.argv[2:]:
+            c.start(st)
+            c.info0['state'] = st
+            op = os.path.join(ROOMS, os.path.basename(st).rsplit('.', 1)[0] + '.info.json')
+            json.dump(c.info0, open(op, 'w'))
+            print(op, c.info0['where'], 'partner', c.info0['partner'], 'entities', len(c.info0['entities']))
+        sys.exit()
+    if sys.argv[1] == '--batch':              # --batch SCENARIOS.json OUTDIR : {name: scenario}; skips existing outputs
+        scens = json.load(open(sys.argv[2])); od = sys.argv[3]; os.makedirs(od, exist_ok=True)
+        c = Cap()
+        for name, scen in scens.items():
+            op = os.path.join(od, name + '.json')
+            if os.path.exists(op): continue
+            out = c.run(scen)
+            json.dump(out, open(op, 'w'))
+            print(name, 'steps', c.nstep, 'events', len(out['events']), 'halted', out['halted'], 'heap_check',
+                  out.get('heap_check'), flush=True)
+            if out['halted']: os._exit(3)
         sys.exit()
     scen = json.load(open(sys.argv[1]))
     c = Cap()

@@ -90,8 +90,9 @@ def func_start(e, addr, maxback=0x6000):
         if e.u32(p) == 0x03E00008:
             q = p + 8
             while q < a and e.u32(q) == 0: q += 4
-            w = e.u32(q)
-            if (w >> 16) == 0x27BD and (w & 0x8000): return q
+            for k in range(4):              # the frame setup may be scheduled after a lui or two
+                w = e.u32(q + 4 * k)
+                if (w >> 16) == 0x27BD and (w & 0x8000): return q
         p -= 4
     return None
 
@@ -105,6 +106,9 @@ def name_e(e, addr, where=None):
     st = func_start(e, addr)
     if st is None: return name(addr)
     t = tables()
+    i = bisect.bisect_right(t['_fk'], addr) - 1
+    if i >= 0 and st < t['_fa'][i][0] <= addr:
+        st = t['_fa'][i][0]                      # a named symbol inside the detected range wins
     fn = t['funcs'].get('%08x' % st)
     if 0x80240000 <= addr < 0x80270000:
         base = 'map%s:func_%08x' % (('[%d,%d]' % tuple(where[:2])) if where else '', st)

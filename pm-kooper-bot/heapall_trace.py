@@ -11,7 +11,7 @@ INPUTS:
   recipe:TOKENS         TOKENS joined by '+':  idle:N | press:BTN[,N] (BTN = A B Z START R L CU CD CL CR or an
                         int; held N steps, default 1) | pause[:WAIT] (Start, WAIT steps, Start, 120 steps) |
                         walk:SX,SY,N | exit:SX,SY (walk until the map changes, then 150 idle steps) |
-                        hammer:N[,GAP] (B 2 steps, GAP idle; default 28) | mashA:N (A every 20 steps, N times) |
+                        hammer:N[,GAP] (B 2 steps, GAP idle; default 28) | mash:BTN,N (1 step on, 1 off) | mashA:N (A every 20 steps, N times) |
                         goto:X,Z (nav.go_to, 2-frame steps)
   Every step is 2 frames unless the file says otherwise. The steps actually run are stored in the trace.
 env: HALT_SECS (default 60), MAXSTEP (cap on steps)
@@ -46,6 +46,8 @@ class Tracer:
         self.bad = {HEAPS[hd][0]: 0 for hd in HEAPS}
         self.nev = {HEAPS[hd][0]: 0 for hd in HEAPS}
         self.notes = {}
+        self.touched, self.pending, self.dead, self.untracked_events = set(), {}, {}, {}
+        self.inflight = {HEAPS[hd][0]: 0 for hd in HEAPS}
         self.stepno = 0
         self.last = time.time()
         self.lock = threading.Lock()
@@ -73,7 +75,11 @@ class Tracer:
             if pc in (REALLOC,): x['a2'] = ev['a2']
             if info: x['x'] = info; self.notes[info] = self.notes.get(info, 0) + 1
             if REALLOC_LO <= ev['ra'] < REALLOC_HI: x['inner'] = 1
-            if ev['a0'] in HEAPS: self.nev[HEAPS[ev['a0']][0]] += 1
+            if ev['a0'] in HEAPS:
+                self.nev[HEAPS[ev['a0']][0]] += 1
+                self.touched.add(ev['a0'])
+                if info == 'unknown-heap': self.untracked_events[ev['a0']] = self.untracked_events.get(ev['a0'], 0) + 1
+            if info.startswith('cross:'): self.touched.add(HEAD[info[6:]])
             if pc in (MALLOC, MALLOC_TAIL):
                 x['r'] = r or 0
                 if r: self.owner[r] = uid
@@ -92,17 +98,40 @@ class Tracer:
     def record_step(self, inp):
         e = self.e
         mm = self.H.check(e)
-        mmo = {}
-        for hd, d in mm.items():
+        mmo, resync = {}, {}
+        for hd in HEAPS:
             nm = HEAPS[hd][0]
-            if d == 'invalid-live' and self.H.h[hd] is not None:
-                # the live list is not a heap any more (memory reused, e.g. battle heap area outside battle)
-                mmo[nm] = 'live list invalid'; self.bad[nm] += 1; self.H.h[hd] = None
+            d = mm.get(hd)
+            if d is None:
+                if hd in self.pending:
+                    # the last call of the earlier step was still running when the step returned (the step ends
+                    # on a VI, not between game calls): live caught up one step later, so it was not an error
+                    s0 = self.pending.pop(hd)
+                    self.inflight[nm] += 1
+                    self.steps[s0]['inflight'] = self.steps[s0].get('inflight', []) + [nm]
+                continue
+            if d == 'invalid-live':
+                if self.H.h[hd] is None: continue
+                if hd in self.touched and hd not in self.pending:
+                    self.pending[hd] = self.stepno; continue
+                # not a heap any more: the region is reused while that heap is dead (e.g. collision heap in battle)
+                self.pending.pop(hd, None)
+                mmo[nm] = 'heap region reused (heap dead until the next create)'; self.H.h[hd] = None
+                resync[nm] = None
+                self.dead[nm] = self.dead.get(nm, 0) + 1
             elif d == 'untracked':
                 self.H.resync(e, hd); mmo[nm] = 'started tracking (no create seen)'
-            elif d != 'invalid-live':
+                resync[nm] = {'%x' % k: v for k, v in self.H.h[hd].n.items()} if self.H.h[hd] else None
+                if self.untracked_events.get(hd): self.bad[nm] += 1; mmo[nm] += ', %d calls missed' % self.untracked_events[hd]
+                self.untracked_events[hd] = 0
+            else:
+                if hd in self.touched and hd not in self.pending:
+                    self.pending[hd] = self.stepno; continue
+                self.pending.pop(hd, None)
                 self.bad[nm] += 1; mmo[nm] = d[:6]
                 self.H.resync(e, hd)
+                resync[nm] = {'%x' % k: v for k, v in self.H.h[hd].n.items()} if self.H.h[hd] else None
+        self.touched = set()
         st = {}
         for hd, h in self.H.h.items():
             s = heap_stats(h)
@@ -112,6 +141,7 @@ class Tracer:
                'ctx': e.u8(g + 0x70) if g else None, 'st': st, 'sep': separate_allocators(e)}
         if self.audio: row['sep']['audio_cur'] = e.u32(self.audio + 4) - self.audio_cur0
         if mmo: row['mm'] = mmo
+        if resync: row['resync'] = resync
         self.steps.append(row)
 
     def step(self, b, x, y, n):
@@ -135,7 +165,9 @@ class Tracer:
         for x in self.events:
             for k in ('who', 'ra'):
                 if x.get(k) is not None and x[k] not in names: names[x[k]] = name_e(self.e, x[k], self.meta['where0'])
-        val = {nm: {'events': self.nev[nm], 'mismatch_steps': self.bad[nm]} for nm in self.bad}
+        val = {nm: {'events': self.nev[nm], 'mismatch_steps': self.bad[nm], 'inflight_steps': self.inflight[nm],
+                    'dead_periods': self.dead.get(nm, 0)} for nm in self.bad}
+        for hd, s0 in self.pending.items(): val[HEAPS[hd][0]]['unresolved_at_end'] = s0
         d = dict(self.meta, end=end, start_nodes=self.start, start_next_id=self.start_next_id,
                  heaps={HEAPS[hd][0]: {'head': hd, 'size': HEAPS[hd][1]} for hd in HEAPS},
                  inputs=self.inputs, events=self.events, steps=self.steps,
@@ -176,6 +208,10 @@ def recipe_steps(tr, spec):
             for k in range(int(a[0])):
                 tr.step(B, 0, 0, 2); tr.step(B, 0, 0, 2)
                 for i in range(gap): tr.step(0, 0, 0, 2)
+        elif nm == 'mash':                     # mash:BTN,N  press 1 step / release 1 step, N times
+            b = BTN.get(a[0].upper()) or int(a[0], 0)
+            for k in range(int(a[1])):
+                tr.step(b, 0, 0, 2); tr.step(0, 0, 0, 2)
         elif nm == 'mashA':
             for k in range(int(a[0])):
                 tr.step(A, 0, 0, 2)

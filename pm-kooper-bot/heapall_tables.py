@@ -7,7 +7,11 @@ the decomp, so the other tools never read the decomp at run time.
     (load_asset_by_name / get_asset_offset heap_malloc the whole table: firstHeader.offset bytes)
   - gAreas (ROM 0x6E8C0 = 0x800934C0): every map's area/map index, name and background name, joined with its
     shape/hit/bg/tex asset sizes
-usage: python3 -I heapall_tables.py ROM.z64 SYMBOL_ADDRS.txt SPLAT.yaml OUT.json"""
+  - null_checks: for every decomp function that calls an allocator, what the code does when it gets NULL
+    ('assert' = ASSERT/PANIC right after the call: the game halts on the crash screen; 'checked' = an if (!p)
+    test; 'none' = no test: the caller writes through NULL / DMAs to address 0), scanned from the decomp sources
+    in DECOMP_DIR (downloaded .c files, read as text)
+usage: python3 -I heapall_tables.py ROM.z64 SYMBOL_ADDRS.txt SPLAT.yaml OUT.json [DECOMP_DIR...]"""
 import json, re, struct, sys
 
 rom_path, sym_path, splat_path, out = sys.argv[1:5]
@@ -79,8 +83,31 @@ for i in range(40):
                      'shape': assets.get(mid + '_shape'), 'hit': assets.get(mid + '_hit'),
                      'bg_size': assets.get(bg) if bg else None, 'tex': assets.get(tex)}
 
-json.dump({'funcs': funcs, 'effect_overlays': overlays, 'effects': effects, 'assets': assets,
+# ---- NULL behaviour per allocating function (decomp text scan) ----
+import glob
+null_checks = {}
+for dd in sys.argv[5:]:
+    for f in sorted(glob.glob(dd + '/*.c')):
+        L = open(f, encoding='latin1').read().split('\n')
+        fn = '?'
+        for i, l in enumerate(L):
+            m = re.match(r'^[A-Za-z_][\w\s\*]*?\b(\w+)\s*\([^;]*\)\s*\{\s*$', l)
+            if m: fn = m.group(1)
+            m = re.search(r'(\w[\w\->\.\[\]\(\)\* ]*?)\s*=\s*(?:\([^)]*\)\s*)?(general_heap_malloc|heap_malloc|'
+                          r'collision_heap_malloc|_heap_malloc|_heap_malloc_tail|general_heap_malloc_tail)\s*\(', l)
+            if m:
+                var = m.group(1).split()[-1].lstrip('*')
+                nxt = ' '.join(L[i:i + 4])
+                if 'ASSERT' in nxt or 'PANIC' in nxt: k = 'assert'
+                elif re.search(r'if\s*\(\s*(!\s*' + re.escape(var) + r'|' + re.escape(var) + r'\s*==\s*(nullptr|NULL))', nxt):
+                    k = 'checked'
+                else: k = 'none'
+                ent = null_checks.setdefault(fn, {'kinds': [], 'sites': []})
+                if k not in ent['kinds']: ent['kinds'].append(k)
+                ent['sites'].append('%s:%d %s' % (f.split('/')[-1], i + 1, m.group(2)))
+
+json.dump({'null_checks': null_checks, 'funcs': funcs, 'effect_overlays': overlays, 'effects': effects, 'assets': assets,
            'asset_table_size': table_size, 'maps': maps}, open(out, 'w'))
 print('funcs', len(funcs), 'effects', len(effects), 'overlays', len(overlays), 'assets', len(assets),
       'table', hex(table_size), 'maps', len(maps))
-print('kmr_03', maps.get('kmr_03'))
+print('kmr_03', maps.get('kmr_03'), 'null_checks', len(null_checks))

@@ -1,0 +1,19 @@
+{
+ "state": "/dev/shm/pmbot/alloclib/kmr03_p3.st",
+ "room": "a0_m2",
+ "spawners": [
+  {
+   "fx": "stars_shimmer",
+   "id": 34,
+   "ra": 2150497568,
+   "first": 15,
+   "period": 50,
+   "data": 220,
+   "nparts": 5,
+   "updates": 21,
+   "phase": "entities",
+   "n_seen": 8
+  }
+ ],
+ "calib_steps": 400
+}

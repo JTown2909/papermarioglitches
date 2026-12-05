@@ -12,6 +12,7 @@ Actions:
                                        then neutral `wait` steps (neutral stick on landing -> LAND -> landing dust)
   ['hammer', wait=20]                  B 2 steps, then wait
   ['spin', wait=20]                    Z 2 steps, then wait
+  ['spinmove', wyaw, n, mag=80]        Z + stick 2 steps, then the stick for n-2 steps (moving spin)
   ['press', buttons, n=1, wait=0]      buttons for n steps then wait (e.g. Start = 0x10, C-down 0x400)
   ['pause', open=40, wait=40]          Start 1 step, wait `open`, Start 1 step, wait `wait`
   ['ability', wait=60]                 C-down 1 step (partner ability), then wait
@@ -30,16 +31,17 @@ def stick(camyaw, wyaw, mag=80):
 
 
 def expand(actions, camyaw):
-    """-> list of (buttons, x, y) per step"""
+    """-> list of (buttons, x, y, wyaw, mag) per step (wyaw = intended world yaw or None; x, y from camyaw)"""
     out = []
-    put = lambda b, x, y, n: out.extend([(b, x, y)] * n)
+    put = lambda b, x, y, n, w=None, m=0: out.extend([(b, x, y, w, m)] * n)
     for a in actions:
         k = a[0]
         if k == 'wait':
             put(0, 0, 0, a[1])
         elif k == 'walk':
-            x, y = stick(camyaw, a[1], a[3] if len(a) > 3 else 80)
-            put(0, x, y, a[2])
+            m = a[3] if len(a) > 3 else 80
+            x, y = stick(camyaw, a[1], m)
+            put(0, x, y, a[2], a[1], m)
         elif k == 'stick':
             put(a[4] if len(a) > 4 else 0, a[1], a[2], a[3])
         elif k == 'jump':
@@ -48,11 +50,15 @@ def expand(actions, camyaw):
             mag = a[3] if len(a) > 3 else 60
             wait = a[4] if len(a) > 4 else 30
             x, y = stick(camyaw, wy, mag) if wy is not None else (0, 0)
-            put(A, x, y, hold); put(0, 0, 0, wait)
-        elif k == 'hammer':
+            put(A, x, y, hold, wy, mag if wy is not None else 0); put(0, 0, 0, wait)
+        elif k == 'hammer':                 # ['hammer', wait=20, 'hit'|'miss'] (hit = the swing test hits a wall/entity)
             put(B, 0, 0, 2); put(0, 0, 0, a[1] if len(a) > 1 else 20)
         elif k == 'spin':
             put(Z, 0, 0, 2); put(0, 0, 0, a[1] if len(a) > 1 else 20)
+        elif k == 'spinmove':               # ['spinmove', wyaw, n, mag=80]: Z + stick 2 steps, then the stick n-2 steps
+            m = a[3] if len(a) > 3 else 80
+            x, y = stick(camyaw, a[1], m)
+            put(Z, x, y, 2, a[1], m); put(0, x, y, a[2] - 2, a[1], m)
         elif k == 'press':
             put(a[1], 0, 0, a[2] if len(a) > 2 else 1); put(0, 0, 0, a[3] if len(a) > 3 else 0)
         elif k == 'pause':
