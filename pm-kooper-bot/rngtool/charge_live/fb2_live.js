@@ -355,6 +355,11 @@ function fb2PB(S0, f0, d, ph) {
 /* v122: the bounces for target A frames d0..d1 of state o (as fb2PB(o.a.S, o.a.T + 1, d, o.h.ph) each), from a window kept on the
  * state's AI result and computed once FB2_PB_AHEAD frames past what is asked, so the replans as the screen runs reuse it */
 const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 400, FB2_T7_BUDGET = 25, FB2_T7_GOOD = 0.8, FB2_T7_LATER = 600;
+/* v249 (console 12-05 17:38 T7: 6+ on 44% with the press spread, 47% perfect, beeped at zwedge 0.4; 3 bounces. 10:26: 39% / 70%, 3
+ * bounces): a plan whose states still disagree on the bounces (perfect-press share under FB2_T7_SURE) and that the spread leaves under
+ * FB2_T7_GOOD is held while the bolts (every 1-2 s) can still tell the states apart: up to FB2_T7_WAITMS after T6's outcome was seen,
+ * then the edge rule as before */
+const FB2_T7_SURE = 0.85, FB2_T7_WAITMS = 35000;
 const FB2_T7_KEEP = 1500;
 function fb2Resample(S, n) {     // systematic by weight; a state drawn c times keeps c shares (the total weight unchanged)
   const tot = S.reduce((a, o) => a + o.w, 0), step = tot / n, c = new Map(); let acc = 0, next = step / 2;
@@ -1223,17 +1228,32 @@ function fb2PlanT7(cScr) {
   for (const o of SP) { const b = fb2PBRow(o, from - 1 - o.l, from + Wt + 1 - o.l);
     for (let k = 0; k <= Wt; k++) for (const [d, q] of PRESS_ERR) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
     for (let i = 0; i < Wt + 3; i++) { if (b[i] >= G) e7[i] += o.w / tot; if (b[i] >= G - 1) e6[i] += o.w / tot; } }
-    if (pass === 0 && cScr == null && !JL && Math.max(...s7.slice(0, W + 1)) / tot < FB2_T7_GOOD && Math.max(...e7) >= num('zwedge')) { L = FB2_T7_LATER; continue; } break; }     // (only when a weak window would beep: with none, the No edge search looks on)
+    if (pass === 0 && (cScr == null || window.__t7WaitTest) && !JL && Math.max(...s7.slice(0, W + 1)) / tot < FB2_T7_GOOD && Math.max(...e7) >= num('zwedge')) { L = FB2_T7_LATER; continue; } break; }     // (only when a weak window would beep: with none, the No edge search looks on)
   FB2.t7.planMs = Math.round(performance.now() - t0);
   // v83, the perfect press: the 7-bounce share on each frame itself (no spread), the centre of the widest run of frames
   // that give 7 for the states (ppPick); with no such frame, the best 7 frame as before. Spread-weighted p7 / p6 logged.
   let k = 0; for (let i = 1; i <= W; i++) if (s7[i] + 0.1 * s6[i] > s7[k] + 0.1 * s6[k] + 1e-12) k = i;
-  const pk = ppWiden(ppPick(e7, e6, from - 1, from + W + L + 1, from, W, x => (s7[x - from] || 0) / tot, 'safe3', L), e7, from - 1, from + W + L + 1, from, W, 'fb2pb'); if (pk.ok) k = pk.target - from;
+  let pk = ppWiden(ppPick(e7, e6, from - 1, from + W + L + 1, from, W, x => (s7[x - from] || 0) / tot, 'safe3', L), e7, from - 1, from + W + L + 1, from, W, 'fb2pb'); if (pk.ok) k = pk.target - from;
+  // v249 (17:38 T7: ppPick never looks past W when it is given the 6-bounce shares too, so v245's look-ahead never moved a pick; there the
+  // true states' 1-frame 915 (50% with the spread) was beeped over 2-frame windows 4.6 s later, 75%): the likeliest frame with the spread
+  // in the later frames, when it beats the pick by PP_SC_GAIN (the earliest within 0.01 of it)
+  if (L && !window.__noT7Later) { const m = i => s7[i] + 0.1 * s6[i]; let bc = -1; for (let i = W + 1; i <= W + L; i++) if (bc < 0 || m(i) > m(bc) + 1e-12) bc = i;
+    if (bc > 0) { for (let i = W + 1; i < bc; i++) if (s7[i] >= s7[bc] - 0.01 * tot) { bc = i; break; }
+      if (s7[bc] / tot > s7[k] / tot + PP_SC_GAIN) { const c = from + bc, okE = x => (e7[x - from + 1] || 0) >= 0.5; let a0 = c, b0 = c; if (okE(c)) { while (a0 - 1 > from + W && okE(a0 - 1)) a0--; while (b0 + 1 <= from + W + L && okE(b0 + 1)) b0++; }
+        slog('fb2T7LaterPick', { from: from + k, pFrom: +(s7[k] / tot).toFixed(3), to: c, pTo: +(s7[bc] / tot).toFixed(3), run: b0 - a0 + 1, waitS: +((c - from) * fb2Rate() / 1000).toFixed(1) });
+        k = bc; pk = { ok: okE(c), target: c, run: { start: a0, end: b0, length: b0 - a0 + 1 }, later: true }; } } }
   if (L) slog('fb2T7Later', { from, L, best1: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(3), pick: from + k, pPick: +((s7[k] || 0) / tot).toFixed(3), later: !!pk.later });     // v139: ppWiden
   const d = from + k, dz = S.doubt || 0, plan = { d, p7: (1 - dz) * s7[k] / tot, p6: (1 - dz) * s6[k] / tot, pp7: (1 - dz) * e7[k + 1], pp6: (1 - dz) * e6[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: S.length, planned: SP.length, bias: +fb2PbBias().toFixed(2), tPress: fb2PressT(d) + fb2PbBias() * fb2Rate() };   // the background's share counts as no 7 (blind 7 is ~7%)
   // v95 (log 906bfb29 T7: p7 0, p6 0, win 0 at doubt 0.44 on 3 states, and the countdown played; the runner got 3): the
   // page's edge rule as every other plan (zwChoose): beeps only when the perfect-press 7 share, the background counted as
   // no 7, reaches Settings > Best chance (zwedge). Below it: "No edge", no countdown.
+  { const waited = FB2.t7.outT != null ? now - FB2.t7.outT : null;
+    if ((cScr == null || window.__t7WaitTest) && !window.__noT7Wait && !JL && plan.pp7 >= num('zwedge') && plan.pp7 < FB2_T7_SURE && plan.p7 < FB2_T7_GOOD && waited != null && waited < FB2_T7_WAITMS) {
+      plan.none = 'unsure'; plan.waitS = Math.ceil((FB2_T7_WAITMS - waited) / 1000); FB2.t7.plan = plan; if (cScr != null) return plan;
+      const was = st.plan && st.plan.prof === 'fb2'; if (was || FB2.t7.unsureLogged !== d) { slog('fb2T7Unsure', { d, p7: +plan.p7.toFixed(3), pp7: +plan.pp7.toFixed(3), doubt: plan.doubt, states: plan.states, waitS: plan.waitS }); FB2.t7.unsureLogged = d; }
+      if (was) st.plan = null; cancelBeeps();
+      st.msg = 'Wait on the target screen: the ' + S.length + ' FB2 states still disagree on the bounces (best ' + G + '+ ' + Math.round(100 * plan.pp7) + '% with a perfect press, ' + Math.round(100 * plan.p7) + '% with your spread). The lightning is telling them apart; beeps when a frame is sure (at most ' + plan.waitS + ' s more).';
+      fb2Show(); render(); return true; } }
   if (!(plan.pp7 >= num('zwedge'))) {
     plan.none = 'edge'; FB2.t7.plan = plan; if (cScr != null) return plan;
     const was = st.plan && st.plan.prof === 'fb2'; if (was || FB2.t7.edgeLogged !== d) { slog('fb2NoEdge', { why: 'edge', d, ms: FB2.t7.planMs, p7: +plan.p7.toFixed(3), pp7: +plan.pp7.toFixed(3), p6: +plan.p6.toFixed(3), win: plan.win, doubt: plan.doubt, states: plan.states }); FB2.t7.edgeLogged = d; }

@@ -145,17 +145,23 @@ function fbbRead(C) {
   // read that replaces them ran): no bolt read while the plan waits for a full read (fb14HoldForFull)
   if (C.k === 'fb14' && typeof FB14 !== 'undefined' && FB14.holdRefine && performance.now() - FB14.holdRefine.t < FB14_HOLD_MS) { slog('boltReadDrop', { kind: C.kind, why: 'full read pending' }); return; }
   const K = FBB_KINDS[C.kind], P = C.pics.slice().sort((a, b) => a.F - b.F); let n = 1; while (n < P.length && P[n].F === P[0].F + n) n++;
-  if (n < 3) { slog('boltReadDrop', { kind: C.kind, why: 'frames', got: P.length, run: n }); return; }
-  const obs = P.slice(0, n).map(p => { const m = p.m; for (let i = 0; i < m.length; i++) if (C.base[i]) m[i] = 0; return fbbObs(m, 640, 480, [0, 60, 640, 480]); });
+  // v249 (console 12-05 17:38 T7: the browser dropped frames, gaps 22-31 ms; 5 of the 6 onsets in Phase 2 were dropped as 'frames' with
+  // 3-5 pictures but no 3 in a row, and T7 planned a 44% window on states the onsets' timing alone told apart): the pictures within the
+  // kind's first nf frames are scored at their own frame (dk), gaps or not; with fewer than 3 a T6 / T7 onset still weighs the states
+  // by its timing (fbbTiming)
+  const Q = P.filter(p => p.F - P[0].F < K.nf), useGaps = !window.__noBoltGaps && Q.length > n;
+  if (n < 3 && !(useGaps && Q.length >= 3)) { slog('boltReadDrop', { kind: C.kind, why: 'frames', got: P.length, run: n }); fbbTiming(C, P); return; }
+  const Pu = useGaps ? Q : P.slice(0, n); if (useGaps) n = Pu[Pu.length - 1].F - Pu[0].F + 1;
+  const obs = Pu.map(p => { const m = p.m; for (let i = 0; i < m.length; i++) if (C.base[i]) m[i] = 0; const o = fbbObs(m, 640, 480, [0, 60, 640, 480]); if (useGaps) o.dk = p.F - Pu[0].F; return o; });
   if (obs.every(o => o.n < 30)) { slog('boltReadDrop', { kind: C.kind, why: 'no violet', got: n }); return; }
   FBB.busy = true; const t0 = performance.now();
   const L = FBB_L.slice(); FBB_L[0] = K.L0[0]; FBB_L[1] = K.L0[1];
   fbbScore(obs, K.types, T => {
     FBB_L[0] = L[0]; FBB_L[1] = L[1]; FBB.busy = false;
-    const R = { kind: C.kind, k: C.k, F1: P[0].F, n, bt: !!C.bt, C: T, best: fbbBest(T), ms: Math.round(performance.now() - t0) };
+    const R = { kind: C.kind, k: C.k, F1: P[0].F, n, bt: !!C.bt, C: T, best: fbbBest(T), ms: Math.round(performance.now() - t0), gaps: useGaps ? Pu.length : undefined };
     FBB.reads.push(R); if (FBB.reads.length > 40) FBB.reads.shift();
     const res = fbbApply(R);
-    slog('boltRead', { kind: R.kind, clk: R.k, F1: R.F1, frames: n, bt: R.bt || undefined, type: R.best.type, u: R.best.u % 120, L0: R.best.L0, cost: +R.best.c.toFixed(2), ms: R.ms, ...res });
+    slog('boltRead', { kind: R.kind, clk: R.k, F1: R.F1, frames: n, pics: R.gaps, bt: R.bt || undefined, type: R.best.type, u: R.best.u % 120, L0: R.best.L0, cost: +R.best.c.toFixed(2), ms: R.ms, ...res });
     if (R.k === 'fb2' && typeof fb2Truth === 'function') fb2Truth('bolt' + R.F1);     // v182 (diagnostic)
     if (R.k === 'fb14' && typeof fb14Truth === 'function') fb14Truth('bolt' + R.F1);
     // v165 (console 11-26 11:22, the backup T7: a bolt read 2.3 s after its Do Nothing plan nulled it; makePlan does not remake a T6 / T7 Do
@@ -163,6 +169,19 @@ function fbbRead(C) {
     const dnStep = (() => { const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return !!(z && z.turn === 'fb2_k'); })();
     if (res.states && !dnStep && typeof makePlan === 'function' && (!st.plan || !st.plan.tPress || st.plan.tPress - performance.now() > 1500)) { st.plan = null; makePlan(); }
   }, FBB_MS);
+}
+/* v249: an onset whose pictures could not be scored (too few frames): on the Phase 2 clock (the T6 seeds / T7 states, whose bolt phases
+ * the T6 lock leaves open) the states weigh by its timing alone: a bolt of that kind in fbbFactor's window before the onset's first
+ * picture keeps the state, none gives FBB_TFLOOR (17:38's 6 Phase 2 onsets: the phases [1, 71] that Phase 1's bolts and clock imply have
+ * a slot before all 6, the pairs behind the other T7 outcome before 0 or 1). Not on fb14 (its clock is re-fixed at locks). */
+const FBB_TFLOOR = 0.4;
+function fbbTiming(C, P) {
+  if (window.__noBoltTiming || C.k !== 'fb2' || C.bt || typeof FB2 === 'undefined') return;
+  const R = { kind: C.kind, k: C.k, F1: P && P.length ? P[0].F : C.Fon + 1, n: 1, timing: true, best: null };
+  const res = fbbApply(R);
+  slog('boltTiming', { kind: R.kind, clk: R.k, F1: R.F1, ...res });
+  const dnStep = (() => { const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return !!(z && z.turn === 'fb2_k'); })();
+  if (res.states && !dnStep && typeof makePlan === 'function' && (!st.plan || !st.plan.tPress || st.plan.tPress - performance.now() > 1500)) { st.plan = null; makePlan(); }
 }
 const fbbM1 = (g, ph) => ((g + ph[0]) % 130 + 130) % 130, fbbM2 = (g, ph) => ((g + ph[1]) % 220 + 220) % 220;
 // the bolt of a kind a state draws on logic frame g (type, value): its circulating bolt first, then the random one (fbStep order)
@@ -182,10 +201,10 @@ const FBB_WIN = [1, 9];
 function fbbFactor(R, ph, lag, valueAt, out) {
   for (let back = FBB_WIN[0]; back <= FBB_WIN[1]; back++) { const g = R.F1 - back - lag;
     const has = R.kind === 'fr' ? fbbM1(g, ph) === FBB_FRSLOT : !!FBB_SLOT[fbbM2(g, ph)];
-    if (!has) continue; const x = valueAt(g); if (!x) return 1;
+    if (!has) continue; if (R.timing) { if (out) { out.back = back; out.L0 = 1; } return 1; } const x = valueAt(g); if (!x) return 1;
     const K = FBB_KINDS[R.kind || 'sky']; let best = 0, bL = 0; for (let L0 = K.L0[0]; L0 <= K.L0[1]; L0++) { const f = fbbLik(R, x.ty, x.v, L0); if (f > best) { best = f; bL = L0; } }
     if (out) { out.back = back; out.L0 = bL; } return best; }
-  return FBB_FLOOR;      // the state draws no such bolt there, yet one was seen
+  return R.timing ? FBB_TFLOOR : FBB_FLOOR;      // the state draws no such bolt there, yet one was seen
 }
 function fbbApply(R) {
   let w0 = 0, w1 = 0, n = 0; const lat = {}, o1 = {}; const note = f => { if (f > 0.5 && o1.back != null) { const k = (o1.back - o1.L0 + 1); lat[k] = (lat[k] || 0) + 1; } o1.back = null; }; const kind = R.kind || 'sky', want = e => kind === 'fr' ? ((e >> 9) & 7) === 5 : ((e >> 9) & 7) !== 5;
@@ -251,4 +270,5 @@ function fbbPreLock(x0, F0, B, c, ph, l, menuF) {
   }
   return f;
 }
+window.__fbbV249 = { timing: (kind, F1) => fbbApply({ kind, k: 'fb2', F1, n: 1, timing: true, best: null }), TFLOOR: FBB_TFLOOR, score: (obs, types, done) => fbbScore(obs, types, done) };     // (tests)
 window.__fbbV135 = { wins: k => fbbCamWins(k), moving: ck => fbbCamMoving(ck), CAMEND: FBB_CAMEND, CAMEND7: FBB_CAMEND7 };

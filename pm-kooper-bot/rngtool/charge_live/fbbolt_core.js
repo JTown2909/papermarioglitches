@@ -107,7 +107,8 @@ function fbbObsFor(o, type) {
   const cor = fbbCorridor(type), W = 640, m = new Uint8Array(o.m.length); for (let i = 0; i < m.length; i++) m[i] = o.m[i] && cor[i] ? 1 : 0;
   return (o[key] = fbbObs(m, W, 480, o.box));
 }
-/* the cost table of a bolt seen on pictures obs[k] (consecutive game frames from the first): C[type][L0][u] = mean cost,
+/* the cost table of a bolt seen on pictures obs[k] (consecutive game frames from the first; v249: or obs[k].dk frames after the first,
+ * for a capture that dropped frames): C[type][L0][u] = mean cost,
  * L0 = the lifetime on the first picture (FBB_L), type 1-4. done(C) when finished; slices of at most `ms` ms (setTimeout). */
 function fbbScore(obs, types, done, ms) {
   const C = {}, jobs = []; for (const ty of types) { C[ty] = []; for (let L0 = FBB_L[0]; L0 <= FBB_L[1]; L0++) { C[ty][L0] = new Float32Array(360); jobs.push([ty, L0]); } }
@@ -115,7 +116,7 @@ function fbbScore(obs, types, done, ms) {
   const run = () => { const t0 = Date.now();
     while (j < jobs.length) { const [ty, L0] = jobs[j];
       const ob = obs.map(o => fbbObsFor(o, ty));
-      for (; u < 360; u++) { let s = 0; for (let k = 0; k < ob.length; k++) s += fbbCost1(fbbLine(ty, u, L0 + k), ob[k]); C[ty][L0][u] = s / ob.length;
+      for (; u < 360; u++) { let s = 0; for (let k = 0; k < ob.length; k++) s += fbbCost1(fbbLine(ty, u, L0 + (obs[k].dk != null ? obs[k].dk : k)), ob[k]); C[ty][L0][u] = s / ob.length;
         if (ms && Date.now() - t0 > ms) { u++; return setTimeout(run, 0); } }
       u = 0; j++; }
     done(C); };
