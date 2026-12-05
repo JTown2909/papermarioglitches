@@ -1,0 +1,1 @@
+{"state": "/dev/shm/pmbot/alloclib/kmr03_p1.st", "actions": [["wait", 30], ["walk", 90, 40], ["wait", 30], ["jump", 5, null, 60, 30], ["hammer", 25], ["spin", 30], ["walk", 270, 20, 40], ["wait", 40]]}

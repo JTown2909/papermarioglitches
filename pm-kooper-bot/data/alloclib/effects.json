@@ -1,0 +1,5628 @@
+{
+ "rom_table": 370144,
+ "shim_base": 2147940464,
+ "effects": [
+  {
+   "id": 0,
+   "name": null,
+   "shim": 2147940464,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 1,
+   "name": "big_smoke_puff",
+   "shim": 2147940560,
+   "rom": {
+    "entry": 3758104576,
+    "dma": [
+     3341296,
+     3343376
+    ],
+    "vram": 3758104576,
+    "gfx": [
+     3335952,
+     3341296
+    ]
+   },
+   "gfx_size": 5344,
+   "gfx_name": "big_smoke_puff",
+   "args": "f32, f32, f32",
+   "main_args": "f32 x, f32 y, f32 z",
+   "mallocs": [
+    {
+     "count": "effect->numParts",
+     "struct": "BigSmokePuffFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "10"
+   ],
+   "data_sizes": [
+    440
+   ],
+   "removal": [
+    "} | if (!cond) { | remove_effect(effect);",
+    "} | void func_E0002738(EffectInstance* effect) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/encounter.c:441: fx_big_smoke_puff(npc->pos.x, npc->pos.y + 10.0f, npc->pos.z + 10.0f);",
+    "src/evt/fx_api.c:380: fx_big_smoke_puff(fVar1, fVar2, fVar3);"
+   ]
+  },
+  {
+   "id": 2,
+   "name": null,
+   "shim": 2147940656,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 3,
+   "name": null,
+   "shim": 2147940752,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 4,
+   "name": null,
+   "shim": 2147940848,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 5,
+   "name": null,
+   "shim": 2147940944,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 6,
+   "name": "landing_dust",
+   "shim": 2147941040,
+   "rom": {
+    "entry": 3758145888,
+    "dma": [
+     3343376,
+     3346848
+    ],
+    "vram": 3758145536,
+    "gfx": [
+     3346848,
+     3359760
+    ]
+   },
+   "gfx_size": 12912,
+   "gfx_name": "landing_dust",
+   "args": "s32, f32, f32, f32, f32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z, f32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "LandingDustFXData",
+     "struct_size": 68
+    }
+   ],
+   "numParts": [
+    "1",
+    "3",
+    "4",
+    "9"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    68,
+    204,
+    272,
+    612
+   ],
+   "removal": [
+    "data->unk_40 = D_E000CD24[data->unk_38][data->unk_3C++]; | if (data->unk_40 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/npc.c:2261: fx_landing_dust(0, x, y, z, D_80077C10);",
+    "src/world/surfaces.c:97: fx_landing_dust(0, x, y, z, D_80109484);",
+    "src/world/surfaces.c:109: fx_landing_dust(0, x, y, z, D_80109484);",
+    "src/evt/fx_api.c:383: fx_landing_dust(iVar1, fVar2, fVar3, fVar4, fVar5);"
+   ]
+  },
+  {
+   "id": 7,
+   "name": "walking_dust",
+   "shim": 2147941136,
+   "rom": {
+    "entry": 3758153728,
+    "dma": [
+     3359760,
+     3361440
+    ],
+    "vram": 3758153728,
+    "gfx": [
+     3346848,
+     3359760
+    ]
+   },
+   "gfx_size": 12912,
+   "gfx_name": "landing_dust",
+   "args": "s32, f32, f32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "WalkingDustFXData",
+     "struct_size": 120
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    120
+   ],
+   "removal": [
+    "data->unk_74 = D_E000E684[data->unk_6C][data->unk_70++]; | if (data->unk_74 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/npc.c:2271: fx_walking_dust(0, npc->pos.x + (npc->collisionDiameter * sinTheta * 0.2f), npc->pos.y + 1.5f,",
+    "src/world/surfaces.c:127: fx_walking_dust(",
+    "src/world/surfaces.c:148: fx_walking_dust(",
+    "src/evt/fx_api.c:386: fx_walking_dust(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6);"
+   ]
+  },
+  {
+   "id": 8,
+   "name": "flower_splash",
+   "shim": 2147941232,
+   "rom": {
+    "entry": 3758162408,
+    "dma": [
+     3361440,
+     3363264
+    ],
+    "vram": 3758161920,
+    "gfx": [
+     3363264,
+     3366928
+    ]
+   },
+   "gfx_size": 3664,
+   "gfx_name": "flower_splash_trail",
+   "args": "f32, f32, f32, f32",
+   "main_args": "f32 posX, f32 posY, f32 posZ, f32 angle",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FlowerFXData",
+     "struct_size": 152
+    }
+   ],
+   "numParts": [
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    760
+   ],
+   "removal": [
+    "} | if (!anyAlive) { | remove_effect(effect);",
+    "} | void flower_splash_dispose(EffectInstance* effect) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/npc.c:2293: fx_flower_splash(x, y, z, D_80077C18);",
+    "src/world/surfaces.c:178: fx_flower_splash(playerStatus->pos.x, x, z, y);",
+    "src/evt/fx_api.c:389: fx_flower_splash(fVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 9,
+   "name": "flower_trail",
+   "shim": 2147941328,
+   "rom": {
+    "entry": 3758170628,
+    "dma": [
+     3366928,
+     3368848
+    ],
+    "vram": 3758170112,
+    "gfx": [
+     3363264,
+     3366928
+    ]
+   },
+   "gfx_size": 3664,
+   "gfx_name": "flower_splash_trail",
+   "args": "s32, f32, f32, f32, f32, f32",
+   "main_args": "s32 triggeredByNpc, f32 posX, f32 posY, f32 posZ, f32 angle, f32 direction",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FlowerFXData",
+     "struct_size": 152
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    152
+   ],
+   "removal": [
+    "} | if (!anyAlive) { | remove_effect(effect);",
+    "} | void flower_trail_dispose(EffectInstance* effect) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/npc.c:2314: fx_flower_trail(1, x, y, z, -npc->yaw + rand_int(10) - 5.0f, D_80077C20);",
+    "src/world/surfaces.c:208: fx_flower_trail(0, x, y, z, -playerStatus->curYaw + rand_int(10) - 5.0f, D_80109494);",
+    "src/evt/fx_api.c:392: fx_flower_trail(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6);"
+   ]
+  },
+  {
+   "id": 10,
+   "name": "cloud_puff",
+   "shim": 2147941424,
+   "rom": {
+    "entry": 3758178304,
+    "dma": [
+     3368848,
+     3370832
+    ],
+    "vram": 3758178304,
+    "gfx": [
+     3370832,
+     3371312
+    ]
+   },
+   "gfx_size": 480,
+   "gfx_name": "cloud_puff_trail",
+   "args": "f32, f32, f32, f32",
+   "main_args": "f32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "CloudPuffFXData",
+     "struct_size": 76
+    }
+   ],
+   "numParts": [
+    "8"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    608
+   ],
+   "removal": [
+    "} | if (!cond) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/npc.c:2331: fx_cloud_puff(npc->pos.x, (npc->pos.y + 14.0f) - 5.0f, npc->pos.z, D_80077C24);",
+    "src/world/surfaces.c:227: fx_cloud_puff(",
+    "src/evt/fx_api.c:395: fx_cloud_puff(fVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 11,
+   "name": "cloud_trail",
+   "shim": 2147941520,
+   "rom": {
+    "entry": 3758186496,
+    "dma": [
+     3371312,
+     3373184
+    ],
+    "vram": 3758186496,
+    "gfx": [
+     3370832,
+     3371312
+    ]
+   },
+   "gfx_size": 480,
+   "gfx_name": "cloud_puff_trail",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "CloudTrailFXData",
+     "struct_size": 80
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    80
+   ],
+   "removal": [
+    "} | if (!cond) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/npc.c:2345: fx_cloud_trail(",
+    "src/npc.c:2362: fx_cloud_trail(",
+    "src/world/surfaces.c:240: fx_cloud_trail(",
+    "src/world/surfaces.c:259: fx_cloud_trail(",
+    "src/evt/fx_api.c:54: fx_cloud_trail(",
+    "src/evt/fx_api.c:398: fx_cloud_trail(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 12,
+   "name": "footprint",
+   "shim": 2147941616,
+   "rom": {
+    "entry": 3758194808,
+    "dma": [
+     3373184,
+     3374672
+    ],
+    "vram": 3758194688,
+    "gfx": [
+     3374672,
+     3375408
+    ]
+   },
+   "gfx_size": 736,
+   "gfx_name": "footprint",
+   "args": "f32, f32, f32, f32, f32",
+   "main_args": "f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FootprintFXData",
+     "struct_size": 152
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    152
+   ],
+   "removal": [
+    "} | if (!cond) { | remove_effect(effect);",
+    "} | void func_E00183BC(EffectInstance* effect) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/npc.c:2381: fx_footprint(npc->pos.x + (npc->collisionDiameter * x * 0.2f), npc->pos.y + 1.5f,",
+    "src/world/surfaces.c:285: fx_footprint(",
+    "src/evt/fx_api.c:401: fx_footprint(fVar1, fVar2, fVar3, fVar4, fVar5);"
+   ]
+  },
+  {
+   "id": 13,
+   "name": "floating_flower",
+   "shim": 2147941712,
+   "rom": {
+    "entry": 3758202880,
+    "dma": [
+     3375408,
+     3376992
+    ],
+    "vram": 3758202880,
+    "gfx": [
+     3376992,
+     3378192
+    ]
+   },
+   "gfx_size": 1200,
+   "gfx_name": "floating_flower",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FloatingFlowerFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    72
+   ],
+   "removal": [
+    "data->timeLeft--; | data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:404: fx_floating_flower(0, fVar1, fVar2, fVar3, iVar4);"
+   ]
+  },
+  {
+   "id": 14,
+   "name": "snowflake",
+   "shim": 2147941808,
+   "rom": {
+    "entry": 3758211072,
+    "dma": [
+     3378192,
+     3379712
+    ],
+    "vram": 3758211072,
+    "gfx": [
+     3379712,
+     3382336
+    ]
+   },
+   "gfx_size": 2624,
+   "gfx_name": "snowflake",
+   "args": "f32, f32, f32, s32",
+   "main_args": "f32 x, f32 y, f32 z, s32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SnowflakeFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    44
+   ],
+   "removal": [
+    "data->unk_28--; | if (data->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:407: fx_snowflake(fVar1, fVar2, fVar3, iVar4);"
+   ]
+  },
+  {
+   "id": 15,
+   "name": "star",
+   "shim": 2147941904,
+   "rom": {
+    "entry": 3758219264,
+    "dma": [
+     3382336,
+     3385760
+    ],
+    "vram": 3758219264,
+    "gfx": [
+     3385760,
+     3391936
+    ]
+   },
+   "gfx_size": 6176,
+   "gfx_name": "star",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32",
+   "main_args": "s32 type, f32 startX, f32 startY, f32 startZ, f32 endX, f32 endY, f32 endZ, f32 speed",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "StarFXData",
+     "struct_size": 592
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    592
+   ],
+   "removal": [
+    "data->pos.z += data->vel.z; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:410: fx_star(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8);"
+   ]
+  },
+  {
+   "id": 16,
+   "name": "emote",
+   "shim": 2147942000,
+   "rom": {
+    "entry": 3758228172,
+    "dma": [
+     3391936,
+     3395440
+    ],
+    "vram": 3758227456,
+    "gfx": [
+     3395440,
+     3405120
+    ]
+   },
+   "gfx_size": 9680,
+   "gfx_name": "emote",
+   "args": "s32, Npc*, f32, f32, f32, f32, f32, s32, EffectInstance**",
+   "main_args": "s32 arg0, Npc* arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, s32 arg7, EffectInstance** arg8",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "EmoteFXData",
+     "struct_size": 64
+    }
+   ],
+   "numParts": [
+    "1",
+    "3"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    64,
+    192
+   ],
+   "removal": [
+    "part->unk_38 = D_E0020D80[part->unk_30][0]; | part->unk_34 = 1; | } else { | remove_effect(effect);",
+    "} | if (part->unk_2C < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/encounter_api.c:861: fx_emote(EMOTE_QUESTION, npc, 0.0f, npc->collisionHeight, 1.0f, 0.0f, -20.0f, 40, &emoteEffect);",
+    "src/enemy_ai.c:591: fx_emote(EMOTE_EXCLAMATION, npc, 0, npc->collisionHeight, 1.0f, 2.0f, -20.0f, 15, &sp34);",
+    "src/enemy_ai.c:690: fx_emote(EMOTE_EXCLAMATION, npc, 0, npc->collisionHeight, 1.0f, 2.0f, -20.0f, 15, &emoteTemp);",
+    "src/enemy_ai.c:794: fx_emote(EMOTE_QUESTION, npc, 0, npc->collisionHeight, 1.0f, 2.0f, -20.0f, 15, &sp28);",
+    "src/enemy_ai.c:807: fx_emote(EMOTE_QUESTION, npc, 0, npc->collisionHeight, 1.0f, 2.0f, -20.0f, 0xC, &sp28);",
+    "src/evt/fx_api.c:115: fx_emote(emoteType, npc, x, y, z, r, pitch, duration, &emoteHandle);",
+    "src/evt/fx_api.c:413: fx_emote(iVar1, (Npc*) a2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8, &sp30);"
+   ]
+  },
+  {
+   "id": 17,
+   "name": "sparkles",
+   "shim": 2147942096,
+   "rom": {
+    "entry": 3758235648,
+    "dma": [
+     3405120,
+     3408576
+    ],
+    "vram": 3758235648,
+    "gfx": [
+     3408576,
+     3413328
+    ]
+   },
+   "gfx_size": 4752,
+   "gfx_name": "sparkles",
+   "args": "s32, f32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SparklesFXData",
+     "struct_size": 48
+    }
+   ],
+   "numParts": [
+    "36",
+    "4",
+    "8"
+   ],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "unk_20 = part->unk_20; | if ((unk_00 == 0 || unk_00 == 10) && part->unk_24 < 0) { | remove_effect(effect);",
+    "} | if (unk_00 != 0 && unk_00 != 10 && count >= effect->numParts - 1) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/item_entity.c:1981: fx_sparkles(4, playerStatus->pos.x, playerStatus->pos.y + playerStatus->colliderHeight, playerStatus->pos.z, 30.0f);",
+    "src/item_entity.c:1993: fx_sparkles(4, playerStatus->pos.x, playerStatus->pos.y + playerStatus->colliderHeight, playerStatus->pos.z, 30.0f);",
+    "src/world_use_item.c:12: fx_sparkles(FX_SPARKLES_0, x, y, z, 60.0f);",
+    "src/world/action/sneaky_parasol.c:353: fx_sparkles(FX_SPARKLES_3,",
+    "src/entity/HeartBlock.c:184: fx_sparkles(FX_SPARKLES_0, entity->pos.x, entity->pos.y, entity->pos.z, 2.0f);",
+    "src/entity/HeartBlock.c:240: fx_sparkles(FX_SPARKLES_3, playerStatus->pos.x + offsetX,",
+    "src/evt/fx_api.c:417: fx_sparkles(iVar1, fVar2, fVar3, fVar4, fVar5);"
+   ]
+  },
+  {
+   "id": 18,
+   "name": "shape_spell",
+   "shim": 2147942192,
+   "rom": {
+    "entry": 3758243840,
+    "dma": [
+     3413328,
+     3416672
+    ],
+    "vram": 3758243840,
+    "gfx": [
+     3416672,
+     3421312
+    ]
+   },
+   "gfx_size": 4640,
+   "gfx_name": "shape_spell",
+   "args": "s32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 isChild, f32 x, f32 y, f32 z, f32 arg4, f32 arg5, f32 arg6, s32 arg7",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ShapeSpellFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    56
+   ],
+   "removal": [
+    "part->unk_2C++; | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:420: fx_shape_spell(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8);"
+   ]
+  },
+  {
+   "id": 19,
+   "name": "gather_energy_pink",
+   "shim": 2147942288,
+   "rom": {
+    "entry": 3758252032,
+    "dma": [
+     3421312,
+     3423952
+    ],
+    "vram": 3758252032,
+    "gfx": [
+     3423952,
+     3428592
+    ]
+   },
+   "gfx_size": 4640,
+   "gfx_name": "gather_energy_pink",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 scale, s32 duration",
+   "mallocs": [
+    {
+     "expr": "sizeof(*data)"
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "removal": [
+    "part->unk_2C++; | if (part->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:423: fx_gather_energy_pink(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 20,
+   "name": "drop_leaves",
+   "shim": 2147942384,
+   "rom": {
+    "entry": 3758260224,
+    "dma": [
+     3428592,
+     3430672
+    ],
+    "vram": 3758260224,
+    "gfx": [
+     3430672,
+     3435456
+    ]
+   },
+   "gfx_size": 4784,
+   "gfx_name": "drop_leaves",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "DropLeavesFXData",
+     "struct_size": 48
+    }
+   ],
+   "numParts": [
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    240
+   ],
+   "removal": [
+    "part->unk_2C++; | if (part->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:426: fx_drop_leaves(iVar1, fVar2, fVar3, fVar4, iVar5);"
+   ]
+  },
+  {
+   "id": 21,
+   "name": "dust",
+   "shim": 2147942480,
+   "rom": {
+    "entry": 3758268416,
+    "dma": [
+     3435456,
+     3437312
+    ],
+    "vram": 3758268416,
+    "gfx": [
+     3437312,
+     3441024
+    ]
+   },
+   "gfx_size": 3712,
+   "gfx_name": "dust",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "DustFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "4",
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    288,
+    360
+   ],
+   "removal": [
+    "part->unk_2C--; | if (part->unk_2C < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:429: fx_dust(iVar1, fVar2, fVar3, fVar4, iVar5);"
+   ]
+  },
+  {
+   "id": 22,
+   "name": "shattering_stones",
+   "shim": 2147942576,
+   "rom": {
+    "entry": 3758276608,
+    "dma": [
+     3441024,
+     3443584
+    ],
+    "vram": 3758276608,
+    "gfx": [
+     3443584,
+     3448032
+    ]
+   },
+   "gfx_size": 4448,
+   "gfx_name": "shattering_stones",
+   "args": "s32, f32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ShatteringStonesFXData",
+     "struct_size": 64
+    }
+   ],
+   "numParts": [
+    "9"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    576
+   ],
+   "removal": [
+    "if (part->unk_24 == 1) { | part->unk_20--; | if (part->unk_20 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:432: fx_shattering_stones(iVar1, fVar2, fVar3, fVar4, fVar5);"
+   ]
+  },
+  {
+   "id": 23,
+   "name": "smoke_ring",
+   "shim": 2147942672,
+   "rom": {
+    "entry": 3758284800,
+    "dma": [
+     3448032,
+     3449920
+    ],
+    "vram": 3758284800,
+    "gfx": [
+     3346848,
+     3359760
+    ]
+   },
+   "gfx_size": 12912,
+   "gfx_name": "landing_dust",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SmokeRingFXData",
+     "struct_size": 68
+    }
+   ],
+   "numParts": [
+    "11",
+    "7",
+    "9"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    476,
+    612,
+    748
+   ],
+   "removal": [
+    "part->unk_40 = D_E002E754[part->unk_38][part->unk_3C++]; | if (part->unk_40 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:435: fx_smoke_ring(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 24,
+   "name": "damage_stars",
+   "shim": 2147942768,
+   "rom": {
+    "entry": 3758292992,
+    "dma": [
+     3449920,
+     3453760
+    ],
+    "vram": 3758292992,
+    "gfx": [
+     3453760,
+     3455360
+    ]
+   },
+   "gfx_size": 1600,
+   "gfx_name": "damage_stars",
+   "args": "s32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z, f32 rotAxisX, f32 rotAxisY, f32 rotAxisZ, s32 number",
+   "mallocs": [
+    {
+     "count": "number",
+     "struct": "DamageStarsFXData",
+     "struct_size": 48
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [],
+   "removal": [
+    "part->lifetime++; | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/encounter.c:436: fx_damage_stars(FX_DAMAGE_STARS_1, npc->pos.x, npc->pos.y + (npc->collisionHeight / 2), npc->pos.z, 0, -1.0f, 0, 10);",
+    "src/encounter.c:917: fx_damage_stars(FX_DAMAGE_STARS_3, testX, testY, testZ, 0.0f, -1.0f, 0.0f, 3);",
+    "src/encounter.c:933: fx_damage_stars(FX_DAMAGE_STARS_3, testX, testY, testZ, 0.0f, -1.0f, 0.0f, 3);",
+    "src/encounter.c:1098: fx_damage_stars(FX_DAMAGE_STARS_3, testX, testY, testZ, 0.0f, -1.0f, 0.0f, 3);",
+    "src/encounter.c:1105: fx_damage_stars(FX_DAMAGE_STARS_3, testX, testY, testZ, 0.0f, -1.0f, 0.0f, 3);",
+    "src/encounter.c:1157: fx_damage_stars(FX_DAMAGE_STARS_3, testX, testY, testZ, 0.0f, -1.0f, 0.0f, 3);",
+    "src/encounter.c:1163: fx_damage_stars(FX_DAMAGE_STARS_3, npc->pos.x, npc->pos.y + npc->collisionHeight, npc->pos.z, 0.0f, -1.0f, 0.0f, 3);",
+    "src/encounter.c:1239: fx_damage_stars(FX_DAMAGE_STARS_3, testX, testY, testZ, 0.0f, -1.0f, 0.0f, 3);",
+    "src/encounter.c:1245: fx_damage_stars(FX_DAMAGE_STARS_3, testX, testY, testZ, 0.0f, -1.0f, 0.0f, 3);",
+    "src/world/partner/kooper.c:11: void fx_damage_stars(s32, f32, f32, f32, f32, f32, f32, s32);",
+    "src/world/partner/kooper.c:386: fx_damage_stars(FX_DAMAGE_STARS_3, kooper->pos.x, kooper->pos.y + kooper->collisionHeight, kooper->pos.z,",
+    "src/world/partner/kooper.c:427: fx_damage_stars(FX_DAMAGE_STARS_3, kooper->pos.x, kooper->pos.y + kooper->collisionHeight, kooper->pos.z,",
+    "src/world/partner/kooper.c:439: fx_damage_stars(FX_DAMAGE_STARS_3, kooper->pos.x, kooper->pos.y + kooper->collisionHeight, kooper->pos.z,",
+    "src/world/partner/kooper.c:451: fx_damage_stars(FX_DAMAGE_STARS_3, kooper->pos.x, kooper->pos.y + kooper->collisionHeight, kooper->pos.z,",
+    "src/world/partner/kooper.c:484: fx_damage_stars(FX_DAMAGE_STARS_3, kooper->pos.x, kooper->pos.y + kooper->collisionHeight, kooper->pos.z,",
+    "src/world/partner/kooper.c:587: fx_damage_stars(FX_DAMAGE_STARS_3, kooper->pos.x, kooper->pos.y + kooper->collisionHeight, kooper->pos.z,",
+    "src/evt/fx_api.c:438: fx_damage_stars(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8);"
+   ]
+  },
+  {
+   "id": 25,
+   "name": "explosion",
+   "shim": 2147942864,
+   "rom": {
+    "entry": 3758301184,
+    "dma": [
+     3455360,
+     3457648
+    ],
+    "vram": 3758301184,
+    "gfx": [
+     3457648,
+     3460368
+    ]
+   },
+   "gfx_size": 2720,
+   "gfx_name": "explosion",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z",
+   "mallocs": [
+    {
+     "count": "effect->numParts",
+     "struct": "ExplosionFXData",
+     "struct_size": 60
+    }
+   ],
+   "numParts": [
+    "3"
+   ],
+   "data_sizes": [
+    180
+   ],
+   "removal": [
+    "part->unk_30--; | if (part->unk_30 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/world/partner/bombette.c:414: fx_explosion(gPlayerData.partners[gPlayerData.curPartner].level, npc->pos.x, npc->pos.y + (npc->collisionHeight * 0.5f), npc->pos.z);",
+    "src/evt/fx_api.c:441: fx_explosion(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 26,
+   "name": "lens_flare",
+   "shim": 2147942960,
+   "rom": {
+    "entry": 3758309376,
+    "dma": [
+     3460368,
+     3462368
+    ],
+    "vram": 3758309376,
+    "gfx": [
+     3462368,
+     3463136
+    ]
+   },
+   "gfx_size": 768,
+   "gfx_name": "lens_flare",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "LensFlareFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    52
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:444: fx_lens_flare(iVar1, fVar2, fVar3, fVar4, iVar5);"
+   ]
+  },
+  {
+   "id": 27,
+   "name": "got_item_outline",
+   "shim": 2147943056,
+   "rom": {
+    "entry": 3758317568,
+    "dma": [
+     3463136,
+     3464768
+    ],
+    "vram": 3758317568,
+    "gfx": [
+     3464768,
+     3498016
+    ]
+   },
+   "gfx_size": 33248,
+   "gfx_name": "got_item_outline",
+   "args": "s32, f32, f32, f32, f32, EffectInstance**",
+   "main_args": "\n    s32 type,\n    f32 posX,\n    f32 posY,\n    f32 posZ,\n    f32 arg4,\n    EffectInstance** outEffect\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "GotItemOutlineFXData",
+     "struct_size": 32
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    32
+   ],
+   "removal": [
+    "if (data->timeLeft < 100) { | data->timeLeft--; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/item_entity.c:2256: fx_got_item_outline(",
+    "src/entity/Chest.c:343: fx_got_item_outline(0, chest->itemEntityPos.x + horizontalOffset * sinRight - sinFwd * depthOffset,",
+    "src/evt/fx_api.c:447: fx_got_item_outline(iVar1, fVar2, fVar3, fVar4, fVar5, &sp34);"
+   ]
+  },
+  {
+   "id": 28,
+   "name": "spiky_white_aura",
+   "shim": 2147943152,
+   "rom": {
+    "entry": 3758325760,
+    "dma": [
+     3498016,
+     3500656
+    ],
+    "vram": 3758325760,
+    "gfx": [
+     3500656,
+     3501952
+    ]
+   },
+   "gfx_size": 1296,
+   "gfx_name": "spiky_white_aura",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SpikyWhiteAuraFXData",
+     "struct_size": 48
+    }
+   ],
+   "numParts": [
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    240
+   ],
+   "removal": [
+    "part->unk_2C++; | if (part->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:451: fx_spiky_white_aura(iVar1, fVar2, fVar3, fVar4, iVar5);"
+   ]
+  },
+  {
+   "id": 29,
+   "name": "smoke_impact",
+   "shim": 2147943248,
+   "rom": {
+    "entry": 3758333952,
+    "dma": [
+     3501952,
+     3504064
+    ],
+    "vram": 3758333952,
+    "gfx": [
+     3346848,
+     3359760
+    ]
+   },
+   "gfx_size": 12912,
+   "gfx_name": "landing_dust",
+   "args": "s32, f32, f32, f32, f32, s32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5,\n    f32 arg6,\n    s32 arg7\n",
+   "mallocs": [
+    {
+     "count": "arg5",
+     "struct": "SmokeImpactFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_24--; | if (part->unk_24 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/world/action/hammer.c:90: fx_smoke_impact(0, x, y, z, radius, numParticles, 0, (time + 3) * 3);",
+    "src/evt/fx_api.c:454: fx_smoke_impact(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6, fVar7, iVar8);"
+   ]
+  },
+  {
+   "id": 30,
+   "name": "damage_indicator",
+   "shim": 2147943344,
+   "rom": {
+    "entry": 3758342144,
+    "dma": [
+     3504064,
+     3507488
+    ],
+    "vram": 3758342144,
+    "gfx": [
+     3507488,
+     3516224
+    ]
+   },
+   "gfx_size": 8736,
+   "gfx_name": "damage_indicator",
+   "args": "s32, f32, f32, f32, f32, f32, s32, EffectInstance**",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 starsRadius, f32 starsAngle, s32 damageAmt, EffectInstance** effectOut",
+   "mallocs": [
+    {
+     "count": "damageAmt",
+     "struct": "DamageIndicatorFXData",
+     "struct_size": 64
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "timeLeft = part->timeLeft; | if (timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:457: fx_damage_indicator(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, iVar7, &sp30);"
+   ]
+  },
+  {
+   "id": 31,
+   "name": "purple_ring",
+   "shim": 2147943440,
+   "rom": {
+    "entry": 3758350336,
+    "dma": [
+     3516224,
+     3518432
+    ],
+    "vram": 3758350336,
+    "gfx": [
+     3518432,
+     3520000
+    ]
+   },
+   "gfx_size": 1568,
+   "gfx_name": "purple_ring",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    f32 arg5,\n    f32 arg6,\n    f32 arg7\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "PurpleRingFXData",
+     "struct_size": 124
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    124
+   ],
+   "removal": [
+    "part->unk_70++; | if (part->unk_6C < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:461: fx_purple_ring(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8);"
+   ]
+  },
+  {
+   "id": 32,
+   "name": "flame",
+   "shim": 2147943536,
+   "rom": {
+    "entry": 3758358528,
+    "dma": [
+     3520000,
+     3522224
+    ],
+    "vram": 3758358528,
+    "gfx": [
+     3522224,
+     3525280
+    ]
+   },
+   "gfx_size": 3056,
+   "gfx_name": "flame",
+   "args": "s32, f32, f32, f32, f32, EffectInstance**",
+   "main_args": "\n    s32 type,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    EffectInstance** outEffect\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FlameFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    52
+   ],
+   "removal": [],
+   "rand": [],
+   "spawners": [
+    "src/model.c:2486: fx_flame(replaceWithFlame - 1,",
+    "src/evt/fx_api.c:495: fx_flame(iVar1, fVar2, fVar3, fVar4, fVar5, &sp34);"
+   ]
+  },
+  {
+   "id": 33,
+   "name": "stars_burst",
+   "shim": 2147943632,
+   "rom": {
+    "entry": 3758366720,
+    "dma": [
+     3525280,
+     3527264
+    ],
+    "vram": 3758366720,
+    "gfx": [
+     3453760,
+     3455360
+    ]
+   },
+   "gfx_size": 1600,
+   "gfx_name": "damage_stars",
+   "args": "s32, f32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    f32 arg5,\n    s32 arg6\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "StarsBurstFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "arg6"
+   ],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_34++; | if (part->unk_30 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:464: fx_stars_burst(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, iVar7);"
+   ]
+  },
+  {
+   "id": 34,
+   "name": "stars_shimmer",
+   "shim": 2147943728,
+   "rom": {
+    "entry": 3758374912,
+    "dma": [
+     3527264,
+     3531232
+    ],
+    "vram": 3758374912,
+    "gfx": [
+     3408576,
+     3413328
+    ]
+   },
+   "gfx_size": 4752,
+   "gfx_name": "sparkles",
+   "args": "s32, f32, f32, f32, f32, f32, s32, s32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z, f32 arg4, f32 arg5, s32 numParts, s32 arg7",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "StarsShimmerFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "lifeTime = it->lifeTime; | if (state == 0 || state == 1 || state == 3 || state >= 10) { | if (it->timeLeft < 0) { | remove_effect(effect);",
+    "} | if (state != 0 && state != 1 && state != 3 && state < 10 && deadParts >= effect->numParts - 1) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/world/action/sneaky_parasol.c:391: fx_stars_shimmer(4,",
+    "src/entity/HeartBlock.c:151: fx_stars_shimmer(data->sparkleEffectType, entity->pos.x, entity->pos.y, entity->pos.z, 22.0f, 8.0f, 4, 20);",
+    "src/entity/SuperBlock.c:204: fx_stars_shimmer(3, entity->pos.x, entity->pos.y, entity->pos.z, 22.0f, 8.0f, 4, 20);",
+    "src/evt/fx_api.c:5: fx_stars_shimmer(1, x, y, z, amt + 30, amt + 30, (amt / 2) + 10, 30);",
+    "src/evt/fx_api.c:9: fx_stars_shimmer(2, x, y, z, amt + 30, amt + 30, (amt / 2) + 10, 30);",
+    "src/evt/fx_api.c:467: fx_stars_shimmer(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, iVar7, iVar8);"
+   ]
+  },
+  {
+   "id": 35,
+   "name": "rising_bubble",
+   "shim": 2147943824,
+   "rom": {
+    "entry": 3758383104,
+    "dma": [
+     3531232,
+     3532848
+    ],
+    "vram": 3758383104,
+    "gfx": [
+     3532848,
+     3533952
+    ]
+   },
+   "gfx_size": 1104,
+   "gfx_name": "rising_bubble",
+   "args": "s32, f32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "RisingBubbleFXData",
+     "struct_size": 40
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    40
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/npc.c:2412: fx_rising_bubble(0, npc->pos.x + (npc->collisionDiameter * x * 0.2f), npc->pos.y + 0.0f,",
+    "src/world/surfaces.c:339: fx_rising_bubble(",
+    "src/world/partner/sushie.c:275: fx_rising_bubble(0, sushie->pos.x, sushie->moveToPos.y + (sushie->collisionHeight * 0.5f), sushie->pos.z,",
+    "src/world/partner/sushie.c:308: fx_rising_bubble(0, sushie->pos.x, sushie->moveToPos.y + (sushie->collisionHeight * 0.5f), sushie->pos.z,",
+    "src/world/partner/sushie.c:318: fx_rising_bubble(0, sushie->pos.x, sushie->moveToPos.y + sushie->collisionHeight * 0.5f, sushie->pos.z,",
+    "src/world/partner/sushie.c:507: fx_rising_bubble(0, sushie->pos.x, sushie->moveToPos.y + (sushie->collisionHeight * 0.5f), sushie->pos.z, 0.0f);",
+    "src/world/partner/sushie.c:511: fx_rising_bubble(0, sushie->pos.x, sushie->moveToPos.y + (sushie->collisionHeight * 0.5f), sushie->pos.z, 0.0f);",
+    "src/world/partner/sushie.c:571: fx_rising_bubble(0,",
+    "src/world/partner/sushie.c:586: fx_rising_bubble(0,",
+    "src/world/partner/sushie.c:594: fx_rising_bubble(0,",
+    "src/world/partner/sushie.c:965: fx_rising_bubble(0, partnerNPC->pos.x, partnerNPC->moveToPos.y +",
+    "src/evt/fx_api.c:470: fx_rising_bubble(iVar1, fVar2, fVar3, fVar4, fVar5);"
+   ]
+  },
+  {
+   "id": 36,
+   "name": "ring_blast",
+   "shim": 2147943920,
+   "rom": {
+    "entry": 3758391296,
+    "dma": [
+     3533952,
+     3536544
+    ],
+    "vram": 3758391296,
+    "gfx": [
+     3536544,
+     3540928
+    ]
+   },
+   "gfx_size": 4384,
+   "gfx_name": "ring_blast",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "RingBlastFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    44
+   ],
+   "removal": [
+    "data->timeLeft--; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:473: fx_ring_blast(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 37,
+   "name": "shockwave",
+   "shim": 2147944016,
+   "rom": {
+    "entry": 3758399488,
+    "dma": [
+     3540928,
+     3544752
+    ],
+    "vram": 3758399488,
+    "gfx": [
+     3544752,
+     3547680
+    ]
+   },
+   "gfx_size": 2928,
+   "gfx_name": "shockwave",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ShockwaveFXData",
+     "struct_size": 88
+    }
+   ],
+   "numParts": [
+    "1",
+    "2",
+    "3"
+   ],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_28--; | if (part->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:476: fx_shockwave(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 38,
+   "name": "music_note",
+   "shim": 2147944112,
+   "rom": {
+    "entry": 3758407680,
+    "dma": [
+     3547680,
+     3549408
+    ],
+    "vram": 3758407680,
+    "gfx": [
+     3549408,
+     3554512
+    ]
+   },
+   "gfx_size": 5104,
+   "gfx_name": "music_note",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "MusicNoteFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    52
+   ],
+   "removal": [
+    "part->lifetime++; | timeLeft = part->timeLeft; | if (timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:479: fx_music_note(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 39,
+   "name": "smoke_burst",
+   "shim": 2147944208,
+   "rom": {
+    "entry": 3758415872,
+    "dma": [
+     3554512,
+     3556048
+    ],
+    "vram": 3758415872,
+    "gfx": [
+     3346848,
+     3359760
+    ]
+   },
+   "gfx_size": 12912,
+   "gfx_name": "landing_dust",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4, s32 timeLeft",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SmokeBurstFXData",
+     "struct_size": 40
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    40
+   ],
+   "removal": [
+    "data->timeLeft--; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/world/action/hit_lava.c:69: fx_smoke_burst(0, playerStatus->pos.x, playerStatus->pos.y, playerStatus->pos.z, 1.0f, 40);",
+    "src/world/action/hit_lava.c:92: fx_smoke_burst(0, playerStatus->pos.x, playerStatus->pos.y, playerStatus->pos.z, 0.7f, 18);",
+    "src/world/action/hit_lava.c:113: fx_smoke_burst(0, playerStatus->pos.x, playerStatus->pos.y, playerStatus->pos.z, 0.7f, 18);",
+    "src/world/action/hit_lava.c:169: fx_smoke_burst(0, playerStatus->pos.x, playerStatus->pos.y, playerStatus->pos.z, 0.7f, 18);",
+    "src/evt/fx_api.c:482: fx_smoke_burst(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 40,
+   "name": "sweat",
+   "shim": 2147944304,
+   "rom": {
+    "entry": 3758424064,
+    "dma": [
+     3556048,
+     3557456
+    ],
+    "vram": 3758424064,
+    "gfx": [
+     3557456,
+     3558784
+    ]
+   },
+   "gfx_size": 1328,
+   "gfx_name": "sweat",
+   "args": "s32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, s32 timeLeft",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SweatFXData",
+     "struct_size": 40
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    40
+   ],
+   "removal": [
+    "data->timeLeft--; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/npc.c:1879: fx_sweat(0, npc->pos.x, npc->pos.y + npc->collisionHeight, npc->pos.z, 5.0f, 45.0f, 20);",
+    "src/npc.c:1881: fx_sweat(0, npc->pos.x, npc->pos.y + npc->collisionHeight, npc->pos.z, 5.0f, -45.0f, 20);",
+    "src/evt/fx_api.c:251: fx_sweat(type, x, y, z, r, pitch, duration);",
+    "src/evt/fx_api.c:485: fx_sweat(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, iVar7);"
+   ]
+  },
+  {
+   "id": 41,
+   "name": "sleep_bubble",
+   "shim": 2147944400,
+   "rom": {
+    "entry": 3758432256,
+    "dma": [
+     3558784,
+     3561488
+    ],
+    "vram": 3758432256,
+    "gfx": [
+     3561488,
+     3562752
+    ]
+   },
+   "gfx_size": 1264,
+   "gfx_name": "sleep_bubble",
+   "args": "s32, f32, f32, f32, f32, f32, EffectInstance**",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, EffectInstance** arg6",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SleepBubbleFXData",
+     "struct_size": 204
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    204
+   ],
+   "removal": [
+    "} | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:296: fx_sleep_bubble(type, x, y, z, r, pitch, &effectHandle);",
+    "src/evt/fx_api.c:488: fx_sleep_bubble(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, &sp38);"
+   ]
+  },
+  {
+   "id": 42,
+   "name": null,
+   "shim": 2147944496,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 43,
+   "name": "windy_leaves",
+   "shim": 2147944592,
+   "rom": {
+    "entry": 3758448640,
+    "dma": [
+     3562752,
+     3566624
+    ],
+    "vram": 3758448640,
+    "gfx": [
+     3430672,
+     3435456
+    ]
+   },
+   "gfx_size": 4784,
+   "gfx_name": "drop_leaves",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 type, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "WindyLeavesFXData",
+     "struct_size": 60
+    }
+   ],
+   "numParts": [
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    300
+   ],
+   "removal": [
+    "part->unk_28--; | part->unk_2C++; | if (part->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:492: fx_windy_leaves(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 44,
+   "name": "falling_leaves",
+   "shim": 2147944688,
+   "rom": {
+    "entry": 3758456832,
+    "dma": [
+     3566624,
+     3568608
+    ],
+    "vram": 3758456832,
+    "gfx": [
+     3568608,
+     3573184
+    ]
+   },
+   "gfx_size": 4576,
+   "gfx_name": "falling_leaves",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FallingLeavesFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    260
+   ],
+   "removal": [
+    "unk_28 = part->unk_28; | if (unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main",
+    "update"
+   ],
+   "spawners": [
+    "src/npc.c:2397: fx_falling_leaves(1, npc->pos.x + (npc->collisionDiameter * sinTheta * 0.2f),",
+    "src/world/surfaces.c:313: fx_falling_leaves(",
+    "src/evt/fx_api.c:499: fx_falling_leaves(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 45,
+   "name": "stars_spread",
+   "shim": 2147944784,
+   "rom": {
+    "entry": 3758465024,
+    "dma": [
+     3573184,
+     3575088
+    ],
+    "vram": 3758465024,
+    "gfx": [
+     3575088,
+     3576384
+    ]
+   },
+   "gfx_size": 1296,
+   "gfx_name": "stars_spread",
+   "args": "s32, f32, f32, f32, s32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    s32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "arg4",
+     "struct": "StarsSpreadFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_24--; | if (part->unk_24 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:502: fx_stars_spread(iVar1, fVar2, fVar3, fVar4, iVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 46,
+   "name": "steam_burst",
+   "shim": 2147944880,
+   "rom": {
+    "entry": 3758473216,
+    "dma": [
+     3576384,
+     3578224
+    ],
+    "vram": 3758473216,
+    "gfx": [
+     3578224,
+     3582144
+    ]
+   },
+   "gfx_size": 3920,
+   "gfx_name": "steam_burst",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SteamBurstFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "2"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    104
+   ],
+   "removal": [
+    "part->unk_24--; | if (part->unk_24 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:505: fx_steam_burst(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 47,
+   "name": "stars_orbiting",
+   "shim": 2147944976,
+   "rom": {
+    "entry": 3758481408,
+    "dma": [
+     3582144,
+     3583824
+    ],
+    "vram": 3758481408,
+    "gfx": [
+     3583824,
+     3585120
+    ]
+   },
+   "gfx_size": 1296,
+   "gfx_name": "stars_orbiting",
+   "args": "s32, f32, f32, f32, f32, s32, EffectInstance**",
+   "main_args": "\n    s32 type,\n    f32 posX,\n    f32 posY,\n    f32 posZ,\n    f32 radius,\n    s32 numStars,\n    EffectInstance** outEffect\n",
+   "mallocs": [
+    {
+     "count": "numStars",
+     "struct": "StarsOrbitingFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [],
+   "rand": [],
+   "spawners": [
+    "src/npc.c:1904: fx_stars_orbiting(0, npc->pos.x, npc->pos.y + npc->collisionHeight, npc->pos.z, 20.0f, 3, &npc->decorations[idx]);",
+    "src/evt/fx_api.c:508: fx_stars_orbiting(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6, &sp38);"
+   ]
+  },
+  {
+   "id": 48,
+   "name": "big_snowflakes",
+   "shim": 2147945072,
+   "rom": {
+    "entry": 3758489600,
+    "dma": [
+     3585120,
+     3587008
+    ],
+    "vram": 3758489600,
+    "gfx": [
+     3587008,
+     3589632
+    ]
+   },
+   "gfx_size": 2624,
+   "gfx_name": "big_snowflakes",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "effect->numParts",
+     "struct": "BigSnowflakesFXData",
+     "struct_size": 48
+    }
+   ],
+   "numParts": [
+    "9"
+   ],
+   "data_sizes": [
+    432
+   ],
+   "removal": [
+    "data->unk_28--; | data->unk_2C++; | if (data->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:512: fx_big_snowflakes(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 49,
+   "name": "debuff",
+   "shim": 2147945168,
+   "rom": {
+    "entry": 3758497792,
+    "dma": [
+     3589632,
+     3591936
+    ],
+    "vram": 3758497792,
+    "gfx": [
+     3591936,
+     3592720
+    ]
+   },
+   "gfx_size": 784,
+   "gfx_name": "debuff",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "DebuffFXData",
+     "struct_size": 64
+    }
+   ],
+   "numParts": [
+    "8"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    512
+   ],
+   "removal": [
+    "data->lifetime++; | data->timeLeft--; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:515: fx_debuff(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 50,
+   "name": "green_impact",
+   "shim": 2147945264,
+   "rom": {
+    "entry": 3758505984,
+    "dma": [
+     3592720,
+     3595440
+    ],
+    "vram": 3758505984,
+    "gfx": [
+     3595440,
+     3597104
+    ]
+   },
+   "gfx_size": 1664,
+   "gfx_name": "green_impact",
+   "args": "s32, f32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "GreenImpactFXData",
+     "struct_size": 88
+    }
+   ],
+   "numParts": [
+    "4",
+    "temp"
+   ],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_28--; | if (part->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:518: fx_green_impact(iVar1, fVar2, fVar3, fVar4, fVar5);"
+   ]
+  },
+  {
+   "id": 51,
+   "name": "radial_shimmer",
+   "shim": 2147945360,
+   "rom": {
+    "entry": 3758514176,
+    "dma": [
+     3597104,
+     3600480
+    ],
+    "vram": 3758514176,
+    "gfx": [
+     3600480,
+     3615696
+    ]
+   },
+   "gfx_size": 15216,
+   "gfx_name": "radial_shimmer",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "RadialShimmerFXData",
+     "struct_size": 112
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    112
+   ],
+   "removal": [
+    "} | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/entity/Chest.c:340: fx_radial_shimmer(0, chest->itemEntityPos.x + horizontalOffset * sinRight - depthOffset * sinFwd,",
+    "src/evt/fx_api.c:521: fx_radial_shimmer(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 52,
+   "name": "ending_decals",
+   "shim": 2147945456,
+   "rom": {
+    "entry": 3758522368,
+    "dma": [
+     3615696,
+     3617248
+    ],
+    "vram": 3758522368,
+    "gfx": [
+     3617248,
+     3625760
+    ]
+   },
+   "gfx_size": 8512,
+   "gfx_name": "ending_decals",
+   "args": "s32, f32, f32, f32, f32, EffectInstance**",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 arg4, EffectInstance** outEffect",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "EndingDecalsFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    44
+   ],
+   "removal": [
+    "data->unk_20++; | if (data->unk_1C < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:524: fx_ending_decals(iVar1, fVar2, fVar3, fVar4, fVar5, &sp34);"
+   ]
+  },
+  {
+   "id": 53,
+   "name": "light_rays",
+   "shim": 2147945552,
+   "rom": {
+    "entry": 3758531048,
+    "dma": [
+     3625760,
+     3629712
+    ],
+    "vram": 3758530560,
+    "gfx": [
+     3629712,
+     3630288
+    ]
+   },
+   "gfx_size": 576,
+   "gfx_name": "light_rays",
+   "args": "s32, f32, f32, f32, f32, EffectInstance**",
+   "main_args": "\n    s32 type,\n    f32 posX,\n    f32 posY,\n    f32 posZ,\n    f32 scale,\n    EffectInstance** outEffect\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "LightRaysFXData",
+     "struct_size": 148
+    }
+   ],
+   "numParts": [
+    "17",
+    "9"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    1332,
+    2516
+   ],
+   "removal": [
+    "} | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:528: fx_light_rays(iVar1, fVar2, fVar3, fVar4, fVar5, &sp34);"
+   ]
+  },
+  {
+   "id": 54,
+   "name": "lightning",
+   "shim": 2147945648,
+   "rom": {
+    "entry": 3758538752,
+    "dma": [
+     3630288,
+     3633248
+    ],
+    "vram": 3758538752,
+    "gfx": [
+     3633248,
+     3648144
+    ]
+   },
+   "gfx_size": 14896,
+   "gfx_name": "lightning",
+   "args": "s32, f32, f32, f32, f32, f32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    f32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "LightningFXData",
+     "struct_size": 76
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    76
+   ],
+   "removal": [
+    "data->unk_18++; | if (data->unk_14 < 0) { | remove_effect(effect);",
+    "remove_effect(effect); | if (data->unk_48 != nullptr) { | remove_effect(data->unk_48);",
+    "} | if (data->unk_44 != nullptr) { | remove_effect(data->unk_44);",
+    "s32 unk_18 = data->unk_18; | if (data->unk_44 != nullptr && unk_18 >= 18) { | remove_effect(data->unk_44);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:532: effectRet = fx_lightning(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6);"
+   ]
+  },
+  {
+   "id": 55,
+   "name": "fire_breath",
+   "shim": 2147945744,
+   "rom": {
+    "entry": 3758546944,
+    "dma": [
+     3648144,
+     3651296
+    ],
+    "vram": 3758546944,
+    "gfx": [
+     3651296,
+     3654576
+    ]
+   },
+   "gfx_size": 3280,
+   "gfx_name": "fire_breath",
+   "args": "s32, f32, f32, f32, f32, f32, f32, s32, s32, s32",
+   "main_args": "\n    s32 type,\n    f32 startX, f32 startY, f32 startZ,\n    f32 endX, f32 endY, f32 endZ,\n    s32 numExtra, s32 spawnDelay, s32 duration\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FireBreathFXData",
+     "struct_size": 124
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    124
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:535: effectRet = fx_fire_breath(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8, iVar9, iVar10);"
+   ]
+  },
+  {
+   "id": 56,
+   "name": "shimmer_burst",
+   "shim": 2147945840,
+   "rom": {
+    "entry": 3758555136,
+    "dma": [
+     3654576,
+     3658064
+    ],
+    "vram": 3758555136,
+    "gfx": [
+     3408576,
+     3413328
+    ]
+   },
+   "gfx_size": 4752,
+   "gfx_name": "sparkles",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ShimmerBurstFXData",
+     "struct_size": 108
+    }
+   ],
+   "numParts": [
+    "61"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    6588
+   ],
+   "removal": [
+    "part->unk_3C++; | if (part->unk_38 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:538: fx_shimmer_burst(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 57,
+   "name": "energy_shockwave",
+   "shim": 2147945936,
+   "rom": {
+    "entry": 3758563328,
+    "dma": [
+     3658064,
+     3659792
+    ],
+    "vram": 3758563328,
+    "gfx": [
+     3659792,
+     3663712
+    ]
+   },
+   "gfx_size": 3920,
+   "gfx_name": "energy_shockwave",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "EnergyShockwaveFXData",
+     "struct_size": 84
+    }
+   ],
+   "numParts": [
+    "31"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    2604
+   ],
+   "removal": [
+    "unk_2C = data->unk_2C; | if (unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:541: fx_energy_shockwave(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 58,
+   "name": "shimmer_wave",
+   "shim": 2147946032,
+   "rom": {
+    "entry": 3758571520,
+    "dma": [
+     3663712,
+     3666800
+    ],
+    "vram": 3758571520,
+    "gfx": [
+     3408576,
+     3413328
+    ]
+   },
+   "gfx_size": 4752,
+   "gfx_name": "sparkles",
+   "args": "s32, f32, f32, f32, f32, f32, s32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    f32 arg5,\n    s32 arg6,\n    s32 arg7\n",
+   "mallocs": [
+    {
+     "count": "arg6",
+     "struct": "ShimmerWaveFXData",
+     "struct_size": 108
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_3C++; | if (part->unk_38 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:544: fx_shimmer_wave(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, iVar7, iVar8);"
+   ]
+  },
+  {
+   "id": 59,
+   "name": "aura",
+   "shim": 2147946128,
+   "rom": {
+    "entry": 3758579712,
+    "dma": [
+     3666800,
+     3670656
+    ],
+    "vram": 3758579712,
+    "gfx": [
+     3670656,
+     3679984
+    ]
+   },
+   "gfx_size": 9328,
+   "gfx_name": "aura",
+   "args": "s32, f32, f32, f32, f32, EffectInstance**",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 scale, EffectInstance** outEffect",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "AuraFXData",
+     "struct_size": 112
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    112
+   ],
+   "removal": [
+    "} | if (data->fadeTime < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/npc.c:1856: fx_aura(FX_AURA_BLUE, npc->pos.x, npc->pos.y, npc->pos.z, 1.0f, &npc->decorations[idx]);",
+    "src/evt/fx_api.c:547: fx_aura(iVar1, fVar2, fVar3, fVar4, fVar5, &sp34);"
+   ]
+  },
+  {
+   "id": 60,
+   "name": "bulb_glow",
+   "shim": 2147946224,
+   "rom": {
+    "entry": 3758587904,
+    "dma": [
+     3679984,
+     3682512
+    ],
+    "vram": 3758587904,
+    "gfx": [
+     3682512,
+     3688512
+    ]
+   },
+   "gfx_size": 6000,
+   "gfx_name": "bulb_glow",
+   "args": "s32, f32, f32, f32, f32, EffectInstance**",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4, EffectInstance** outEffect",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "BulbGlowFXData",
+     "struct_size": 36
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    36
+   ],
+   "removal": [
+    "data->timeLeft--; | } | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:551: fx_bulb_glow(iVar1, fVar2, fVar3, fVar4, fVar5, &sp34);"
+   ]
+  },
+  {
+   "id": 61,
+   "name": "effect_3D",
+   "shim": 2147946320,
+   "rom": {
+    "entry": 3758596096,
+    "dma": [
+     3688512,
+     3691648
+    ],
+    "vram": 3758596096,
+    "gfx": [
+     3691648,
+     3692432
+    ]
+   },
+   "gfx_size": 784,
+   "gfx_name": "effect_3D",
+   "args": "s32, f32, f32, f32, f32, f32, f32, s32, EffectInstance**",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, s32 arg7, EffectInstance** outEffect",
+   "mallocs": [
+    {
+     "count": "arg7",
+     "struct": "Effect3DFXData",
+     "struct_size": 104
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_5C--; | part->unk_60++; | if (part->unk_5C < 0 && unk_04 == 2) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:555: fx_effect_3D(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8, &sp3C);"
+   ]
+  },
+  {
+   "id": 62,
+   "name": "blast",
+   "shim": 2147946416,
+   "rom": {
+    "entry": 3758604288,
+    "dma": [
+     3692432,
+     3693776
+    ],
+    "vram": 3758604288,
+    "gfx": [
+     3693776,
+     3701280
+    ]
+   },
+   "gfx_size": 7504,
+   "gfx_name": "blast",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "BlastFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    44
+   ],
+   "removal": [
+    "part->timeLeft--; | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:377: fx_blast(0, fVar1, fVar2, fVar3, 3.0f, iVar5);",
+    "src/evt/fx_api.c:559: fx_blast(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 63,
+   "name": "fire_flower",
+   "shim": 2147946512,
+   "rom": {
+    "entry": 3758612480,
+    "dma": [
+     3701280,
+     3704480
+    ],
+    "vram": 3758612480,
+    "gfx": [
+     3704480,
+     3708352
+    ]
+   },
+   "gfx_size": 3872,
+   "gfx_name": "fire_flower",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FireFlowerFXData",
+     "struct_size": 76
+    }
+   ],
+   "numParts": [
+    "31"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    2356
+   ],
+   "removal": [
+    "unk_40X = part->unk_40.x; | if (unk_04 == 7) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:562: effectRet = fx_fire_flower(iVar1, fVar2, fVar3, fVar4, iVar5);"
+   ]
+  },
+  {
+   "id": 64,
+   "name": "recover",
+   "shim": 2147946608,
+   "rom": {
+    "entry": 3758620672,
+    "dma": [
+     3708352,
+     3711232
+    ],
+    "vram": 3758620672,
+    "gfx": [
+     3711232,
+     3725632
+    ]
+   },
+   "gfx_size": 14400,
+   "gfx_name": "recover",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "RecoverFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "2"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    144
+   ],
+   "removal": [
+    "part->lifetime++; | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/item_entity.c:1973: fx_recover(0, playerStatus->pos.x, playerStatus->pos.y + playerStatus->colliderHeight, playerStatus->pos.z, 1);",
+    "src/item_entity.c:1985: fx_recover(1, playerStatus->pos.x, playerStatus->pos.y + playerStatus->colliderHeight, playerStatus->pos.z, 1);",
+    "src/world_use_item.c:23: fx_recover(0, x, y, z, amt);",
+    "src/world_use_item.c:34: fx_recover(1, x, y, z, amt);",
+    "src/evt/fx_api.c:565: effectRet = fx_recover(iVar1, fVar2, fVar3, fVar4, iVar5);"
+   ]
+  },
+  {
+   "id": 65,
+   "name": "disable_x",
+   "shim": 2147946704,
+   "rom": {
+    "entry": 3758628864,
+    "dma": [
+     3725632,
+     3729072
+    ],
+    "vram": 3758628864,
+    "gfx": [
+     3729072,
+     3738832
+    ]
+   },
+   "gfx_size": 9760,
+   "gfx_name": "disable_x",
+   "args": "s32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z, s32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "DisableXFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "2"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    144
+   ],
+   "removal": [
+    "} | if (data->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:568: effectRet = fx_disable_x(iVar1, fVar2, fVar3, fVar4, iVar5);"
+   ]
+  },
+  {
+   "id": 66,
+   "name": "bombette_breaking",
+   "shim": 2147946800,
+   "rom": {
+    "entry": 3758637188,
+    "dma": [
+     3738832,
+     3742544
+    ],
+    "vram": 3758637056,
+    "gfx": [
+     3693776,
+     3701280
+    ]
+   },
+   "gfx_size": 7504,
+   "gfx_name": "blast",
+   "args": "s32, s32, s32, f32, s32, s32",
+   "main_args": "s32 type, s32 modelID, s32 treeIndex, f32 arg3, s32 arg4, s32 time",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "BombetteBreakingFXData",
+     "struct_size": 80
+    }
+   ],
+   "numParts": [
+    "(xParts * yParts * zParts) + 1"
+   ],
+   "count_adjust": [],
+   "removal": [
+    "data->timeLeft--; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:571: effectRet = fx_bombette_breaking(iVar1, iVar2, iVar3, fVar4, iVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 67,
+   "name": "firework",
+   "shim": 2147946896,
+   "rom": {
+    "entry": 3758645248,
+    "dma": [
+     3742544,
+     3745360
+    ],
+    "vram": 3758645248,
+    "gfx": [
+     3745360,
+     3748080
+    ]
+   },
+   "gfx_size": 2720,
+   "gfx_name": "firework",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FireworkFXData",
+     "struct_size": 68
+    }
+   ],
+   "numParts": [
+    "(arg5 * 5 + 20) / 3 + 1"
+   ],
+   "count_adjust": [],
+   "removal": [
+    "part->unk_34++; | if (part->unk_30 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:574: effectRet = fx_firework(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 68,
+   "name": "confetti",
+   "shim": 2147946992,
+   "rom": {
+    "entry": 3758653820,
+    "dma": [
+     3748080,
+     3751584
+    ],
+    "vram": 3758653440,
+    "gfx": [
+     3751584,
+     3754224
+    ]
+   },
+   "gfx_size": 2640,
+   "gfx_name": "confetti",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ConfettiFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "np + 1"
+   ],
+   "count_adjust": [],
+   "removal": [
+    "part->unk_20--; | if (part->unk_20 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main",
+    "func_E0088000"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:577: effectRet = fx_confetti(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 69,
+   "name": "snowfall",
+   "shim": 2147947088,
+   "rom": {
+    "entry": 3758662024,
+    "dma": [
+     3754224,
+     3756912
+    ],
+    "vram": 3758661632,
+    "gfx": [
+     3756912,
+     3760384
+    ]
+   },
+   "gfx_size": 3472,
+   "gfx_name": "snowfall",
+   "args": "s32, s32",
+   "main_args": "s32 arg0, s32 arg1",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SnowfallFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "arg1 + 1"
+   ],
+   "count_adjust": [],
+   "removal": [
+    "data->timeLeft--; | } | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:580: effectRet = fx_snowfall(iVar1, iVar2);"
+   ]
+  },
+  {
+   "id": 70,
+   "name": "effect_46",
+   "shim": 2147947184,
+   "rom": {
+    "entry": 3758669824,
+    "dma": [
+     3760384,
+     3763344
+    ],
+    "vram": 3758669824,
+    "gfx": [
+     3763344,
+     3764576
+    ]
+   },
+   "gfx_size": 1232,
+   "gfx_name": "effect_46",
+   "args": "s32, PlayerStatus*, f32, s32",
+   "main_args": "s32 type, PlayerStatus* player, f32 scale, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SpinFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    360
+   ],
+   "removal": [
+    "part->lifetime++; | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/world/action/spin.c:121: playerStatus->specialDecorationEffect = fx_effect_46(effectType, playerStatus, 1.0f, 1000);",
+    "src/evt/fx_api.c:583: effectRet = fx_effect_46(iVar1, (PlayerStatus*) a2, fVar3, iVar4);"
+   ]
+  },
+  {
+   "id": 71,
+   "name": "gather_magic",
+   "shim": 2147947280,
+   "rom": {
+    "entry": 3758678016,
+    "dma": [
+     3764576,
+     3766800
+    ],
+    "vram": 3758678016,
+    "gfx": [
+     3766800,
+     3767296
+    ]
+   },
+   "gfx_size": 496,
+   "gfx_name": "gather_magic",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "GatherMagicFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "31"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    2232
+   ],
+   "removal": [
+    "part->unk_1C++; | if (part->unk_18 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:586: effectRet = fx_gather_magic(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 72,
+   "name": "attack_result_text",
+   "shim": 2147947376,
+   "rom": {
+    "entry": 3758686208,
+    "dma": [
+     3767296,
+     3770064
+    ],
+    "vram": 3758686208,
+    "gfx": [
+     3770064,
+     3776560
+    ]
+   },
+   "gfx_size": 6496,
+   "gfx_name": "attack_result_text",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 appearVel, s32 duration",
+   "mallocs": [
+    {
+     "count": "effect->numParts",
+     "struct": "AttackResultTextFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "data_sizes": [
+    56
+   ],
+   "removal": [
+    "if (data->timeLeft < 0) { | data->isVisible = false; | data->timeLeft = -1; | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:589: effectRet = fx_attack_result_text(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 73,
+   "name": "small_gold_sparkle",
+   "shim": 2147947472,
+   "rom": {
+    "entry": 3758694400,
+    "dma": [
+     3776560,
+     3778368
+    ],
+    "vram": 3758694400,
+    "gfx": [
+     3778368,
+     3779536
+    ]
+   },
+   "gfx_size": 1168,
+   "gfx_name": "small_gold_sparkle",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SmallGoldSparkleFXData",
+     "struct_size": 36
+    }
+   ],
+   "numParts": [
+    "5"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    180
+   ],
+   "removal": [
+    "part->unk_18++; | if (part->unk_14 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/item_entity.c:1956: fx_small_gold_sparkle(0, item->pos.x, item->pos.y + 16.0f, item->pos.z, 1.0f, 0);",
+    "src/evt/fx_api.c:592: effectRet = fx_small_gold_sparkle(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 74,
+   "name": "flashing_box_shockwave",
+   "shim": 2147947568,
+   "rom": {
+    "entry": 3758702592,
+    "dma": [
+     3779536,
+     3781536
+    ],
+    "vram": 3758702592,
+    "gfx": [
+     3781536,
+     3786112
+    ]
+   },
+   "gfx_size": 4576,
+   "gfx_name": "flashing_box_shockwave",
+   "args": "s32, f32, f32, f32, f32, f32",
+   "main_args": "\n    s32 type,\n    f32 posX,\n    f32 posY,\n    f32 posZ,\n    f32 sizeX,\n    f32 sizeY\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ShockOverlayFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    72
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:595: effectRet = fx_flashing_box_shockwave(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6);"
+   ]
+  },
+  {
+   "id": 75,
+   "name": "balloon",
+   "shim": 2147947664,
+   "rom": {
+    "entry": 3758710784,
+    "dma": [
+     3786112,
+     3787120
+    ],
+    "vram": 3758710784,
+    "gfx": [
+     3787120,
+     3792560
+    ]
+   },
+   "gfx_size": 5440,
+   "gfx_name": "balloon",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "BalloonFXData",
+     "struct_size": 36
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    36
+   ],
+   "removal": [
+    "part->unk_20++; | if (part->unk_1C < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:598: effectRet = fx_balloon(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 76,
+   "name": "floating_rock",
+   "shim": 2147947760,
+   "rom": {
+    "entry": 3758718976,
+    "dma": [
+     3792560,
+     3793904
+    ],
+    "vram": 3758718976,
+    "gfx": [
+     3793904,
+     3795120
+    ]
+   },
+   "gfx_size": 1216,
+   "gfx_name": "floating_rock",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 floorY, f32 fallVelocity, f32 fallAccel, f32 scale, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FloatingRockFXData",
+     "struct_size": 80
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    80
+   ],
+   "removal": [
+    "data->timeLeft--; | data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:601: effectRet = fx_floating_rock(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, iVar9);"
+   ]
+  },
+  {
+   "id": 77,
+   "name": "chomp_drop",
+   "shim": 2147947856,
+   "rom": {
+    "entry": 3758727168,
+    "dma": [
+     3795120,
+     3797824
+    ],
+    "vram": 3758727168,
+    "gfx": [
+     3797824,
+     3802352
+    ]
+   },
+   "gfx_size": 4528,
+   "gfx_name": "chomp_drop",
+   "args": "s32, f32, f32, f32, f32, s32, f32, s32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5, f32 arg6, s32 arg7,\n                                f32 arg8, s32 arg9",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ChompDropFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    72
+   ],
+   "removal": [
+    "data->unk_40--; | data->unk_44++; | if (data->unk_40 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:604: effectRet = fx_chomp_drop(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, fVar9, iVar10);"
+   ]
+  },
+  {
+   "id": 78,
+   "name": "quizmo_stage",
+   "shim": 2147947952,
+   "rom": {
+    "entry": 3758735360,
+    "dma": [
+     3802352,
+     3804864
+    ],
+    "vram": 3758735360,
+    "gfx": [
+     3804864,
+     3834400
+    ]
+   },
+   "gfx_size": 29536,
+   "gfx_name": "quizmo_stage",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "QuizmoStageFXData",
+     "struct_size": 80
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    80
+   ],
+   "removal": [
+    "lifeTime = data->lifetime; | if (data->vanishTimer < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:607: effectRet = fx_quizmo_stage(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 79,
+   "name": "radiating_energy_orb",
+   "shim": 2147948048,
+   "rom": {
+    "entry": 3758743552,
+    "dma": [
+     3834400,
+     3838048
+    ],
+    "vram": 3758743552,
+    "gfx": [
+     3838048,
+     3843472
+    ]
+   },
+   "gfx_size": 5424,
+   "gfx_name": "radiating_energy_orb",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "RadiatingEnergyOrbFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "6"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    312
+   ],
+   "removal": [
+    "part->unk_1C++; | if (part->unk_18 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main",
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:610: effectRet = fx_radiating_energy_orb(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 80,
+   "name": "quizmo_answer",
+   "shim": 2147948144,
+   "rom": {
+    "entry": 3758751744,
+    "dma": [
+     3843472,
+     3843904
+    ],
+    "vram": 3758751744,
+    "gfx": [
+     3843904,
+     3845264
+    ]
+   },
+   "gfx_size": 1360,
+   "gfx_name": "quizmo_answer",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [],
+   "numParts": [],
+   "removal": [
+    "gDPPipeSync(gMainGfxPos++); | gSPSegment(gMainGfxPos++, 0x00, nullptr); | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": []
+  },
+  {
+   "id": 81,
+   "name": "motion_blur_flame",
+   "shim": 2147948240,
+   "rom": {
+    "entry": 3758759936,
+    "dma": [
+     3845264,
+     3847888
+    ],
+    "vram": 3758759936,
+    "gfx": [
+     3847888,
+     3848928
+    ]
+   },
+   "gfx_size": 1040,
+   "gfx_name": "motion_blur_flame",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "MotionBlurFlameFXData",
+     "struct_size": 104
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    104
+   ],
+   "removal": [
+    "} | if (data->unk_50 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:619: effectRet = fx_motion_blur_flame(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 82,
+   "name": "energy_orb_wave",
+   "shim": 2147948336,
+   "rom": {
+    "entry": 3758768128,
+    "dma": [
+     3848928,
+     3851808
+    ],
+    "vram": 3758768128,
+    "gfx": [
+     3851808,
+     3856464
+    ]
+   },
+   "gfx_size": 4656,
+   "gfx_name": "energy_orb_wave",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "EnergyOrbWaveFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    56
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/encounter.c:326: WorldMerleeOrbEffect = fx_energy_orb_wave(0, merlee->pos.x, merlee->pos.y, merlee->pos.z, 0.4f, 0);",
+    "src/encounter.c:327: WorldMerleeWaveEffect = fx_energy_orb_wave(3, merlee->pos.x, merlee->pos.y, merlee->pos.z, 0.00001f, 0);",
+    "src/encounter.c:414: fx_energy_orb_wave(9, var0, var1, var2, 5.0f, 15);",
+    "src/npc.c:1925: npc->decorations[idx] = fx_energy_orb_wave(2, npc->pos.x, npc->pos.y + npc->collisionHeight * 0.5, npc->pos.z, npc->scale.x * 0.8 + 0.2f, -1",
+    "src/npc.c:1947: npc->decorations[idx] = fx_energy_orb_wave(2, npc->pos.x, npc->pos.y + npc->collisionHeight * 0.5, npc->pos.z - 5.0f, 1.0f, 0);",
+    "src/evt/fx_api.c:613: effectRet = fx_energy_orb_wave(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 83,
+   "name": "merlin_house_stars",
+   "shim": 2147948432,
+   "rom": {
+    "entry": 3758776320,
+    "dma": [
+     3856464,
+     3858144
+    ],
+    "vram": 3758776320,
+    "gfx": [
+     3858144,
+     3863536
+    ]
+   },
+   "gfx_size": 5392,
+   "gfx_name": "merlin_house_stars",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "MerlinHouseStarsFXData",
+     "struct_size": 60
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    60
+   ],
+   "removal": [
+    "data->unk_08++; | if (data->unk_04 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:616: effectRet = fx_merlin_house_stars(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 84,
+   "name": "quizmo_audience",
+   "shim": 2147948528,
+   "rom": {
+    "entry": 3758784512,
+    "dma": [
+     3863536,
+     3865248
+    ],
+    "vram": 3758784512,
+    "gfx": [
+     3865248,
+     3877920
+    ]
+   },
+   "gfx_size": 12672,
+   "gfx_name": "quizmo_audience",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "QuizmoAudienceFXData",
+     "struct_size": 268
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    268
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": []
+  },
+  {
+   "id": 85,
+   "name": "butterflies",
+   "shim": 2147948624,
+   "rom": {
+    "entry": 3758792704,
+    "dma": [
+     3877920,
+     3879728
+    ],
+    "vram": 3758792704,
+    "gfx": [
+     3879728,
+     3895584
+    ]
+   },
+   "gfx_size": 15856,
+   "gfx_name": "butterflies",
+   "args": "s32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ButterfliesFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    72
+   ],
+   "removal": [
+    "} | temp_s0->unk_08++; | if (temp_s0->unk_04 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:721: effectRet = fx_butterflies(iVar1, fVar2, fVar3, fVar4);"
+   ]
+  },
+  {
+   "id": 86,
+   "name": "stat_change",
+   "shim": 2147948720,
+   "rom": {
+    "entry": 3758800896,
+    "dma": [
+     3895584,
+     3897856
+    ],
+    "vram": 3758800896,
+    "gfx": [
+     3897856,
+     3909200
+    ]
+   },
+   "gfx_size": 11344,
+   "gfx_name": "stat_change",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 x, f32 y, f32 z, f32 scale, s32 time",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "StatChangeFXData",
+     "struct_size": 68
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    68
+   ],
+   "removal": [
+    "old_unk18 = part->unk_18++; | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:622: effectRet = fx_stat_change(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 87,
+   "name": "snaking_static",
+   "shim": 2147948816,
+   "rom": {
+    "entry": 3758809088,
+    "dma": [
+     3909200,
+     3911824
+    ],
+    "vram": 3758809088,
+    "gfx": [
+     3911824,
+     3916208
+    ]
+   },
+   "gfx_size": 4384,
+   "gfx_name": "snaking_static",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 scale, s32 timeLeft",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SnakingStaticFXData",
+     "struct_size": 68
+    }
+   ],
+   "numParts": [
+    "22"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    1496
+   ],
+   "removal": [
+    "lifeTime = data->lifeTime; | if (timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:625: effectRet = fx_snaking_static(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 88,
+   "name": "thunderbolt_ring",
+   "shim": 2147948912,
+   "rom": {
+    "entry": 3758817280,
+    "dma": [
+     3916208,
+     3918240
+    ],
+    "vram": 3758817280,
+    "gfx": [
+     3918240,
+     3918480
+    ]
+   },
+   "gfx_size": 240,
+   "gfx_name": "thunderbolt_ring",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4, s32 lifeTime",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ThunderboltRingFXData",
+     "struct_size": 52
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    52
+   ],
+   "removal": [
+    "lifeTime = data->lifeTime; | if (timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:628: effectRet = fx_thunderbolt_ring(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 89,
+   "name": "squirt",
+   "shim": 2147949008,
+   "rom": {
+    "entry": 3758825472,
+    "dma": [
+     3918480,
+     3921472
+    ],
+    "vram": 3758825472,
+    "gfx": [
+     3921472,
+     3923952
+    ]
+   },
+   "gfx_size": 2480,
+   "gfx_name": "squirt",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, f32 arg7, s32 arg8",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SquirtFXData",
+     "struct_size": 484
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    484
+   ],
+   "removal": [
+    "data->unk_30++; | if (data->unk_2C < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:631: effectRet = fx_squirt(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, iVar9);"
+   ]
+  },
+  {
+   "id": 90,
+   "name": "water_block",
+   "shim": 2147949104,
+   "rom": {
+    "entry": 3758833664,
+    "dma": [
+     3923952,
+     3927792
+    ],
+    "vram": 3758833664,
+    "gfx": [
+     3927792,
+     3929184
+    ]
+   },
+   "gfx_size": 1392,
+   "gfx_name": "water_block",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z, f32 arg4, s32 duration",
+   "mallocs": [
+    {
+     "expr": "sizeof(*data)"
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "removal": [
+    "water_splash_main(0, data->pos.x, data->pos.y + 24.0f, data->pos.z, 2.0f, 30); | water_splash_main(1, data->pos.x, data->pos.y + 24.0f, data->pos.z, 2.0f, 30); | } | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:634: effectRet = fx_water_block(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 91,
+   "name": "waterfall",
+   "shim": 2147949200,
+   "rom": {
+    "entry": 3758841856,
+    "dma": [
+     3929184,
+     3931088
+    ],
+    "vram": 3758841856,
+    "gfx": [
+     3931088,
+     3931776
+    ]
+   },
+   "gfx_size": 688,
+   "gfx_name": "waterfall",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "WaterfallFXData",
+     "struct_size": 140
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    140
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:637: effectRet = fx_waterfall(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 92,
+   "name": "water_fountain",
+   "shim": 2147949296,
+   "rom": {
+    "entry": 3758850048,
+    "dma": [
+     3931776,
+     3935072
+    ],
+    "vram": 3758850048,
+    "gfx": [
+     3935072,
+     3935952
+    ]
+   },
+   "gfx_size": 880,
+   "gfx_name": "water_fountain",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "WaterFountainFXData",
+     "struct_size": 68
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    68
+   ],
+   "removal": [
+    "} | data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:640: effectRet = fx_water_fountain(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 93,
+   "name": "underwater",
+   "shim": 2147949392,
+   "rom": {
+    "entry": 3758858240,
+    "dma": [
+     3935952,
+     3939696
+    ],
+    "vram": 3758858240,
+    "gfx": [
+     3939696,
+     3941168
+    ]
+   },
+   "gfx_size": 1472,
+   "gfx_name": "underwater",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "UnderwaterFXData",
+     "struct_size": 776
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    776
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:643: effectRet = fx_underwater(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 94,
+   "name": "lightning_bolt",
+   "shim": 2147949488,
+   "rom": {
+    "entry": 3758866432,
+    "dma": [
+     3941168,
+     3944864
+    ],
+    "vram": 3758866432,
+    "gfx": [
+     3944864,
+     3949152
+    ]
+   },
+   "gfx_size": 4288,
+   "gfx_name": "lightning_bolt",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 type,\n    f32 startX,\n    f32 startY,\n    f32 startZ,\n    f32 endX,\n    f32 endY,\n    f32 endZ,\n    f32 scale,\n    s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "LightningBoltFXData",
+     "struct_size": 280
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    280
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:646: effectRet = fx_lightning_bolt(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, iVar9);"
+   ]
+  },
+  {
+   "id": 95,
+   "name": "water_splash",
+   "shim": 2147949584,
+   "rom": {
+    "entry": 3758874624,
+    "dma": [
+     3949152,
+     3952016
+    ],
+    "vram": 3758874624,
+    "gfx": [
+     3952016,
+     3952736
+    ]
+   },
+   "gfx_size": 720,
+   "gfx_name": "water_splash",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "WaterSplashFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "11",
+    "21",
+    "41"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    616,
+    1176,
+    2296
+   ],
+   "removal": [
+    "temp_a1_3 = part->unk_1C; | part->unk_20++; | if (temp_a1_3 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:649: effectRet = fx_water_splash(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 96,
+   "name": "snowman_doll",
+   "shim": 2147949680,
+   "rom": {
+    "entry": 3758882816,
+    "dma": [
+     3952736,
+     3955872
+    ],
+    "vram": 3758882816,
+    "gfx": [
+     3955872,
+     3970256
+    ]
+   },
+   "gfx_size": 14384,
+   "gfx_name": "snowman_doll",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SnowmanDollFXData",
+     "struct_size": 96
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    96
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:652: effectRet = fx_snowman_doll(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 97,
+   "name": "fright_jar",
+   "shim": 2147949776,
+   "rom": {
+    "entry": 3758891008,
+    "dma": [
+     3970256,
+     3972768
+    ],
+    "vram": 3758891008,
+    "gfx": [
+     3972768,
+     4010224
+    ]
+   },
+   "gfx_size": 37456,
+   "gfx_name": "fright_jar",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FrightJarFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    44
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:655: effectRet = fx_fright_jar(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 98,
+   "name": "stop_watch",
+   "shim": 2147949872,
+   "rom": {
+    "entry": 3758899200,
+    "dma": [
+     4010224,
+     4012944
+    ],
+    "vram": 3758899200,
+    "gfx": [
+     4012944,
+     4017376
+    ]
+   },
+   "gfx_size": 4432,
+   "gfx_name": "stop_watch",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "StopWatchFXData",
+     "struct_size": 372
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    372
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:658: effectRet = fx_stop_watch(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 99,
+   "name": "effect_63",
+   "shim": 2147949968,
+   "rom": {
+    "entry": 3758907392,
+    "dma": [
+     4017376,
+     4020704
+    ],
+    "vram": 3758907392,
+    "gfx": [
+     4020704,
+     4028064
+    ]
+   },
+   "gfx_size": 7360,
+   "gfx_name": "effect_63",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32, s32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    f32 arg5,\n    f32 arg6,\n    f32 arg7,\n    s32 arg8,\n    s32 arg9\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "Effect63FXData",
+     "struct_size": 124
+    }
+   ],
+   "numParts": [
+    "1",
+    "8"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    124,
+    992
+   ],
+   "removal": [
+    "} | if (part->unk_20 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:661: effectRet = fx_effect_63(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, iVar9, iVar10);"
+   ]
+  },
+  {
+   "id": 100,
+   "name": "throw_spiny",
+   "shim": 2147950064,
+   "rom": {
+    "entry": 3758915584,
+    "dma": [
+     4028064,
+     4029936
+    ],
+    "vram": 3758915584,
+    "gfx": [
+     4029936,
+     4032512
+    ]
+   },
+   "gfx_size": 2576,
+   "gfx_name": "throw_spiny",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, f32 arg7, s32 time",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ThrowSpinyFXData",
+     "struct_size": 108
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    108
+   ],
+   "removal": [
+    "spinyObject->lifeDuration++; | if (spinyObject->life < 0) { | remove_effect(effectInstance);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:664: effectRet = fx_throw_spiny(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, iVar9);"
+   ]
+  },
+  {
+   "id": 101,
+   "name": "effect_65",
+   "shim": 2147950160,
+   "rom": {
+    "entry": 3758923776,
+    "dma": [
+     4032512,
+     4035808
+    ],
+    "vram": 3758923776,
+    "gfx": [
+     4035808,
+     4037008
+    ]
+   },
+   "gfx_size": 1200,
+   "gfx_name": "effect_65",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 variation,\n    f32 posX,\n    f32 posY,\n    f32 posZ,\n    f32 scale,\n    s32 duration\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "Effect65FXData",
+     "struct_size": 804
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    804
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main",
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:667: effectRet = fx_effect_65(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 102,
+   "name": "tubba_heart_attack",
+   "shim": 2147950256,
+   "rom": {
+    "entry": 3758931968,
+    "dma": [
+     4037008,
+     4040832
+    ],
+    "vram": 3758931968,
+    "gfx": [
+     4040832,
+     4042176
+    ]
+   },
+   "gfx_size": 1344,
+   "gfx_name": "tubba_heart_attack",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 type,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 duration\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "TubbaHeartAttackFXData",
+     "struct_size": 1944
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    1944
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:670: effectRet = fx_tubba_heart_attack(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 103,
+   "name": "whirlwind",
+   "shim": 2147950352,
+   "rom": {
+    "entry": 3758940160,
+    "dma": [
+     4042176,
+     4045872
+    ],
+    "vram": 3758940160,
+    "gfx": [
+     4045872,
+     4047136
+    ]
+   },
+   "gfx_size": 1264,
+   "gfx_name": "whirlwind",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "effect->numParts",
+     "struct": "WhirlwindFXData",
+     "struct_size": 324
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "data_sizes": [
+    324
+   ],
+   "removal": [
+    "} | part->unk_14++; | if (part->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:673: effectRet = fx_whirlwind(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 104,
+   "name": "red_impact",
+   "shim": 2147950448,
+   "rom": {
+    "entry": 3758948352,
+    "dma": [
+     4047136,
+     4050032
+    ],
+    "vram": 3758948352,
+    "gfx": [
+     3544752,
+     3547680
+    ]
+   },
+   "gfx_size": 2928,
+   "gfx_name": "shockwave",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "RedImpactFXData",
+     "struct_size": 88
+    }
+   ],
+   "numParts": [
+    "7",
+    "temp"
+   ],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->unk_28--; | if (part->unk_28 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:676: effectRet = fx_red_impact(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 105,
+   "name": "floating_cloud_puff",
+   "shim": 2147950544,
+   "rom": {
+    "entry": 3758956544,
+    "dma": [
+     4050032,
+     4051344
+    ],
+    "vram": 3758956544,
+    "gfx": [
+     4051344,
+     4051744
+    ]
+   },
+   "gfx_size": 400,
+   "gfx_name": "floating_cloud_puff",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FloatingCloudPuffFXData",
+     "struct_size": 60
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    60
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:679: effectRet = fx_floating_cloud_puff(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 106,
+   "name": null,
+   "shim": 2147950640,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 107,
+   "name": "energy_in_out",
+   "shim": 2147950736,
+   "rom": {
+    "entry": 3758972928,
+    "dma": [
+     4051744,
+     4055600
+    ],
+    "vram": 3758972928,
+    "gfx": [
+     4055600,
+     4057792
+    ]
+   },
+   "gfx_size": 2192,
+   "gfx_name": "energy_in_out",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "EnergyInOutFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "D_E00D6E74[arg0]"
+   ],
+   "count_adjust": [],
+   "removal": [
+    "part->unk_14++; | if (part->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main",
+    "update"
+   ],
+   "spawners": [
+    "src/encounter.c:404: fx_energy_in_out(6, var0, var1, var2, 1.2f, 30);",
+    "src/evt/fx_api.c:682: effectRet = fx_energy_in_out(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 108,
+   "name": "tattle_window",
+   "shim": 2147950832,
+   "rom": {
+    "entry": 3758981120,
+    "dma": [
+     4057792,
+     4059968
+    ],
+    "vram": 3758981120,
+    "gfx": [
+     4059968,
+     4060480
+    ]
+   },
+   "gfx_size": 512,
+   "gfx_name": "tattle_window",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z, f32 arg4, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "TattleWindowFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    56
+   ],
+   "removal": [
+    "unk_10 = part->timeLeft; | if (unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:685: effectRet = fx_tattle_window(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 109,
+   "name": "shiny_flare",
+   "shim": 2147950928,
+   "rom": {
+    "entry": 3758989312,
+    "dma": [
+     4060480,
+     4061808
+    ],
+    "vram": 3758989312,
+    "gfx": [
+     4061808,
+     4062576
+    ]
+   },
+   "gfx_size": 768,
+   "gfx_name": "shiny_flare",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ShinyFlareFXData",
+     "struct_size": 48
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    48
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:688: effectRet = fx_shiny_flare(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 110,
+   "name": "huff_puff_breath",
+   "shim": 2147951024,
+   "rom": {
+    "entry": 3758997504,
+    "dma": [
+     4062576,
+     4064192
+    ],
+    "vram": 3758997504,
+    "gfx": [
+     4064192,
+     4065824
+    ]
+   },
+   "gfx_size": 1632,
+   "gfx_name": "huff_puff_breath",
+   "args": "s32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 angle, f32 speed, f32 scale, s32 timeLeft",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "HuffPuffBreathFXData",
+     "struct_size": 80
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    80
+   ],
+   "removal": [
+    "temp_a2 = ++data->lifeTime; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:691: effectRet = fx_huff_puff_breath(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8);"
+   ]
+  },
+  {
+   "id": 111,
+   "name": "cold_breath",
+   "shim": 2147951120,
+   "rom": {
+    "entry": 3759005696,
+    "dma": [
+     4065824,
+     4068352
+    ],
+    "vram": 3759005696,
+    "gfx": [
+     4068352,
+     4077408
+    ]
+   },
+   "gfx_size": 9056,
+   "gfx_name": "cold_breath",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 posX, f32 posY, f32 posZ, f32 scale, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ColdBreathFXData",
+     "struct_size": 68
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    68
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/entity/Block.c:52: fx_cold_breath(0, entity->pos.x, entity->pos.y, entity->pos.z, 1.0f, 0x3C);",
+    "src/entity/ItemBlock.c:87: TriggerBlockVanishEffect = fx_cold_breath(0, entity->pos.x, entity->pos.y, entity->pos.z, 1.0f, 0x3C);",
+    "src/entity/Switch.c:433: fx_cold_breath(0, entity->pos.x, entity->pos.y, entity->pos.z, 1.0f, 60);",
+    "src/evt/fx_api.c:694: effectRet = fx_cold_breath(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 112,
+   "name": "embers",
+   "shim": 2147951216,
+   "rom": {
+    "entry": 3759013888,
+    "dma": [
+     4077408,
+     4080192
+    ],
+    "vram": 3759013888,
+    "gfx": [
+     4080192,
+     4081168
+    ]
+   },
+   "gfx_size": 976,
+   "gfx_name": "embers",
+   "args": "s32, f32, f32, f32, f32, f32, f32, s32, s32, f32, f32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    f32 arg5,\n    f32 arg6,\n    s32 arg7,\n    s32 arg8,\n    f32 arg9,\n    f32 argA\n",
+   "mallocs": [
+    {
+     "count": "arg7",
+     "struct": "EmbersFXData",
+     "struct_size": 112
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "} | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:697: effectRet = fx_embers(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8, iVar9, fVar10, fVar11);"
+   ]
+  },
+  {
+   "id": 113,
+   "name": "hieroglyphs",
+   "shim": 2147951312,
+   "rom": {
+    "entry": 3759022080,
+    "dma": [
+     4081168,
+     4083792
+    ],
+    "vram": 3759022080,
+    "gfx": [
+     4083792,
+     4088576
+    ]
+   },
+   "gfx_size": 4784,
+   "gfx_name": "hieroglyphs",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4, s32 timeLeft",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "HieroglyphsFXData",
+     "struct_size": 60
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    60
+   ],
+   "removal": [
+    "} | temp_a2 = ++data->lifeTime; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:700: effectRet = fx_hieroglyphs(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 114,
+   "name": "misc_particles",
+   "shim": 2147951408,
+   "rom": {
+    "entry": 3759030272,
+    "dma": [
+     4088576,
+     4092256
+    ],
+    "vram": 3759030272,
+    "gfx": [
+     4092256,
+     4099120
+    ]
+   },
+   "gfx_size": 6864,
+   "gfx_name": "misc_particles",
+   "args": "s32, f32, f32, f32, f32, f32, f32, s32, s32",
+   "main_args": "\n    s32 variation,\n    f32 posX,\n    f32 posY,\n    f32 posZ,\n    f32 scaleX,\n    f32 scaleY,\n    f32 arg6,\n    s32 numParticles,\n    s32 duration\n",
+   "mallocs": [
+    {
+     "count": "numParticles",
+     "struct": "MiscParticlesFXData",
+     "struct_size": 100
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "particle->lifetime++; | if (particle->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main",
+    "update"
+   ],
+   "spawners": [
+    "src/npc.c:2264: fx_misc_particles(3, x, y, z,  13.0f, 10.0f, 1.0f, 5, 30);",
+    "src/npc.c:2275: fx_misc_particles(3, npc->pos.x + (npc->collisionDiameter * sinTheta), npc->pos.y + 1.5f,",
+    "src/world/surfaces.c:99: fx_misc_particles(3, x, y, z, 13.0f, 10.0f, 1.0f, 5, 30);",
+    "src/world/surfaces.c:111: fx_misc_particles(3, x, y, z, playerStatus->colliderDiameter, 10.0f, 1.0f, 5, 40);",
+    "src/world/surfaces.c:118: fx_misc_particles(",
+    "src/world/surfaces.c:157: fx_misc_particles(",
+    "src/evt/fx_api.c:703: effectRet = fx_misc_particles(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, iVar8, iVar9);"
+   ]
+  },
+  {
+   "id": 115,
+   "name": "static_status",
+   "shim": 2147951504,
+   "rom": {
+    "entry": 3759038464,
+    "dma": [
+     4099120,
+     4101584
+    ],
+    "vram": 3759038464,
+    "gfx": [
+     4101584,
+     4102544
+    ]
+   },
+   "gfx_size": 960,
+   "gfx_name": "static_status",
+   "args": "s32, f32, f32, f32, f32, s32, s32",
+   "main_args": "\n    s32 type,\n    f32 x,\n    f32 y,\n    f32 z,\n    f32 scale,\n    s32 numBolts,\n    s32 duration",
+   "mallocs": [
+    {
+     "count": "numBolts",
+     "struct": "StaticStatusFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [],
+   "count_adjust": [
+    "++"
+   ],
+   "removal": [
+    "part->lifetime++; | if (part->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/world/partner/watt.c:35: N(StaticEffect) = fx_static_status(0, npc->pos.x, npc->pos.y + 13.0f, npc->pos.z, 0.9f, 5, 0);",
+    "src/evt/fx_api.c:706: effectRet = fx_static_status(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6, iVar7);"
+   ]
+  },
+  {
+   "id": 116,
+   "name": "moving_cloud",
+   "shim": 2147951600,
+   "rom": {
+    "entry": 3759046656,
+    "dma": [
+     4102544,
+     4104144
+    ],
+    "vram": 3759046656,
+    "gfx": [
+     4104144,
+     4104672
+    ]
+   },
+   "gfx_size": 528,
+   "gfx_name": "moving_cloud",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32, f32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    f32 arg5,\n    f32 arg6,\n    f32 arg7,\n    f32 arg8\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "MovingCloudFXData",
+     "struct_size": 72
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    72
+   ],
+   "removal": [
+    "data->unk_20++; | if (data->unk_1C < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:709: effectRet = fx_moving_cloud(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, fVar9);"
+   ]
+  },
+  {
+   "id": 117,
+   "name": "effect_75",
+   "shim": 2147951696,
+   "rom": {
+    "entry": 3759054848,
+    "dma": [
+     4104672,
+     4107360
+    ],
+    "vram": 3759054848,
+    "gfx": [
+     4107360,
+     4114080
+    ]
+   },
+   "gfx_size": 6720,
+   "gfx_name": "effect_75",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 scale, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "Effect75FXData",
+     "struct_size": 128
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    128
+   ],
+   "removal": [
+    "} | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:712: effectRet = fx_effect_75(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 118,
+   "name": null,
+   "shim": 2147951792,
+   "rom": {
+    "entry": 0,
+    "dma": [
+     0,
+     0
+    ],
+    "vram": 0,
+    "gfx": [
+     0,
+     0
+    ]
+   },
+   "gfx_size": 0,
+   "gfx_name": null
+  },
+  {
+   "id": 119,
+   "name": "firework_rocket",
+   "shim": 2147951888,
+   "rom": {
+    "entry": 3759185920,
+    "dma": [
+     4114080,
+     4118096
+    ],
+    "vram": 3759185920,
+    "gfx": [
+     4118096,
+     4118464
+    ]
+   },
+   "gfx_size": 368,
+   "gfx_name": "firework_rocket",
+   "args": "s32, f32, f32, f32, f32, f32, f32, f32, s32",
+   "main_args": "s32 variation, f32 centerX, f32 centerY, f32 centerZ, f32 velX, f32 velY, f32 velZ, f32 radius, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "FireworkRocketFXData",
+     "struct_size": 176
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    176
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update",
+    "appendGfx"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:715: effectRet = fx_firework_rocket(iVar1, fVar2, fVar3, fVar4, fVar5, fVar6, fVar7, fVar8, iVar9);"
+   ]
+  },
+  {
+   "id": 120,
+   "name": "peach_star_beam",
+   "shim": 2147951984,
+   "rom": {
+    "entry": 3759194112,
+    "dma": [
+     4118464,
+     4121136
+    ],
+    "vram": 3759194112,
+    "gfx": [
+     4121136,
+     4143072
+    ]
+   },
+   "gfx_size": 21936,
+   "gfx_name": "peach_star_beam",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 type, f32 x, f32 y, f32 z, f32 arg4, s32 duration",
+   "mallocs": [
+    {
+     "expr": "sizeof(*data)"
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:718: effectRet = fx_peach_star_beam(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 121,
+   "name": "chapter_change",
+   "shim": 2147952080,
+   "rom": {
+    "entry": 3759203116,
+    "dma": [
+     4143072,
+     4145440
+    ],
+    "vram": 3759202304,
+    "gfx": [
+     4145440,
+     4193712
+    ]
+   },
+   "gfx_size": 48272,
+   "gfx_name": "chapter_change",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 arg3, f32 arg4, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "ChapterChangeFXData",
+     "struct_size": 88
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    88
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:724: effectRet = fx_chapter_change(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 122,
+   "name": "ice_shard",
+   "shim": 2147952176,
+   "rom": {
+    "entry": 3759210496,
+    "dma": [
+     4193712,
+     4195968
+    ],
+    "vram": 3759210496,
+    "gfx": [
+     4195968,
+     4200464
+    ]
+   },
+   "gfx_size": 4496,
+   "gfx_name": "ice_shard",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 type,\n    f32 posX,\n    f32 posY,\n    f32 posZ,\n    f32 scale,\n    s32 duration\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "IceShardFXData",
+     "struct_size": 92
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    92
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:727: effectRet = fx_ice_shard(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 123,
+   "name": "spirit_card",
+   "shim": 2147952272,
+   "rom": {
+    "entry": 3759218688,
+    "dma": [
+     4200464,
+     4202096
+    ],
+    "vram": 3759218688,
+    "gfx": [
+     4202096,
+     4220064
+    ]
+   },
+   "gfx_size": 17968,
+   "gfx_name": "spirit_card",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SpiritCardFXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    56
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:730: effectRet = fx_spirit_card(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 124,
+   "name": "lil_oink",
+   "shim": 2147952368,
+   "rom": {
+    "entry": 3759226880,
+    "dma": [
+     4220064,
+     4221968
+    ],
+    "vram": 3759226880,
+    "gfx": [
+     4221968,
+     4235264
+    ]
+   },
+   "gfx_size": 13296,
+   "gfx_name": "lil_oink",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "LilOinkFXData",
+     "struct_size": 328
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    328
+   ],
+   "removal": [],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:733: effectRet = fx_lil_oink(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 125,
+   "name": "something_rotating",
+   "shim": 2147952464,
+   "rom": {
+    "entry": 3759235072,
+    "dma": [
+     4235264,
+     4238784
+    ],
+    "vram": 3759235072,
+    "gfx": [
+     4202096,
+     4220064
+    ]
+   },
+   "gfx_size": 17968,
+   "gfx_name": "spirit_card",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "\n    s32 arg0,\n    f32 arg1,\n    f32 arg2,\n    f32 arg3,\n    f32 arg4,\n    s32 arg5\n",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "SomethingRotatingFXData",
+     "struct_size": 48
+    }
+   ],
+   "numParts": [
+    "8"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    384
+   ],
+   "removal": [
+    "part->unk_14++; | if (part->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:736: effectRet = fx_something_rotating(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 126,
+   "name": "breaking_junk",
+   "shim": 2147952560,
+   "rom": {
+    "entry": 3759243264,
+    "dma": [
+     4238784,
+     4240816
+    ],
+    "vram": 3759243264,
+    "gfx": [
+     4240816,
+     4242400
+    ]
+   },
+   "gfx_size": 1584,
+   "gfx_name": "breaking_junk",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 x, f32 y, f32 z, f32 scale, s32 time",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "BreakingJunkFXData",
+     "struct_size": 60
+    }
+   ],
+   "numParts": [
+    "6"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    360
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:739: effectRet = fx_breaking_junk(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 127,
+   "name": "partner_buff",
+   "shim": 2147952656,
+   "rom": {
+    "entry": 3759251456,
+    "dma": [
+     4242400,
+     4245760
+    ],
+    "vram": 3759251456,
+    "gfx": [
+     4245760,
+     4252928
+    ]
+   },
+   "gfx_size": 7168,
+   "gfx_name": "partner_buff",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 useRandomValues, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 duration",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "PartnerBuffFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    44
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:742: effectRet = fx_partner_buff(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 128,
+   "name": "quizmo_assistant",
+   "shim": 2147952752,
+   "rom": {
+    "entry": 3759259648,
+    "dma": [
+     4252928,
+     4254272
+    ],
+    "vram": 3759259648,
+    "gfx": [
+     4254272,
+     4264784
+    ]
+   },
+   "gfx_size": 10512,
+   "gfx_name": "quizmo_assistant",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "QuizmoAssistantFXData",
+     "struct_size": 32
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    32
+   ],
+   "removal": [
+    "data->lifetime++; | if (data->vanishTimer < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:745: effectRet = fx_quizmo_assistant(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 129,
+   "name": "ice_pillar",
+   "shim": 2147952848,
+   "rom": {
+    "entry": 3759267840,
+    "dma": [
+     4264784,
+     4266880
+    ],
+    "vram": 3759267840,
+    "gfx": [
+     4266880,
+     4271536
+    ]
+   },
+   "gfx_size": 4656,
+   "gfx_name": "ice_pillar",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 x, f32 y, f32 z, f32 scale, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "IcePillarFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    44
+   ],
+   "removal": [
+    "iceShard->data.iceShard->vel.z = 0; | iceShard->data.iceShard->gravAccel = -0.1f; | } | remove_effect(data->miscParticles);",
+    "iceShard->data.iceShard->gravAccel = -0.1f; | } | remove_effect(data->miscParticles); | remove_effect(effect);"
+   ],
+   "rand": [
+    "update"
+   ],
+   "spawners": [
+    "src/evt/fx_api.c:748: effectRet = fx_ice_pillar(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 130,
+   "name": "sun",
+   "shim": 2147952944,
+   "rom": {
+    "entry": 3759276032,
+    "dma": [
+     4271536,
+     4273504
+    ],
+    "vram": 3759276032,
+    "gfx": [
+     4273504,
+     4276064
+    ]
+   },
+   "gfx_size": 2560,
+   "gfx_name": "sun",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 shineFromRight, f32 offsetX, f32 offsetY, f32 offsetZ, f32 arg4, s32 duration",
+   "mallocs": [
+    {
+     "expr": "sizeof(*data)"
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "removal": [
+    "data->lifeTime = 256; | } | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:751: effectRet = fx_sun(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 131,
+   "name": "star_spirits_energy",
+   "shim": 2147953040,
+   "rom": {
+    "entry": 3759284224,
+    "dma": [
+     4276064,
+     4279376
+    ],
+    "vram": 3759284224,
+    "gfx": [
+     4279376,
+     4301040
+    ]
+   },
+   "gfx_size": 21664,
+   "gfx_name": "star_spirits_energy",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "StarSpiritsEnergyFXData",
+     "struct_size": 120
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    120
+   ],
+   "removal": [
+    "data->unk_18++; | if (data->unk_14 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:754: effectRet = fx_star_spirits_energy(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 132,
+   "name": "pink_sparkles",
+   "shim": 2147953136,
+   "rom": {
+    "entry": 3759292416,
+    "dma": [
+     4301040,
+     4304160
+    ],
+    "vram": 3759292416,
+    "gfx": [
+     3408576,
+     3413328
+    ]
+   },
+   "gfx_size": 4752,
+   "gfx_name": "sparkles",
+   "args": "s32, f32, f32, f32, f32, f32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "PinkSparklesFXData",
+     "struct_size": 44
+    }
+   ],
+   "numParts": [
+    "101"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    4444
+   ],
+   "removal": [
+    "} | if (count >= effect->numParts - 1) { | remove_effect(effect);"
+   ],
+   "rand": [
+    "main"
+   ],
+   "spawners": [
+    "src/world/action/sneaky_parasol.c:378: fx_pink_sparkles(playerStatus->availableDisguiseType - 1,",
+    "src/evt/fx_api.c:757: effectRet = fx_pink_sparkles(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 133,
+   "name": "star_outline",
+   "shim": 2147953232,
+   "rom": {
+    "entry": 3759300608,
+    "dma": [
+     4304160,
+     4307296
+    ],
+    "vram": 3759300608,
+    "gfx": [
+     4307296,
+     4310368
+    ]
+   },
+   "gfx_size": 3072,
+   "gfx_name": "star_outline",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 posX, f32 posY, f32 posZ, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "StarOutlineFXData",
+     "struct_size": 88
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    88
+   ],
+   "removal": [
+    "data->lifeTime++; | if (data->timeLeft < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:760: effectRet = fx_star_outline(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  },
+  {
+   "id": 134,
+   "name": "effect_86",
+   "shim": 2147953328,
+   "rom": {
+    "entry": 3759308800,
+    "dma": [
+     4310368,
+     4311584
+    ],
+    "vram": 3759308800,
+    "gfx": [
+     4311584,
+     4314960
+    ]
+   },
+   "gfx_size": 3376,
+   "gfx_name": "effect_86",
+   "args": "s32, f32, f32, f32, f32, s32",
+   "main_args": "s32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5",
+   "mallocs": [
+    {
+     "count": "numParts",
+     "struct": "Effect86FXData",
+     "struct_size": 56
+    }
+   ],
+   "numParts": [
+    "1"
+   ],
+   "count_adjust": [],
+   "data_sizes": [
+    56
+   ],
+   "removal": [
+    "data->unk_14++; | if (data->unk_10 < 0) { | remove_effect(effect);"
+   ],
+   "rand": [],
+   "spawners": [
+    "src/evt/fx_api.c:763: effectRet = fx_effect_86(iVar1, fVar2, fVar3, fVar4, fVar5, iVar6);"
+   ]
+  }
+ ]
+}
