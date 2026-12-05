@@ -18,7 +18,7 @@ from heapsim import Heap, apply_event, MALLOC, MALLOC_TAIL, FREE, REALLOC, HEAD_
 
 POP = 0x8010D85C
 TX, TZ = -115.0, -112.0
-FXPARTS = {0x78: 1, 0xCC: 3, 0xDC: 5, 0x38: 1, 0x16C: 6}
+FXPARTS = {0x78: 1, 0xCC: 3, 0xD0: 3, 0xDC: 5, 0x38: 1, 0x16C: 6}
 TMPROOT = '/dev/shm/pmbot/apglib'
 
 
@@ -110,6 +110,11 @@ def do(R, a):
     elif k == 'mjump':                    # jump while moving toward yaw a[1] (A held 5), neutral after takeoff, wait a[2]
         for i in range(5): R.step(A, *stick_world(R.e, a[1], 60), 2)
         for i in range(a[2] if len(a) > 2 else 30): R.step()
+    elif k == 'rjump':                    # run toward yaw a[1] for a[2] steps (dust), jump keeping the stick 3 steps,
+        for i in range(a[2]): R.step(0, *stick_world(R.e, a[1]), 2)        # then neutral (landing dust); wait a[3]
+        for i in range(3): R.step(A, *stick_world(R.e, a[1]), 2)
+        for i in range(2): R.step(A, 0, 0, 2)
+        for i in range(a[3] if len(a) > 3 else 30): R.step()
     elif k == 'spin':
         for i in range(2): R.step(Z, 0, 0, 2)
         for i in range(a[1] if len(a) > 1 else 20): R.step()

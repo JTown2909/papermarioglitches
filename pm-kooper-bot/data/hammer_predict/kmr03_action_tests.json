@@ -1,0 +1,191 @@
+{
+"act_items_108.json": {
+"action": "items",
+"state": "hit108.st",
+"game_still_running": true,
+"after": {
+"mode": 4,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 186,
+"used": 316624,
+"free": 26192,
+"largest_free": 20384,
+"nodes": 750
+}
+},
+"act_pause_060.json": {
+"action": "pause",
+"state": "hit060.st",
+"game_still_running": true,
+"after": {
+"mode": 4,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 326,
+"used": 232592,
+"free": 110672,
+"largest_free": 105984,
+"nodes": 533
+}
+},
+"act_pause_080.json": {
+"action": "pause",
+"state": "hit080.st",
+"game_still_running": true,
+"after": {
+"mode": 4,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 326,
+"used": 269712,
+"free": 73296,
+"largest_free": 67968,
+"nodes": 629
+}
+},
+"act_room_108.json": {
+"action": "room",
+"state": "hit108.st",
+"game_still_running": true,
+"after": {
+"mode": 4,
+"where": [
+0,
+3,
+0
+],
+"x": 485.0,
+"z": 9.0,
+"action": 0,
+"frame": 666,
+"used": 109552,
+"free": 234464,
+"largest_free": 233792,
+"nodes": 211
+}
+},
+"act_tattle_105.json": {
+"action": "tattle",
+"state": "hit105.st",
+"game_still_running": true,
+"after": {
+"mode": 4,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 580,
+"used": 311056,
+"free": 31776,
+"largest_free": 25536,
+"nodes": 737
+}
+},
+"act_tattle_108.json": {
+"action": "tattle",
+"state": "hit108.st",
+"game_still_running": true,
+"after": {
+"mode": 4,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 580,
+"used": 321392,
+"free": 21424,
+"largest_free": 15616,
+"nodes": 751
+}
+},
+"act_pause_085.jsonl": [
+{
+"halt": true,
+"hit": 0,
+"seconds_without_a_step": 26,
+"mode": 11,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 90,
+"used": 273936,
+"free": 69024,
+"largest_free": 63296,
+"nodes": 649
+}
+],
+"act_pause_090.jsonl": [
+{
+"halt": true,
+"hit": 0,
+"seconds_without_a_step": 26,
+"mode": 11,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 89,
+"used": 283216,
+"free": 59712,
+"largest_free": 53856,
+"nodes": 671
+}
+],
+"act_pause_100.jsonl": [
+{
+"halt": true,
+"hit": 0,
+"seconds_without_a_step": 26,
+"mode": 11,
+"where": [
+0,
+2,
+0
+],
+"x": 190.5,
+"z": 308.3,
+"action": 0,
+"frame": 91,
+"used": 307392,
+"free": 35504,
+"largest_free": 30208,
+"nodes": 718
+}
+]
+}

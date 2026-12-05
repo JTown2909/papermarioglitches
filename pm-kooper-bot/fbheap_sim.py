@@ -46,6 +46,7 @@ class Heaps:
     def __init__(self, e):
         self.h = {HEAD_GENERAL: BHeap.from_emu(e, HEAD_GENERAL, NEXT_ID), HEAD_BATTLE: BHeap.from_emu(e, HEAD_BATTLE, NEXT_ID)}
         self.other = 0                                   # heap calls on any other head (none expected)
+        self.cross = []                                  # frees whose block lies in the other heap (see cross_free)
 
     def apply(self, ev):
         h = self.h.get(ev['a0'])
@@ -54,7 +55,13 @@ class Heaps:
         pc = ev['pc']
         if pc == MALLOC: return h.malloc(ev['a1'], ev)
         if pc == MALLOC_TAIL: return h.malloc_tail(ev['a1'], ev)
-        if pc == FREE: h.free(ev['a1']); return None
+        if pc == FREE:
+            node = ev['a1'] - 0x10
+            if ev['a1'] and node not in h.n:
+                for hd2, h2 in self.h.items():
+                    if h2 is not h and node in h2.n:
+                        self.cross.append(ev); cross_free(h2, node, h); return None
+            h.free(ev['a1']); return None
         if pc == REALLOC: return h.realloc(ev['a1'], ev['a2'], ev)
 
     def check(self, e):
@@ -63,6 +70,19 @@ class Heaps:
 
     def resync(self, e, hd):
         self.h[hd] = BHeap.from_emu(e, hd, NEXT_ID)
+
+
+def cross_free(h2, node, h):
+    """_heap_free(head of h, block that lives in h2): the game frees the node itself and merges it with the next node
+    when that one is free; the previous-node walk starts at h's head and never meets the node (the battle heap lies
+    above the general heap, so the walk stops at once), so there is no merge with the previous node."""
+    if not h2.n[node][2]: return 1
+    nxt, cur_len = h2.n[node][0], h2.n[node][1]
+    if nxt and not h2.n[nxt][2]:
+        cur_len += h2.n[nxt][1] + 0x10
+        dead = nxt; nxt = h2.n[nxt][0]; del h2.n[dead]
+    h2.n[node] = [nxt, cur_len, 0, h2.n[node][3]]
+    return 0
 
 
 def effect_slots(e):

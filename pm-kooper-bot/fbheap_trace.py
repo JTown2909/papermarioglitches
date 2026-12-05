@@ -9,6 +9,7 @@ Variants (JSON list, each a dict; all keys optional):
   idle   : extra idle frames at Mario's T6 menu before the Charge inputs
   K      : popup A frame (confirm-relative; default 77; -1 = no press)
   P      : Lakilester's Do Nothing confirm frame (charge-confirm-relative; default ready + 1)
+  Pd     : P = ready + 1 + Pd
   hold   : inputs during Bowser's turn (from P + 1): none | A | B | mashA | mashB | mashAB | stick | Z | R | C | start | guard
   pre    : inputs on the Strategies menu wait before P (none | stick-left | Z | B-held is not used: B backs out) -> none|Z|R
 Run from /tmp/claude-0/pm/bot1:
@@ -70,7 +71,9 @@ class TRun(Run):
                 d.append((nm, x['a0'] if x['a0'] < 0x80000000 else x['a0'] - (1 << 32)))
                 order.append('r:' + nm)
             elif pc in HEAP_FNS:
+                nc = len(self.H.cross)
                 r = self.H.apply(x)
+                if len(self.H.cross) > nc: fx.append(('xfree', '%08x' % x['a1'], '%08x' % x['caller'], '%08x' % x['ra']))
                 if x['a0'] in nh: nh[x['a0']] += 1; self.nheap[x['a0']] += 1
                 order.append('%s%s:%x' % ('g' if x['a0'] == HEAD_GENERAL else 'b',
                                           {MALLOC: 'm', MALLOC_TAIL: 't', FREE: 'f', REALLOC: 'r'}[pc], x['a1']))
@@ -109,7 +112,7 @@ def play(r, v):
     r.idle(20)
     for b, y, k in pitems_dn(): r.step(b, y); r.idle(k - 1)
     ready = r.f - M
-    P = v.get('P') or ready + 1
+    P = v.get('P') or ready + 1 + v.get('Pd', 0)
     if ready >= P: return dict(v=v, skip=True, ready=ready)
     pre = v.get('pre', 'none')
     while r.f < M + P:

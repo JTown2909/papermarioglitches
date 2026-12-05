@@ -17,7 +17,7 @@ def rows(path, off=0):
         if k == 'M' and e['a1'] == 0x14:
             nx = next((x for x in ev[i + 1:i + 4] if x['pc'] == MALLOC and x['a1'] != 0x400), None)
             if nx: tag = 'fx%s' % FX.get(nx['a1'], '?%x' % nx['a1'])
-        out.append((e['step'] - off, e['frame'], k, e['a1'], r, e['caller'], tag))
+        out.append((e['step'] - off, e.get('frame', -1), k, e['a1'], r, e['caller'], tag))
     return out, d.get('result')
 if __name__ == '__main__':
     rs, res = rows(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0)

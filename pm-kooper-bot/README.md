@@ -2964,7 +2964,7 @@ Checked in the emulator (`kpa62_runner.py`, Laki placed beside Mario as setup on
 | Leak per press, by spacing between presses | 1.4–2.4 KB |
 | Fastest leak (mashing) | about 7 KB per second |
 | Hits until the heap runs out, from this save (`kmr03_leak_fill.py`) | about 108 |
-| What fails | The hammer impact effect's data allocation gets null on hit 109, and the effect code's assert halts the game |
+| What fails | The hammer impact effect's data allocation gets null on hit 109, and the effect code's assert halts the game. **Corrected (2026-12-05, `notes_hammer_predict.md`):** in the debugger the first NULL at hit 109 was the third shiver's imgfx vertex buffers (no null check: a freeze); the impact effect graphics assert is the other possible first failure, by the room's ambient-effect phase. Unpausing or ending a battle freezes from hit ~71-81 (the 42 KB map background load gets NULL) |
 | Room change | `load_map_by_IDs` recreates the general heap on every map load, so the leak is gone in the next room (215,888 → 109,552 bytes used after 50 hits) |
 
 **Pausing** (`kmr03_pause_leak.py`; 10 hits, each followed by a pause at +D steps for P steps):

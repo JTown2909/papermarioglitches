@@ -2,8 +2,10 @@
 general-heap events it causes (effect type / part count, sizes, relative step, lifetime in steps, gfx loads).
 usage: apglib_lib.py BASE.st OUT.json [SETTLE]
   BASE.st: e.g. /dev/shm/pmbot/apglib/ub.st (Mario standing under the Super Block on block 22)
-Each action runs after SETTLE idle steps (default 40) and is followed by 60 idle steps."""
-import json, sys
+Each action runs after SETTLE idle steps (default 40) and is followed by 60 idle steps.
+env PREGOTO=x,z: walk there first (before the settle wait), e.g. -165,-112 (off the block's shadow, so jumps land)
+or -165,-138 (back wall, for wall swings).  env ONLY=substring: run only actions whose repr contains it."""
+import json, os, sys
 from apglib import *
 
 ACTIONS = [
@@ -44,7 +46,10 @@ settle = int(sys.argv[3]) if len(sys.argv) > 3 else 40
 R = Rec()
 lib = {}
 for a in ACTIONS:
+    if os.environ.get('ONLY') and not any(o in repr(a) for o in os.environ['ONLY'].split('|')): continue
     R.load(base)
+    if os.environ.get('PREGOTO'):
+        do(R, ('goto',) + tuple(float(v) for v in os.environ['PREGOTO'].split(',')))
     for i in range(settle): R.step()
     t0 = R.nstep
     p0 = R.player()

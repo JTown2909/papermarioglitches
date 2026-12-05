@@ -1,0 +1,23 @@
+{"hit": 1, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 190, "used": 121744, "free": 222224, "largest_free": 208304, "nodes": 258}
+{"hit": 2, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 358, "used": 127312, "free": 216640, "largest_free": 208304, "nodes": 271}
+{"hit": 3, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 526, "used": 132880, "free": 211056, "largest_free": 208304, "nodes": 284}
+{"hit": 4, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 694, "used": 138448, "free": 205472, "largest_free": 191264, "nodes": 297}
+{"hit": 5, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 862, "used": 144016, "free": 199888, "largest_free": 191264, "nodes": 310}
+{"hit": 6, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 1030, "used": 154352, "free": 189536, "largest_free": 186496, "nodes": 324}
+{"hit": 7, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 1198, "used": 160208, "free": 183680, "largest_free": 169248, "nodes": 338}
+{"hit": 8, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 1366, "used": 165776, "free": 178080, "largest_free": 169248, "nodes": 352}
+{"hit": 9, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 1534, "used": 171344, "free": 172496, "largest_free": 169248, "nodes": 365}
+{"hit": 10, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 1702, "used": 176912, "free": 166912, "largest_free": 151920, "nodes": 378}
+{"hit": 11, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 1870, "used": 182480, "free": 161328, "largest_free": 151920, "nodes": 391}
+{"hit": 12, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 2038, "used": 188048, "free": 155744, "largest_free": 151920, "nodes": 404}
+{"hit": 13, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 2206, "used": 188560, "free": 155168, "largest_free": 134672, "nodes": 417}
+{"hit": 14, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 2374, "used": 194128, "free": 149568, "largest_free": 128768, "nodes": 431}
+{"hit": 15, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 2542, "used": 199696, "free": 143968, "largest_free": 127840, "nodes": 445}
+{"hit": 16, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 2710, "used": 205264, "free": 138384, "largest_free": 127840, "nodes": 458}
+{"hit": 17, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 2878, "used": 210832, "free": 132800, "largest_free": 127840, "nodes": 471}
+{"hit": 18, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 3046, "used": 216400, "free": 127216, "largest_free": 110512, "nodes": 484}
+{"hit": 19, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 3214, "used": 221968, "free": 121632, "largest_free": 110512, "nodes": 497}
+{"hit": 20, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 3382, "used": 232304, "free": 111280, "largest_free": 105744, "nodes": 511}
+{"hit": 21, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 3550, "used": 238160, "free": 105424, "largest_free": 99120, "nodes": 525}
+{"hit": 22, "ok": true, "mode": 4, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 3718, "used": 243728, "free": 99840, "largest_free": 82816, "nodes": 538}
+{"halt": true, "hit": 23, "seconds_without_a_step": 27, "mode": 11, "where": [0, 2, 0], "x": 190.5, "z": 308.3, "action": 0, "frame": 3810, "used": 257168, "free": 86336, "largest_free": 69888, "nodes": 552}
