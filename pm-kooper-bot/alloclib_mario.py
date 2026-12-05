@@ -24,13 +24,34 @@ DUST_COUNTER = 0x80109618
 
 
 class RoomGeom(Geom):
-    def __init__(self, path=None, ignore=0x10000, boxes=()):
+    """room colliders + entity boxes.  boxes: axis-aligned (x0, x1, y0, y1, z0, z1) (entity rot y a multiple of 90:
+    exact float behaviour of test_ray_entities); rboxes: rotated (cx, cz, hx, hz, y0, y1, rot_deg) -- the ray is
+    taken into the entity's frame as test_ray_entities does with the inverse transform (x_l = x cos - z sin,
+    z_l = x sin + z cos); double precision there (not bit-exact float32 matrices)."""
+    def __init__(self, path=None, ignore=0x10000, boxes=(), rboxes=()):
         self._cache = {}
         self.cols = []
         self.BOXES = list(boxes)
         if path:
             Geom.__init__(self, path, ignore)
             self.BOXES = list(boxes)
+        self.RBOXES = list(rboxes)
+
+    def ray_ent(self, sx, sy, sz, dx, dy, dz, length):
+        best = Geom.ray_ent(self, sx, sy, sz, dx, dy, dz, length)
+        for (cx, cz, hx, hz, y0, y1, rot) in self.RBOXES:
+            c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+            lx, lz = (sx - cx) * c - (sz - cz) * s_, (sx - cx) * s_ + (sz - cz) * c
+            ldx, ldz = dx * c - dz * s_, dx * s_ + dz * c
+            sub = Geom.__new__(Geom); sub.BOXES = [(-hx, hx, y0, y1, -hz, hz)]
+            r = Geom.ray_ent(sub, lx, sy, lz, ldx, dy, ldz, length if best is None else min(length if length >= 0 else 1e30, best[3]))
+            if r is None: continue
+            hxl, hy, hzl, t, nx, ny, nz = r
+            wx, wz = hxl * c + hzl * s_ + cx, -hxl * s_ + hzl * c + cz
+            wnx, wnz = nx * c + nz * s_, -nx * s_ + nz * c
+            if best is None or t < best[3]:
+                best = (F(wx), F(hy), F(wz), t, F(wnx), ny, F(wnz))
+        return best
 
 
 class WMario(AM.Mario):
@@ -101,10 +122,15 @@ class WMario(AM.Mario):
             else: self.set_action(HAMMER)
             return
         if sp['cd'] < 11 and self.pressed & Z_BTN: sp['buf'] = True
+        if sp['sub'] == 0 and getattr(self, 'push_wall', False):
+            # spin.c: pushingAgainstWall (set by the previous frame's lateral collision) for 10 frames -> substate 1
+            sp['hw'] = sp.get('hw', 0) + 1
+            if sp['hw'] >= 10: sp['sub'] = 1
         if sp['sub'] >= 2:
             sp['t'] -= 1
             if sp['t'] == 0:
                 self.stop_timer = 4
+                self.anim &= ~PA_SPINNING          # spin.c: cleared at the end (stopSoundTimer is only the sound)
                 self.set_action(IDLE)
             self.speed = 0.0
             return
@@ -156,6 +182,7 @@ class WMario(AM.Mario):
             if not self.changed: break
 
     def lateral(self):
+        self.push_wall = False
         if self.anim & PA_SPINNING and self.action not in (HAMMER, LAND):
             sp = self.speed
             if sp == 0.0:
@@ -170,6 +197,7 @@ class WMario(AM.Mario):
                 if h is None: h, x, z = self.test_move(x, self.y, z, F(sp - 4.0), yaw)
             else:
                 h, x, z = self.test_move(x, self.y, z, sp, yaw)
+            self.push_wall = h is not None
             self.x, self.z = x, z
             self.intersect_world()
             return
@@ -184,6 +212,11 @@ class WMario(AM.Mario):
         r = self.FLOOR_R
         for (x0, x1, y0, y1, z0, z1) in self.geom.BOXES:
             if x0 - r <= x <= x1 + r and z0 - r <= z <= z1 + r and y1 <= y + 0.01 and y1 > f:
+                f = y1
+        for (cx, cz, hx, hz, y0, y1, rot) in getattr(self.geom, 'RBOXES', ()):
+            c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+            lx, lz = (x - cx) * c - (z - cz) * s_, (x - cx) * s_ + (z - cz) * c
+            if abs(lx) <= hx + r and abs(lz) <= hz + r and y1 <= y + 0.01 and y1 > f:
                 f = y1
         return f
 

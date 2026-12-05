@@ -18,6 +18,37 @@ OUT_DEFAULT = os.path.join(HERE, 'data', 'alloclib', 'rooms_rom.json')
 ASSET_TABLE = 0x1E00020
 
 
+def yay0(b, off=0):
+    """decode a Yay0 block at b[off:] (header 'Yay0', decompressed size, link table offset, chunk offset)"""
+    assert b[off:off + 4] == b'Yay0'
+    size, lo, co = struct.unpack('>III', b[off + 4:off + 16])
+    out = bytearray(); mp = off + 16; lp = off + lo; cp = off + co
+    bits = 0; nb = 0
+    while len(out) < size:
+        if nb == 0:
+            bits = struct.unpack('>I', b[mp:mp + 4])[0]; mp += 4; nb = 32
+        if bits & 0x80000000:
+            out.append(b[cp]); cp += 1
+        else:
+            v = struct.unpack('>H', b[lp:lp + 2])[0]; lp += 2
+            dist = (v & 0xFFF) + 1; n = v >> 12
+            if n == 0: n = b[cp] + 18; cp += 1
+            else: n += 2
+            for _ in range(n): out.append(out[-dist])
+        bits = (bits << 1) & 0xFFFFFFFF; nb -= 1
+    return bytes(out)
+
+
+def hit_counts(r, a):
+    """numColliders of the collision and zone parts of a hit asset (HitFile {collisionOffset, zoneOffset} ->
+    HitFileHeader.numColliders s16); backup_map_collision_data mallocs 8 * each at pause open / battle start"""
+    d = yay0(r, ASSET_TABLE + a[0])
+    co, zo = struct.unpack('>II', d[:8])
+    nc = struct.unpack('>h', d[co:co + 2])[0] if co else 0
+    nz = struct.unpack('>h', d[zo:zo + 2])[0] if zo else 0
+    return nc, nz
+
+
 def build(dec, rom, out):
     r = open(rom, 'rb').read()
     n = struct.unpack('>I', r[ASSET_TABLE + 0x10:ASSET_TABLE + 0x14])[0]
@@ -38,6 +69,9 @@ def build(dec, rom, out):
         for k in ('shape', 'hit'):
             a = assets.get('%s_%s' % (mp, k))
             if a: d[k] = a[1:]
+            if a and k == 'hit':
+                try: d['ncol'], d['nzone'] = hit_counts(r, a)
+                except Exception as ex: d['hit_err'] = str(ex)
         d['tex'] = mp[:3] + '_tex'
         if bg and bg in assets: d['bg_size'] = assets[bg][1:]
         maps[mp] = d

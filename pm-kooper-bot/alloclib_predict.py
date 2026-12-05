@@ -31,13 +31,15 @@ HAMMER_DELAY = 2           # swing start (action becomes HAMMER at s) -> script 
 def entity_boxes(ents):
     """axis-aligned boxes (x0, x1, y0, y1, z0, z1) of the colliding entities (rot y a multiple of 90; aabb halves are
     integer divisions of the s16 aabb, as test_ray_entities does)"""
-    out = []
+    out, rot_out = [], []
     for i, typ, flags, ab, pos, rot, size in ents:
         if flags & (0x40000000 | 0x20): continue          # SKIP_UPDATE | DISABLE_COLLISION
         ax, az = int(ab[0] / 2), int(ab[2] / 2)
+        if rot[1] % 90 != 0 or rot[0] or rot[2]:
+            rot_out.append((pos[0], pos[2], ax, az, pos[1], pos[1] + ab[1], rot[1])); continue
         if round(rot[1]) % 180 == 90: ax, az = az, ax
         out.append((pos[0] - ax, pos[0] + ax, pos[1], pos[1] + ab[1], pos[2] - az, pos[2] + az))
-    return out
+    return out, rot_out
 
 
 def room_geom(room, start=None, scen=None):
@@ -46,7 +48,8 @@ def room_geom(room, start=None, scen=None):
     if ents is None and scen:
         ip = os.path.join(ROOMS, os.path.basename(scen.get('state', '')).rsplit('.', 1)[0] + '.info.json')
         if os.path.exists(ip): ents = json.load(open(ip)).get('entities')
-    return RoomGeom(p if os.path.exists(p) else None, boxes=entity_boxes(ents or []))
+    b, rb = entity_boxes(ents or [])
+    return RoomGeom(p if os.path.exists(p) else None, boxes=b, rboxes=rb)
 
 
 def load_ambient(room, scen):
