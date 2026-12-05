@@ -1,0 +1,9 @@
+repetition: S0 10 period 84 steps, 8 observed periods; template 560 calls; leak per period {'general': 5568}
+  ambient timer: period 87 steps, starts [15, 101, 188, 276, 401, 488, 576, 663], calls ['general 1290', 'general 14', 'general dc']
+  FIRST HALTING NULL: period 24 step 1988: asset (map shape/hit/bg/tex, portrait, stage) or its table buffer 42434 bytes (load_asset_by_name+0x98, general heap) -> no NULL check: DMA to address 0, decode from NULL (verified: freeze)
+  compare period 14 step 1185: {'general': ([199184, 144576, 140576, 430], [194128, 149584, 140576, 430])}
+  compare period 15 step 1269: {'general': ([199696, 144000, 123328, 443], [199696, 144000, 140576, 443])}
+  compare period 16 step 1353: {'general': ([205264, 138400, 117424, 457], [205264, 138432, 122608, 455])}
+  compare period 17 step 1437: {'general': ([210832, 132800, 116496, 471], [210832, 132848, 122608, 468])}
+  compare period 18 step 1521: {'general': ([216400, 127216, 116496, 484], [216400, 127264, 122608, 481])}
+  compared 15 periods with /dev/shm/pmbot/heapall/final/kmr03_hitpause30.json: 10 differ

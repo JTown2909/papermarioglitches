@@ -32,7 +32,7 @@ usage: python3 heapall_predict.py TRACE.json [mode options]
 import json, sys, os, argparse, heapq, copy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from heapsim import MALLOC, MALLOC_TAIL, FREE, REALLOC, align16
-from heapall_core import AllHeaps, SimHeap, HEAPS, HEAD, CREATE, heap_stats, tables
+from heapall_core import AllHeaps, SimHeap, HEAPS, HEAD, CREATE, heap_stats, tables, alias
 
 KPC = {'m': MALLOC, 't': MALLOC_TAIL, 'f': FREE, 'r': REALLOC, 'c': CREATE}
 HEAPNAMES = [HEAPS[h][0] for h in HEAPS]
@@ -80,7 +80,7 @@ def start_heaps(d):
 
 
 def wname(d, x):
-    return d['names'].get('%x' % x['who'], '%x' % x['who']) if x.get('who') is not None else x.get('label', '?')
+    return alias(d['names'].get('%x' % x['who'], '%x' % x['who'])) if x.get('who') is not None else x.get('label', '?')
 
 
 class Replay:
@@ -153,6 +153,10 @@ def replay_trace(d, upto=None, on_step=None):
         st = stats_row(R.H)
         rows.append(st)
         if on_step: on_step(s, R)
+    if upto is None and d['steps']:
+        # calls of the step that never returned (halt): applied, but no per-step row
+        for s in sorted(k for k in evs if k > d['steps'][-1]['s']):
+            for i, x in evs[s]: R.apply(i, x)
     return R, rows
 
 

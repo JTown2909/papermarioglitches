@@ -1,0 +1,28 @@
+repetition: S0 10 period 30 steps, 12 observed periods; template 90 calls; leak per period {'general': 1856}
+  ambient timer: period 50 steps, starts [15, 65, 115, 165, 215, 265, 315, 365], calls ['general 1290', 'general 14', 'general dc']
+  FIRST HALTING NULL: period 108 step 3222: imgfx buffer 528 bytes (imgfx_mesh_anim_update+0x120, general heap) -> no NULL check: vertex/keyframe writes through NULL (verified kmr_03: the game freezes)
+  probe after period 60:
+    text box (sign / NPC / tattle)                               works
+    popup menu (C-left/right)                                    works
+    world reload (unpause / battle end) for kmr_03               works
+    pause+unpause (captured kmr03)                               works
+    battle start (captured nok_14)                               works
+  probe after period 80:
+    text box (sign / NPC / tattle)                               works
+    popup menu (C-left/right)                                    works
+    world reload (unpause / battle end) for kmr_03               works
+    pause+unpause (captured kmr03)                               works
+    battle start (captured nok_14)                               works
+  probe after period 85:
+    text box (sign / NPC / tattle)                               works
+    popup menu (C-left/right)                                    works
+    world reload (unpause / battle end) for kmr_03               FAILS: asset (map shape/hit/bg/tex, portrait, stage) or its table buffer 42434 bytes on the general heap (load_asset_by_name) -> no NULL check: DMA to address 0, decode from NULL (verified: freeze)
+    pause+unpause (captured kmr03)                               FAILS: asset (map shape/hit/bg/tex, portrait, stage) or its table buffer 42434 bytes on the general heap (load_asset_by_name+0x98) -> no NULL check: DMA to address 0, decode from NULL (verified: freeze)
+    battle start (captured nok_14)                               FAILS: effect graphics 12912 bytes on the general heap (load_effect) -> ASSERT(graphics): crash screen, game halts
+  probe after period 100:
+    text box (sign / NPC / tattle)                               works
+    popup menu (C-left/right)                                    works
+    world reload (unpause / battle end) for kmr_03               FAILS: asset (map shape/hit/bg/tex, portrait, stage) or its table buffer 15468 bytes on the general heap (load_asset_by_name) -> no NULL check: DMA to address 0, decode from NULL (verified: freeze)
+    pause+unpause (captured kmr03)                               FAILS: asset (map shape/hit/bg/tex, portrait, stage) or its table buffer 15468 bytes on the general heap (load_asset_by_name+0x98) -> no NULL check: DMA to address 0, decode from NULL (verified: freeze)
+    battle start (captured nok_14)                               FAILS: hud_element_clear_cache 34816 bytes on the general heap (hud_element_clear_cache+0x150) -> ASSERT right after the call: crash screen, game halts
+  compared 95 periods with /dev/shm/pmbot/heapall/final/kmr03_hammer115.json: 0 differ

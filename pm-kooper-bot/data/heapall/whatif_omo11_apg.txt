@@ -1,0 +1,12 @@
+what-if (1 edits):
+  end, original: gen 126224/217792 (lf 217728)  bat 0/153584 (lf 153584)  col 32816/65360 (lf 65104)  spr 93872/168256 (lf 168256)
+  end, edited  : gen 126224/217776 (lf 204800)  bat 0/153584 (lf 153584)  col 32816/65360 (lf 65104)  spr 93872/168256 (lf 168256)
+  mallocs that landed elsewhere: 1008; listed: blocks alive at the end that moved, inserted, tracked: 8
+    uid 19     step 64    general   0x330   map[16,10]:func_8024095c+0x44        80319fa0 -> 8031d220
+    uid 23     step 65    general   0x54    hud_element_create+0x5c              8031a2e0 -> 8031d560
+    uid 24     step 65    general   0x54    hud_element_create+0x5c              8031a350 -> 8031d5d0
+    uid 25     step 65    general   0x54    hud_element_create+0x5c              8031a3c0 -> 8031d640
+    uid 26     step 65    general   0x54    hud_element_create+0x5c              8031a430 -> 8031d6b0
+    uid 27     step 65    general   0x54    hud_element_create+0x5c              8031a4a0 -> 8031d720
+    uid 28     step 65    general   0x54    hud_element_create+0x5c              8031a510 -> 8031d790
+    uid ins0   step 40    general   0x3264  extra 12.9K                          None -> 80319fa0

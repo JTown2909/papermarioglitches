@@ -62,6 +62,21 @@ EXTRA_NAMES = {0x80059FC8: 'create_effect_instance', 0x8005A320: 'load_effect', 
                0x8014A20C: 'battle_hud(cross free)', 0x8012B7B4: 'draw_msg(tmp 0x400)', 0x8012B24C: 'get_msg_properties(tmp 0x400)'}
 
 
+# JP function starts identified by hand (decomp source matched to the call site); the symbol file lacks them
+FUNC_ALIASES = {0x801461B0: 'hud_element_clear_cache'}
+
+
+def alias(nm):
+    """replace func_XXXXXXXX of a known function in a stored name"""
+    if nm.startswith('func_'):
+        try:
+            a = int(nm[5:13], 16)
+        except ValueError:
+            return nm
+        if a in FUNC_ALIASES: return FUNC_ALIASES[a] + nm[13:]
+    return nm
+
+
 def name(addr):
     """function name for a code address: JP symbol + offset, effect overlay name, or a region label"""
     if not addr: return '-'
@@ -109,7 +124,7 @@ def name_e(e, addr, where=None):
     i = bisect.bisect_right(t['_fk'], addr) - 1
     if i >= 0 and st < t['_fa'][i][0] <= addr:
         st = t['_fa'][i][0]                      # a named symbol inside the detected range wins
-    fn = t['funcs'].get('%08x' % st)
+    fn = t['funcs'].get('%08x' % st) or FUNC_ALIASES.get(st)
     if 0x80240000 <= addr < 0x80270000:
         base = 'map%s:func_%08x' % (('[%d,%d]' % tuple(where[:2])) if where else '', st)
     elif 0x80218000 <= addr < 0x80240000 and not fn:
