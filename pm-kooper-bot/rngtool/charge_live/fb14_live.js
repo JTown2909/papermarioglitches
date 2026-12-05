@@ -89,6 +89,7 @@ const fbBolts = (f, ph) => { let m1 = (f + ph[0]) % 130, m2 = (f + ph[1]) % 220;
  * (emulator); on console the 11-17 16:06 clip's fade-in edge put its 23 Phase 2 sky bolts on the best of all 2860 phase pairs
  * within one frame. So the T1 lock weighs each fit's phases by how far their battle start lies from the fade's (FB14_FADE_TOL
  * frames; outside it FB14_FADE_OUT, not 0: a fade misread must not empty the lock). */
+const FB14_STREAM_PATS = 6, FB14_STREAM_FOREIGN = 0.25;     // v247: buildStream's carried aura patterns x lightning phases; the rays' fits on other patterns
 const FB14_HOLD_MS = 20000, FB14_HIT_FRESH = 0.5, FB14_FADE_E = 13.5, FB14_FADE_TOL = 2.5, FB14_FADE_OUT = 0.03, FB14_FADE_DARK = 2.5, FB14_FADE_UP = 3.2, FB14_FADE_MIN = 20, FB14_FADE_AGE = 30000;
 var FBFADE = { t: null, n: 0 }; const FB14_FADE_P1MS = 15000, FB14_FADE_P1MAX = 150000;
 function fb14FadeWatch(t) {
@@ -372,6 +373,35 @@ function fb14Lock(res) {
     slog('fb14FadeUse', { D0: D0 == null ? null : +D0.toFixed(1), fadeT: FBFADE.t == null ? null : Math.round(FBFADE.t), n: fresh.length, shareIn: wa ? +(wi / wa).toFixed(4) : 0 }); }     // v144
   return fresh; };
   const J = res.joint && res.joint.keep && res.joint.keep.size ? res.joint : null;
+  /* v247 (console 12-05 10:21 T4 after T3's KO: the rays' seed was 3182 steps on from T2's lock, the carry drew them, but none of T4's 12000
+   * fresh fits had the fight's aura pattern - the closest 8 draws off - and the carried states' coin offsets had not followed the KO and the
+   * revive): after a hit, a Charge whose rays the carry drew also takes states built on its own seed with each carried aura pattern and
+   * lightning phase (FB14_STREAM_PATS likeliest), every coin offset 0..47 (each fit's (q, br) at its own score, the rest at the weakest's),
+   * both lags; the rays' fits on other patterns keep FB14_STREAM_FOREIGN of the weight (none of them when some fit is on a carried pattern) */
+  const buildStream = src => {
+    const pats = new Map(); for (const S of src) { if (!S.c || !S.ph) continue; const k = Array.from(S.c).join('') + '|' + S.ph[0] + ',' + S.ph[1]; const o = pats.get(k); const v = S.w * (S.lw == null ? 1 : S.lw); if (o) o.w += v; else pats.set(k, { c: Uint8Array.from(S.c), ph: [S.ph[0], S.ph[1]], w: v }); }
+    const PL = [...pats.values()].sort((x, y) => y.w - x.w).slice(0, FB14_STREAM_PATS); if (!PL.length) return [];
+    const sig = Math.max(1, FB14_SIG * H.best), byQ = new Map(); let wMin = 1;
+    for (const h of H.hy) { const k = h.q + ':' + h.br, w = Math.exp((h.sc - H.best) / sig); if (w < wMin) wMin = w; if (!byQ.has(k) || byQ.get(k) < w) byQ.set(k, w); }
+    for (let q = 0; q < 48; q++) for (const br of [0, 1]) if (!byQ.has(q + ':' + br)) byQ.set(q + ':' + br, wMin);
+    const out = [], x0a = Math.imul(((H.a >>> 0) - 1) >>> 0, 0x6A76AE6D) >>> 0, F0 = M + 13, pw0 = PL[0].w || 1;
+    for (const pt of PL) { const c = pt.c, pa = pt.ph, wp = (pt.w || pw0) / pw0;
+      let x0 = x0a; for (let i = fbBolts(F0, pa); i; i--) x0 = Math.imul((x0 - 1) >>> 0, 0x6A76AE6D) >>> 0;
+      for (const [k, wq] of byQ) { const [q, br] = k.split(':').map(Number), E = fbEnd48(x0, M, q, c, pa); if (!(br ? !E.shq : (q + 24 >= 48 || E.shq))) continue;
+        const s48 = E.s, nc48 = E.nc - F0;
+        for (const [l, wl] of FB14_LAGS) { const key = s48 + ':' + nc48 + ':' + c.join('') + ':' + pa[0] + ':' + pa[1] + ':' + l; if (seen.has(key)) continue; seen.add(key);
+          const Bs = back0(x0, F0, F0 + q, c, pa);
+          Bs.forEach((B, bi) => { const bw = typeof fbbPreLock === 'function' ? fbbPreLock(x0, F0, B, c, pa, l, menuF) : 1;
+            for (const [rg, wr] of fb14RgList()) out.push(fbNew({ s: s48 >>> 0, nc: F0 + nc48, f: M + 61, c, ph: pa, l, rg, w: wr * wl * wq * wp * B.w * (B.ok ? 1 : 1e-3) * bw, from: B.from, sh: B.sh.concat(E.sh), key: key + ':' + rg + (bi ? ':h' + bi : '') + ':st', tag: turn, st: 1 })); }); } } }
+    return out; };
+  const withStream = (fr, src) => { if (!streamHit || !afterHit || H.light || !src || !src.length) return fr; const sl = buildStream(src); if (!sl.length) return fr;
+    const cs = new Set(sl.map(S => S.c.join(''))), f2 = fr.filter(S => cs.has(S.c.join(''))), sf = fr.reduce((x, S) => x + S.w, 0), ss = sl.reduce((x, S) => x + S.w, 0);
+    slog('fb14StreamStates', { turn, M, stream: sl.length, fits: fr.length, kept: f2.length, pats: cs.size });
+    // the rays' own fits keep a share: those on a carried pattern stay as they are; when none is, the foreign ones together keep
+    // FB14_STREAM_FOREIGN of the weight (the carried patterns may be wrong: the coin then picks the fits)
+    if (f2.length) return f2.concat(sl);
+    const k = sf > 0 ? FB14_STREAM_FOREIGN / (1 - FB14_STREAM_FOREIGN) * ss / sf : 0; fr.forEach(S => { S.w *= k; }); return fr.concat(sl); };
+  let streamHit = false, streamSrc = null;
   // v87: a T2 / T4 Charge held for the narrowed search (fb14ChgCands): the carried states get it now, at the shifts whose
   // stream drew these very rays (all of FB14_CHGD when none did)
   let held = null, mkHeld = null, heldPre = false; const N14 = typeof CHG !== 'undefined' ? CHG.narrow14 : null;
@@ -416,6 +446,7 @@ function fb14Lock(res) {
     matchAll();
     if (!match.length && heldPre) { held = carriedL = mkHeld(null); heldPre = false; match = []; matchAll(); }     // v92: the prefilter's fallback
     if (window.__fb14verifyHeld && heldPre) { const m0 = match; held = carriedL = mkHeld(null); match = []; matchAll(); slog('fb14HeldVerify', { pre: m0.length, all: match.length, same: m0.length === match.length }); }   // (diagnostic: tests)
+    if (match.length) { streamHit = true; streamSrc = carriedL; }     // v247: the carry drew these rays (buildStream)
     if (match.length) { keep = match; how = 'carried';
       // v87: the clock follows the Charge frame the matched states vote for, weighed by the coin so far, and only when
       // 60%+ of that weight agrees
@@ -444,7 +475,7 @@ function fb14Lock(res) {
   // v92: the light fits of a narrowed read (end seeds only) cannot build fresh states: the placement / joint refine
   // (fb14Refine) fetches the whole list and locks again; the turn is decided then, as before this call
   if (!keep && H.light) { [FB14.trigTurn, FB14.trigStep] = trig0; slog('fb14LightNoMatch', { turn, M, ms: Math.round(tL1 - tL0) }); return 'light'; }
-  if (!keep) { fresh = buildFresh(); keep = fresh; if (window.__fb14seeds) FB14.tLockCtx = { H, M, P, J: !!J }; }
+  if (!keep) { fresh = withStream(buildFresh(), streamSrc); keep = fresh; if (window.__fb14seeds) FB14.tLockCtx = { H, M, P, J: !!J }; }
   // v145 (e2e d4000001 T2 after T1's hit: all 241 carried states drew T2's rays, "carried", but none followed the game: the T1 lock
   // had kept only look-alikes, and the hit said so): after a hit, a carried lock also takes this Charge's fresh fits, together
   // FB14_HIT_FRESH of the weight; the coin from here on picks between them
@@ -457,7 +488,7 @@ function fb14Lock(res) {
   // the clock their plans are timed on: T4 planned 100% on 11 states and Bowser breathed fire; 10:26 T4 the same move): fresh fits added to a
   // carry whose clock fix moved the Charge's frame are built on that frame
   if (keep && how === 'carried' && Mfix != null && Mfix !== M && (afterHit || FB14_CARRY_FRESH) && !H.light) { slog('fb14FreshOnFix', { turn, M, Mt: Mfix }); M = Mfix; if (menuF > M) menuF = M; seen.clear(); }
-  if (keep && how === 'carried' && (afterHit || FB14_CARRY_FRESH) && !H.light) { const fr = buildFresh(); if (fr.length) { const sc = keep.reduce((x, S) => x + S.w, 0) || 1, sf = fr.reduce((x, S) => x + S.w, 0) || 1;
+  if (keep && how === 'carried' && (afterHit || FB14_CARRY_FRESH) && !H.light) { const fr = withStream(buildFresh(), streamSrc); if (fr.length) { const sc = keep.reduce((x, S) => x + S.w, 0) || 1, sf = fr.reduce((x, S) => x + S.w, 0) || 1;
     fr.forEach(S => { S.w *= FB14_HIT_FRESH / (1 - FB14_HIT_FRESH) * sc / sf; }); slog('fb14HitFresh', { turn, M, carried: keep.length, fresh: fr.length }); keep = keep.concat(fr); fresh = fr; if (window.__fb14seeds) FB14.tLockCtx = { H, M, P, J: !!J }; } }
   const sum = keep.reduce((x, S) => x + S.w, 0); keep.forEach(S => { S.w /= sum; S.lw = 1; S.err = 0; });
   // the menu's coin before the Charge weighs the fits now (fbBackShines), before any are dropped for the cap: with the
@@ -470,7 +501,7 @@ function fb14Lock(res) {
     // the menu's coin leaves no fit, the fits are built again without it (the coin after the Charge still weighs them)
     // v108: after a hit, also when very few fits survive it (FB14_FEWMIN; v105: 48 left, the truth not among them)
     if ((!Wg.list.length || (afterHit && Wg.list.length < FB14_FEWMIN)) && menuF < M) { slog('fb14MenuCoinDropped', { turn, M, menuF, fits: keep.length, left: Wg.list.length }); menuF = M; seen.clear(); FB14.gone = false; FB14.allOutLogged = false;
-      keep = buildFresh(); const sum2 = keep.reduce((x, S) => x + S.w, 0); keep.forEach(S => { S.w /= sum2; S.lw = 1; S.err = 0; }); FB14.states = keep; n0 = keep.length; Wg = fb14Weigh(M + 61); }
+      keep = withStream(buildFresh(), streamSrc); const sum2 = keep.reduce((x, S) => x + S.w, 0); keep.forEach(S => { S.w /= sum2; S.lw = 1; S.err = 0; }); FB14.states = keep; n0 = keep.length; Wg = fb14Weigh(M + 61); }
     if (Wg.list.length) keep = Wg.list; }
   keep.sort((x, y) => y.w * y.lw - x.w * x.lw);
   const MAXL = fb14K('maxh', FB14_MAXH);

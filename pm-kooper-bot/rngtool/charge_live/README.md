@@ -6614,3 +6614,18 @@ landed on 2360 (lag 1: 2361) and was read 2363.12.
   48 reads that locked live no lock was lost or changed seed. Still not locked: 6b0ea0f2, 9c35f7c3, a39b0c04 (A's initial rays at the
   noise level in every placement; on two thirds of locked reads the true seed scores higher on the pictures one frame earlier).
 test_v246.js.
+
+## v247 (T4): after a hit, states built on the Charge's own seed with the fight's aura pattern
+- Console 12-05 10:21 T4 after T3's KO and Life Shroom revive: the rays' seed 8a0d9b38 was 3182 steps on from T2's lock and the carry
+  drew it, but none of the 12000 fresh fits had the fight's aura pattern (the closest 8 draws off), and the carried states' coin offsets
+  had not followed the KO / revive. The true state (T1's pattern 20002021102112110000, bolt phases [36, 106], M 1903 q 9 or M 1904 q 8,
+  lag 0) was in neither set.
+- fb14Lock `buildStream`: after a hit, a Charge whose rays the carry drew (streamHit) also takes states built on its own seed with each
+  carried aura pattern x lightning phase (FB14_STREAM_PATS 6 likeliest by carried weight), every coin offset 0..47 x branch (each fit's
+  (q, br) at its own ray score, the rest at the weakest fit's) and both lags, through the same back-shine / pre-lock bolt weighting as the
+  fresh fits. The rays' fits on other patterns keep FB14_STREAM_FOREIGN 0.25 of the pool (all of them kept as before when any fit is on a
+  carried pattern: fb14AuraKeep already narrowed them). Used on the carried + fresh lock, a fresh lock after the carry was ruled out
+  (fb14CarryWeak / Late) and the menu-coin rebuild; slog fb14StreamStates. No hit: unchanged.
+- Replay (test_v247_t4.js): the 10:21 T4 capture with a carry on the true seed / pattern but coin offset 30: 86 stream states, the true
+  state rank 15 at 0.7% before any coin after the lock (no hit: no stream states, the same 12000 fits as v246). The shine window's early
+  edge (nlo -2) is left as is: the stream states do not need it.
