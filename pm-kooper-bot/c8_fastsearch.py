@@ -1,5 +1,5 @@
 """Fastest path to the statue face (enemies parked, DIAGNOSTIC geometry only): grid over
-walk(θ1, n1) -> spin(θ2) -> jump after k frames -> walk(θ3) until the push starts (action 20).
+spin(θ2) for k frames -> A jump(θ3) -> hold θ3 for j frames -> hold FIN until the push starts (action 20).
 c8_fastsearch.py state pre out.json"""
 import os, sys, json, math, itertools
 from multiprocessing import Pool
@@ -7,11 +7,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ST, PRE, OUT = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 def stick(deg):      # deg: 0 = +x (right), 90 = -z (up on screen)
     return int(round(80 * math.cos(math.radians(deg)))), int(round(80 * math.sin(math.radians(deg))))
+FIN = int(os.environ.get('FIN', '0'))   # final push direction (deg)
 def prog_of(p):
-    t1, n1, t2, k, t3 = p
-    pr = []
-    if n1: pr.append([0, *stick(t1), n1])
-    pr.append([0x20, *stick(t2), k]); pr.append([0x80, *stick(t3), 1]); pr.append([0, *stick(t3), 120])
+    t2, k, t3, j = p
+    pr = [[0x20, *stick(t2), k], [0x80, *stick(t3), 1]]
+    if j: pr.append([0, *stick(t3), j])
+    pr.append([0, *stick(FIN), 120])
     return pr
 def work(chunk):
     global _R
@@ -32,9 +33,7 @@ def work(chunk):
     return out
 if __name__ == '__main__':
     g = json.loads(os.environ.get('GRID', '{}'))
-    T1 = g.get('t1', [10, 15, 20, 25]); N1 = g.get('n1', [0, 4, 8, 12]); T2 = g.get('t2', [0, 4, 8, 10, 12, 14]); K = g.get('k', [10, 14, 18, 22]); T3 = g.get('t3', [-30, -20, -10, -5, 0])
-    P = list(itertools.product(T1, N1, T2, K, T3))
-    P = [p for p in P if p[1] or p[0] == T1[0]]
+    P = list(itertools.product(g.get('t2', [8, 12, 16, 20, 24]), g.get('k', [12, 16, 20, 24]), g.get('t3', [10, 20, 30, 45]), g.get('j', [0, 6, 12, 20])))
     chunks = [P[i::4] for i in range(4)]
     with Pool(4) as pool: res = sum(pool.map(work, chunks), [])
     ok = sorted([r for r in res if r[1]], key=lambda r: r[1])
