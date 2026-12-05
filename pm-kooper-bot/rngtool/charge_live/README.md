@@ -6716,3 +6716,32 @@ All 8 lock their true seeds within 13.5 s of the rays (139f2ff2 at the edge). Th
 Test: `test_v248.js`; `test_v247.js` now expects 6b0ea0f2 on the first read.
 
 Phase 1 (fbp1 copies the fb1 profile, so it fuses too): the 29 kept Phase 1 captures, old / new interleaved (up to 2 re-reads): no lock lost or changed; 7fab5bb8 now locks its live seed 43c03ca3 (v247: no lock) and 3d751e7c locks on the first read (v247: the third, 40 s); feaebc22 (live 854dba64) locks in neither. Under the same load, ~+2 s per read.
+
+## v249: Final Bowser T7's Power Bounce (console 12-05 17:38 and 10:26, both 3 bounces)
+
+17:38 replayed from the log (the T6 Charge capture, the Do Nothing confirm 258.3, the dodge, the shines): the T6 lock leaves one seed
+(5b4c8a09) and the T7 states differ only in the bolt phases. They fall into two outcome families: the phases Phase 1's bolts and clock
+imply (fb14's [36, 106] + M6 2825 = [1, 71], and its neighbours [0, 70], [4, 69], [5, 70], [125, 70], [129, 69]) give 913:5 914:4
+915:6 916:3, the others ([102, 67], [103, 68], [105, 65]) 913:3 914:6 915:4. The fb2 bolt onsets (552, 607, fr 763, 827, 888, 1108)
+all have a slot of their kind 0-5 frames before them on [1, 71]; [102, 67] / [105, 65] on 1 / 0 of them. So the true family was
+[1, 71]'s: 915 was right but a 1-frame window (50% with the press spread), and the press read 913.6 (uncertain read, gap 100 ms); 912
+and 916 give 3 there.
+
+Root causes and fixes:
+- **T7 look-ahead never ran** (fb2_live.js fb2PlanT7): `ppPick` returns before its later-frames scan when it is given the 6-bounce
+  shares (`share4`), which T7 always passes, so v245's look-ahead never moved a pick (`fb2T7Later` always `later: false`). Now the
+  likeliest frame with the spread in the FB2_T7_LATER frames is taken when it beats the pick by PP_SC_GAIN (the earliest within 0.01),
+  logged `fb2T7LaterPick`. 17:38: 915 at 47% -> 1075 (4.6 s later) at 75%, 6+ for every state; 10:26: 578 at 38% -> 809 at 57-68%.
+- **Bolt reads dropped on a capture that drops frames** (fbbolt_live.js fbbRead; 17:38 frame gaps 22-31 ms, 5 of 6 Phase 2 onsets
+  dropped as 'frames'): the pictures within the kind's first nf frames are scored at their own frame (`obs[k].dk`, fbbolt_core.js
+  fbbScore), gaps or not, when that gives 3+ pictures (`boltRead pics`). With fewer, a T6 / T7 onset still weighs the states by its
+  timing (`fbbTiming`, `boltTiming`): a slot of that kind in fbbFactor's window keeps a state, none gives FBB_TFLOOR 0.4 (only the fb2
+  clock: fb14's is re-fixed at locks). 17:38: [1, 71]'s share 0.15 -> 0.65.
+- **Weak plans beeped while the states disagreed**: a T7 plan with the perfect-press share under FB2_T7_SURE 0.85 and the spread's
+  under FB2_T7_GOOD is held ('Wait on the target screen ...', `fb2T7Unsure`) for up to FB2_T7_WAITMS 35 s after T6's outcome was seen,
+  then the edge rule as before. 10:26 without the onsets: held (76% perfect press).
+
+Not done: carrying the bolt phases from fb14 into the T6 lock as a prior (the scan of 34 logged fights: the implied phases fit the fb2
+onsets in ~25, but in 9 the fb14 clock had drifted 7-40 frames by T6, so it would need the drift modelled).
+
+Test: `test_v249_t7.js` (`window.__noT7Later`, `__noBoltGaps`, `__noBoltTiming`, `__noT7Wait` turn each off).
