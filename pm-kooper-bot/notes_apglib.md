@@ -1,6 +1,6 @@
 # APG action library for omo_11 (Bombette search) -- notes
 
-Status: work in progress (see "Results" at the end for the latest numbers).
+Status: library, model, planners and the emulator search are built and checked; no Bombette (id 3) found yet.
 
 ## Rebuilding the omo_11 states (the README's states are not in this container)
 
@@ -76,3 +76,79 @@ Run (cwd /tmp/claude-0/pm/bot1, one emulator at a time):
 `M64P_DATA=/usr/share/games/mupen64plus PYTHONPATH=. python3 /home/user/papermarioglitches/pm-kooper-bot/apglib_search.py /dev/shm/pmbot/apglib/ub.st 1 200 out.jsonl`
 
 ## Results
+
+### Model accuracy (emulator checks)
+
+- `apglib_testpred.py`: from the events before the jump, the model reproduces the real menu address and the
+  owner of the id word exactly on the old Goombario capture (menu 0x80318C30, id word on the step-17 walking-dust
+  instance) and on the rebuilt phase-aligned replay (menu 0x80319060, id word on the 0x400 temp buffer).
+- Search verifications (real jump at a random W, compared with the prediction): 163 runs. With the final model,
+  every one with a menu matched (77 of 79 in the later runs; the 2 others got no menu: game froze or no hit).
+  The 6 mismatches in the first runs (s2/s3) were each traced to a missing rule (base-state effects, gfx-free
+  order, sparkle on the hit step, star before gfx free, Goompa's dust after T) and re-predict correctly now.
+- `apglib_plan.py` (pure model, no Goompa) is approximate: on 35 sequences it gave the same set of menu addresses
+  over W as the emulator-backed prediction in 24. Its one "hit" (from ah22: njump 20, wait 35, njump 10, njump 20,
+  goto (-165,-140), (-155,-100), (-125,-88), jump at once; predicted menu 0x80318C60 with the hit's own landing
+  dust at +0x100) is wrong in the emulator: real arrival T=155 (model 136), menu predicted from the real capture
+  0x80319FA0, and the real jump froze the game (junk icon, see below).
+
+### Searches (all inputs only, no RAM writes; `/dev/shm/pmbot/apglib/s*.jsonl`)
+
+| Run | Base | Mix | Runs | Jump times scored |
+|---|---|---|---|---|
+| s2-s4, s11 | ub.st | random (walk/jog/hammer/hop/jump/wait) | ~620 | ~37,000 |
+| s5 | ub.st | wall | 16 | ~1,000 |
+| s7, s8, s12 | ah22.st | walk east + landing/swing | ~100 | ~6,000 |
+| s9 | ah22.st | grid: walk east 0-24, then rjump/njump/hammer | 225 | 13,500 |
+| s10 | ah22.st | grid: walk east, run to the back wall, swing at once | 125 | 7,500 |
+| s13 | ah22.st | grid realising the event-planner hit below | 72 (36 fell) | 2,200 |
+
+- **No id 3.** Predicted menus are mostly 0x80319FA0, 0x80318BE0, 0x80318D60 (the starts of the big holes).
+- Stale 3-part instances inside the menu footprint: almost always at +0 (the instance is the menu's first
+  block); also -0x190, -0x10, +0x20, +0x30, +0x40, +0x90 (run-to-wall swings put them closest). Never +0x100.
+- In these runs Goompa makes 3-part landing dust of his own (he hops after Mario stops); it is captured live.
+
+### "One effect away" what-ifs (`apglib_whatif.py`, `apglib_whatif_batch.py`)
+
+Insert one extra effect (landing dust 0xCC, wall swing 0xD0, or walking dust 0x78) at any step before or after
+the jump, for every jump time, on real captures:
+- old Goombario capture: no single extra landing dust or dust gives id 3 in this model (the README's heapplan
+  result for steps 14/17/34 is not reproduced; this model orders same-step events as measured: creations before
+  expiries, graphics frees before most creations).
+- 59 run-to-wall captures (0xCC and 0xD0, every J) and 227 random ub captures (0xCC, every 3rd J): 0 hits.
+
+### Event-level planner (`apglib_eventplan.py`, idealised)
+
+150,000 random schedules of dust bursts / landings / swings on the ah22 heap: 1 hit (dust 27,32,37; dust
+51,56,61,66 and 54,59,64,69 (two walkers); landing dust at 66; jump at 69 -> menu 0x80318DB0, landing instance at
+0x80318EB0). The s13 grid that tried to realise it found nothing. +0xF0 offsets are common (119), +0x100 is rare.
+
+### Hazard: the game freezes on some menus
+
+When the menu's icon pointer (+0x0) is junk the game stops polling input and `h_step` never returns (seen twice).
+`apglib_search.py` and `apglib_verify.py` now run the emulator parts in a thread with a timeout, log the freeze and
+exit with code 3; `apglib_searchloop.sh` restarts at the next run (runs are seeded per index).
+
+## What is needed next
+
+- The +0x100 slot needs, at the moment a 3-part effect is created: the 3 exact 0x20 slots and the other small holes
+  full (several walking-dust instances alive, so walking at full speed just before), and exactly 0x100 of
+  short-lived blocks between the future menu start and the free gap it lands in; then the star's 0x40 (J+10) and
+  the other frees must leave that start as the best fit at J+92. The closest real geometry is the Goombario run
+  (menu 0x80318C30 behind the star at 0x80318BE0, instance at 0x80318D30).
+- Goompa is the uncontrolled part: his dust/landing timing depends on his position history. A model of his follow
+  behaviour (or using his landings deliberately: he hops after Mario stops) would let the offline planners be
+  exact; until then the emulator-backed search (`apglib_search.py`) is the reliable tool.
+- Bases other than ub/ah22 (e.g. earlier stages of the route, other arrival timings) change which holes exist;
+  `apglib_baseinfo.py` + `apglib_search.py` work from any state on block 22.
+
+## Files
+
+Scripts: `apglib.py`, `apglib_model.py`, `apglib_mkstate.py`, `apglib_route.sh`, `apglib_route3.py`,
+`apglib_mkbase.py`, `apglib_check.py`, `apglib_baseline.py`, `apglib_replay.py`, `apglib_show.py`, `apglib_lib.py`,
+`apglib_baseinfo.py`, `apglib_testpred.py`, `apglib_search.py`, `apglib_searchloop.sh`, `apglib_stats.py`,
+`apglib_plan.py`, `apglib_eventplan.py`, `apglib_whatif.py`, `apglib_whatif_batch.py`, `apglib_verify.py`.
+Data: `data/omo11/apglib_actions.json`, `apglib_actions_offblock.json`, `apglib_actions_wall.json`,
+`apglib_ub_info.json`, `apglib_ah22_info.json`.
+States and run outputs (RAM, not kept across reboots): `/dev/shm/pmbot/apglib/` (`omo10_saveload.st`, `h.st`,
+`stages/u_top22.st`, `stages/o_under_block.st`, `ah22.st`, `ub.st`, `flash/`, `s*.jsonl`, `cap*/`).
