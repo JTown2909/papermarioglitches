@@ -58,6 +58,7 @@ class TRun(Run):
             e.dbg_log(1); self.bps = True
         e.dbg_events()
         self.f = 0; self.rows = []; self.marks = {}
+        self.extra = {}
         self.H = Heaps(e); self.bad = {HEAD_GENERAL: 0, HEAD_BATTLE: 0}; self.nheap = {HEAD_GENERAL: 0, HEAD_BATTLE: 0}
 
     def step(self, b=0, y=0):
@@ -81,6 +82,8 @@ class TRun(Run):
                 fx.append(('c', '%08x' % x['ra'])); order.append('fx+%08x' % x['ra'])
             elif pc == REMOVE_EFFECT:
                 fx.append(('r', '%08x' % x['a0'])); order.append('fx-%08x' % x['a0'])
+            else:
+                self.extra[pc] = self.extra.get(pc, 0) + 1
         mism = {}
         for hd, df in self.H.check(e).items():
             if df:

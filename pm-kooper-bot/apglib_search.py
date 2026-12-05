@@ -83,11 +83,18 @@ for n in range(int(os.environ.get('START_N', '0')), N):
         seq = [act() for i in range(Rn.randint(1, MAXA))]
     R.load(base)
     early = False
-    for a in seq:
-        p = R.player()
-        if a[0] in ('njump', 'mjump', 'hop', 'rjump') and abs(p['x'] - TX) < 25 and abs(p['z'] - TZ) < 25: continue  # would hit the block
-        do(R, a)
-        if popup(R.e): early = True; break
+    def run_actions():
+        for a in seq:
+            p = R.player()
+            if a[0] in ('njump', 'mjump', 'hop', 'rjump') and abs(p['x'] - TX) < 25 and abs(p['z'] - TZ) < 25: continue  # would hit the block
+            do(R, a)
+            if popup(R.e): return True
+        return False
+    early = guarded(run_actions, 120)
+    if early == 'FROZE':
+        rec = {'n': n, 'seed': seed, 'seq': seq, 'froze': 'during the actions'}
+        print(n, 'game froze during the actions; restart with START_N=%d' % (n + 1), flush=True)
+        fo.write(json.dumps(rec) + '\n'); fo.flush(); os._exit(3)
     if early:
         rec = {'n': n, 'seed': seed, 'seq': seq, 'early_hit': True}; fo.write(json.dumps(rec) + '\n'); fo.flush(); continue
     arrived = _goto(R, TX, TZ, maxf=150, tol=1.5)
@@ -97,7 +104,8 @@ for n in range(int(os.environ.get('START_N', '0')), N):
         rec['bad'] = True; fo.write(json.dumps(rec) + '\n'); fo.flush(); continue
     T = R.nstep
     nodes = R.start_nodes.n
-    for i in range(WMAX): R.step()            # stand still under the block: the real waiting (Goompa included)
+    if guarded(lambda: [R.step() for i in range(WMAX)], 120) == 'FROZE':   # stand still under the block (Goompa included)
+        fo.write(json.dumps(dict(rec, froze='while waiting')) + '\n'); fo.flush(); os._exit(3)
     if popup(R.e): rec['bad'] = 'menu while waiting'; fo.write(json.dumps(rec) + '\n'); fo.flush(); continue
     hits, owners, fx3offs = [], {}, {}
     RP = Replayer(nodes, R.events, INIT)
