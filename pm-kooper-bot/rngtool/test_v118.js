@@ -28,7 +28,7 @@ const steps = (from, to, max) => { let x = from >>> 0; for (let k = 0; k <= max;
     const C = JSON.parse(fs.readFileSync(L, 'utf8')).chargeCaptures;
     ok(C[0].result.outcome === 'nolock' && C[0].result.seed === '380824d5' && C[1].result.outcome === 'nolock' && C[2].result.seed === '3ecf87c7', '1. live: T1 no-lock (best 380824d5 1.5x), T2 no-lock, T4 3ecf87c7');
     // ---- 1. the chain
-    const t1 = await replay(C[0], { maxAlts: 2 });
+    const t1 = await replay(C[0], { maxAlts: 4 });     // v245: the fb1 re-reads go shift -1, centre +0.5 / -0.5, shift +1 (the 380824d5 placement is the 4th now)
     console.log('1. T1', JSON.stringify(t1));
     ok(t1.state === 'nolock' && t1.weak && t1.weak.seed === '380824d5' && t1.weak.ratio >= 1.3, '1. T1 replays to a no-lock that keeps 380824d5 as the weak stream (' + (t1.weak && t1.weak.score + ', ' + t1.weak.ratio + 'x, placement ' + (t1.weak.alt + 1)) + ')');
     const t2 = await replay(C[1], { weak: t1.weak ? t1.weak.seed : '380824d5' });

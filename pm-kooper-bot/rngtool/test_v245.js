@@ -31,6 +31,15 @@ const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4d
   const r3 = JSON.parse(await E(`JSON.stringify({ src: String(fb2PlanT7).includes('FB2_T7_LATER') && String(fb2PlanT7).includes("'safe3', L)"), good: FB2_T7_GOOD, later: FB2_T7_LATER, fix: String(fb14Lock).includes('fb14FreshOnFix') })`));
   ok(r3.src && r3.good === 0.8 && r3.later === 600, '3. T7: under ' + r3.good + ' with the press spread in the next seconds, ' + r3.later + ' frames more are looked at (ppPick later)');
   ok(r3.fix, '4. fresh fits added to a carry whose clock fix moved the Charge are built on the fixed frame');
+  // (5) the 10:26 T1 read (no lock live; the centre +0.5 locks 71c9bd58, T2's seed 1318 numbers on): now the 2nd re-read
+  const LG = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/9715bd93-pm-rng-log-2026-12-05_10-26-16.json';
+  if (require('fs').existsSync(LG)) { const Lg = JSON.parse(require('fs').readFileSync(LG, 'utf8')), cap = Lg.chargeCaptures.find(c => c.stepT === 'Final Bowser T1');
+    const r5 = await p.evaluate(async ({ cap }) => { const T = window.__tot, X = window.__fb14; X.reset(); T.setStep(T.RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'charge'));
+      const rr = await T.chgReplay(cap, { fb14: true, maxAlts: 2 }); return { state: rr.state, seed: rr.seed || (rr.best && rr.best.seed) || null, alts: (rr.attempts || []).map(a => a.shift != null && a.shift !== 0 ? 'shift ' + a.shift : a.cen ? 'cen ' + a.cen : 'base') }; }, { cap });
+    ok(r5.state === 'locked', '5. 10:26 T1 read, 2 re-reads: ' + r5.state + ' ' + (r5.seed || '') + ' ' + JSON.stringify(r5.alts));
+  } else console.log('(5 skipped: the 10:26 log is not here)');
+  const r6 = await E(`String(chgRetryTime).includes('CHG_FB1_LATE') && CHG_FB1_LATE === 16000`);
+  ok(r6 === true, '6. T1 re-reads go on to 16 s after the rays once Cloud Nine is confirmed (a late T1 lock carries into T2)');
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);
 })();

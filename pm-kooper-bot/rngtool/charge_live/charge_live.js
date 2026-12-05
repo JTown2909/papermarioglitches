@@ -90,7 +90,7 @@ const CHG_PROF = {
   // and Mario's patch places the centre only that well: 0.35 world units per raster px of his shift (the projection: 17 raster
   // px = 5.7, the console c565d268 T1 locks at 6.0 for his 17.1 px, at 5 or 7 it reads noise; 0.37 put it at 6.3), and the
   // re-reads try the centre half a unit to either side before the frame shifts.
-  fb1: { id: 'fb1', turn: null, cams: () => CHG_CAMS_FB2 || CHG_CAMS, mario: () => CHG_MARIO_FB2 || CHG_MARIO, bright: () => CHG_BRIGHT_FB1, bolts: false, aura: true, early: false, offs: Array.from({ length: 15 }, (_, i) => 24 + i), effects: [0, 1], trigLo: 6, trigHi: 27, trigN: true, trigCut: [12.5, 20.0], shapeUp: 0.2, shiftAlts: [-1, 1], shiftWide: true, dxK: 0.35, cenAlts: [[-0.5, 0], [0.5, 0]], tol: tb => 4 + 0.3 * Math.abs(tb), trigMin: 250, trigMax: 1000, baseMin: CHG_FB_BASEMIN, shape: true, altMs: 12000 },
+  fb1: { id: 'fb1', turn: null, cams: () => CHG_CAMS_FB2 || CHG_CAMS, mario: () => CHG_MARIO_FB2 || CHG_MARIO, bright: () => CHG_BRIGHT_FB1, bolts: false, aura: true, early: false, offs: Array.from({ length: 15 }, (_, i) => 24 + i), effects: [0, 1], trigLo: 6, trigHi: 27, trigN: true, trigCut: [12.5, 20.0], shapeUp: 0.2, shiftAlts: [-1, 1], shiftWide: true, dxK: 0.35, cenAlts: [[0.5, 0], [-0.5, 0]], tol: tb => 4 + 0.3 * Math.abs(tb), trigMin: 250, trigMax: 1000, baseMin: CHG_FB_BASEMIN, shape: true, altMs: 12000 },
   dup: { id: 'dup', turn: null, cams: () => CHG_CAMS, mario: () => CHG_MARIO, bright: () => CHG_BRIGHT_DUP, bolts: false, early: false, offs: [24, 25], effects: [0, 1], trigLo: 5, trigHi: 25, trigN: true, tol: () => 1.5, trigMin: 250, trigMax: 1000, baseMin: 30, shape: true, altMs: 6000 },
   // jr: the Jr. Troopa steps (chg 'jr'). The lock goes to jrLock (jr_live.js): the T1 lock starts the tracker that carries it
   // through the fight; the T3 / T5 locks check the carry or start it again.
@@ -749,7 +749,7 @@ if (window.__chgDebug) {
     if (weak) { CHG.info.marioWeak = true; slog('chargeMarioWeak', { marioNcc: +sh.ncc.toFixed(2), scan: chgMarioScan() }); }
     if (E) { CHG.info.early = { mapsMs: E.mapsMs, startedBeforeRaysEndMs: Math.round(CHG.tEnd - E.t1) }; CHG.info.prof = chgP().id; }
     CHG.F0 = CHG.frames; CHG.Fm = CHG.frames.map(f => ({ t: f.t, m: f.m, rep: f.rep }));   // v95: the burst levels for fb14TrigPhase (F0 is dropped before the lock)
-    CHG.cen = cen; CHG.cen0 = cen; CHG.cenAlt = 0; CHG.alt = 0; CHG.forced = 0; CHG.ban = new Set(); CHG.attShift = 0; CHG.sweep = 0; CHG.gshift = 0; CHG.seenG = new Set([chgGKey(G)]);
+    CHG.cen = cen; CHG.cen0 = cen; CHG.cenAlt = 0; CHG.shNet = 0; CHG.alt = 0; CHG.forced = 0; CHG.ban = new Set(); CHG.attShift = 0; CHG.sweep = 0; CHG.gshift = 0; CHG.seenG = new Set([chgGKey(G)]);
     if (!CHG.replay) chgRecStart();
     CHG.frames = []; CHG.G = G; CHG.state = 'search'; CHG.tSearch = E ? E.t1 : t1; chgShow();
     if (typeof document !== 'undefined' && document.hidden) CHG.info.hidden = true;     // v229: the page hidden / its window covered while the rays came
@@ -1042,7 +1042,7 @@ function chgSearch(maps, opts) {
  * rays: the latest press the lock serves. hw: Time Out's target screen shows 11.8-12.6 s after the rays on every clip,
  * and the press is the lead plus at most the max extra wait after it; dup / jr / fb1: the v76 retry limits (6 / 9 / 12 s
  * to start one) plus a search and the default lead. */
-const CHG_FORCE = [13, 9, 17, 21, 11, 15, 7, 19, 23, 25, 5, 27, 29, 31, 33, 35], CHG_ALT_MAX = 40;
+const CHG_FORCE = [13, 9, 17, 21, 11, 15, 7, 19, 23, 25, 5, 27, 29, 31, 33, 35], CHG_ALT_MAX = 40, CHG_FB1_LATE = 16000;
 // v213 (console 2026-12-01 16:06, Normal Boots Hallway T1: no lock, best 1.02x; the page's re-reads never ran: nbhw had no entry here,
 // so its lock-by was 0 ms; replayed, the first re-read locks at 3.92x): nbhw as Jr. Troopa (Super Charge, then Goombario's turn)
 const CHG_PRESS = { hw: () => 11800 + 1000 * (num('lead') + num('zwwin')), dup: () => 9000, jr: () => 12000, nbhw: () => 12000, fb1: () => 15000,
@@ -1088,13 +1088,16 @@ function chgNextG() {
   if (CHG.early && CHG.early.give && CHG.earlyRedo !== CHG.trig) { CHG.earlyRedo = CHG.trig; return { G: chgGameFrames(null), info: { full: true } }; }
   const SA = chgShiftOrder(chgP().shiftAlts, CHG.trig), GS = [-1, 1], CA = chgP().cenAlts;
   // v88: the centre half a world unit to either side first (the same placement), then back to the measured centre
-  if (CA && CHG.cen0 && (CHG.cenAlt || 0) < CA.length && !(chgP().shiftWide && SA && CHG.sweep < SA.length)) { const [dx, dy] = CA[CHG.cenAlt++], c = CHG.cen0; CHG.cen = [c[0] + dx, c[1] + dy, c[2]]; return { G: chgGameFrames(null), info: { cen: [dx, dy] } }; }
+  // v245 (console 12-05 10:26 T1: no lock; replayed, the centre +0.5 locks the true seed, the 4th re-read, after the 13.5 s limit): with
+  // shiftWide the first shift (35 T1 re-reads locked on it, none on the second) comes first, then the centre to either side (+0.5 first)
+  // at the unshifted frames, then the other shift
+  if (CA && CHG.cen0 && (CHG.cenAlt || 0) < CA.length && !(chgP().shiftWide && SA && CHG.sweep < Math.min(1, SA.length))) { if (CHG.shNet) { CHG.trig.t -= CHG.shNet * FRAME; CHG.trig.n += CHG.shNet; CHG.shNet = 0; } const [dx, dy] = CA[CHG.cenAlt++], c = CHG.cen0; CHG.cen = [c[0] + dx, c[1] + dy, c[2]]; return { G: chgGameFrames(null), info: { cen: [dx, dy] } }; }
   if (CHG.cen0) CHG.cen = CHG.cen0;
   for (let guard = 0; guard < 200; guard++) {
     let G, info;
     if (SA && CHG.sweep < SA.length) {
       const sh = SA[CHG.sweep++]; if (typeof fbShiftG !== 'function') continue;
-      const G0 = chgGameFrames(null); CHG.trig.t += sh * FRAME; CHG.trig.n -= sh; G = fbShiftG(G0, sh); info = { shift: sh };
+      const G0 = chgGameFrames(null); CHG.trig.t += sh * FRAME; CHG.trig.n -= sh; CHG.shNet = (CHG.shNet || 0) + sh; G = fbShiftG(G0, sh); info = { shift: sh };
     } else {
       const path0 = (CHG.skips || []).slice(), n0 = CHG.ban.size;
       for (const k of path0) for (let d = 0; d <= 2; d++) CHG.ban.add(k + d * 65);   // the skip's picture and the next two, at their frames
@@ -1116,7 +1119,10 @@ function chgRetryTime() {
   // v123 (console 09:14, Final Bowser T1: a 7.3 s stream search failed, the attempt took 9.3 s and the re-read was judged too slow;
   // replayed, the first re-read locks): a re-read runs no stream search, so its time is the attempt's without it
   const est = Math.max(1200, (CHG.attMs || 2500) - (CHG.alt === 0 ? CHG.attStreamMs || 0 : 0));
-  return CHG.alt < CHG_ALT_MAX && performance.now() - CHG.tEnd + est <= chgLockBy(chgP());
+  // v245: Final Bowser T1 once Cloud Nine is confirmed: a late lock still carries into T2 (fb14LateConfirm), so the re-reads go on to
+  // CHG_FB1_LATE ms after the rays (T2's bar hides 18.5-19 s after T1's trigger; a search running then would not see it)
+  const T1late = chgP().id === 'fb1' && typeof FB14 !== 'undefined' && FB14.pT && FB14.pT[1] != null && !(FB14.M && FB14.M[2] != null) && !FB14.on;
+  return CHG.alt < CHG_ALT_MAX && performance.now() - CHG.tEnd + est <= (T1late ? Math.max(chgLockBy(chgP()), CHG_FB1_LATE) : chgLockBy(chgP()));
 }
 /* v118: a Final Bowser read that ends with no lock leaves its best placement's seed as a weak stream (fb14_live.js) */
 function chgWeakEnd() { const W = CHG.weakBest; if (!W) return; if (CHG.info) CHG.info.weak = W; if (!CHG.replay && typeof fbWeakNote === 'function') fbWeakNote(W); }

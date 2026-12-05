@@ -1223,7 +1223,7 @@ function fb2PlanT7(cScr) {
   for (const o of SP) { const b = fb2PBRow(o, from - 1 - o.l, from + Wt + 1 - o.l);
     for (let k = 0; k <= Wt; k++) for (const [d, q] of PRESS_ERR) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
     for (let i = 0; i < Wt + 3; i++) { if (b[i] >= G) e7[i] += o.w / tot; if (b[i] >= G - 1) e6[i] += o.w / tot; } }
-    if (pass === 0 && cScr == null && !JL && Math.max(...s7.slice(0, W + 1)) / tot < FB2_T7_GOOD) { L = FB2_T7_LATER; continue; } break; }
+    if (pass === 0 && cScr == null && !JL && Math.max(...s7.slice(0, W + 1)) / tot < FB2_T7_GOOD && Math.max(...e7) >= num('zwedge')) { L = FB2_T7_LATER; continue; } break; }     // (only when a weak window would beep: with none, the No edge search looks on)
   FB2.t7.planMs = Math.round(performance.now() - t0);
   // v83, the perfect press: the 7-bounce share on each frame itself (no spread), the centre of the widest run of frames
   // that give 7 for the states (ppPick); with no such frame, the best 7 frame as before. Spread-weighted p7 / p6 logged.

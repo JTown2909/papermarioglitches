@@ -6407,10 +6407,15 @@ Console 12-05 10:21 / 10:26 (v243 / v244, with the clips).
   seed (the fresh fits alone pick the wave ~95% on every labelling; fire is in a few percent).
 - **T7: a later, wider window.** 10:26 T7 beeped a 1-frame window, 70% with a perfect press, 39% with the press spread; read 0.93 early,
   3 bounces. The edge rule took the perfect-press share. Now, when no frame of the next zwwin seconds gives FB2_T7_GOOD (0.8) with the
-  spread, FB2_T7_LATER (600) frames more are worked out and ppPick's look-ahead takes a later, better window (fb2T7Later); the runner
+  spread and a window would beep (pp7 >= zwedge), FB2_T7_LATER (600) frames more are worked out and ppPick's look-ahead takes a later, better window (fb2T7Later); the runner
   waits on the target screen as for T4's 10 s key.
-- 10:26 T1's Charge read gave no lock (best 2865, ratio ~1.0, two attempts): T1 and T2 then went unplanned (T2: fresh states, no edge until
-  a plan at the press). See below when found.
+- **10:26 T1: no lock.** Two attempts (best 2865, ratio ~1.0), then the 13.5 s limit; T1 and T2 went unplanned (T2: fresh states, no edge
+  until a plan at the press). Replayed: the measured ray centre was half a world unit off; the centre +0.5 locks 71c9bd58, and T2's fresh
+  seed 4a0735da is 1318 numbers on it (the true one). It was the 4th re-read (shift -1, shift +1, centre -0.5, centre +0.5). In the
+  uploaded logs ~35 T1 re-reads locked on shift -1, none on shift +1, one (this) on a centre. Now (fb1): shift -1, centre +0.5, centre
+  -0.5 (at the unshifted frames: CHG.shNet), shift +1; and once Cloud Nine is confirmed (a late T1 lock still carries into T2,
+  fb14LateConfirm) the re-reads go on to CHG_FB1_LATE (16 s) after the rays (T2's bar hides 18.5-19 s after T1's trigger). The 10:26 read
+  replayed: locked 71c9bd58 on the 2nd re-read. The other 10 T1 reads that failed every shift fail the centres too (another cause).
 - test_v245.js: the T4 hit on T5's step; fire on T4 drops the carry, no fire leaves it.
 
 ## v244: no camera prompt until Start watching
