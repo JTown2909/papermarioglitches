@@ -529,6 +529,21 @@ function fb2LateLock() {
  * (fb14Van('S')), the beeps moved by the learned per-lever correction (fb14Bias, the same store: the same lever and
  * runner), the confirm carried on FB14_SHIFTS_S. Game frame = clock frame - console lag (FB2_LAGS), as the popup was. */
 const fb2Bias = () => (typeof fb14Bias === 'function' ? fb14Bias() : 0);
+/* v240 (the runner's T6 Close Calls: plans 70%, 47% came off over 74 Ultra T6 presses; at the press the page's own odds were 58%):
+ * T6's plans spread the press over PRESS_ERR (+-1 frame, sd ~0.7) while the runner's Do Nothing presses spread sd ~1.15 (12-04 logs:
+ * 62% within a frame); T1-T4 plan on pressDist(), the measured spread. The Close Call's runs are short (30% a frame), so the narrow
+ * spread overrated 1-2 frame windows and picked them over wider runs. Now the Do Nothing lever's own presses (leverList('fb14'),
+ * T2-T4 and T6, after the learned correction) set the spread (sd 0.7-3, -4..+4 as pressDist); under FB2_PRESS_MINN presses,
+ * pressDist() (a fresh page: PRESS_ERR). */
+const FB2_PRESS_MINN = 4;
+function fb2PressErr() {
+  const L = typeof leverList === 'function' ? leverList('fb14') : [];
+  if (L.length < FB2_PRESS_MINN) return typeof pressDist === 'function' ? pressDist() : PRESS_ERR;
+  const b = fb2Bias(), sd = Math.min(3, Math.max(0.7, Math.sqrt(L.reduce((a, x) => a + (x + b) * (x + b), 0) / L.length))), out = []; let t = 0;
+  for (let d = -4; d <= 4; d++) { const w = Math.exp(-d * d / (2 * sd * sd)); out.push([d, w]); t += w; }
+  return out.map(([d, w]) => [d, w / t]);
+}
+const fb2PressSd = PE => Math.sqrt(PE.reduce((a, [d, q]) => a + q * d * d, 0));
 const fb2DnPressT = k => fb2PressT(k) + fb2Bias() * fb2Rate();
 const FB2_NOATK = { starrod: 'his Star Rod power-up', recover: 'his heal' }, FB2_NOATK_MIN = 0.5;
 /* v237: the share of moves that are no attack (nothing to dodge) over the plan window; a phrase when they are the most of it */
@@ -569,7 +584,8 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
     for (const { h, w } of HB) for (const cb of BX.combos) { const Ls = fb2BoxLucky(h, cb.P, Q0, Q1, F, zN);
       F.forEach(([so, co, wf], i) => rows.push({ h, w: w * cb.w * wf, L: Ls[i], lags: [[cb.l, 1]], off: Q0 })); }
     const luckB = (row, P) => row.L[Math.max(0, Math.min(row.L.length - 1, P - row.off))], totB = rows.reduce((a, r) => a + r.w, 0);
-    const pccB = k => { let v = 0; for (const r of rows) for (const [l, wl] of r.lags) for (const [d, q] of PRESS_ERR) v += r.w * wl * q * luckB(r, k + d - l); return v / totB; };
+    const PEb = fb2PressErr();
+    const pccB = k => { let v = 0; for (const r of rows) for (const [l, wl] of r.lags) for (const [d, q] of PEb) v += r.w * wl * q * luckB(r, k + d - l); return v / totB; };
     const ppkB = k => { let v = 0; for (const r of rows) for (const [l, wl] of r.lags) v += r.w * wl * luckB(r, k - l); return v / totB; };
     const kLast = Math.max(...Gs) + K.boxHi, a = kFirst - 1, bb = kLast + 1, sh = []; for (let k = a; k <= bb; k++) sh.push(k >= kFirst && k <= kLast ? ppkB(k) : 0);
     let pk = ppPick(sh, null, a, bb, kFirst, kLast - kFirst, pccB, 'safe3'); let k = pk.target; if (k == null || !(k >= kFirst)) { k = kFirst; for (let x = kFirst; x <= kLast; x++) if (pccB(x) > pccB(k)) k = x; }
@@ -597,7 +613,8 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   }
   const luck = (row, P) => row.L[Math.max(0, Math.min(P1 - P0, P - P0))];
   const tot = rows.reduce((a, r) => a + r.w, 0);
-  const pcc = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) for (const [d, q] of PRESS_ERR) v += r.w * wl * q * luck(r, k + d - l); return v / tot; };
+  const PE = fb2PressErr();
+  const pcc = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) for (const [d, q] of PE) v += r.w * wl * q * luck(r, k + d - l); return v / tot; };
   const ppk = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) v += r.w * wl * luck(r, k - l); return v / tot; };
   const a = kFirst - 1, b0 = kFirst + W + 1, sh = []; for (let k = a; k <= b0; k++) sh.push(k >= kFirst && k <= kFirst + W ? ppk(k) : 0);
   let pk = ppPick(sh, null, a, b0, kFirst, W, pcc, 'safe3'); pk = ppWiden(pk, sh, a, b0, kFirst, W, 'fb2dn');     // v139
@@ -609,7 +626,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
     const x = hit != null ? hit : best != null && pcc(best) >= p0 + KEY_GAIN ? best : null;
     if (x != null) { b = x + 2; for (let c = b0 + 1; c <= b; c++) sh.push(ppk(c)); let s0 = x, e0 = x; while (s0 - 1 >= kFirst && ppk(s0 - 1) >= 0.5) s0--; while (ppk(e0 + 1) >= 0.5 && e0 + 1 <= b) e0++;
       slog('keyLater', { prof: b7 ? 'fb2b7' : 'fb2', from: k, to: x, p0: +p0.toFixed(3), p1: +pcc(x).toFixed(3), waitF: x - k }); k = x; pk = { ok: true, target: x, run: { start: s0, end: e0, length: e0 - s0 + 1 } }; } }
-  const pl = { k, p: pcc(k), pp: ppk(k), win: pk.ok ? pk.run.length : 0, blind: fb2Txt().b, kFirst, W, bias: +bias.toFixed(2), lever: 'nothing', ms: Math.round(performance.now() - t0), states: rows.length };
+  const pl = { k, p: pcc(k), pp: ppk(k), win: pk.ok ? pk.run.length : 0, blind: fb2Txt().b, kFirst, W, bias: +bias.toFixed(2), lever: 'nothing', sd: +fb2PressSd(PE).toFixed(2), ms: Math.round(performance.now() - t0), states: rows.length };
   pl.tPress = fb2DnPressT(k);
   // the edge rule (zwedge), as every plan: a Close Call share under it is no plan (Do Nothing whenever you like)
   // v122 (console 21:08, the backup T7: best 28% with a perfect press against ~8% blind, no beeps, Do Nothing pressed blind): the
@@ -833,7 +850,7 @@ function fb2Truth(at) {
 const FB2_READB = 0.55, FB2_PLANW_FLOOR = 0.25;
 function fb2ReadShifts(c, shifts) {
   const F0 = Math.round(c), cc = c + FB2_READB, tab = new Map(shifts), at = x => { const a = Math.floor(x), f = x - a; return (tab.get(a) || 0.005) * (1 - f) + (tab.get(a + 1) || 0.005) * f; };
-  const P = FB2.plan && FB2.plan.k != null && Math.abs(c - FB2.plan.k) <= 4 ? FB2.plan.k : null, PE = typeof PRESS_ERR !== 'undefined' ? new Map(PRESS_ERR) : new Map([[-1, 0.25], [0, 0.5], [1, 0.25]]);
+  const P = FB2.plan && FB2.plan.k != null && Math.abs(c - FB2.plan.k) <= 4 ? FB2.plan.k : null, PE = new Map(fb2PressErr());      // v240: the runner's spread around the beeps
   const out = []; let tot = 0; for (let d = -4; d <= 4; d++) { let w = at(F0 + d - cc); if (P != null) w *= FB2_PLANW_FLOOR + (PE.get(F0 + d - P) || 0); out.push([d, w]); tot += w; }
   const r = out.filter(([, w]) => w / tot >= 0.002).map(([d, w]) => [d, w / tot]); slog('fb2ReadShifts', { c: +c.toFixed(2), plan: P, w: Object.fromEntries(r.map(([d, w]) => [F0 + d, +w.toFixed(3)])) }); return r;
 }

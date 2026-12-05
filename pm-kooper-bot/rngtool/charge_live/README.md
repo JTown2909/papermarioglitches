@@ -6390,6 +6390,23 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v240: T6's Do Nothing plans use the runner's real press spread (Ultra Boots T6: plans 70%, 47% came over 74 presses)
+
+1. **Why T6's Close Call came less often than planned.** The T1-T4 plans spread the press over the runner's own presses
+   (pressDist, sd ~1.15 on console); T6's plans (fb2PlanP, the box plan and fb2ReadShifts) spread it over PRESS_ERR, +-1 frame
+   (sd 0.71). T6's Close Call windows are narrow (Close Call is the only dodge, 30% per working frame, and the working frames
+   come in runs of 1-3), so the narrow spread overstated the odds and picked 1-2 frame windows that a 1.15-frame press misses
+   half the time. On the 74 Ultra Boots T6 presses the plan said 0.70, the odds at the press frame were 0.58 and 0.47 came;
+   the plans' 0.40 bucket came 0.24 (n 25), 0.59 came 0.58 (19), 0.71 came 0.62 (26).
+2. **Fix:** fb2PressErr() builds a -4..+4 Gaussian from the runner's Do Nothing presses (leverList('fb14') net of the learned
+   correction, sd clamped 0.7-3) once there are FB2_PRESS_MINN (4) of them, else the page's pressDist / PRESS_ERR. T6's main
+   and box plans and the confirm-shift read use it, so the % shown is what the runner's presses get and the frame search
+   (KEY_AIM, up to 3 s later) prefers wider runs. The plan logs the spread (`sd`). The T7 / T8 Power Bounce plans keep their
+   +-1 bounce spread (bounce presses sd ~0.67).
+3. The 17:29 T6 capture (9cdc1089 capture 3, f6898b41): 64% on 142 with +-1 becomes 59% on 142 with sd 1.11 (test_v240).
+4. Still open: the at-press odds (0.58) over the outcomes (0.47) leave ~0.1 that the press spread does not explain (Mario on
+   1 HP did worse, n 13). The emulator Close Call draws at HP 1 and HP 2 are being compared.
+
 ## v239: T1's re-read 2 s faster, the final Power Bounce takes the press correction; why T6's Close Call misses (console 12-04)
 
 1. **T1 lock speed** (17:27: the first search failed in 3.4 s, the shift -1 re-read took 6.6 s, the lock came 12 s after the
