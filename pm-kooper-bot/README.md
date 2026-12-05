@@ -3719,3 +3719,46 @@ method, and they say it works every time when done right. With Speedy Spin, setu
 - `sushie_clip_inputs.py`: reads the clip's input display.
 - `sushie_record_rta.py`: renders frames for the setup-1 video.
 - **Data:** `data/sushie/rta_*.jsonl` and `clip_inputs.txt`.
+
+## Mt. Lavalava two-moving-platforms room (kzn_11): avoiding the first Lava Bubble
+
+Setup: Speedy Spin equipped, Lakilester out. `kzn11_make_state.py` makes the entry state: Mario walks in from the left (kzn_10). The route's per-frame inputs are in `data/kzn11_route_k12.json`. Videos: `kzn11_route.mp4` (the whole route) and `kzn11_route_island_slow.mp4` (the island part at 1/3 speed, with the bubble distances on screen). Map with the route drawn on it: `kzn11_map.png`.
+
+**Fire bars: neither the global clock nor RNG.** All three (FireBarAI, centred at x −300, 0 and 325) start at yaw 0 when the room loads. They turn 8°/frame, so one turn is 45 frames. Each time Mario dodges inside a bar's circle it speeds up ×1.12, and it is gone after 10 dodges. So they are fixed by the frame you enter the room and by what you do in it. RNG and the global frame counter don't affect them.
+
+**The Lava Bubbles.** They use FlyingNoAttackAI: alert radius 90, run ×1.3 and walk ×1.15, but spinning, jumping or riding stay at 90. They chase at 3.2/frame and turn 10°/frame. Contact is at distance < 20. Bubble 1 lives at (−150, 10) and bubble 2 at (150, 10). Each wander leg is random (50–100 frames, heading ±30°). Along the island's bottom wall (Mario's centre at z ≈ 65) Mario passes 55 units from bubble 1's home, inside its alert circle. **It notices you and chases on every run.** What saves you is speed and distance from the wall:
+
+| how you cross the island (bars switched off for the last three rows, to isolate the bubbles) | runs | encounters | closest bubble 1 / bubble 2 |
+|---|---|---|---|
+| Speedy Spin chain, hugging the bottom wall (this route; spin start k 8–17) | 720 | **0** | 42.6 / 30.3 |
+| same, slower spins (Z every 26 frames) | 100 | 0 | 45.0 / 32.0 |
+| spin chain, 13 units off the wall (lane z 60) | 120 | 0 | 29.9 / 29.7 |
+| spin chain, 18 units off the wall (lane z 55) | 120 | 118 | 12.3 |
+| spin chain with a 25-frame stop at x −380 | 100 | 77 | 17.0 |
+| spin chain with a 15-frame stop at x −200 | 100 | 100 | 16.6 |
+| running (no spins) along the wall | 200 | 177 | 17.9 / 8.2 |
+
+The runs vary the bubbles' starting heading, leg timer and position, and the RNG seed (`kzn11_mc.py`). So the ~1% probably isn't luck in the bubble's AI. An unbroken spin chain along the wall is never caught. It takes a slip to get caught: a late Z that breaks the chain, a short stop near bubble 1, or drifting about 15+ units off the wall.
+
+**Route (533 frames ≈ 17.8 s from the first frame in the room to the loading zone):**
+1. Walk in and stand just before the edge (x ≈ −770).
+2. As the left platform comes toward you, run and jump on. Any time works while its left end is 50–85 units from the edge, a 35-frame window.
+3. Stand on its left end. When the gap to the island is under 55–95 units (a 40-frame window), run and jump onto the island. You land at x ≈ −465.
+4. **This is the only real timing in the route.** Start spinning right during room frames 229–241 (a 13-frame window). On screen, that's when the first island fire bar (left) has swept round to point at the camera, up until it points down-left. Chain Speedy Spins (Z each time the last spin ends; every 19–26 frames works) with the stick right and a little down, so Mario slides along the bottom wall.
+5. Let the last spin carry you onto the island's right tip and stop on it (x ≥ 392; any z 55–70). Stopping short (x 376–388) puts you in the third fire bar.
+6. C-down onto Lakilester. Ride down-right into the bottom-right lava (450, 110), right along the bottom (z ≈ 116) to x ≈ 780, then up-right onto the green ledge and into the exit.
+
+The spin start is held back by the fire bars. Landing on the island earlier doesn't help, because the previous gap in the bars (frames 184–196) can't be reached. So 533 is the time for this route shape. I didn't have the time of the current human route to compare.
+
+**Tolerances** (`kzn11_sweep.py` steers by what it sees, like a player; `kzn11_perturb.py` replays the recorded inputs blind with frame errors):
+- With visual cues every step has a window: platform jumps 35/40 frames, spin start 13 frames, spin spacing 19–26 frames, lane z 60–73, mount tip x 392–404.
+- Replaying the recorded inputs blind, one input moved by ±1 passes 23/24 times. Moved by ±2 it passes 15/24. The misses are both runs (left edge and platform) 2 frames early or late, the island jump 2 late, the 1st spin ±2, the 2nd spin 2 early, and the stop 2 frames late (into the lava). With every input randomly ±1 at once, it passes 17/40. The misses are almost all fire bars or lava; one is a bubble 2 encounter at the mount, after the earlier errors put Mario off his line. So it is a route to play by sight (bar angle, tip of the island), not by fixed frame counts.
+
+Files:
+- `kzn11_lib.py`: runner, policies, bubble randomiser, `disable_fire_bars` (test-only).
+- `kzn11_make_state.py`.
+- `kzn11_dump.py` / `kzn11_map.py`: collision map.
+- `kzn11_mc.py`: Monte Carlo.
+- `kzn11_sweep.py`.
+- `kzn11_perturb.py`.
+- `kzn11_video.py`.
