@@ -6687,3 +6687,32 @@ Old against new on 134 fb1 reads (120 random locked live: 40 T1, 43 T2, 37 T4; a
 Still open: 6b0ea0f2's lock comes on the third read, about 20 s after the rays. Live, the re-reads stop at the lock-by time (13.5 s, 16 s once Cloud Nine is confirmed), so it would still miss there. The held pass at the first read would catch it at ~7.5 s, but would put the 18% of reads that lock on the shifted re-read 2.5 s later.
 
 Test: `test_v247.js` (the 8 reads, from the uploads; skipped where the logs are not on the machine).
+
+## v248 (T1): the held tables in the first scan
+
+v247 left 6b0ea0f2's T1 locking only on the third read, ~20 s after the rays (past the live re-reads: 13.5 s, 16 s once Cloud Nine is confirmed), because the held stage-1 pass ran only after a re-read's plain pass failed, and then on a second scan of its own.
+
+**Fused scan** (kernel.c `setHold2`, `stage1g`): `prepare` builds the held tables (`CHG_FB1_HOLD` 192) beside the plain ones, and stage 1 scores effect A on both in one scan of the seeds: one pair of jump draws per part, two sums, a run or seed dropped once neither can reach its heap's threshold. Heap 2 is held A (`CHG_K_HOLD` 4096); held B is gone (B's held rays never found a seed in v247, and they doubled the held stage-2 list). A base is skipped when both bounds are under their thresholds; the bases go in the order of the better of their two bound ranks. Checked exact: the fused heaps are the separate scans' heaps seed for seed (`test_v248.js`, random maps).
+
+**Every Final Bowser phase 2 full search** (`chgSearch` `fuse`: aura profile, not narrowed, not `holdOnly`) now has the held candidates from its own scan; when the plain pass's stage 2 does not lock, they are ranked (`rank(..., held)`, worker `joint` with `held`: `s1scoreH`) and scored (`fb1Stage2`), as v247's second pass but with no second scan. The structured fit (`fb1Hyps`, split out of `fb1Stage2`) now runs once on the winner of both passes (v247 also fitted the losing plain best first: 2.4 s on 6b0ea0f2, 7.4 s on a39b0c04's held best). The `hold0` re-read (the held pass alone on the first placement) is off while the scan fuses. `window.__chgFuse = false` restores the v247 order.
+
+**The 8 reads** (replays, 3 workers, unloaded machine; v247 on the same machine the same hour):
+
+| read | locks on (v248) | ms v248 | ms v247 |
+|---|---|---|---|
+| 139f2ff2 | shift −1 re-read | 13502 | 11548 |
+| 6b0ea0f2 | **first read** (held best) | 6113 | 20361 (third read) |
+| 8cc2055f | first read | 7601 | 7006 |
+| 9c35f7c3 | shift −1 re-read, held best | 12139 | 12857 |
+| a39b0c04 | shift −1 re-read, held best | 11564 | 11904 |
+| ee4290fe | first read | 3986 | 3787 |
+| feaebc22 | shift −1 re-read, held best | 11007 | 13547 |
+| 9715bd93 | first read | 3686 | 3754 |
+
+All 8 lock their true seeds within 13.5 s of the rays (139f2ff2 at the edge). The fused scan costs stage 1 +0.4–1.2 s per search (plain ~1.0–2.2 s); the held stage 2 when the plain pass fails is now ~0.2 s (v247 ~0.7–1.1 s plus a 0.8–1.4 s second scan).
+
+**Regression** (the v247 sample: 134 fb1 reads, up to 2 re-reads): no lock lost, none on another seed (d10f30dc T2 locks the same wrong seed in both, c5179c41 locks in neither, as in v247); 6b0ea0f2's T2 and d489a2d7 now lock a read earlier. Time on the 45 first reads run old / new interleaved (the machine was loaded by another job, old mean 9.2 s): +1.2 s mean on the reads that lock on the first read (+13%), +7.4 s on the shifted re-reads at that load; unloaded, the first-read difference on the 8 above is −0.1 to +0.6 s.
+
+Test: `test_v248.js`; `test_v247.js` now expects 6b0ea0f2 on the first read.
+
+Phase 1 (fbp1 copies the fb1 profile, so it fuses too): the 29 kept Phase 1 captures, old / new interleaved (up to 2 re-reads): no lock lost or changed; 7fab5bb8 now locks its live seed 43c03ca3 (v247: no lock) and 3d751e7c locks on the first read (v247: the third, 40 s); feaebc22 (live 854dba64) locks in neither. Under the same load, ~+2 s per read.
