@@ -6745,3 +6745,45 @@ Not done: carrying the bolt phases from fb14 into the T6 lock as a prior (the sc
 onsets in ~25, but in 9 the fb14 clock had drifted 7-40 frames by T6, so it would need the drift modelled).
 
 Test: `test_v249_t7.js` (`window.__noT7Later`, `__noBoltGaps`, `__noBoltTiming`, `__noT7Wait` turn each off).
+
+## v249 (NBG): Normal Boots Goombario phase 2 reads on the carried stream, the no-lock words, the turn count (console 12-05 17:56)
+
+The runner skipped the Twink fight and stepped to phase 2 T2 by hand while phase 2 T1 was still on. After that:
+- **The route ran a turn ahead.** T1's Peach Beam menu was taken as Mario's T2 menu (the v232 rule: the first bar hide of a turn with no read is
+  Mario's). Goombario's T1 Charge hide came late on a false trigger and was ignored. Then Mario's real T2 menu hide, with his Super Charge's rays 0.5 s
+  later, was taken for Goombario's confirm. The T2 read locked (55930523) under T3's label.
+- **T3's read was dropped.** The runner stepped back by hand 2.7 s into the real T3 read, and the step back re-armed the reader.
+- **T4 and T7 did not lock.** The full searches' bests were 1754 and 1762, at the noise level.
+- **The headline stayed "WAIT: reading the seed" for 40 s.** makePlan put up the no-lock words, its next pass put the wait back, and both named
+  Lakilester and T6.
+
+**True seeds** (scored on the stream from the last lock): T4 3a641227, 1484 steps after T2's (31.8 s between the rays), at 6137; T7 55091615, 5090
+steps after T4's (82.3 s), at 2341. Every seed off their streams scores under 1150.
+
+**Fixes**
+- **Carried window (`fb2_nbg_carry.js`).** A Super Charge read on a Goombario turn searches the window after the last fb2 lock (`FB2_T6`) first:
+  40-68 steps a second, −150/+250, between 5 and 120 s. It uses the narrowed search, as T6 after a carried seed does, and skips the early stage 1.
+  The full search runs after it if that doesn't lock.
+  - Ten console lock-to-lock pairs of this route (12.4-91.1 s, 46-64 steps a second) all fall inside. Phase 1 to phase 2 (~21.7k steps in
+    131-134 s) is past 120 s.
+  - A pick with no scored runner-up off its stream stands at `FB2_NBG_LONE` = 3500. The narrowed search scores only what its bounds keep, and the
+    fb2 full searches' noise bests are 1700-1900.
+- **No-lock words.** The no-lock message stays over makePlan's passes and names the Goombario turn and his move (`fb2NoLockMsg`). The wait names
+  Goombario's menu (`fb2WaitNbg`).
+- **Turn count.** A Goombario hide that isn't this turn's (`fb2NbgHideLate`, no lock) starts the turn's menu count over, so the next hide is
+  Mario's menu.
+- **Step back.** A step back by hand between Goombario Super Charge turns while a read is under way keeps the read (`fb2ReadKept`, `FB2.keepRead`).
+
+**Replay of the 22 kept NBG reads with a lock 5-150 s before** (the window from the live last lock):
+- All 12 live locks lock the same seed.
+- 7 live no-locks now lock: the 17:56 T4/T7, 12-03 18:59 #3, 12-01 18:31 ×2, 12-01 16:19 #2, and 12-03 19:30 T5's ff8f02e0 (1603 steps, the v234
+  note's true seed).
+- The 5 that still fail fail on the full search as well.
+- A failed window costs 5-7.5 s before the full search (the window ±1 frame). A window that locks takes 0.4-1.8 s.
+
+**Twink skipped:** phase 2 detection after the break (`fbnbHold`: Mario's position 0.6+ and 3 hides after the break) covers it. The 60.8 s break
+was seen. The turn slip came from the step by hand during T1, which the turn-count fix above covers.
+
+**Video:** parts 010-014 of the 17:45 recording are missing (LZMA, so nothing after the gap decodes). This fix rests on the log and the kept reads.
+
+Test: `test_v249_nbg.js` (`window.__noNbgCarry` turns the window off; `__nbgCarryReplay` lets a replay's candidates use its lone rule).

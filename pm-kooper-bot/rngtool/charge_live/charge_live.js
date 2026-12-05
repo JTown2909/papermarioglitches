@@ -371,7 +371,7 @@ function chgPic(t, m, Yw, msW) {
     if (n >= 5 && n <= 27) { let lo = 1e9, hi = -1e9; for (let k = Math.max(3, Math.floor(n - 1.5)); k <= Math.min(45, Math.ceil(n + 1.5)); k++) { lo = Math.min(lo, BRS[k - 3]); hi = Math.max(hi, BRS[k - 3]); }
       const d = m - CHG.trig.base; if (d < lo - 10 || d > hi + 10 + (chgP().shapeUp || 0) * Math.abs(hi)) CHG.shapeBad++; } }
   if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
-  if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else { CHG.early = { t }; chgYield(chgEarly); } }   // stage 1 while the rays go on
+  if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else if (chgP().id === 'fb2' && typeof fb2NbgCarryOn === 'function' && fb2NbgCarryOn()) CHG.early = { narrow: true };     /* v249: the NBG carried window first (fb2_nbg_carry.js) */ else { CHG.early = { t }; chgYield(chgEarly); } }   // stage 1 while the rays go on
   if (dt > CHG_N * FRAME) { chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; chgYield(chgSolve); }
 }
 /* the coin while the seed is searched: kept, so the tracker gets the Lakilester menu's shines once it is locked */
@@ -776,7 +776,7 @@ if (window.__chgDebug) {
     if (typeof document !== 'undefined' && document.hidden) CHG.info.hidden = true;     // v229: the page hidden / its window covered while the rays came
     if (!CHG.replay) slog('chargeMaps', CHG.info);
     let res;
-    let cands = CHG.replay ? CHG.replay.cands : !E && chgP().id === 'fb2' && chgFb2Wide() && typeof fb2T7Cands === 'function' && (CHG.c7 = fb2T7Cands()) ? CHG.c7 : !E && chgP().id === 'fb2' && typeof fb14T6Cands === 'function' ? fb14T6Cands() : !E && chgP().id === 'fb1' && typeof fb14ChgCands === 'function' ? fb14ChgCands() : null;   // v87: T2 / T4 on the carried stream too
+    let cands = CHG.replay ? CHG.replay.cands : !E && chgP().id === 'fb2' && chgFb2Wide() && typeof fb2T7Cands === 'function' && (CHG.c7 = fb2T7Cands()) ? CHG.c7 : !E && chgP().id === 'fb2' && typeof fb2NbgCands === 'function' && (CHG.cN = fb2NbgCands()) ? CHG.cN : !E && chgP().id === 'fb2' && typeof fb14T6Cands === 'function' ? fb14T6Cands() : !E && chgP().id === 'fb1' && typeof fb14ChgCands === 'function' ? fb14ChgCands() : null;   // v87: T2 / T4 on the carried stream too
     // v89: no carried stream: the window after this attempt's last Charge lock (fb14_live.js fbStreamCands), on its own threshold
     let SW = !E && chgP().id === 'fb1' && typeof fbStreamCands === 'function' ? (CHG.replay ? CHG.replay.stream : typeof fbStreamWin === 'function' ? fbStreamWin() : fbStreamOk() ? FB14.stream : null) : null;   // v91: the window scaled with the time since the kept lock
     // v131 (log 15:31: T1's window ran 117 s back to the last attempt's T4 lock, 17177 steps; the stream search took 9.2 s and the lock
@@ -858,7 +858,9 @@ if (window.__chgDebug) {
       let lone = null, nOk = 0;
       const okOf = r => { const first = nOk++ === 0; const T = r.top; if (!T[0] || T[0].sc < CHG_MIN) return false; const N0 = near(T[0].seed); const b = T.slice(1).find(x => x.sc > -1e29 && !N0.has(x.seed >>> 0));
         if (!b) { if (chgP().id === 'fb1' && T[0].sc >= CHG_LONE_FB1 && !window.__noLoneFb1) return true;     // v190 (console 11-29 14:54 T2: 82573f0d topped every placement, 5690 at +1, with no seed off its stream among the 64 carried candidates: no lock, then the stream window found it 2 s later): far over noise (full searches' best 2500-2900) the carried pick stands; fb14Check still checks it against the carry
-          if (!first) return false; if (chgP().id === 'fb2' && typeof chgFb2Wide === 'function' && chgFb2Wide()) return true; lone = r; return false; } return T[0].sc / b.sc >= CHG_RATIO; };     // the backup T7's candidates come from the T6 lock by the gap rule (README v120): not checked again     // (the unshifted pictures' pick only: a shifted one would need its trigger moved)
+          if (!first) return false; if (chgP().id === 'fb2' && typeof chgFb2Wide === 'function' && chgFb2Wide()) return true;
+          if (chgP().id === 'fb2' && (cands === CHG.cN || (CHG.replay && window.__nbgCarryReplay)) && typeof FB2_NBG_LONE === 'number' && T[0].sc >= FB2_NBG_LONE) return true;     // v249: the NBG carried window (fb2_nbg_carry.js)
+          lone = r; return false; } return T[0].sc / b.sc >= CHG_RATIO; };     // the backup T7's candidates come from the T6 lock by the gap rule (README v120): not checked again     // (the unshifted pictures' pick only: a shifted one would need its trigger moved)
       res = await chgSearch(maps, { cands }); let ok = okOf(res), sh = 0; const tries = [[0, res]];
       // (a second's work each: the pictures one frame earlier / later, before the full search)
       for (const d of [1, -1]) { if (ok || typeof fbShiftG !== 'function') break; const r2 = await chgSearch(await chgMapsA(fbShiftG(G, d), cen, CHG_N), { cands }); tries.push([d, r2]); slog('chargeNarrowShift', { d, best: r2.top[0] && Math.round(r2.top[0].sc), seed: r2.top[0] && (r2.top[0].seed >>> 0).toString(16) }); if (okOf(r2)) { res = r2; ok = true; sh = d; if (chgP().id !== 'fb2') CHG.trig.t += d * FRAME; } }

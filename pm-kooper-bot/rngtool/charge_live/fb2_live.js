@@ -724,7 +724,10 @@ function fb2NbgHide(t, upMs) {
   const c = fb2Pic(t) - FB2_NBG_HIDE; if (c < FB2_PMIN - 20) { slog('fb2NbgHideEarly', { c: +c.toFixed(2) }); return; }
   // v221 (console 18:29: the route left on T2 from the attempt before, a bar hide 543 frames after a Super Charge moved it to T3): his confirm
   // comes ~120-350 frames after the turn's Super Charge; a hide past FB2_NBG_CMAX is not this turn's
-  if (c > FB2_NBG_CMAX) { slog('fb2NbgHideLate', { c: +c.toFixed(2) }); return; }
+  // v249 (console 12-05 17:56: stepped to T2 by hand during T1, its Peach Beam menu was taken as Mario's T2 menu, Goombario's T1 Charge hide
+  // came late on a false trigger, and Mario's real T2 menu hide - his Super Charge read 0.5 s after it - was taken for Goombario's confirm:
+  // the route a turn ahead): a hide that is not this turn's, with no lock on it, starts the turn's menu count over
+  if (c > FB2_NBG_CMAX) { slog('fb2NbgHideLate', { c: +c.toFixed(2) }); if (CHG.state !== 'locked') FB2.nbgMenuSeen = false; return; }
   if (FB2.box) return;      // v214: his box is open (the A comes back on the bar)
   slog('fb2NbgHide', { at: Math.round(t), c: +c.toFixed(2), upMs: Math.round(upMs || 0) });
   if (fb2BoxMode(z) && FB2.on) { fb2BoxOpen(t, c); return; }
@@ -804,7 +807,7 @@ function fb2NbgEnter(was, now) {
       if (ko) { jl = true; Object.assign(FB2, { on: true, hyps: [] }); Object.assign(T, { plan: null, next: null, edgeLogged: null, workLogged: null, pLucky: 1 }); } }     // (Goombario KO'd: the wave happened, its states are all there is: no background for the rest)
     slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, carry: T && T.states ? T.states.length : 0, jelly: jl }); return; }
   FB2.box = null; FB2.boxC = null; FB2.nbgMenuSeen = false;     // v214; v232
-  slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (typeof chgReset === 'function' && !(a && a.fbnbP1)) chgReset('Normal Boots Goombario T' + b.nbg);     // v217: from Phase 1's holding step the read in hand is T2's
+  slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (FB2.keepRead) FB2.keepRead = false; else if (typeof chgReset === 'function' && !(a && a.fbnbP1)) chgReset('Normal Boots Goombario T' + b.nbg);     // v249: a read kept over a step back by hand (userStep)     // v217: from Phase 1's holding step the read in hand is T2's
 }
 const FB2_NBG_SAME_MS = 1500;
 function fb2Confirm(tObs, cRead) {
