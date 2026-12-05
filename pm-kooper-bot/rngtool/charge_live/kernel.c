@@ -64,7 +64,11 @@ static float seg(int n, int th, float D0, float D1) {
     if (m > 80) m = 80; if (m < -80) m = -80;
     return m;
 }
-static int alpha0_at(int n) { int t = n + 1, life = 45 - t, a = 0; if (life < 16) a = life * 16; if (t < 16) a = t * 16 + 15; return a; }
+/* v247: HOLD = the stage-1 weight of the master alpha the game holds at 255 on t = 16..29 (frames 15..28). 0 (every profile but
+ * fb1): those frames drop out of the stage-1 table, as since v1. Final Bowser T1-T4 (charge_live.js CHG_PROF.fb1.s1hold): 192 */
+static int HOLD = 0;
+EXPORT("setHold") void setHold(int h) { HOLD = h < 0 ? 0 : h > 255 ? 255 : h; }
+static int alpha0_at(int n) { int t = n + 1, life = 45 - t, a = HOLD; if (life < 16) a = life * 16; if (t < 16) a = t * 16 + 15; return a; }
 static uint32_t JA[64], JC[64];
 /* after S and C are filled: stage-1 tables T[e][k][th][v][sp] (rays of a part with scale index k, angle th, start
  * phase v, speed sp, before its first respawn), bounds MX and UB */

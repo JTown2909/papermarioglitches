@@ -28,6 +28,9 @@ const steps = (from, to, max) => { let x = from >>> 0; for (let k = 0; k <= max;
     const C = JSON.parse(fs.readFileSync(L, 'utf8')).chargeCaptures;
     ok(C[0].result.outcome === 'nolock' && C[0].result.seed === '380824d5' && C[1].result.outcome === 'nolock' && C[2].result.seed === '3ecf87c7', '1. live: T1 no-lock (best 380824d5 1.5x), T2 no-lock, T4 3ecf87c7');
     // ---- 1. the chain
+    // v247: the held stage-1 pass now locks T1 (380824d5, the 3rd read) and T2 (92e644c9) of this log outright (test_v247.js); the weak
+    // stream is checked with it off (window.__chgHold = 0), and the held locks at the end of 2
+    await p.evaluate(() => { window.__chgHold = 0; });
     const t1 = await replay(C[0], { maxAlts: 4 });     // v245: the fb1 re-reads go shift -1, centre +0.5 / -0.5, shift +1 (the 380824d5 placement is the 4th now)
     console.log('1. T1', JSON.stringify(t1));
     ok(t1.state === 'nolock' && t1.weak && t1.weak.seed === '380824d5' && t1.weak.ratio >= 1.3, '1. T1 replays to a no-lock that keeps 380824d5 as the weak stream (' + (t1.weak && t1.weak.score + ', ' + t1.weak.ratio + 'x, placement ' + (t1.weak.alt + 1)) + ')');
@@ -38,7 +41,10 @@ const steps = (from, to, max) => { let x = from >>> 0; for (let k = 0; k <= max;
     ok(t4.state === 'locked' && t4.best.seed === '3ecf87c7' && t4.best.stream && t4.best.stream.steps === 2818, '1. T4 on T2\'s window locks 3ecf87c7, the live lock (' + (t4.best && t4.best.score + ', ' + t4.best.ratio + 'x') + ')');
     // ---- 2. no window: unchanged
     const t2p = await replay(C[1], { maxAlts: 2 });
-    ok(t2p.state === 'nolock', '2. T2 without the window: ' + t2p.state + ' (best ' + (t2p.best && t2p.best.seed + ' ' + t2p.best.ratio + 'x') + ')');
+    ok(t2p.state === 'nolock', '2. T2 without the window (no held pass): ' + t2p.state + ' (best ' + (t2p.best && t2p.best.seed + ' ' + t2p.best.ratio + 'x') + ')');
+    await p.evaluate(() => { delete window.__chgHold; });
+    const t2h = await replay(C[1], { maxAlts: 2 });
+    ok(t2h.state === 'locked' && t2h.best.seed === '92e644c9', '2. v247: T2 without the window, with the held pass: ' + t2h.state + ' ' + (t2h.best && t2h.best.seed + ' ' + t2h.best.ratio + 'x') + ' on read ' + (t2h.alt + 1));
     // ---- 3. wrong weak windows
     let wrong = 0, mx = 0; const W = ['5ca1ab1e', '2850d6af', 'deadbeef', '12345678', '9abcdef0', '0d269438'];     // (not T1's first-placement best 1ef97264: 33 steps before 380824d5, the same stream)
     for (const [i, s] of [[1, W[0]], [1, W[1]], [1, W[2]], [2, W[3]], [2, W[4]], [2, W[5]]]) { const r = await replay(C[i], { weak: s, streamOnly: true });

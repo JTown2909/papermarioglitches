@@ -6656,3 +6656,34 @@ Test: `test_v247_zw.js`.
 - **The short read.** I checked the 28-frame read against the full one on 4 emulator renders × 3 capture-simulation noise seeds (`fb2_route/gch_render.py` on boss_2304_nbg_t2menu, `t6_capsim.py`). The candidates were the true seed ±3 steps and 20 random seeds, at the confirm frames −2..+1 or −1..+2 around the truth. Both reads picked the same (P, seed) on all 24 runs, the true one. Next-seed ratio: 1.26–2.2 short, 1.12–1.45 full. Next-P ratio: 1.07–1.56 short, 1.16–1.56 full. The live logs keep no Goombario pictures, so these renders are the check. A short read whose best score is under `GCH_MINSC`, or whose next seed is within 1/`GCH_SHORT_MIN` (1.1) of it, reads again on all 48 frames (`gchShortWeak`) from the kept pictures.
 
 Test: `test_v247_gch.js`.
+
+## v247 (T1): a held stage-1 pass for the Final Bowser phase 2 reads
+
+The runner's demand: every Final Bowser T1 Charge read must lock. 8 uploaded T1 reads never locked live on any placement (139f2ff2, 6b0ea0f2, 8cc2055f, 9c35f7c3, a39b0c04, ee4290fe, feaebc22, the 12-05 10:26 read 9715bd93). v246 fixed 4 of them (two by A's 256 own picks, two by the strong-score rule). The other 4 never got their true seed into stage 2.
+
+**Why.** Each true seed (found back from that attempt's next lock) scores 3700–7100 in stage 2 at every placement. No wrong seed in the 404 kept fb1 reads reached 3546. Stage 2 is not the problem; stage 1 is. Stage 1 ranks each effect's initial rays alone over all 2^32 seeds and keeps the top 16384. The true A rays scored 213–588, around the noise maxima (best of 2^32: 400–800; the 16384th: 325–600). B's initial rays never rank (best over the offsets 130–560). kernel.c's stage-1 table (`alpha0_at`) sets the master alpha to 0 on t 16..19. The game holds it at 255 there (stage 2's `alpha0h` does), so the brightest frames of A's initial rays (frames 15..18) were never scored in stage 1.
+
+**The held tables.** `setHold(h)` (kernel.c) scores those frames at h/255. At h = 192 (`CHG_FB1_HOLD`), the true A rays of the 4 rank 49–3434 and their joint ranks 0–58 at the placement that fits (255: one read falls to 1563 / 2379; 128: one to 723 / 916). But on their own the held tables lose other reads: 1f95a61f T2 (16169th → past 16384) and the three re-reads that lock only on the wide search (358fd48b, 4bc65351, b75b56e2: 15924–58482th of 65536 → gone). So they are a second pass, not a replacement.
+
+**The second pass** (`chgSearch`, `rank`, worker `rehold`): the same maps, the held tables, `CHG_K_HOLD` (4096) per effect, its best 300 by the joint score and A's best `CHG_HOLD_OWN_A` (256) by its own score (no B picks). It runs:
+- on a re-read (`chgRetry` passes `hold`), only when that re-read's first pass did not lock. Its new candidates are scored alone (`fb1Stage2`); both passes' bests make one list for the lock. 24 of 134 sampled fb1 reads lock on the first shifted re-read's first pass, and run on the first read too, the pass put them 2.5–10 s later; this way a read that locked before keeps its time.
+- once more after the first shift (`chgNextG` `hold0`): the first read's own placement and centre with the held pass alone (`holdOnly`: 3.5 s). 6b0ea0f2 locks only there.
+
+**Results** (replays, this machine's 3 workers, no clock; the live re-read limits not applied):
+
+| read | true seed | locks on | ms after the rays |
+|---|---|---|---|
+| 139f2ff2 | 1c403dbf | shift −1 re-read | 11618 |
+| 6b0ea0f2 | 380824d5 | the held pass on the first placement (3rd read) | 20603 |
+| 8cc2055f | ec60ec34 | first read | 7120 |
+| 9c35f7c3 | 681fb2fe | shift −1 re-read, held pass | 12796 |
+| a39b0c04 | 5007d584 | shift −1 re-read, held pass | 12131 |
+| ee4290fe | 29b7ee50 | first read | 4216 |
+| feaebc22 | 7835293f | shift −1 re-read, held pass | 14917 |
+| 9715bd93 | 71c9bd58 | first read | 4200 |
+
+Old against new on 134 fb1 reads (120 random locked live: 40 T1, 43 T2, 37 T4; and all 14 that never locked live), up to 2 re-reads each: no lock lost, no lock on another seed, 6 gained (the 4 above, 6b0ea0f2's T2 92e644c9, 1212 steps on from its T1, and 79b4c812). Mean time of the 127 locked by both: 6679 ms old, 6657 new. The one wrong lock (d10f30dc T2) and the one live lock no replay finds (c5179c41) are the same both ways.
+
+Still open: 6b0ea0f2's lock comes on the third read, about 20 s after the rays. Live, the re-reads stop at the lock-by time (13.5 s, 16 s once Cloud Nine is confirmed), so it would still miss there. The held pass at the first read would catch it at ~7.5 s, but would put the 18% of reads that lock on the shifted re-read 2.5 s later.
+
+Test: `test_v247.js` (the 8 reads, from the uploads; skipped where the logs are not on the machine).
