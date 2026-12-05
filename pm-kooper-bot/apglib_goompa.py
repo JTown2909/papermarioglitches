@@ -130,6 +130,7 @@ def add_polar(x, y, r, theta):
 class Geom:
     """the map's colliders as loaded in RAM (data/omo11/apglib_collision.json, dumped by apglib_trace.py DUMPCOLL)"""
     def __init__(self, path=os.path.join(DATA, 'apglib_collision.json'), ignore=0x10000):
+        self._cache = {}
         self.cols = []
         for c in json.load(open(path))['colliders']:
             if not c['tris'] or (c['flags'] & ignore) or not c['aabb']: continue
@@ -158,7 +159,15 @@ class Geom:
         return best
 
     def ray(self, sx, sy, sz, dx, dy, dz, length):
-        """test_ray_colliders -> (colliderID, hx, hy, hz, depth, nx, ny, nz) or None"""
+        """test_ray_colliders -> (colliderID, hx, hy, hz, depth, nx, ny, nz) or None (memoised: a pure function)"""
+        k = (sx, sy, sz, dx, dy, dz, length)
+        c = self._cache
+        if k in c: return c[k]
+        if len(c) > 200000: c.clear()
+        r = c[k] = self._ray(sx, sy, sz, dx, dy, dz, length)
+        return r
+
+    def _ray(self, sx, sy, sz, dx, dy, dz, length):
         if dx == 0 and dy == 0 and dz == 0: return None
         L = length
         mnx, mxx = (sx + dx * L, sx) if dx < 0 else (sx, sx + dx * L)

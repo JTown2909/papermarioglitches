@@ -1,6 +1,8 @@
 # APG action library for omo_11 (Bombette search) -- notes
 
-Status: library, model, planners and the emulator search are built and checked; no Bombette (id 3) found yet.
+Status: library, model, planners and the emulator search are built and checked. Goompa and Mario are now modelled
+exactly, so `apglib_plan.py` predicts the menu without the emulator (see "Goompa model"). Bombette (id 3) menu FOUND
+and emulator-confirmed (`data/omo11/apglib_bombette_hit.json`), but its enabled[0] is 0, so it does not switch.
 
 ## Rebuilding the omo_11 states (the README's states are not in this container)
 
@@ -65,8 +67,8 @@ effect expiries.
   sequences in the emulator, walk under the block, stand WMAX steps (captured, so Goompa's late dust is real data),
   then predict every jump time J in that window (60 finishes per run). Every VERIFY-th run (and every hit) is
   replayed and really jumped to check the prediction.
-- `apglib_plan.py SEED N OUT.jsonl`: fully offline planner (no emulator): actions as modelled events, heapsim,
-  60 jump times per sequence; ~20 sequences/s. Approximate (no Goompa, goto dust timing estimated).
+- `apglib_plan.py`: the exact offline planner (Mario + Goompa models; see "Goompa model"). (It replaced the first,
+  approximate version: no Goompa, goto dust timing estimated, 24/35 sequences right.)
 - `apglib_verify.py BASE CAND.jsonl LINE [W]` or `--seq JSON W`: replay a candidate, compare model and real menu,
   `SELECT=1` presses down, A, A... and reports curPartner.
 - `apglib_stats.py OUT.jsonl...`, `apglib_show.py CAPTURE.json` (event listing), `apglib_testpred.py`,
@@ -141,6 +143,126 @@ exit with code 3; `apglib_searchloop.sh` restarts at the next run (runs are seed
   exact; until then the emulator-backed search (`apglib_search.py`) is the reliable tool.
 - Bases other than ub/ah22 (e.g. earlier stages of the route, other arrival timings) change which holes exist;
   `apglib_baseinfo.py` + `apglib_search.py` work from any state on block 22.
+
+## Goompa model (exact offline planner)
+
+Goompa is a **walking partner** (partner 5), not an NPC script: every frame `update_scripts` runs the partner code
+`partner_walking_update_player_tracking` + `partner_walking_follow_player` (+ `partner_do_player_collision`), then
+`update_npcs` does his world collision and gravity, then `update_player` (Mario), `update_effects`,
+`update_entities`. He reads Mario and the camera as they were at the end of the previous frame. One step = one game
+frame (2 VIs).
+
+### What drives him (partners.c; JP addresses = US + 0x1C0 for partners.c BSS)
+
+| Item | Rule | JP address |
+|---|---|---|
+| Move history | 40 entries of 16 bytes (s8 isJumping, pos at +4). A new entry is written when Mario's pos changed, unless both the current entry and Mario are "jumping" (JUMPING/FALLING flag, not LAND/STEP_DOWN), and only if the write index would not reach the read pointer | `gPlayerMoveHistory` 0x8010CEF8, index 0x8010D178, pointer 0x8010D17C |
+| Follow state 0 (walk) | speed 3; 5 if >= 50 from Mario (7 when spinning); 4 if the tether < 20; walks to history points, stops at the tether distance from Mario; a point with isJumping (while grounded) or a forward wall -> state 1 | state 0x8010D188, tether 0x8010D180 |
+| State 1/2 (hop) | hop to the next history point: jumpScale 3, duration max(10, dist/6), dist capped at 50; landing on the floor -> state 0 (a landing within 5 of the hop start teleports him beside Mario) | |
+| Walking dust (0x78, 1 part) | `spawn_default_surface_effects` in RUN mode (moveSpeed >= 4, i.e. the 5/7 speeds): every 5th call (global counter, Goompa's only) | counter `D_80077C14` 0x80077BE4 |
+| Landing dust (0xCC, 3 parts) | on landing from a hop (needs moveSpeed != 0) | angle `D_80077C10` 0x80077BE0 (+35 per landing) |
+| Order | his effects are created in update_scripts, before Mario's in the same step | |
+
+Port: `apglib_goompa.py` (f32 emulation, libultra sins table `data/omo11/apglib_sintable.json`, the game's atan2,
+`test_ray_colliders` on the RAM collision dump `data/omo11/apglib_collision.json`, npc_collision raycasts, the
+follow state machine, partner/player collision, gravity). `Goompa(snapshot, ring).frame(mario_state, cam)` returns
+'dust'/'land' per frame.
+
+### Mario model (`apglib_mario.py`) and the other event rules
+
+Raw inputs -> Mario per frame: input deadzone, move vector, idle/walk/run (turn delay, D_800F7B44 is never written),
+jump/hop/fall integrators, landing (LAND only with a neutral stick), lateral collision (test_move 4 + rest,
++-35 deg overlaps, 4-way world push, the Super Block's box with the integer-halved aabb), hammer (10 frames, B
+re-press from frame 7), player_update_sprite (curYaw, 28 deg/frame flip, PrevPlayerCamRelativeYaw).
+- Mario's dust: RUN frames, counter reset to 4 off RUN, dust when c++ >= 4. Landing dust: the frame the action
+  becomes LAND if timeInAir >= 10 (a hop resets timeInAir).
+- Hammer (swing starts at step s): at s+2 the camera-shake script (0x168 = sizeof(Evt), ends 5 steps later, freed
+  at the very start of its step) and fx_smoke_impact: **3 parts / 0xD0 if hammer.c's swing test hits, else 6 parts
+  / 0x16C**. The test (ported): side angle from curYaw (0/180 vs the camera, else PrevPlayerCamRelativeYaw) - 90,
+  +-30 when the previous frame's trueAnimation is back-facing (|curYaw - camYaw| < 60), 15 points along it, each a
+  PLAYER_COLLISION_HAMMER lateral overlap (length 4, entities first, colliders without IGNORE_SHELL), then a second
+  pass at +-15. 0xD0 and 0x16C share one effect type (graphics).
+- The finish (traced, `apglib_trace_finish.py`): for W >= 1 Mario's y/flags/action from J are always the same
+  (`data/omo11/apglib_finish_mario.json`, x/z constant); Goompa keeps following during steps J..J+9 and can still
+  make dust then; from J+10 the hit script sets the follow state to 50 (frozen). W = 0 (A on the step after
+  arriving) jumps while Mario still moves and can miss the block: excluded.
+
+### Heap-model corrections found on the way (`apglib_model.py`)
+
+- Within one step: [hammer script end] < [star (hit script)] < [Goompa's effects] < [0x400 temp] < [Mario's
+  effects, hammer script + smoke] < [effect expiries] < [graphics frees] < [the hit's 0x168 (J+9)] < [sparkle]
+  (update_scripts, update_hud, update_player, update_effects, update_entities). Measured on all captures.
+- Graphics frees follow update_effects' freeDelay: freed at last-free + 4 **after** that step's creations, so an
+  instance created on that step keeps them (the old rule freed them first).
+- The emulator-backed predictor had a stale-address bug (a base graphics block's measured free step stuck to a
+  later block at the same address); fixed in `Replayer`.
+
+### Validation
+
+| Check | Result |
+|---|---|
+| Goompa model driven by the real Mario, 389 traced captures (`apglib_goompa.py validate`) | pos/state/pointer/index/counter bit-exact every step in 389/389 |
+| Goompa heap events vs captured effect creations | all 749 (574 dust, 175 landings): same step, type, first in its step, lifetime 14 |
+| Mario model from raw inputs (`apglib_mario.py validate`) | 389/389 every step (positions bit-exact; sprite facing exact in 358, never mattered) |
+| Hammer effect type (swing test port) | 256/256 swings (133 hit -> 0xD0, 123 miss -> 0x16C) |
+| Pure chain: action sequence -> inputs -> Mario -> Goompa/Mario/hammer/sparkle events (`apglib_plan.py check`) | inputs identical to the emulator's in 389/389 captures; every effect creation of every capture window identical in 389/389 |
+| Goompa through the finish (53 traced finishes) | events exact in 53/53, state exact to J+10 (then frozen) |
+| Pure planner menu vs real jumps (`apglib_plan.py verified`): the old search verifications | 160/160 the model supports (1 refused: possible block bump) |
+| Pure planner vs real finishes (`apglib_plan.py real`): finish traces + emulator checks | 89/91 (the 2 misses are W = 0, excluded by design) |
+| New random sequences never run before (`apglib_pverify.py`, 80 jobs, both bases, 7 mixes, random W) | 70/70 the model supports gave the predicted menu; the 10 it refuses: 9 left the platform or bumped the block in the emulator (no menu / froze), 1 still matched |
+| Old emulator-backed predictor vs pure planner on the captures (W >= 1) | agree on 22647/22951 jump times; 74 disagreements run in the emulator (34 + 40 sampled): the pure planner was right in 74/74 |
+
+Sequences the model does not cover are refused (`Unsupported`): a jump whose up-rays could reach the Super Block
+(collision_main_above: 4 rays at 7.8 from Mario, from y+18.5, entity depth 10; margins added), Mario's centre more
+than 4 beyond block 22's floor (x -220..-10, z -150..-80), unknown actions.
+
+### Exact planner (`apglib_plan.py`)
+
+- `check [capdirs]`, `verified [s*.jsonl]`, `real [traces, pv_*.jsonl]`: the checks above.
+- `search SEED N OUT.jsonl` (env BASE=ub|ah22, MIX=default|dense|wall|run|ah|ev, WMAX=60, MAXA): random sequences
+  -> 59 jump times each (W = 1..59), about 20-25 sequences/s per process (one forward heap pass per sequence,
+  `predict_series`). Hits are logged with their raw inputs (`apglib_pverify.py` job format).
+- `one 'JSON seq' [W]`.
+- `apglib_pverify.py JOBS OUT [START]`: batch emulator check (inputs only), freeze-safe; `apglib_trace_finish.py`:
+  per-step traces through the finish.
+
+### Search with the exact planner (results)
+
+**Found: an id-3 (Bombette) menu, confirmed in the emulator** (`data/omo11/apglib_bombette_hit.json`):
+from `ah22.st`, seq `[["wait",34],["walk",90,3,80],["wait",16],["rjump",0,7,24],["wait",10]]` (T = 119 input
+steps to the arrival under the block), stand W = 15, 16 or 17 steps, jump. Real menu 0x80318DE0, word at +0x108 = 3.
+The +0x100 node is the hit's own J+11 landing-dust instance ([9 6 3] = 3 parts, so numParts lands on userIndex[0]);
+the menu starts on stale sparkle data (0xE0 + 0x10 = 0xF0) plus a zero-length/split node. `pv_hit1`: 9/9 planner
+predictions for W = 12..20 (hit and non-hit) matched the emulator.
+
+**Caveat: it does not switch the partner.** enabled[0] (+0x18C) is 0 (`apglib_verify.py` SELECT=1: A does nothing,
+curPartner stays 5). The model places +0x18C at +0x5C inside the same landing effect's data block (step 146/147),
+a field that is 0. Icon pointer 0x80318ED0 (inside the heap; no freeze), description 0.
+A neighbourhood search (MIX=nbr, around the hit) found more id-3 sequences, but all of the same family (same menu, the
+same landing at +0x100, the same owner of +0x18C), so all have enabled = 0. A switch to Bombette needs a different
+layout where +0x18C falls on a nonzero word; none was found.
+
+Search counts (pure model, W = 1..59 per sequence): ah22 MIX=ev ~20,000 sequences (1 hit, the one above, near 10k); ub MIX=dense ~22,000 (0 hits); ah22 MIX=nbr
+(neighbourhood of the hit) 6,000 -> 10 hit sequences, all the same family (menu 0x80318DE0, the hit's J+11 landing at
++0x100, enabled[0] on fxdatacc+0x5C = 0); 4 of them re-run in the emulator: 4/4 id 3 (`pv_nbr.jsonl`). Local search
+(`climb`, 40 restarts x 150 steps on ah22, 28 on ub): no hit; best ah22 distance 0x10 (fx3 at +0xF0/+0x110) in 20/40
+restarts. Without the nbr runs the base rate is ~1 id-3 sequence in 40,000 random sequences (~2.4M jump times).
+Owner of the +0x100 word over the nbr run: gfxcc/gfxdc graphics 66 %, the 0x400 temp 15 %, stale effect data
+< 1 %, an effect instance (fx3) 167 times.
+
+**Why id 3 is rare (from the model).** The +0x100 word must be the numParts word (+8) of a 3-part effect instance
+(0x30 block) that was created **after** the menu address was fixed and lies exactly 0x100 above it. The heap blocks
+made in this window have sizes (data + 0x10 header) 0x30 (instance), 0x90 (1-part dust data), 0xE0 (3-part
+landing / smoke data), 0xF0 (sparkle), 0x180 (scripts); no combination of the free nodes between them sums to
+0x100. The common near miss is +0xF0 (sparkle data 0xE0 at the menu start, then the J+11 landing instance), and that
+was confirmed byte-exactly in the emulator. +0x100 needs an extra 0x10, which in practice only a zero-length node
+(a 0x10 split left between a freed block and a reused one) supplies. In the planner that needs Mario's landing (or
+hop dust) to sit at a specific step relative to Goompa's landings, which
+fixes the walk/jump timing to a narrow family. The idealised event schedule (any events at any steps), rerun with the
+corrected rules: 1 hit in 60,000 schedules ([land 30, land 56, dust 62, wall 65, land 66, wall 70], J = 71). It is
+not physically realisable: the landing at 66 must be Mario's after >= 10 steps in the air, while dust at 62/66 needs him
+running then.
+
 
 ## Files
 
