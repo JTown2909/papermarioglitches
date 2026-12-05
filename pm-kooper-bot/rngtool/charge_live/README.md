@@ -6390,6 +6390,29 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v245: T4 hit read on T5's step, fire on T4 ends the carry, fresh fits on the fixed clock, T7 waits for a better window
+
+Console 12-05 10:21 / 10:26 (v243 / v244, with the clips).
+- **T4's hit was never read.** 10:21: T3's guarded Fire Breath KO'd Mario (Life Shroom), then T4 planned 100% on 11 states that all chose
+  the wave; Bowser breathed fire again (guarded, KO, the second Life Shroom). The log had no hit: the HP watch stopped when the route moved
+  to T5's step (fb5) at T4's confirm. Now it goes on there while T4 is open (fb14HpWatch).
+- **Fire on T4 ends the carry.** The wave shows no fire (75 logged T4 waves: fireMax <= 0.04; the 3 fire T4s were all off-route turns), and
+  the 10:21 T6 bases were the 11 wrong states at doubt 0. Now fire on T4 logs fb14T4NotWave (the states' wave share), sets the route off
+  and drops the carry (fbAtkDecide).
+- **Fresh fits on the fixed clock.** 10:21 T4 (and 10:26 T4): the carried states moved the clock (fb14ClockFix 1903 -> 1904) and the fresh
+  fits added to them (v177) were still built on 1903, a frame off the clock their plans are timed on (lags 0 / 1 then cover -1 / 0). Now
+  they are built on the fixed frame (fb14FreshOnFix).
+- Checked and ruled out: T3's KO clears Mario's T1 charge, so T4's Super Charge starts from 0 instead of stacking; emulator (t14_log.py
+  T4 on b10, jump charge zeroed at the menu, 2 seeds): the same draws frame for frame and the same choice. Still open: the true T4
+  seed (the fresh fits alone pick the wave ~95% on every labelling; fire is in a few percent).
+- **T7: a later, wider window.** 10:26 T7 beeped a 1-frame window, 70% with a perfect press, 39% with the press spread; read 0.93 early,
+  3 bounces. The edge rule took the perfect-press share. Now, when no frame of the next zwwin seconds gives FB2_T7_GOOD (0.8) with the
+  spread, FB2_T7_LATER (600) frames more are worked out and ppPick's look-ahead takes a later, better window (fb2T7Later); the runner
+  waits on the target screen as for T4's 10 s key.
+- 10:26 T1's Charge read gave no lock (best 2865, ratio ~1.0, two attempts): T1 and T2 then went unplanned (T2: fresh states, no edge until
+  a plan at the press). See below when found.
+- test_v245.js: the T4 hit on T5's step; fire on T4 drops the carry, no fire leaves it.
+
 ## v244: no camera prompt until Start watching
 
 The runner (12-05): "it keeps saying the file wants to see the camera even after i press yes; it should not appear until after i press

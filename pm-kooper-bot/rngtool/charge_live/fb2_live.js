@@ -354,7 +354,7 @@ function fb2PB(S0, f0, d, ph) {
 }
 /* v122: the bounces for target A frames d0..d1 of state o (as fb2PB(o.a.S, o.a.T + 1, d, o.h.ph) each), from a window kept on the
  * state's AI result and computed once FB2_PB_AHEAD frames past what is asked, so the replans as the screen runs reuse it */
-const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 400, FB2_T7_BUDGET = 25;
+const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 400, FB2_T7_BUDGET = 25, FB2_T7_GOOD = 0.8, FB2_T7_LATER = 600;
 const FB2_T7_KEEP = 1500;
 function fb2Resample(S, n) {     // systematic by weight; a state drawn c times keeps c shares (the total weight unchanged)
   const tot = S.reduce((a, o) => a + o.w, 0), step = tot / n, c = new Map(); let acc = 0, next = step / 2;
@@ -1206,25 +1206,30 @@ function fb2PlanT7(cScr) {
   const tot = S.reduce((a, o) => a + o.w, 0), W = Math.max(0, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate()));
   let from = Math.ceil(cNow + num('lead') * 1000 / fb2Rate() + 1);
   if (cScr == null) for (let i = 0; i < 300 && fb2PressT(from) < earliestPress(now); i++) from++;   // every beep still ahead
-  const s7 = new Array(W + 1).fill(0), s6 = new Array(W + 1).fill(0);
-  const e7 = new Array(W + 3).fill(0), e6 = new Array(W + 3).fill(0), t0 = performance.now();
+  // v245 (console 12-05 10:26 T7: a 1-frame window, 70% with a perfect press, 39% with the press spread, beeped; read 0.93 early, 3 bounces):
+  // when no frame of the next zwwin seconds gives FB2_T7_GOOD with the spread, the frames FB2_T7_LATER on are worked out too and a later,
+  // better window is taken (ppPick's look-ahead, as T4's 10 s key; the runner waits on the target screen)
+  let L = 0, s7, s6, e7, e6; const t0 = performance.now();
+  const SP = S.length > FB2_T7_MAXS ? fb2T7Sample(S) : S;
+  for (let pass = 0; pass < 2; pass++) { const Wt = W + L; s7 = new Array(Wt + 1).fill(0); s6 = new Array(Wt + 1).fill(0); e7 = new Array(Wt + 3).fill(0); e6 = new Array(Wt + 3).fill(0);
   // v122 (console 21:12: 8454 states after the T6 dodge, each replan ~10 s with the page frozen, the capture restarted twice and
   // the coins that narrow the states were never seen): the heaviest FB2_T7_MAXS states are planned on (the rest count as no 7,
   // as the background does), and their Power Bounce windows are worked out FB2_T7_BUDGET ms per replan, so the capture keeps running
   // v216: FB2_T7_MAXS states drawn by weight (systematic: each stands for an equal share, the odds those of the whole set; the heaviest
   // 1500 of 19953 near-equal states left most of the weight out), so the rows stay few enough to keep up with the clock
-  const SP = S.length > FB2_T7_MAXS ? fb2T7Sample(S) : S;
   if (cScr == null) { const tb = performance.now(); let left = 0;
-    for (const o of SP) { if (fb2PBHas(o, from - 1 - o.l, from + W + 1 - o.l)) continue; if (performance.now() - tb > FB2_T7_BUDGET) { left++; continue; } fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l); }
+    for (const o of SP) { if (fb2PBHas(o, from - 1 - o.l, from + Wt + 1 - o.l)) continue; if (performance.now() - tb > FB2_T7_BUDGET) { left++; continue; } fb2PBRow(o, from - 1 - o.l, from + Wt + 1 - o.l); }
     if (left) { fb2T7Work(); if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } FB2.t7.plan = { none: 'working' }; st.msg = TN + (JL ? ' Jammin\' Jelly: working out Bowser\'s choice for ' : ' Power Bounce: working out the bounces for ') + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%)'; if (FB2.t7.workLogged !== true) { FB2.t7.workLogged = true; slog('fb2T7Working', { states: S.length, planned: SP.length, left }); } fb2Show(); render(); return true; } }
-  for (const o of SP) { const b = fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l);
-    for (let k = 0; k <= W; k++) for (const [d, q] of PRESS_ERR) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
-    for (let i = 0; i < W + 3; i++) { if (b[i] >= G) e7[i] += o.w / tot; if (b[i] >= G - 1) e6[i] += o.w / tot; } }
+  for (const o of SP) { const b = fb2PBRow(o, from - 1 - o.l, from + Wt + 1 - o.l);
+    for (let k = 0; k <= Wt; k++) for (const [d, q] of PRESS_ERR) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
+    for (let i = 0; i < Wt + 3; i++) { if (b[i] >= G) e7[i] += o.w / tot; if (b[i] >= G - 1) e6[i] += o.w / tot; } }
+    if (pass === 0 && cScr == null && !JL && Math.max(...s7.slice(0, W + 1)) / tot < FB2_T7_GOOD) { L = FB2_T7_LATER; continue; } break; }
   FB2.t7.planMs = Math.round(performance.now() - t0);
   // v83, the perfect press: the 7-bounce share on each frame itself (no spread), the centre of the widest run of frames
   // that give 7 for the states (ppPick); with no such frame, the best 7 frame as before. Spread-weighted p7 / p6 logged.
   let k = 0; for (let i = 1; i <= W; i++) if (s7[i] + 0.1 * s6[i] > s7[k] + 0.1 * s6[k] + 1e-12) k = i;
-  const pk = ppWiden(ppPick(e7, e6, from - 1, from + W + 1, from, W, x => (s7[x - from] || 0) / tot, 'safe3'), e7, from - 1, from + W + 1, from, W, 'fb2pb'); if (pk.ok) k = pk.target - from;     // v139: ppWiden
+  const pk = ppWiden(ppPick(e7, e6, from - 1, from + W + L + 1, from, W, x => (s7[x - from] || 0) / tot, 'safe3', L), e7, from - 1, from + W + L + 1, from, W, 'fb2pb'); if (pk.ok) k = pk.target - from;
+  if (L) slog('fb2T7Later', { from, L, best1: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(3), pick: from + k, pPick: +((s7[k] || 0) / tot).toFixed(3), later: !!pk.later });     // v139: ppWiden
   const d = from + k, dz = S.doubt || 0, plan = { d, p7: (1 - dz) * s7[k] / tot, p6: (1 - dz) * s6[k] / tot, pp7: (1 - dz) * e7[k + 1], pp6: (1 - dz) * e6[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: S.length, planned: SP.length, bias: +fb2PbBias().toFixed(2), tPress: fb2PressT(d) + fb2PbBias() * fb2Rate() };   // the background's share counts as no 7 (blind 7 is ~7%)
   // v95 (log 906bfb29 T7: p7 0, p6 0, win 0 at doubt 0.44 on 3 states, and the countdown played; the runner got 3): the
   // page's edge rule as every other plan (zwChoose): beeps only when the perfect-press 7 share, the background counted as

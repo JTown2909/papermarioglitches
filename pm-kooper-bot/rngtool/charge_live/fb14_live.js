@@ -307,7 +307,7 @@ function fb14Lock(res) {
   const trigT = res.trigT != null ? res.trigT : CHG.trig.t;     // (the reader may have been reset for the next Charge meanwhile)
   if (first) { FB14.rate = rate; FB14.t0 = trigT - 16 * rate; }
   if (first && window.__fb14seeds) fb14TruthZero(FB14.t0);     // (diagnostic: tests)
-  const M = first ? 0 : Math.round((trigT - FB14.t0) / fbRate() - 16) + (res.joint && res.joint.dM ? res.joint.dM : 0);   // (fb14Joint: the frame the Charges' rays agree on)
+  let Mfix = null; let M = first ? 0 : Math.round((trigT - FB14.t0) / fbRate() - 16) + (res.joint && res.joint.dM ? res.joint.dM : 0);   // (fb14Joint: the frame the Charges' rays agree on)
   FB14.t0 = trigT - (M + 16) * fbRate();            // the burst fixes the clock again (drift)
   const seen = new Set(); const hadCarry = !first && FB14.states.length > 0;
   // the menu's coin before the Charge: back to 1 s after the bar came up for that menu (at most 15 s)
@@ -428,7 +428,7 @@ function fb14Lock(res) {
     if (match.length) {
       const by = {}; let tot = 0; for (const T of match) { const v = T.w * (T.lw == null ? 1 : T.lw); by[T.mk] = (by[T.mk] || 0) + v; tot += v; }
       const Mt = +Object.keys(by).sort((x, y) => by[y] - by[x])[0], share = tot > 0 ? by[Mt] / tot : 0;
-      if (Mt !== M && Number.isFinite(Mt)) { if (share >= 0.6) { slog('fb14ClockFix', { turn, M, Mt, share: +share.toFixed(3) }); FB14.t0 = trigT - (Mt + 16) * fbRate(); } else slog('fb14ClockKept', { turn, M, Mt, share: +share.toFixed(3) }); }
+      if (Mt !== M && Number.isFinite(Mt)) { if (share >= 0.6) { slog('fb14ClockFix', { turn, M, Mt, share: +share.toFixed(3) }); FB14.t0 = trigT - (Mt + 16) * fbRate(); Mfix = Mt; } else slog('fb14ClockKept', { turn, M, Mt, share: +share.toFixed(3) }); }
     }
     // v141 (e2e c3000002 T2 after T1's hit: 909 of 1047 carried states drew the rays and passed at M + 61, but the lock landed
     // ~280 frames after the Charge and the coin seen by then, on the clock the carry itself fixed, ruled out all 909 within
@@ -453,6 +453,10 @@ function fb14Lock(res) {
   if (keep && how === 'carried' && afterHit && H.light) { [FB14.trigTurn, FB14.trigStep] = trig0; slog('fb14HitFreshLight', { turn, M, carried: keep.length }); FB14.holdRefine = { turn, t: performance.now() }; return 'light'; }
   // v177 (console 11-26 18:49 / 18:53 T2, 19:08 / 19:14 T4: the true seed, its carried matches ruled out by the coin, no beep or a wrong one;
   // 18:59 T2 after T1's hit, carried + fresh, 88% and a miss): every carried lock takes this Charge's fresh fits too (FB14_CARRY_FRESH)
+  // v245 (console 12-05 10:21 T4 after T3's KO: the carry moved the clock 1903 -> 1904, the fresh fits were still built on 1903, one frame off
+  // the clock their plans are timed on: T4 planned 100% on 11 states and Bowser breathed fire; 10:26 T4 the same move): fresh fits added to a
+  // carry whose clock fix moved the Charge's frame are built on that frame
+  if (keep && how === 'carried' && Mfix != null && Mfix !== M && (afterHit || FB14_CARRY_FRESH) && !H.light) { slog('fb14FreshOnFix', { turn, M, Mt: Mfix }); M = Mfix; if (menuF > M) menuF = M; seen.clear(); }
   if (keep && how === 'carried' && (afterHit || FB14_CARRY_FRESH) && !H.light) { const fr = buildFresh(); if (fr.length) { const sc = keep.reduce((x, S) => x + S.w, 0) || 1, sf = fr.reduce((x, S) => x + S.w, 0) || 1;
     fr.forEach(S => { S.w *= FB14_HIT_FRESH / (1 - FB14_HIT_FRESH) * sc / sf; }); slog('fb14HitFresh', { turn, M, carried: keep.length, fresh: fr.length }); keep = keep.concat(fr); fresh = fr; if (window.__fb14seeds) FB14.tLockCtx = { H, M, P, J: !!J }; } }
   const sum = keep.reduce((x, S) => x + S.w, 0); keep.forEach(S => { S.w /= sum; S.lw = 1; S.err = 0; });
@@ -913,7 +917,9 @@ function fb14HpWatch(t, present) {
   if (typeof jrTens !== 'function') return;
   fb14EarlyT2(t);
   if (FB14.hit) return;
-  const stp = fb14Step(); if (!stp || !stp.fb14) return;
+  // v245 (console 12-05 10:21: Bowser's T4 fire breath KO'd Mario, the Life Shroom revived him, the page read no hit): the step is
+  // T5's (fb5) from T4's confirm on, and the watch stopped there, so a T4 hit was never read; it goes on there while T4 is open
+  const stp = fb14Step(), s5 = !stp && isRoute() && RT()[routeStep] && RT()[routeStep].fb5 && FB14.pT && FB14.pT[4] != null; if (!s5 && (!stp || !stp.fb14)) return;
   const W = FB14.hpw || (FB14.hpw = { seen10: false, tenRun: 0, blankRun: 0, ok: {}, done: {} });
   const B = JRT.bar; if (!present || !B.since || t - B.since < 6 * FRAME) { W.tenRun = 0; W.blankRun = 0; return; }
   const v = jrTens(), one = v >= JR_TENS_MIN;
@@ -926,7 +932,7 @@ function fb14HpWatch(t, present) {
   // v129: a hit on T1-T3 is modelled (the Life Shroom revive, fbStep): the states that hit Mario that turn carry on, the
   // others are weighed down (fb14Weigh, FB14.hits); only T4's hit (the route needs the wave blocked) stops the plans
   if (W.blankRun >= FB14_HIT_N && open <= 3 && Object.keys(FB14.hits || {}).length < FB14_SHROOMS) { W.done[open] = 'hit'; if (typeof calOutcome === 'function') calOutcome('fb14:' + open, false); (FB14.hits = FB14.hits || {})[open] = true; FB14.hitT = t - FB14_HIT_N * FRAME; slog('fb14Hit', { turn: open, afterMs: Math.round(t - pT), tens: +v.toFixed(2), revive: true }); cancelBeeps(); if (st.plan && st.plan.fb14) st.plan = null; fb14Show(); render(); return; }     // v134: hitT too (a fresh lock's menu coin skips the revive: v108)
-  if (W.blankRun >= FB14_HIT_N) { W.done[open] = 'hit'; if (typeof calOutcome === 'function') calOutcome('fb14:' + open, false); FB14.hit = open; FB14.hitT = t - FB14_HIT_N * FRAME; if (open === 4) FB14.routeOff = 'T4\'s wave hit Mario (the route needs it blocked)'; slog('fb14Hit', { turn: open, afterMs: Math.round(t - pT), tens: +v.toFixed(2) }); cancelBeeps(); if (st.plan && st.plan.fb14) st.plan = null; fb14CarryGone(); fb14Show(); render(); }
+  if (W.blankRun >= FB14_HIT_N) { W.done[open] = 'hit'; if (typeof calOutcome === 'function') calOutcome('fb14:' + open, false); FB14.hit = open; FB14.hitT = t - FB14_HIT_N * FRAME; if (open === 4) FB14.routeOff = 'Bowser\'s T4 attack hit Mario (the route needs the wave, blocked)'; slog('fb14Hit', { turn: open, afterMs: Math.round(t - pT), tens: +v.toFixed(2) }); cancelBeeps(); if (st.plan && st.plan.fb14) st.plan = null; fb14CarryGone(); fb14Show(); render(); }
 }
 /* v86: the turn before `turn` is over (this turn's Charge burst, or the Jelly): Bowser missed it if the bar showed Mario's
  * 10 HP through his turn and no hit was read. Weighs the states from then on (fb14Weigh). */
@@ -975,6 +981,10 @@ function fbAtkDecide(k) {
   else if (A && A.seen >= FB14_FIRE.seen && A.mx < FB14_FIRE.none) fire = false;
   if (fire === false && k <= 3 && FB14.hit !== k && A.minC != null) cls = A.minC <= FB14_CLS.slam ? 'slam' : A.minC >= FB14_CLS.claw ? 'claw' : null;
   FB14.atk[k] = { fire, cls };
+  // v245 (console 12-05 10:21: T4 planned 100% on 11 states, all the wave; Bowser breathed fire, and the T6 carry kept the 11 at doubt 0): the
+  // wave shows no fire, so fire on T4 says every state that chose the wave was wrong: the route is off (as a T4 hit) and the carry goes
+  if (k === 4 && fire === true && !FB14.routeOff) { const wv = FB14.states.reduce((x, S) => x + (S.out && S.out[4] && S.out[4].atk === 'wave' ? S.w : 0), 0), tot = FB14.states.reduce((x, S) => x + S.w, 0);
+    slog('fb14T4NotWave', { states: FB14.states.length, waveShare: tot ? +(wv / tot).toFixed(3) : null }); FB14.routeOff = 'Bowser used Fire Breath on T4, not the wave (the page\'s states were wrong)'; if (typeof calOutcome === 'function') calOutcome('fb14:4', false); cancelBeeps(); fb14CarryGone(); }
   slog('fb14Attack', { turn: k, fire, cls, seen: A ? A.seen : 0, fireRun: A ? A.best : 0, fireMax: A ? +A.mx.toFixed(3) : 0, minC: A && A.minC != null ? +A.minC.toFixed(3) : null, hit: FB14.hit === k });
 }
 /* the stage lightning: each bolt is a rand_int(359) on the frames the phases give (fbBolts); a bolt shows as a thin violet
