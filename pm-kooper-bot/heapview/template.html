@@ -1,0 +1,558 @@
+<title>Heap Viewer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE work: a technical instrument for glitch hunters
+   IDEA a debugger's memory map, printed like a newspaper graphics desk chart
+   PICTURE the general heap drawn to scale, row by row, coloured by what owns each byte
+   COLOUR pale rose ground, near-black ink, teal 1-part, claret 3-part (the target), ultramarine menu
+   TYPE Libre Franklin 800 + Libre Franklin, JetBrains Mono for addresses
+   LAYOUT laptop: map with its timeline left, finding/inspector/events right, what-if below; phone: stacked */
+:root{
+  --bg:#fbeee9;--surface:#fffaf8;--ink:#1a1817;--muted:#6a5e59;--rule:#e3cbc3;--soft:#f3e0d9;
+  --fx1:#0d7680;--fx3:#990f3d;--fx5:#b07800;--fxq:#6f5f96;--menu:#1d2bd8;--gfx:#857a74;--other:#c2aea6;--pre:#dccdc7;--free:#fffaf8;--hdr:#3a3230;--diff:#e0301e;--probe:#1d2bd8;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Libre Franklin",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1512;--surface:#251c18;--ink:#f4ebe6;--muted:#b3a49d;--rule:#4a3a33;--soft:#2f2420;
+    --fx1:#3cb8c2;--fx3:#ff5a87;--fx5:#f0b429;--fxq:#a796d6;--menu:#8a93ff;--gfx:#8f837c;--other:#6a5750;--pre:#3e322d;--free:#251c18;--hdr:#d9cbc4;--diff:#ff6b4a;--probe:#8a93ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1512;--surface:#251c18;--ink:#f4ebe6;--muted:#b3a49d;--rule:#4a3a33;--soft:#2f2420;
+  --fx1:#3cb8c2;--fx3:#ff5a87;--fx5:#f0b429;--fxq:#a796d6;--menu:#8a93ff;--gfx:#8f837c;--other:#6a5750;--pre:#3e322d;--free:#251c18;--hdr:#d9cbc4;--diff:#ff6b4a;--probe:#8a93ff;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:clip}
+.wrap{max-width:1360px;margin:0 auto;padding-block:20px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:14px}
+h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-size:17px;font-weight:800;margin:0 0 8px;letter-spacing:-.01em}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input,button{font:inherit;font-size:15px;color:var(--ink)}
+select,input[type=text],input[type=number]{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:7px 9px;min-height:38px}
+input[type=text]{font-family:var(--mono);width:9.5em}
+button{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:7px 11px;min-height:38px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--ink)}
+button:active{background:var(--soft)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--menu);outline-offset:1px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+#bPreset{white-space:normal;text-align:left}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.finding{font-size:17px;line-height:1.45;margin:0 0 16px;max-width:78ch}
+.finding b{font-weight:800}
+.mono,code{font-family:var(--mono);font-size:.92em}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px}
+.tl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tl .pos{font-family:var(--mono);font-size:14px;margin-left:auto;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--fx3);margin:4px 0 10px;min-height:28px}
+.mapbox{position:relative;height:min(62vh,640px);min-height:340px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--rule);border-radius:6px;background:var(--bg);touch-action:pan-y}
+.mapbox canvas{position:sticky;top:0;display:block;width:100%}
+.maptools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:14px}
+.maptools label{display:flex;gap:6px;align-items:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:12px;border-radius:2px;border:1px solid var(--rule)}
+.side{display:flex;flex-direction:column;gap:18px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:0;font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--rule);padding:4px 6px;white-space:nowrap}
+td{padding:4px 6px;border-bottom:1px solid var(--soft);white-space:nowrap}
+td.m{font-family:var(--mono);font-size:13px}
+tr.ev{cursor:pointer}
+tr.ev:hover td{background:var(--soft)}
+tr.cur td{background:color-mix(in srgb,var(--fx3) 14%,transparent)}
+tr.sel td{box-shadow:inset 0 -2px 0 var(--ink)}
+tr.ins td:first-child{border-left:3px solid var(--fx1)}
+tr.chg td:first-child{border-left:3px solid var(--fx5)}
+.tag{display:inline-block;padding:0 6px;border-radius:4px;font-size:12.5px;color:#fff;font-weight:600}
+.edit{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.whatif{margin-top:18px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.whatif{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+.cmp{display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr);gap:4px 12px;font-size:14px}
+.cmp .h{color:var(--muted);font-weight:600}
+.good{color:var(--fx1);font-weight:600}
+.bad{color:var(--diff);font-weight:600}
+ol.log{margin:0;padding-left:20px;font-size:14px}
+.note{font-size:13px;color:var(--muted);margin-top:14px;max-width:90ch}
+.err{color:var(--diff);font-weight:600}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>Heap Viewer</h1>
+    <div class="muted">Paper Mario (JP) general heap at <span class="mono">0x802FB800</span>, replayed exactly from a breakpoint capture</div>
+  </div>
+  <div class="src">
+    <select id="capSel" aria-label="Capture"></select>
+    <span class="file"><button type="button">Load heaplog JSON</button><input id="fileIn" type="file" accept=".json,application/json" aria-label="Load heaplog JSON"></span>
+  </div>
+</header>
+<p class="finding" id="finding"></p>
+<div id="loadErr" class="err" hidden></div>
+
+<div class="grid">
+  <section class="panel">
+    <div class="tl">
+      <button id="bStart" title="Start (Home)">|&lsaquo;</button>
+      <button id="bPrevS" title="Previous step (Shift+Left)">&laquo; step</button>
+      <button id="bPrevE" title="Previous event (Left)">&lsaquo; event</button>
+      <button id="bPlay" class="pri" style="min-width:4.4em">Play</button>
+      <button id="bNextE" title="Next event (Right)">event &rsaquo;</button>
+      <button id="bNextS" title="Next step (Shift+Right)">step &raquo;</button>
+      <button id="bEnd" title="End (End)">&rsaquo;|</button>
+      <button id="bMenu" title="Jump to the menu malloc">menu</button>
+      <span class="pos" id="pos"></span>
+    </div>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Event cursor">
+    <div class="mapbox" id="mapbox"><canvas id="map"></canvas><div id="spacer"></div></div>
+    <div class="maptools">
+      <label>Bytes per row <select id="bpr"><option value="256">0x100</option><option value="512">0x200</option><option value="1024">0x400</option><option value="2048">0x800</option><option value="4096">0x1000</option></select></label>
+      <label><input type="checkbox" id="whole"> whole heap</label>
+      <label><input type="checkbox" id="showOrig"> show original (unedited)</label>
+      <button id="bGoProbe">scroll to menu spot</button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="side">
+    <section class="panel">
+      <h2>Menu spot at the cursor</h2>
+      <dl id="probe"></dl>
+    </section>
+    <section class="panel">
+      <h2 id="inspTitle">Inspector</h2>
+      <div id="insp" class="muted">Hover or tap the map to inspect an address. Tap again elsewhere to move the pin.</div>
+    </section>
+    <section class="panel">
+      <h2>Events around the cursor</h2>
+      <div class="scroll"><table><thead><tr><th>#</th><th>step</th><th>call</th><th>result</th><th>caller</th></tr></thead><tbody id="evs"></tbody></table></div>
+      <div class="muted" style="font-size:13px;margin-top:6px">Tap a row to select it for editing below; double-tap to move the cursor after it.</div>
+    </section>
+  </div>
+</div>
+
+<div class="whatif">
+  <section class="panel">
+    <h2>What-if editing</h2>
+    <div class="edit" id="editor"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="bPreset">Make the effect under menu+0x108 a 3-part one</button>
+      <button id="bUndo">Undo</button>
+      <button id="bReset">Reset edits</button>
+    </div>
+    <div style="margin-top:12px"><ol class="log" id="log"></ol></div>
+  </section>
+  <section class="panel">
+    <h2>Edited vs original</h2>
+    <div id="diff"></div>
+  </section>
+</div>
+<p class="note">How it works: the start heap is the capture's header list; every <span class="mono">_heap_malloc</span> / <span class="mono">_heap_malloc_tail</span> / <span class="mono">_heap_free</span> / <span class="mono">_heap_realloc</span> call on the general heap is replayed with a line-by-line port of <span class="mono">heapsim.py</span> (best fit, earliest on tie, split only if size+0x10 remains). Edited replays keep identity like <span class="mono">heapplan.py</span>: a free of an address an allocation returned in the capture follows that allocation wherever it lands now. Effects are tagged by the data malloc that follows each 0x14 instance malloc (0x78 and 0x38 = 1 part, 0xCC = 3, 0xDC = 5); the instance's part count is the word at +0x8, so an instance starting at menu+0x100 puts its part count in the menu's id word (menu+0x108). Caller names marked "?" are inferred from sizes and behaviour, not from the symbol file. Entry ids assume the next malloc id at capture start is 1918 for the bundled captures (from heaptrace_goombario.txt); they do not affect placement.</p>
+</div>
+
+<script>/*SIM*/</script>
+<script>const CAPTURES=/*DATA*/;</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const hex=(n,w)=>'0x'+(n>>>0).toString(16).toUpperCase().padStart(w||0,'0');
+const hx=n=>(n>>>0).toString(16).toUpperCase();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PARTS={0x78:1,0xCC:3,0xDC:5,0x38:1};
+const PARTNER=['none','Goombario','Kooper','Bombette','Parakarry','Goompa','Watt','Sushie','Lakilester','Bow','Goombaria','Twink'];
+const CALLERS={0x8002ACE0:'heap_malloc?',0x8002AD10:'heap_free?',0x80059FC8:'create_effect_instance?',0x80059B64:'remove_effect?',
+  0x8005A164:'effect cleanup?',0x8005A16C:'effect cleanup?',0x8005A320:'load_effect? (gfx)',0xE000E094:'fx walking dust',0xE000C244:'fx landing dust',
+  0xE00440AC:'fx sparkles',0xE00A408C:'fx data 0x38',0x801126E4:'0x9C8 buffer?',0x8011274C:'free 0x9C8 buffer?',0x8012B24C:'0x400 buffer?',0x8012B7B4:'0x400 buffer?',
+  0x8012B568:'free 0x400 buffer?',0x8012B984:'free 0x400 buffer?'};
+const callerName=c=>CALLERS[c]||(c>=0x802FB800&&c<0x80350000?'stack word (heap addr)':'');
+const CATS=[['fx1','effect, 1 part'],['fx3','effect, 3 parts'],['fx5','effect, 5 parts'],['fxq','effect, other'],['menu','APG menu 0x330'],['gfx','effect gfx buffer'],['other','other'],['pre','allocated before capture'],['free','free']];
+const OPN={[PC_MALLOC]:'malloc',[PC_TAIL]:'malloc_tail',[PC_FREE]:'free',[PC_REALLOC]:'realloc'};
+let COL={};
+function readColors(){const cs=getComputedStyle(document.documentElement);for(const k of ['bg','surface','ink','muted','rule','soft','fx1','fx3','fx5','fxq','menu','gfx','other','pre','free','hdr','diff','probe'])COL[k]=cs.getPropertyValue('--'+k).trim();}
+
+/* ---------- state ---------- */
+const S={caps:[],cap:null,base:[],items:[],orig:null,cur:null,k:0,bpr:1024,whole:false,showOrig:false,hover:null,pin:null,sel:-1,undo:[],log:[],playing:null,nIns:0};
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+
+function normalize(name,d,nextId){
+  if(!d||typeof d!=='object'||!d.start_nodes||!Array.isArray(d.events))throw new Error('not a heaplog capture (needs start_nodes and events)');
+  const nodes=Object.entries(d.start_nodes).map(([k,v])=>[typeof k==='string'?parseInt(k,16):k,v.map(Number)]).sort((a,b)=>a[0]-b[0]);
+  if(!nodes.length)throw new Error('start_nodes is empty');
+  const head=nodes[0][0];
+  const nid=nextId!=null?nextId:(d.next_id!=null?d.next_id:Math.max(...nodes.map(n=>n[1][3]))+1);
+  const events=d.events.map((e,i)=>({uid:'e'+i,orig:i,pc:e.pc>>>0,a0:e.a0>>>0,a1:e.a1>>>0,a2:(e.a2||0)>>>0,caller:(e.caller||0)>>>0,step:e.step|0,frame:e.frame|0,link:undefined}));
+  return {name,nodes,head,nextId:nid,events,info:d.state?(d.state+' steps '+d.k0+'..'+d.k1):''};
+}
+
+/* ---------- replay with identity tracking ---------- */
+function replay(cap,items,mkLink){
+  const h=new Heap(cap.nodes,cap.head,cap.nextId);
+  const owner=new Map(),uidAddr=new Map(),hist=[],res=new Array(items.length),snaps=[];
+  const snap=()=>{const o=[];for(const [a,nx,ln,al,id] of h.walk()){const b=a+16;o.push([b,ln,al,id,al&&owner.has(b)?owner.get(b):-1]);}return o;};
+  snaps.push(snap());
+  items.forEach((it,i)=>{
+    const r={ret:null,addr:null,note:''};
+    if(it.a0!==h.head){r.note='other heap, ignored';}
+    else if(it.pc===PC_MALLOC||it.pc===PC_TAIL){
+      const a=it.pc===PC_MALLOC?h.malloc(it.a1):h.mallocTail(it.a1);r.ret=a;
+      if(a){owner.set(a,i);uidAddr.set(it.uid,a);hist.push([a,h.n.get(a-16)[1],i]);}else r.note='no fit, returned 0';
+    }else if(it.pc===PC_FREE||it.pc===PC_REALLOC){
+      if(mkLink)it.link=owner.has(it.a1)?items[owner.get(it.a1)].uid:null;
+      let a=it.a1;
+      if(it.link){if(uidAddr.has(it.link))a=uidAddr.get(it.link);else{a=null;r.note='skipped: its allocation is gone';}}
+      r.addr=a;
+      if(a!==null){
+        const oi=owner.has(a)?owner.get(a):-1;
+        if(it.pc===PC_FREE){
+          if(h.free(a)===0){if(oi>=0){uidAddr.delete(items[oi].uid);owner.delete(a);}}else r.note='not an allocated block, no-op';
+        }else{
+          const n=h.realloc(a,it.a2);r.ret=n;
+          if(!n)r.note='realloc failed';
+          else if(n!==a){owner.delete(a);if(oi>=0){owner.set(n,oi);uidAddr.set(items[oi].uid,n);}hist.push([n,h.n.get(n-16)[1],oi>=0?oi:i]);}
+        }
+      }
+    }
+    res[i]=r;snaps.push(snap());
+  });
+  const cats=tagItems(items);
+  let menu=-1;for(let i=0;i<items.length;i++){const it=items[i];if(it.pc===PC_MALLOC&&it.a1===0x330&&it.a0===cap.head){menu=i;break;}}
+  return {items,res,snaps,hist,cats,menu,cap};
+}
+function tagItems(items){
+  const cats=items.map(it=>it.pc===PC_MALLOC&&it.a1===0x330?'menu':(it.caller===0x8005A320?'gfx':'other'));
+  const parts=new Array(items.length).fill(0);
+  items.forEach((it,i)=>{
+    if(it.pc!==PC_MALLOC||it.a1!==0x14)return;
+    for(let j=i+1;j<Math.min(i+4,items.length);j++){if(items[j].pc===PC_MALLOC){const p=PARTS[items[j].a1];const c=p?'fx'+p:'fxq';cats[i]=c;cats[j]=c;parts[i]=p||-1;parts[j]=-2;break;}}
+  });
+  items.forEach((it,i)=>{it._parts=parts[i];});
+  return cats;
+}
+function heapAt(rep,k){
+  const sn=rep.snaps[k],nodes=sn.map((b,i)=>[b[0]-16,[i+1<sn.length?sn[i+1][0]-16:0,b[1],b[2],b[3]]]);
+  return new Heap(nodes,rep.cap.head,0);
+}
+function blockAt(sn,addr){ /* block whose [hdr, blk+len) contains addr */
+  let lo=0,hi=sn.length-1;
+  while(lo<=hi){const m=(lo+hi)>>1,b=sn[m];if(addr<b[0]-16)hi=m-1;else if(addr>=b[0]+b[1])lo=m+1;else return b;}
+  return null;
+}
+function ownerAt(rep,addr,k,max){
+  const out=[];
+  for(let j=rep.hist.length-1;j>=0&&out.length<(max||1);j--){const [b,l,i]=rep.hist[j];if(i<k&&b<=addr&&addr<b+l)out.push(describeOwner(rep,b,l,i,k,addr));}
+  if(out.length<(max||1)){const nd=rep.cap.nodes.find(([a,v])=>a+16<=addr&&addr<a+16+v[1]);if(nd&&nd[1][2])out.push({pre:true,blk:nd[0]+16,len:nd[1][1],id:nd[1][3],off:addr-nd[0]-16,live:false});}
+  return max?out:out[0]||null;
+}
+function describeOwner(rep,b,l,i,k,addr){
+  const it=rep.items[i],sn=rep.snaps[k],cur=blockAt(sn,b);
+  const live=!!(cur&&cur[0]===b&&cur[2]&&cur[4]===i);
+  let freedAt=-1;if(!live)for(let j=i+1;j<k;j++){const r=rep.res[j];if(rep.items[j].pc===PC_FREE&&r.addr===b&&!r.note){freedAt=j;break;}}
+  return {blk:b,len:l,idx:i,it,cat:rep.cats[i],off:addr-b,live,freedAt};
+}
+function readWord(o){
+  if(!o)return 'nothing allocated there in this capture';
+  if(o.pre)return 'pre-capture block '+hex(o.blk)+' (len '+hex(o.len)+', id '+o.id+') at +'+hex(o.off);
+  return null;
+}
+function ownerText(o,showRead){
+  const w=readWord(o);if(w)return esc(w);
+  const it=o.it,c=o.cat,inst=it.pc===PC_MALLOC&&it.a1===0x14&&c.startsWith('fx');
+  let s=(inst?(c==='fxq'?'effect instance (unknown parts)':'effect instance, '+c.slice(2)+' part'+(c==='fx1'?'':'s')):(c.startsWith('fx')?'effect data '+hex(it.a1):(c==='menu'?'APG menu':OPN[it.pc]+' '+hex(it.a1))))+
+    ' at '+hex(o.blk)+', +'+hex(o.off)+' &middot; event #'+o.idx+', step '+it.step+(o.live?' (live)':(o.freedAt>=0?' (freed at #'+o.freedAt+')':' (gone)'));
+  if(showRead&&inst&&o.off===8&&it._parts>0)s+=' &rarr; reads <b>'+it._parts+' ('+PARTNER[it._parts]+')</b>';
+  else if(showRead&&!(inst&&o.off===8))s+=' &rarr; stale bytes, not a part count';
+  return s;
+}
+function menuSummary(rep){
+  if(rep.menu<0)return null;
+  const m=rep.res[rep.menu].ret;if(!m)return {m:0};
+  return {m,idx:rep.menu,step:rep.items[rep.menu].step,o100:ownerAt(rep,m+0x100,rep.menu),o108:ownerAt(rep,m+0x108,rep.menu)};
+}
+
+/* ---------- capture switching ---------- */
+function setCapture(i){
+  S.cap=S.caps[i];lsSet('hv.cap',S.cap.name);
+  S.base=S.cap.events.map(e=>({...e}));
+  S.orig=replay(S.cap,S.base,true);
+  S.items=S.base.map(e=>({...e}));S.undo=[];S.log=[];S.nIns=0;S.sel=-1;S.pin=null;S.hover=null;
+  S.cur=replay(S.cap,S.items,false);
+  S.k=S.cur.menu>=0?S.cur.menu+1:S.items.length;
+  computeRange();sync();
+}
+function computeRange(){
+  const cap=S.cap;let end=cap.head;
+  for(const rep of [S.orig,S.cur])for(const sn of rep.snaps)for(const b of sn)if(b[2]&&b[0]+b[1]>end)end=b[0]+b[1];
+  const last=S.orig.snaps[0][S.orig.snaps[0].length-1],heapEnd=last[0]+last[1];
+  S.rStart=Math.floor(cap.head/S.bpr)*S.bpr;
+  S.rEnd=S.whole?heapEnd:Math.min(heapEnd,end+0x1000);
+  S.rEnd=Math.ceil(S.rEnd/S.bpr)*S.bpr;
+}
+const view=()=>S.showOrig?S.orig:S.cur;
+function viewK(){ /* cursor in the displayed replay */
+  if(!S.showOrig)return S.k;return alignK(S.k);
+}
+function alignK(k){let o=0;for(let i=k-1;i>=0;i--){if(S.items[i].orig!=null){o=S.items[i].orig+1;break;}}return o;}
+
+/* ---------- map drawing ---------- */
+const box=$('#mapbox'),cv=$('#map'),spacer=$('#spacer'),ctx=cv.getContext('2d');
+const RH=20;let LW=74;
+function layoutMap(){
+  const W=box.clientWidth,H=box.clientHeight,dpr=window.devicePixelRatio||1,st=box.scrollTop;
+  LW=W<480?64:76;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const rows=(S.rEnd-S.rStart)/S.bpr;spacer.style.height=Math.max(0,rows*RH+4-H)+'px';
+  if(box.scrollTop!==st)box.scrollTop=st;
+  draw();
+}
+function segs(a0,a1,fn){
+  const W=box.clientWidth,PW=W-LW-6,top=box.scrollTop,H=box.clientHeight;
+  a0=Math.max(a0,S.rStart);a1=Math.min(a1,S.rEnd);if(a1<=a0)return;
+  let r=Math.floor((a0-S.rStart)/S.bpr);const rl=Math.floor((a1-1-S.rStart)/S.bpr);
+  const r0=Math.floor(top/RH)-1,r1=Math.ceil((top+H)/RH)+1;
+  for(;r<=rl;r++){if(r<r0||r>r1)continue;const rs=S.rStart+r*S.bpr,x0=LW+(Math.max(a0,rs)-rs)/S.bpr*PW,x1=LW+(Math.min(a1,rs+S.bpr)-rs)/S.bpr*PW;fn(x0,r*RH-top,x1-x0,r===Math.floor((a0-S.rStart)/S.bpr));}
+}
+function catOf(rep,b){return b[2]?(b[4]>=0?rep.cats[b[4]]:'pre'):'free';}
+function draw(){
+  if(!S.cur)return;
+  const W=box.clientWidth,H=box.clientHeight,top=box.scrollTop,rep=view(),k=viewK(),sn=rep.snaps[k];
+  ctx.clearRect(0,0,W,H);ctx.fillStyle=COL.bg;ctx.fillRect(0,0,W,H);
+  ctx.font='12px '+getComputedStyle(document.body).getPropertyValue('--mono');ctx.textBaseline='middle';
+  const r0=Math.max(0,Math.floor(top/RH)),r1=Math.min((S.rEnd-S.rStart)/S.bpr,Math.ceil((top+H)/RH));
+  ctx.fillStyle=COL.muted;
+  for(let r=r0;r<r1;r++)ctx.fillText(hx(S.rStart+r*S.bpr),4,r*RH-top+RH/2+1);
+  const vs=S.rStart+r0*S.bpr,ve=S.rStart+r1*S.bpr+S.bpr;
+  const diffs=S.items.length!==S.base.length||S.log.length?diffSet(k):null;
+  for(const b of sn){
+    const hdr=b[0]-16,end=b[0]+b[1];if(end<vs||hdr>ve)continue;
+    const c=catOf(rep,b);
+    segs(hdr,b[0],(x,y,w)=>{ctx.fillStyle=COL.hdr;ctx.fillRect(x,y+2,Math.max(1,w),RH-4);});
+    segs(b[0],end,(x,y,w,first)=>{
+      ctx.fillStyle=COL[c]||COL.other;ctx.globalAlpha=(b[4]>=0&&rep.items[b[4]]._parts===-2)?.55:1;
+      ctx.fillRect(x,y+2,w,RH-4);ctx.globalAlpha=1;
+      if(c==='free'){ctx.strokeStyle=COL.rule;ctx.lineWidth=1;ctx.strokeRect(x+.5,y+2.5,w-1,RH-5);}
+      if(first&&w>34){ctx.fillStyle=(c==='free'||c==='pre'||c==='other')?COL.ink:'#fff';const t=(c==='menu'?'menu ':'')+hx(b[1]);if(ctx.measureText(t).width<w-6)ctx.fillText(t,x+3,y+RH/2+1);}
+    });
+    if(diffs&&diffs.has(b[0])&&!S.showOrig)segs(hdr,end,(x,y,w)=>{ctx.setLineDash([3,2]);ctx.strokeStyle=COL.diff;ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,RH-2);ctx.setLineDash([]);});
+  }
+  const P=probeInfo(rep,k);
+  if(P.spot&&!P.allocated){segs(P.spot-16,P.spot+0x330,(x,y,w)=>{ctx.setLineDash([5,3]);ctx.strokeStyle=COL.probe;ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,RH-2);ctx.setLineDash([]);});}
+  if(P.spot)for(const [off,lab] of [[0x100,'+100'],[0x108,'+108']]){segs(P.spot+off,P.spot+off+4,(x,y,w)=>{ctx.fillStyle=COL.ink;ctx.fillRect(x-1,y,2,RH);ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.lineTo(x,y+6);ctx.fill();});}
+  const hv=S.pin!=null?S.pin:S.hover;
+  if(hv!=null){const b=blockAt(sn,hv);if(b)segs(b[0]-16,b[0]+b[1],(x,y,w)=>{ctx.strokeStyle=COL.ink;ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,RH-2);});
+    segs(hv,hv+1,(x,y)=>{ctx.fillStyle=COL.diff;ctx.fillRect(x-1,y,3,RH);});}
+}
+function addrAt(ev){
+  const r=box.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top+box.scrollTop,PW=box.clientWidth-LW-6;
+  if(x<LW||x>LW+PW)return null;const row=Math.floor(y/RH);
+  const a=S.rStart+row*S.bpr+Math.floor((x-LW)/PW*S.bpr);return a<S.rEnd?a-(a&3):null;
+}
+box.addEventListener('scroll',()=>requestAnimationFrame(draw),{passive:true});
+box.addEventListener('mousemove',e=>{const a=addrAt(e);if(a!==S.hover){S.hover=a;if(S.pin==null){draw();renderInsp();}}});
+box.addEventListener('mouseleave',()=>{S.hover=null;if(S.pin==null){draw();renderInsp();}});
+box.addEventListener('click',e=>{const a=addrAt(e);S.pin=(a!=null&&S.pin!==a)?a:null;draw();renderInsp();});
+function scrollToAddr(a){const row=Math.floor((a-S.rStart)/S.bpr);box.scrollTop=Math.max(0,row*RH-box.clientHeight/2);draw();}
+
+/* ---------- probe / finding ---------- */
+function probeInfo(rep,k){
+  if(rep.menu>=0&&rep.menu<k&&rep.res[rep.menu].ret){
+    const m=rep.res[rep.menu].ret,b=blockAt(rep.snaps[k],m);
+    if(b&&b[0]===m&&b[2]&&b[4]===rep.menu)return {spot:m,allocated:true,idx:rep.menu};
+  }
+  const h=heapAt(rep,k);let gap=0;for(const [a,nx,ln,al] of h.walk())if(!al&&ln>=0x330&&(!gap||ln<gap))gap=ln;
+  const spot=h.malloc(0x330);return {spot,allocated:false,gap};
+}
+function renderFinding(){
+  const s=menuSummary(S.cur),o=S.log.length?menuSummary(S.orig):null,f=$('#finding');
+  if(!s){f.innerHTML='This capture has no 0x330 (APG menu) malloc. The map shows where one would land at the cursor (dashed outline) and what would sit under its id word.';return;}
+  if(!s.m){f.innerHTML='The 0x330 menu malloc at event #'+S.cur.menu+' finds no free block.';return;}
+  let t=(S.log.length?'<b>Edited:</b> ':'')+'The APG menu (malloc 0x330, event #'+s.idx+', step '+s.step+') lands at <b class="mono">'+hex(s.m)+'</b>. Its id word at menu+0x108 is covered by '+ownerText(s.o108,true)+'.';
+  if(o&&o.m)t+=' <span class="muted">Original: menu at '+hex(o.m)+'.</span>';
+  f.innerHTML=t;
+}
+function renderProbe(){
+  const rep=view(),k=viewK(),P=probeInfo(rep,k),el=$('#probe');
+  if(!P.spot){el.innerHTML='<dt>0x330 malloc</dt><dd>no free block of 0x330 bytes</dd>';return;}
+  const o100=ownerAt(rep,P.spot+0x100,P.allocated?P.idx:k),o108=ownerAt(rep,P.spot+0x108,P.allocated?P.idx:k);
+  el.innerHTML='<dt>'+(P.allocated?'menu block':'would land')+'</dt><dd class="mono">'+hex(P.spot)+(P.allocated?' (event #'+P.idx+')':' (best fit, gap '+hex(P.gap)+')')+'</dd>'+
+    '<dt>menu+0x100</dt><dd>'+ownerText(o100,false)+'</dd><dt>menu+0x108</dt><dd>'+ownerText(o108,true)+'</dd>';
+}
+function renderInsp(){
+  const a=S.pin!=null?S.pin:S.hover,el=$('#insp');$('#inspTitle').textContent=S.pin!=null?'Inspector (pinned)':'Inspector';
+  if(a==null){el.className='muted';el.innerHTML='Hover or tap the map to inspect an address. Tap the same spot again to unpin.';return;}
+  el.className='';
+  const rep=view(),k=viewK(),b=blockAt(rep.snaps[k],a);
+  let h='<dl><dt>address</dt><dd class="mono">'+hex(a)+'</dd>';
+  if(b){
+    const c=catOf(rep,b),it=b[4]>=0?rep.items[b[4]]:null;
+    h+='<dt>block</dt><dd class="mono">'+hex(b[0])+' len '+hex(b[1])+'</dd><dt>header</dt><dd class="mono">'+hex(b[0]-16)+(a<b[0]?' (in header)':' +'+hex(a-b[0]))+'</dd>'+
+      '<dt>state</dt><dd>'+(b[2]?'allocated':'free')+', entryID '+b[3]+'</dd><dt>kind</dt><dd>'+esc(CATS.find(x=>x[0]===c)[1])+'</dd>';
+    if(it)h+='<dt>allocated by</dt><dd>event #'+b[4]+', step '+it.step+', '+OPN[it.pc]+' '+hex(it.a1)+'<br><span class="mono">'+hex(it.caller)+'</span> '+esc(callerName(it.caller))+'</dd>';
+  }
+  const os=ownerAt(rep,a,k,3);
+  h+='<dt>last owners</dt><dd>'+(os.length?os.map(o=>ownerText(o,false)).join('<br>'):'none in this capture')+'</dd></dl>';
+  el.innerHTML=h;
+}
+
+/* ---------- event list ---------- */
+function opText(it,r){
+  const op=OPN[it.pc]||hex(it.pc);
+  if(it.pc===PC_FREE)return op+' <span class="mono">'+hex(r&&r.addr!=null?r.addr:it.a1)+'</span>';
+  if(it.pc===PC_REALLOC)return op+' <span class="mono">'+hex(it.a1)+'</span>, '+hex(it.a2);
+  return op+' '+hex(it.a1);
+}
+function renderEvents(){
+  const rep=S.cur,n=S.items.length,k=S.k,lo=Math.max(0,Math.min(k-7,n-15)),hi=Math.min(n,lo+15);
+  let h='';
+  for(let i=lo;i<hi;i++){
+    const it=S.items[i],r=rep.res[i],c=rep.cats[i],isA=it.pc===PC_MALLOC||it.pc===PC_TAIL;
+    const tag=isA&&c!=='other'?' <span class="tag" style="background:'+COL[c]+'">'+(c==='menu'?'menu':c==='gfx'?'gfx':(it._parts===-2?'data':'inst'))+'</span>':'';
+    const cls=['ev',i===k-1?'cur':'',i===S.sel?'sel':'',it.orig==null?'ins':'',it.orig!=null&&it.a1!==S.base[it.orig].a1?'chg':''].join(' ');
+    h+='<tr class="'+cls+'" data-i="'+i+'"><td class="m">'+i+'</td><td class="m">'+it.step+'</td><td>'+opText(it,r)+tag+'</td><td class="m">'+(r.note?'<span class="muted">'+esc(r.note)+'</span>':(r.ret?hex(r.ret):''))+'</td><td>'+esc(callerName(it.caller)||hex(it.caller))+'</td></tr>';
+  }
+  $('#evs').innerHTML=h;
+}
+$('#evs').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;const i=+tr.dataset.i;if(S.sel===i)setK(i+1);S.sel=i;renderEvents();renderEditor();});
+$('#evs').addEventListener('dblclick',e=>{const tr=e.target.closest('tr');if(tr)setK(+tr.dataset.i+1);});
+
+/* ---------- editing ---------- */
+function liveOptions(k){
+  const rep=S.cur,sn=rep.snaps[k];let o='';
+  for(const b of sn)if(b[2]){const it=b[4]>=0?S.items[b[4]]:null;o+='<option value="'+(it?'u:'+it.uid:'a:'+b[0])+'">'+hx(b[0])+' len '+hx(b[1])+(it?' #'+b[4]+' '+esc(rep.cats[b[4]]):' pre-capture')+'</option>';}
+  return o;
+}
+function renderEditor(){
+  const el=$('#editor'),i=S.sel;
+  if(i<0||i>=S.items.length){el.innerHTML='<div class="muted">Select an event in the list to delete it, change its size, or insert a malloc or free next to it.</div>';return;}
+  const it=S.items[i],isA=it.pc===PC_MALLOC||it.pc===PC_TAIL;
+  el.innerHTML='<div><b>Event #'+i+'</b> (step '+it.step+'): '+opText(it,S.cur.res[i])+(it.orig==null?' <span class="muted">inserted</span>':'')+'</div>'+
+    '<div class="row"><button id="eDel">Delete event</button>'+(isA?'<label class="row">size <input type="text" id="eSize" value="'+hex(it.a1)+'"></label><button id="eSet">Set size</button>':'')+'</div>'+
+    '<div class="row"><select id="iOp" aria-label="Insert call"><option value="m">insert malloc</option><option value="t">insert malloc_tail</option><option value="f">insert free</option></select>'+
+    '<input type="text" id="iSize" value="0x20" aria-label="Size"><select id="iTarget" aria-label="Block to free" hidden>'+liveOptions(i)+'</select>'+
+    '<button id="iBefore">before</button><button id="iAfter">after</button></div>';
+  const op=$('#iOp');op.onchange=()=>{const f=op.value==='f';$('#iTarget').hidden=!f;$('#iSize').placeholder=f?'or address':'size';$('#iSize').value=f?'':'0x20';};
+  $('#eDel').onclick=()=>edit('delete #'+i+' ('+stripTags(opText(it,S.cur.res[i]))+', step '+it.step+')',()=>{S.items.splice(i,1);S.sel=Math.min(i,S.items.length-1);},i);
+  if(isA)$('#eSet').onclick=()=>{const v=parseNum($('#eSize').value);if(v==null||v<0)return;edit('#'+i+' size '+hex(it.a1)+' → '+hex(v),()=>{it.a1=v;},i+1);};
+  const ins=after=>{
+    const pos=after?i+1:i,f=op.value==='f',raw=$('#iSize').value.trim(),v=parseNum(raw);
+    const n={uid:'n'+(++S.nIns),orig:null,pc:op.value==='m'?PC_MALLOC:op.value==='t'?PC_TAIL:PC_FREE,a0:S.cap.head,a1:0,a2:0,caller:0,step:it.step,frame:it.frame,link:null};
+    if(f){if(raw){if(v==null)return;n.a1=v;}else{const t=$('#iTarget').value;if(!t)return;if(t[0]==='u'){n.link=t.slice(2);n.a1=S.cur.res[S.items.findIndex(x=>x.uid===n.link)]?.ret||0;}else n.a1=+t.slice(2);}}
+    else{if(v==null||v<=0)return;n.a1=v;}
+    edit('insert '+(f?'free '+hex(n.a1):OPN[n.pc]+' '+hex(n.a1))+(after?' after':' before')+' #'+i,()=>{S.items.splice(pos,0,n);S.sel=pos;},pos+1);
+  };
+  $('#iBefore').onclick=()=>ins(false);$('#iAfter').onclick=()=>ins(true);
+}
+const stripTags=s=>s.replace(/<[^>]*>/g,'');
+function parseNum(s){s=String(s).trim();if(!s)return null;const v=/^0x/i.test(s)||/[a-f]/i.test(s)?parseInt(s.replace(/^0x/i,''),16):parseInt(s,10);return isFinite(v)?v:null;}
+function edit(desc,fn,newK){
+  S.undo.push({items:S.items.map(x=>({...x})),log:S.log.slice(),k:S.k,sel:S.sel});
+  fn();S.log.push(desc);
+  S.cur=replay(S.cap,S.items,false);S.k=Math.max(0,Math.min(S.items.length,newK));computeRange();sync();
+}
+$('#bUndo').onclick=()=>{const u=S.undo.pop();if(!u)return;S.items=u.items;S.log=u.log;S.k=u.k;S.sel=u.sel;S.cur=replay(S.cap,S.items,false);computeRange();sync();};
+$('#bReset').onclick=()=>{if(!S.log.length)return;S.undo.push({items:S.items.map(x=>({...x})),log:S.log.slice(),k:S.k,sel:S.sel});S.items=S.base.map(e=>({...e}));S.log=[];S.cur=replay(S.cap,S.items,false);computeRange();sync();};
+$('#bPreset').onclick=()=>{
+  const rep=S.cur,P=probeInfo(rep,S.k),at=P.allocated?P.idx:S.k,o=P.spot&&ownerAt(rep,P.spot+0x108,at);
+  if(!o||o.pre||!(o.it.pc===PC_MALLOC&&o.it.a1===0x14)){flash('No effect instance covers menu+0x108 here.');return;}
+  let j=-1;for(let x=o.idx+1;x<Math.min(o.idx+4,S.items.length);x++)if(S.items[x].pc===PC_MALLOC){j=x;break;}
+  if(j<0){flash('No data malloc follows that instance.');return;}
+  const it=S.items[j];edit('#'+j+' size '+hex(it.a1)+' → 0xCC (instance #'+o.idx+' becomes 3-part)',()=>{it.a1=0xCC;},S.k);
+};
+function flash(t){const l=$('#log');l.insertAdjacentHTML('beforeend','<li class="err">'+esc(t)+'</li>');setTimeout(renderLog,2500);}
+function renderLog(){$('#log').innerHTML=S.log.map(t=>'<li>'+esc(t)+'</li>').join('');$('#bUndo').disabled=!S.undo.length;$('#bReset').disabled=!S.log.length;}
+
+/* ---------- diff ---------- */
+function snapDiff(a,b){
+  const ma=new Map(a.map(x=>[x[0],x])),mb=new Map(b.map(x=>[x[0],x])),out=[];
+  for(const k of new Set([...ma.keys(),...mb.keys()])){const x=ma.get(k),y=mb.get(k);if(!x||!y||x[1]!==y[1]||x[2]!==y[2])out.push([k,x,y]);}
+  return out.sort((p,q)=>p[0]-q[0]);
+}
+function diffSet(k){return new Set(snapDiff(S.orig.snaps[alignK(k)],S.cur.snaps[k]).filter(d=>d[2]).map(d=>d[0]));}
+function renderDiff(){
+  const el=$('#diff');
+  if(!S.log.length){el.innerHTML='<div class="muted">No edits yet. Changed blocks will be outlined in red dashes on the map, and the menu result and layout compared here.</div>';return;}
+  const so=menuSummary(S.orig),sc=menuSummary(S.cur);
+  const mt=s=>!s?'no menu malloc':!s.m?'no fit':'<span class="mono">'+hex(s.m)+'</span>';
+  const same=so&&sc&&so.m===sc.m;
+  let h='<div class="cmp"><span class="h"></span><span class="h">original</span><span class="h">edited</span>'+
+    '<span>menu</span><span>'+mt(so)+'</span><span class="'+(same?'good':'bad')+'">'+mt(sc)+'</span>'+
+    '<span>+0x108</span><span>'+(so&&so.m?ownerText(so.o108,true):'')+'</span><span>'+(sc&&sc.m?ownerText(sc.o108,true):'')+'</span></div>';
+  const ok=alignK(S.k),dc=snapDiff(S.orig.snaps[ok],S.cur.snaps[S.k]),df=snapDiff(S.orig.snaps[S.orig.items.length],S.cur.snaps[S.items.length]);
+  const bt=(x,rep)=>x?hx(x[1])+' '+(x[2]?catOf(rep,x):'free'):'<span class="muted">none</span>';
+  h+='<p style="margin:12px 0 6px">At the cursor (edited #'+S.k+' vs original after event #'+ok+'): <b>'+dc.length+'</b> header'+(dc.length===1?'':'s')+' differ. After the last event: <b>'+df.length+'</b>.</p>';
+  if(dc.length)h+='<div class="scroll"><table><thead><tr><th>header</th><th>original</th><th>edited</th></tr></thead><tbody>'+dc.slice(0,40).map(d=>'<tr><td class="m">'+hx(d[0]-16)+'</td><td class="m">'+bt(d[1],S.orig)+'</td><td class="m">'+bt(d[2],S.cur)+'</td></tr>').join('')+'</tbody></table></div>'+(dc.length>40?'<div class="muted">and '+(dc.length-40)+' more</div>':'');
+  el.innerHTML=h;
+}
+
+/* ---------- timeline ---------- */
+function bounds(){const it=S.items,B=[0];for(let k=1;k<=it.length;k++)if(k===it.length||it[k].step!==it[k-1].step)B.push(k);return B;}
+function setK(k){S.k=Math.max(0,Math.min(S.items.length,k));sync();}
+function sync(){
+  const n=S.items.length,sl=$('#slider');sl.max=n;sl.value=S.k;
+  const it=S.items[S.k-1];$('#pos').textContent='event '+S.k+'/'+n+(it?' · step '+it.step:' · start');
+  $('#bMenu').disabled=S.cur.menu<0;
+  renderFinding();renderProbe();renderEvents();renderEditor();renderLog();renderDiff();renderInsp();layoutMap();
+}
+$('#slider').addEventListener('input',e=>setK(+e.target.value));
+$('#bStart').onclick=()=>setK(0);$('#bEnd').onclick=()=>setK(S.items.length);
+$('#bPrevE').onclick=()=>setK(S.k-1);$('#bNextE').onclick=()=>setK(S.k+1);
+$('#bNextS').onclick=()=>{const b=bounds().find(x=>x>S.k);setK(b==null?S.items.length:b);};
+$('#bPrevS').onclick=()=>{const b=bounds().filter(x=>x<S.k).pop();setK(b||0);};
+$('#bMenu').onclick=()=>{if(S.cur.menu>=0){setK(S.cur.menu+1);const P=probeInfo(view(),viewK());if(P.spot)scrollToAddr(P.spot);}};
+$('#bGoProbe').onclick=()=>{const P=probeInfo(view(),viewK());if(P.spot)scrollToAddr(P.spot+0x100);};
+function stop(){clearInterval(S.playing);S.playing=null;$('#bPlay').textContent='Play';}
+$('#bPlay').onclick=()=>{if(S.playing){stop();return;}if(S.k>=S.items.length)S.k=0;$('#bPlay').textContent='Pause';S.playing=setInterval(()=>{if(S.k>=S.items.length){stop();return;}setK(S.k+1);},90);};
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea'))return;
+  if(e.key==='ArrowRight'){e.preventDefault();(e.shiftKey?$('#bNextS'):$('#bNextE')).click();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();(e.shiftKey?$('#bPrevS'):$('#bPrevE')).click();}
+  else if(e.key==='Home')setK(0);else if(e.key==='End')setK(S.items.length);
+});
+$('#bpr').onchange=e=>{S.bpr=+e.target.value;lsSet('hv.bpr',S.bpr);computeRange();layoutMap();};
+$('#whole').onchange=e=>{S.whole=e.target.checked;computeRange();layoutMap();};
+$('#showOrig').onchange=e=>{S.showOrig=e.target.checked;sync();};
+$('#capSel').onchange=e=>setCapture(+e.target.value);
+$('#fileIn').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const er=$('#loadErr');er.hidden=true;
+  try{const c=normalize(f.name,JSON.parse(await f.text()));S.caps.push(c);fillCaps();$('#capSel').value=S.caps.length-1;setCapture(S.caps.length-1);}
+  catch(x){er.textContent='Could not load '+f.name+': '+x.message;er.hidden=false;}
+  e.target.value='';
+};
+function fillCaps(){$('#capSel').innerHTML=S.caps.map((c,i)=>'<option value="'+i+'">'+esc(c.name)+' ('+c.events.length+' events)</option>').join('');}
+function renderLegend(){$('#legend').innerHTML=CATS.map(([k,l])=>'<span><i style="background:'+COL[k]+'"></i>'+esc(l)+'</span>').join('')+'<span><i style="background:'+COL.fx1+';opacity:.55"></i>effect data (lighter)</span><span><i style="background:'+COL.hdr+'"></i>0x10 header</span><span><i style="border:2px dashed '+COL.probe+';background:none"></i>0x330 best fit</span><span><i style="border:2px dashed '+COL.diff+';background:none"></i>changed by edits</span>';}
+
+/* ---------- boot ---------- */
+readColors();renderLegend();
+const themeChange=()=>{readColors();renderLegend();if(S.cur){renderEvents();draw();}};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChange);}catch(e){}
+const mo=new MutationObserver(themeChange);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const ro=new ResizeObserver(()=>layoutMap());ro.observe(box);
+for(const [name,d] of CAPTURES)S.caps.push(normalize(name,d,1918));
+fillCaps();
+const bp=+lsGet('hv.bpr');S.bpr=[256,512,1024,2048,4096].includes(bp)?bp:(window.innerWidth<600?512:1024);$('#bpr').value=S.bpr;
+const lc=lsGet('hv.cap'),ci=Math.max(0,S.caps.findIndex(c=>c.name===lc));$('#capSel').value=ci;
+setCapture(ci);
+const P0=probeInfo(view(),viewK());if(P0.spot)scrollToAddr(P0.spot+0x100);
+window.__hv={S,probeInfo,view,viewK,menuSummary,hex};
+}
+</script>
