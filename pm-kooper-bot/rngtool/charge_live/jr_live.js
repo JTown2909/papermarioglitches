@@ -505,6 +505,7 @@ function jrApply(inp, re) {
  * (f, seed): the carried states (Jr. T3's Maple turn, the Hallway's Time Out and T5 Power Bounce) narrow to the confirm frame and
  * seed his rays show. */
 const JR_GCH = new WeakMap();
+const JR_GCH_MINW = 12;     // v247: the box frames a plan waiting on Goombario's read keeps at the least (nbCancelPlan)
 function jrGchSeed(q, f) {
   const S = { s: q.S.s, nc: q.S.nc, inst: q.S.inst.map(I => ({ rm: I.rm, per: I.per, p: I.p.slice() })), extra: q.S.extra ? new Map(q.S.extra) : undefined, ccAt: q.S.ccAt };
   let g = q.g;
@@ -517,13 +518,28 @@ function jrGchStart(inp, c) {
   for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k || T.seed == null) continue; PW.set(T.P, (PW.get(T.P) || 0) + p.w); tot += p.w; if (!seeds.has(T.P)) seeds.set(T.P, new Set()); seeds.get(T.P).add(T.seed); }
   if (!tot) return;
   const T0 = zw.t0, rate = zw.rate, lat = num('pfix') + jrFix(), vl = num('vlag');     // the clock as it is now (zwF with the confirm's own corrections)
-  gchStart(c, { tag: (JRS()[k] && JRS()[k].t) + ' ' + (zw.fight || ''), clock: t => (t - vl - T0) / rate - lat, Ps: [...PW].map(([P, w]) => [P, w / tot]),
+  // v247: a box A planned after this Charge (Press-A mode, a roll: jrInput's JRT.cancel) waits on the read: its short form (GCH_NR frames)
+  const s = JRS()[k] || {}, box = !!s.cancel && !inp.wait && !!(s.ccP || s.ai) && !JRT.hp10[k];
+  gchStart(c, { tag: (s.t) + ' ' + (zw.fight || ''), k, box, n: box && typeof GCH_NR !== 'undefined' ? GCH_NR : undefined, clock: t => (t - vl - T0) / rate - lat, Ps: [...PW].map(([P, w]) => [P, w / tot]),
     cands: P => [...(seeds.get(P) || [])],
     done: res => {
       if (!zw.on || zw.t0 !== T0) { slog('jrGch', { k, skipped: 'the clock moved' }); return; }
       const b = res.best; let w0 = 0, w1 = 0, wb0 = 0, wb1 = 0, n = 0;
       for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k) continue; n++; w0 += p.w; if (T.P === b.P && T.seed === b.seed) wb0 += p.w; p.w *= res.like(T.P, T.seed); w1 += p.w; if (T.P === b.P && T.seed === b.seed) wb1 += p.w; }
-      slog('jrGch', { k, turn: JRS()[k] && JRS()[k].t, bar: c, rays: b.P, ratio: res.ratio, ratioP: res.ratioP, states: n, bestShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
+      // v247 (console 12-05 10:38: Jr. T2 doubt 0.08 -> 0.67, T3 0.32 -> 0.99, Hallway T4 0.96 for 3 s, each right after a confident read): the
+      // read reweighed the states but not the background (zwDoubt: 'none of them is the game's'), so a read that found its state among them
+      // raised the doubt by the weight it took off the others. A game outside the tracked states shows a seed of their noise: the background
+      // takes the likelihood of the best seed other than the read's (its score ratio), as a tracked state with that seed does
+      const bg0 = zw.bg || 0, rOther = res.ratio || (res.best.sc / GCH_MINSC);
+      if (bg0 > 0 && rOther > 1) zw.bg = bg0 * Math.exp(GCH_KAPPA * (1 / rOther - 1));
+      slog('jrGch', { k, turn: JRS()[k] && JRS()[k].t, bar: c, rays: b.P, ratio: res.ratio, ratioP: res.ratioP, states: n, bestShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null, doubt: +zwDoubt().toFixed(3) });
+      // v247: the box A planned before the read is planned again on the read's states while all its beeps are still ahead
+      const C = JRT.cancel, P0 = st.plan;
+      if (box && C && C.k === k && !C.done && C.roll && P0 && P0.nbK === k && !P0.stopped && beepsFit(P0.tPress) && !(typeof beepsInFlight === 'function' && beepsInFlight(performance.now()))) {
+        const old = { at: P0.zwAbs, p: P0.mix ? P0.mix.p : null };
+        nbCancelPlan('goombario read');
+        const P1 = st.plan; if (P1 && P1 !== P0) { P1.gchDone = true; slog('jrGchReplan', { k, from: old.at, to: P1.zwAbs, pOld: old.p != null ? +old.p.toFixed(3) : null, pNew: P1.mix ? +P1.mix.p.toFixed(3) : null }); }
+      }
       if (typeof render === 'function') render();
     } });
 }
@@ -559,7 +575,11 @@ function nbCancelPlan(why) {
   const C = JRT.cancel; if (!C || C.done || !C.roll || !jrZw()) return false;
   const g = JRT.inputs.find(x => x.k === C.k && !x.cancel && x.c != null); if (!g) return false;
   const K = R.NB_K, P0 = st.plan;
-  zwPlan(why || 'box', { lo: g.c + K.lo, hi: g.c + K.hi, h: g.c + 63 });
+  // v247: while Goombario's read for this Charge is under way, the plan takes only frames a plan made on its answer (gchEta) still
+  // could (the lead from then on), so it can be made again on the read (jrGchStart); when that leaves under JR_GCH_MINW frames of the box, the whole box as before
+  let lo = g.c + K.lo; const eta = typeof gchEta === 'function' && GCH.on && GCH.src && GCH.src.box && GCH.src.k === C.k ? gchEta() : null;
+  if (eta != null) { const now = performance.now(), lo2 = Math.ceil(eta + (earliestPress(now) - now) / zw.rate + 1); if (lo2 > lo && lo2 <= g.c + K.hi - JR_GCH_MINW) lo = lo2; }
+  zwPlan(why || 'box', { lo, hi: g.c + K.hi, h: g.c + 63 });
   if (st.plan && st.plan !== P0) st.plan.nbK = C.k;
   return true;
 }

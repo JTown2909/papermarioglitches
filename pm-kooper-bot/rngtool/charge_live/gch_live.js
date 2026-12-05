@@ -15,6 +15,12 @@ const GCH_OFF = 1, GCH_N = 48, GCH_KAPPA = 10, GCH_MINW = 0.02, GCH_SLACK = 0.75
 /* a read whose best score is under GCH_MINSC changes nothing (fixtures/gch: the true seed 4681, the best of 6 wrong ones 383; the
  * emulator renders' true seeds 4254-8745) */
 const GCH_MINSC = 1500;
+/* v247 (console 12-05 10:38, Jr. T2 / T3 in Press-A mode: the box A was planned on Goombario's confirm, his read came 2.7 s later, 40 ms
+ * before the press, ruled the frame out, and the beeps stopped 'late'): a read that a box-A plan waits on (jrGchStart: src.n) uses his
+ * rays' first GCH_NR frames. On fixtures/gch the first 28 frames give 0.89 of the 48-frame score, the next seed 2.6x behind (1.5x on 48),
+ * the next confirm frame 1.13x (1.16x): most of what separates seeds is in the rays' first second. The read then lands ~0.7 s earlier
+ * (20 frames fewer to wait, ~40% less to score), and GCH_CPU_F frames after its last picture at the most */
+const GCH_NR = 28, GCH_CPU_F = 16;
 let GCH = { on: false };
 /* src: { clock: t -> clock frame of the picture at t, Ps: [[P, w]] the confirm frames held (w: their weight), cands: P -> [seed]
  * (the seeds before the rays' first draw), done: res -> void, tag } ; c: the confirm as read (clock frame) */
@@ -22,9 +28,12 @@ function gchStart(c, src) {
   if (!CHG_CAMS_GCH) return;
   const Ps = src.Ps.filter(([, w]) => w >= GCH_MINW).map(([P]) => P);
   if (!Ps.length) return;
-  GCH = { on: true, c, src, Ps, pics: [], lo: Math.min(...Ps) + 14 + GCH_OFF - 1, hi: Math.max(...Ps) + 14 + GCH_OFF + GCH_N, t0: Date.now() };
-  slog('gchStart', { c: +c.toFixed(2), Ps, tag: src.tag });
+  const n = src.n || GCH_N;
+  GCH = { on: true, c, src, Ps, n, pics: [], lo: Math.min(...Ps) + 14 + GCH_OFF - 1, hi: Math.max(...Ps) + 14 + GCH_OFF + n, t0: Date.now() };
+  slog('gchStart', { c: +c.toFixed(2), Ps, tag: src.tag, n: n !== GCH_N ? n : undefined });
 }
+/* v247: the clock frame by which a read under way has its answer (null: none under way) */
+function gchEta() { return GCH.on ? GCH.hi + 1 + GCH_CPU_F : null; }
 function gchStop(why) { if (GCH.on) slog('gchStop', { why }); GCH = { on: false }; }
 /* per picture: keep the rays' pictures (a 640x480 luma raster each), then read */
 function gchFrame(t) {
@@ -45,13 +54,13 @@ function gchPlace(pics, P) {
 }
 /* the read: maps per P (chgMapsGen with Goombario's cameras), each P's seeds scored (best over the coin frame q). scorer(maps, seeds)
  * -> Promise of [score]. Returns { rows: [{ P, seed, sc }], best, like: (P, seed) -> likelihood, frames: per P the frames placed } */
-async function gchRead(pics, Ps, candsOf, scorer, yieldFn) {
-  const rows = [], frames = {};
+async function gchRead(pics, Ps, candsOf, scorer, yieldFn, nArg) {
+  const rows = [], frames = {}, NN = nArg || GCH_N;
   for (const P of Ps) {
-    const G = gchPlace(pics, P), nf = G.filter(Boolean).length; frames[P] = nf; if (nf < 30) continue;
-    const g = chgMapsGen(G, CHG_CAMS_GCH.centre, GCH_N, null, CHG_CAMS_GCH); let r; do { r = g.next(); if (yieldFn && !r.done) await yieldFn(); } while (!r.done);
+    const G = gchPlace(pics, P), nf = G.filter(Boolean).length; frames[P] = nf; if (nf < Math.min(30, NN - 6)) continue;
+    const g = chgMapsGen(G, CHG_CAMS_GCH.centre, NN, null, CHG_CAMS_GCH); let r; do { r = g.next(); if (yieldFn && !r.done) await yieldFn(); } while (!r.done);
     const seeds = [...new Set(candsOf(P).map(s => s >>> 0))]; if (!seeds.length) continue;
-    const sc = await scorer(r.value, seeds); seeds.forEach((s, i) => rows.push({ P, seed: s, sc: sc[i] }));
+    const sc = await scorer(r.value, seeds, NN); seeds.forEach((s, i) => rows.push({ P, seed: s, sc: sc[i] }));
   }
   if (!rows.length) return { rows, best: null, frames, like: () => 1 };
   rows.sort((a, b) => b.sc - a.sc); const best = rows[0], key = (P, s) => P + ':' + (s >>> 0), L = new Map();
@@ -61,7 +70,7 @@ async function gchRead(pics, Ps, candsOf, scorer, yieldFn) {
     like: (P, s) => (L.has(key(P, s)) ? L.get(key(P, s)) : Math.exp(-GCH_KAPPA)) };
 }
 /* the page's scorer: one worker on the kernel (as chgSearch's), its 'q' scores (best over q) */
-function gchScoreWorker(maps, seeds) {
+function gchScoreWorker(maps, seeds, nArg) {
   return new Promise((resolve, reject) => {
     const mod = chgSearch.mod || (chgSearch.mod = new WebAssembly.Module(Uint8Array.from(atob(CHG_WASM), c => c.charCodeAt(0))));
     const url = chgSearch.url || (chgSearch.url = URL.createObjectURL(new Blob([CHG_WORKER], { type: 'text/javascript' })));
@@ -70,16 +79,16 @@ function gchScoreWorker(maps, seeds) {
     w.onmessage = e => { const m = e.data; if (m.type === 'error') done(reject, new Error(m.msg));
       else if (m.type === 'ready') w.postMessage({ type: 'q', seeds });
       else if (m.type === 'q') done(resolve, m.out.map(q => Math.max(...q))); };
-    w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, N: GCH_N, ND: CHG_ND, K: 16, pat: null });
+    w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, N: nArg || GCH_N, ND: CHG_ND, K: 16, pat: null });
   });
 }
 async function gchSolve(G) {
   const t0 = performance.now(), yieldFn = () => (typeof chgYieldP === 'function' ? chgYieldP() : new Promise(r => setTimeout(r, 0)));
-  const res = await gchRead(G.pics, G.Ps, G.src.cands, gchScoreWorker, yieldFn);
+  const res = await gchRead(G.pics, G.Ps, G.src.cands, gchScoreWorker, yieldFn, G.n);
   const b = res.best;
-  slog('gchRead', { tag: G.src.tag, c: +G.c.toFixed(2), pics: G.pics.length, frames: res.frames, ms: Math.round(performance.now() - t0),
+  slog('gchRead', { tag: G.src.tag, c: +G.c.toFixed(2), n: G.n, pics: G.pics.length, frames: res.frames, ms: Math.round(performance.now() - t0),
     confident: !!res.confident, best: b ? { P: b.P, seed: (b.seed >>> 0).toString(16).padStart(8, '0'), sc: Math.round(b.sc) } : null, ratio: res.ratio, ratioP: res.ratioP,
     top: res.rows.slice(0, 6).map(x => [x.P, (x.seed >>> 0).toString(16).padStart(8, '0'), Math.round(x.sc)]) });
   if (b && res.confident) G.src.done(res);
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { gchRead, gchPlace, GCH_OFF, GCH_KAPPA, GCH_MINSC };
+if (typeof module !== 'undefined' && module.exports) module.exports = { gchRead, gchPlace, GCH_OFF, GCH_KAPPA, GCH_MINSC, GCH_NR };

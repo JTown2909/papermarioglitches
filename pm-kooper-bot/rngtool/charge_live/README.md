@@ -6629,3 +6629,21 @@ test_v246.js.
 - Replay (test_v247_t4.js): the 10:21 T4 capture with a carry on the true seed / pattern but coin offset 30: 86 stream states, the true
   state rank 15 at 0.7% before any coin after the lock (no hit: no stream states, the same 12000 fits as v246). The shine window's early
   edge (nlo -2) is left as is: the stream states do not need it.
+
+## v247: Goombario's read and the Normal Boots box-A plans (Jr. Troopa, Hallway)
+
+Console 12-05 10:38. Jr. T2/T3 in Press-A mode had their beeps stopped as "late". The Hallway T4 Power Bounce was planned at doubt 0.39 after 3 s at 0.93-0.96, and its 52% one-frame window was missed.
+
+- **The doubt jump.** Goombario's read (`jrGchStart`) reweighed the tracked states by its likelihood (1 for the read's own (P, seed), less for the others). It left the background ("none of the states is the game's", `zwDoubt`) as it was. So a confident read that found its state among the tracked ones raised the doubt by the weight it took off the rest:
+  - Jr. T2: 0.08 → 0.67 (the read's state held 2.5% of the weight before, 61% after).
+  - Jr. T3: 0.32 → 0.99.
+  - Hallway T4: 0.96. The same seed 4127a8dd showed at confirm 113 and at 114 (×1.22). These are two game states one frame apart, and the read correctly favours 113.
+  
+  A game outside the tracked states would show its rays at the noise of the seeds read. So the background now takes the likelihood of the best seed other than the read's (`exp(GCH_KAPPA (1/ratio - 1))`). On Jr. T2's numbers that is a doubt of 0.009.
+- **The read came after the beeps.** On all 10 Jr. box-A plans in the uploaded logs, Goombario's read landed after the plan's first beep. It needed all 48 frames of his rays plus about 0.7-0.95 s of scoring, about 2.7 s after his confirm. Most of what separates seeds is in the rays' first second: on fixtures/gch the first 28 frames give 0.89 of the score, the next seed is 2.6× behind and the next confirm frame 1.13× (the full read: 1.49× and 1.16×).
+  - A read that a box-A plan waits on (Press-A mode with a roll) now uses `GCH_NR` = 28 frames. It lands about 0.9 s earlier.
+  - `nbCancelPlan` takes only the box frames that a plan made on the read's answer could still beep: `gchEta()` (the last picture + `GCH_CPU_F` 16) plus the lead. That leaves roughly +106..+132; when fewer than `JR_GCH_MINW` (12) frames would be left, it uses the whole box as before.
+  - When the read lands, the box A is planned again on its states (`jrGchReplan`) while all of the old plan's beeps are still ahead.
+  - Hallway reads with no box plan (Bowser STOPped: no roll) keep the full 48 frames.
+
+Test: `test_v247_zw.js`.
