@@ -6784,6 +6784,6 @@ steps after T4's (82.3 s), at 2341. Every seed off their streams scores under 11
 **Twink skipped:** phase 2 detection after the break (`fbnbHold`: Mario's position 0.6+ and 3 hides after the break) covers it. The 60.8 s break
 was seen. The turn slip came from the step by hand during T1, which the turn-count fix above covers.
 
-**Video:** parts 010-014 of the 17:45 recording are missing (LZMA, so nothing after the gap decodes). This fix rests on the log and the kept reads.
+**Video** (17:45 recording): the Peach Beam on phase 2 T1 and Goombario's T1 Charge, then Bowser's hit (10 → 3 HP), Mario's T2 Super Charge (+3 popup, FP 14 → 10) and Goombario's T2 menu and Charge. So the lock the page called T3 was T2's: the route was a turn ahead, as the log shows.
 
 Test: `test_v249_nbg.js` (`window.__noNbgCarry` turns the window off; `__nbgCarryReplay` lets a replay's candidates use its lone rule).
