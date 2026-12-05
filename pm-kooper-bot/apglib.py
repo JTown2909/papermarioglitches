@@ -41,6 +41,7 @@ class Rec:
         if self.dbg:
             self.e.dbg_log(1); self.e.dbg_events()
         self.start_nodes = Heap.from_emu(self.e)
+        self.sim = Heap(self.start_nodes.n, HEAD_GENERAL, self.start_nodes.next_id)
 
     def step(self, b=0, x=0, y=0, n=2):
         self.e.step(b, x, y, n)
@@ -49,8 +50,14 @@ class Rec:
             for ev in self.e.dbg_events():
                 if ev['a0'] != HEAD_GENERAL: continue
                 ev['step'] = self.nstep
+                r = apply_event(self.sim, ev)
+                if r is not None: ev['sim_ret'] = r
                 self.events.append(ev)
         self.nstep += 1
+
+    def check(self):
+        """differences between the simulated and the live heap (should be [])"""
+        return self.sim.diff(Heap.from_emu(self.e))
 
     def player(self):
         return player(self.e)
