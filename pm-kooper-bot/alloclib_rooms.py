@@ -63,9 +63,17 @@ def build(dec, rom, out):
     for m in re.finditer(r'\{\s*MAP(?:_WITH_INIT)?\((\w+)\)([^}]*)\}', src):
         b = re.search(r'\.bgName\s*=\s*"(\w+)"', m.group(2))
         bgs[m.group(1)] = b.group(1) if b else None
+    # area/map indices (gAreas order, then the order inside <area>_maps[]) -> 'a%d_m%d' room keys used by captures
+    idx = {}
+    order = re.findall(r'AREA\((\w+),', src[src.index('AreaConfig gAreas[]'):])
+    for ai, area in enumerate(order):
+        m = re.search(r'MapConfig %s_maps\[\]\s*=\s*\{(.*?)\n\};' % area, src, re.S)
+        if not m: continue
+        for mi, mm in enumerate(re.finditer(r'MAP(?:_WITH_INIT)?\((\w+)\)', m.group(1))):
+            idx[mm.group(1)] = 'a%d_m%d' % (ai, mi)
     maps = {}
     for mp, bg in bgs.items():
-        d = {'table': n, 'bg': bg}
+        d = {'table': n, 'bg': bg, 'room': idx.get(mp)}
         for k in ('shape', 'hit'):
             a = assets.get('%s_%s' % (mp, k))
             if a: d[k] = a[1:]
@@ -89,20 +97,32 @@ def load(path=OUT_DEFAULT):
     return _R['maps']
 
 
-def reload_requests(mp):
-    """general-heap requests of the map reload (unpause / battle end order: shape, bg, hit, tex), as
-    [(op, size_or_ref, tag)]: ('m', size, tag) mallocs, ('f', tag) frees of the last block with that tag"""
+def by_room(room):
+    """'a0_m3' -> map name ('kmr_03')"""
+    for k, v in load().items():
+        if v.get('room') == room: return k
+    return None
+
+
+def reload_requests(mp, between_hit_and_bg=()):
+    """general-heap requests of the map reload on unpause (verified on kmr_03/kmr_04/mac_02 captures; the same
+    functions run at battle end), as [('m', size, tag) | ('f', tag)] ('f' frees the last block with that tag):
+      shape: table, compressed shape, free table, (decode into the static shape buffer) free compressed
+      hit:   table, compressed hit, free table, heap_malloc(decompressed), free compressed, free decompressed
+      (restore_map_collision_data then frees the two collider backups: `between_hit_and_bg`)
+      bg:    table, compressed bg, free table, free compressed           (only if the map has a background)
+    No texture-table lookup happens on this path."""
     d = load()[mp]
     T = d['table']
     out = []
     def asset(name, comp):
         out.append(('m', T, 'asset_table')); out.append(('m', comp, name)); out.append(('f', 'asset_table'))
     asset(mp + '_shape', d['shape'][0]); out.append(('f', mp + '_shape'))
-    if d.get('bg'):
-        asset(d['bg'], d['bg_size'][0]); out.append(('f', d['bg']))
     asset(mp + '_hit', d['hit'][0]); out.append(('m', d['hit'][1], mp + '_hit_dec'))
     out.append(('f', mp + '_hit')); out.append(('f', mp + '_hit_dec'))
-    out.append(('m', T, 'asset_table')); out.append(('f', 'asset_table'))
+    out.extend(between_hit_and_bg)
+    if d.get('bg'):
+        asset(d['bg'], d['bg_size'][0]); out.append(('f', d['bg']))
     return out
 
 

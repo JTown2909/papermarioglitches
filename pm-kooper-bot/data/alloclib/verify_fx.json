@@ -1,0 +1,132 @@
+{
+ "landing_dust": {
+  "n": 147,
+  "gfx_ok": true,
+  "data": {
+   "0xcc": 147
+  },
+  "parts": {
+   "0xcc": 3.0
+  },
+  "life_steps": {
+   "14": 146
+  },
+  "gfx_free_delay": {
+   "4": 98,
+   "42": 3
+  }
+ },
+ "walking_dust": {
+  "n": 2291,
+  "gfx_ok": true,
+  "data": {
+   "0x78": 2291
+  },
+  "parts": {
+   "0x78": 1.0
+  },
+  "life_steps": {
+   "14": 2291
+  },
+  "gfx_free_delay": {
+   "4": 238
+  }
+ },
+ "smoke_ring": {
+  "n": 4,
+  "gfx_ok": true,
+  "data": {
+   "0x1dc": 4
+  },
+  "parts": {
+   "0x1dc": 7.0
+  },
+  "life_steps": {
+   "16": 4
+  },
+  "gfx_free_delay": {
+   "4": 4
+  }
+ },
+ "damage_stars": {
+  "n": 4,
+  "gfx_ok": true,
+  "data": {
+   "0x90": 4
+  },
+  "parts": {
+   "0x90": 3.0
+  },
+  "life_steps": {
+   "24": 4
+  },
+  "gfx_free_delay": {
+   "4": 4
+  }
+ },
+ "explosion": {
+  "n": 4,
+  "gfx_ok": true,
+  "data": {
+   "0xb4": 4
+  },
+  "parts": {
+   "0xb4": 3.0
+  },
+  "life_steps": {
+   "60": 2
+  },
+  "gfx_free_delay": {
+   "4": 2
+  }
+ },
+ "smoke_impact": {
+  "n": 89,
+  "gfx_ok": true,
+  "data": {
+   "0x16c": 89
+  },
+  "parts": {
+   "0x16c": 7.0
+  },
+  "life_steps": {
+   "12": 89
+  },
+  "gfx_free_delay": {
+   "4": 89
+  }
+ },
+ "stars_shimmer": {
+  "n": 397,
+  "gfx_ok": true,
+  "data": {
+   "0xdc": 397
+  },
+  "parts": {
+   "0xdc": 5.0
+  },
+  "life_steps": {
+   "21": 367,
+   "59": 2
+  },
+  "gfx_free_delay": {
+   "4": 361
+  }
+ },
+ "confetti": {
+  "n": 4,
+  "gfx_ok": true,
+  "data": {
+   "0x2a4": 4
+  },
+  "parts": {
+   "0x2a4": 13.0
+  },
+  "life_steps": {
+   "50": 2
+  },
+  "gfx_free_delay": {
+   "4": 2
+  }
+ }
+}

@@ -143,7 +143,8 @@ def info(e):
     out = {'where': where(e), 'partner': e.s8(PLAYER_DATA + 0x12), 'camyaw': e.f32(CAM + 0x6C),
            'effects': effects(e), 'shared': shared(e), 'mario': m, 'mode': e.s16(GAME_MODE),
            'dust_counter': e.s16(0x80109618), 'npc_dust_counter': e.s16(0x80077BE4), 'npc_land_angle': e.f32(0x80077BE0),
-           'cam_mtx': [e.f32(CAM + 0xD4 + 4 * k) for k in range(16)], 'partner_npc': g, 'entities': entities(e)}
+           'cam_mtx': [e.f32(CAM + 0xD4 + 4 * k) for k in range(16)], 'partner_npc': g, 'entities': entities(e),
+           'evts': evts(e)}
     if g:
         out['g'] = [e.f32(g + o) for o in (0x38, 0x3C, 0x40, 0x0C, 0x18, 0x1C, 0x14)] + [e.u32(g), e.s16(g + 0x84), e.s16(g + 0x86)] + \
                    [e.f32(g + o) for o in (0x60, 0x64, 0x68, 0x10)] + [e.s16(g + 0x8E)]
@@ -151,6 +152,19 @@ def info(e):
                     e.s16(0x8010D18A), e.s16(0x80077BE4), e.f32(0x80077BE0)]
         out['ring'] = [[e.s8(0x8010CEF8 + 16 * i)] + [e.f32(0x8010CEF8 + 16 * i + 4 + 4 * k) for k in range(3)] for i in range(40)]
         out['partner_size'] = [e.s16(g + 0xA6), e.s16(g + 0xA8)]
+    return out
+
+
+def evts(e):
+    """live general-heap blocks of length 0x170 (Evt, start_script malloc 0x168): [addr, first 0x40 bytes as u32
+    words] -- word 2 = ptrNextLine, word 3 = ptrReadPos (tells map / partner / entity scripts apart)"""
+    out = []
+    a = HEAD_GENERAL
+    for _ in range(4000):
+        nxt, ln, al = e.u32(a), e.u32(a + 4), e.u16(a + 8)
+        if al and ln == 0x170: out.append([a + 0x10, [e.u32(a + 0x10 + 4 * k) for k in range(16)]])
+        if not nxt: break
+        a = nxt
     return out
 
 

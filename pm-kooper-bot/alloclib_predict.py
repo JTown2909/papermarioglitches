@@ -19,6 +19,8 @@ import alloclib_effects as AE
 from alloclib_engine import Engine
 from alloclib_mario import WMario, RoomGeom
 import alloclib_partner as AP
+from alloclib_systems import Systems
+import alloclib_abilities as AB
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOMS = os.path.join(HERE, 'data', 'alloclib', 'rooms')
@@ -75,9 +77,14 @@ class World:
         self.camv = [self.cam] + list(start.get('cam_mtx', [0.0] * 16))
         self.pending = []             # (step, phase, fn)
         self.amb = load_ambient(room, scen)
-        self.systems = None
+        self.systems = Systems(self)
+        self.clock = {'scripts': 0, 'entities': 0}   # steps in which that phase ran (ambient timers)
         self.n = 0
         self.events = []              # (step, phase, source, what)
+        self.partner_off = set()      # steps where a template drives the partner instead of the follow model
+        self.mario_off = set()        # same for Mario
+        ip = os.path.join(ROOMS, os.path.basename(scen.get('state', '')).rsplit('.', 1)[0] + '.info.json')
+        self.info = json.load(open(ip)) if os.path.exists(ip) else None
 
     def at(self, step, phase, fn):
         self.pending.append((step, phase, fn))
@@ -101,7 +108,7 @@ class World:
     def ambient(self, phase):
         for a in self.amb:
             if a.get('phase', 'entities') != phase: continue
-            k = self.n - a['first']
+            k = self.clock[phase] - a['first']
             if k >= 0 and k % a['period'] == 0:
                 self.E.spawn(a['id'], a['nparts'], a['updates'], tag='ambient:%s' % a['fx'], data_size=a['data'])
                 self.events.append((self.n, phase, 'ambient', a['fx']))
@@ -110,11 +117,16 @@ class World:
         b, x, y, w, m = inp
         E = self.E
         E.begin_step(self.n)
+        SY = self.systems
+        fz_s, fz_e, fz_p = SY.frozen(self.n, 'scripts'), SY.frozen(self.n, 'effects'), SY.frozen(self.n, 'player')
+        E.phase = 'menu'
+        SY.run(self.n)
         E.phase = 'scripts'
-        self.run_due('scripts0')
-        self.ambient('scripts')
+        if not fz_s:
+            self.run_due('scripts0')
+            self.ambient('scripts')
         mprev = self.M.state()
-        if self.P is not None:
+        if self.P is not None and not fz_s and self.n not in self.partner_off:
             for ev in self.P.frame(mprev, self.camv):
                 if ev == 'dust':
                     E.spawn_named('walking_dust', [0], nparts=1, tag='partner_dust')
@@ -123,7 +135,7 @@ class World:
                 self.events.append((self.n, 'scripts', 'partner', ev))
         self.run_due('scripts')
         E.phase = 'player'
-        st, ev = self.M.step(b, x, y, w)
+        st, ev = self.M.step(b, x, y, w) if not (fz_p or self.n in self.mario_off) else (None, [])
         for e in ev:
             if e[0] == 'dust':
                 E.spawn_named('walking_dust', [0], nparts=1, tag='mario_dust')
@@ -133,15 +145,33 @@ class World:
                 self.hammer(e[1])
             self.events.append((self.n, 'player', 'mario', e[0]))
         self.run_due('player')
-        E.update_effects()
+        if not fz_e: E.update_effects()
         E.phase = 'entities'
-        self.ambient('entities')
-        self.run_due('entities')
+        if not fz_s:
+            self.ambient('entities')
+            self.run_due('entities')
+            self.clock['scripts'] += 1; self.clock['entities'] += 1
         self.n += 1
+
+
+def schedule(W, actions):
+    """menu actions -> Systems schedule (press steps from the action expansion)"""
+    t = 0
+    total = len(S.expand(actions, W.cam))
+    for a in actions:
+        n = len(S.expand([a], W.cam))
+        if a[0] == 'pause':
+            W.systems.pause(t, t + 1 + (a[1] if len(a) > 1 else 40))
+        elif a[0] == 'ability':
+            if not AB.apply(W, t, total): W.systems.warn.append('ability: no template for partner %s' % W.start.get('partner'))
+        elif a[0] == 'cmenu' and a[1] == 'right':
+            W.systems.cright(t, t + 1 + (a[2] if len(a) > 2 else 20))
+        t += n
 
 
 def predict(start, scen):
     W = World(start, scen)
+    schedule(W, scen['actions'])
     inputs = S.expand(scen['actions'], W.cam)
     for inp in inputs: W.step(inp)
     return W
@@ -206,6 +236,7 @@ def compare(cap, verbose=False):
     res = {'steps': n, 'ops_exact_steps': ops_ok, 'first_op_diff': first_op, 'layout_exact_steps': lay_ok,
            'first_layout_diff': first_lay, 'real_ops': len(real), 'pred_ops': len(W.E.log), 'warn': W.E.warn[:5],
            'final_layout_exact': la[-1] == lb[-1] if n else True}
+    res['warn'] = (W.E.warn + W.systems.warn)[:5]
     if verbose and first_op is not None:
         lo = max(0, first_op - 2)
         for s in range(lo, min(n, first_op + 12)):
