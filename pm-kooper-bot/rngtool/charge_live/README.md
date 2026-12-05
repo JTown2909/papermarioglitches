@@ -6390,6 +6390,30 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v239: T1's re-read 2 s faster, the final Power Bounce takes the press correction; why T6's Close Call misses (console 12-04)
+
+1. **T1 lock speed** (17:27: the first search failed in 3.4 s, the shift -1 re-read took 6.6 s, the lock came 12 s after the
+   burst, after Cloud Nine, and T1 had no plan). A shift re-read is searched wide (stage 1 65536 per effect, 1000 + 64 + 64
+   candidates into stage 2), and stage 2 was 3.4-3.6 s of it. On 9 of the kept T1 re-reads that locked on shift -1 the true seed
+   ranked 0-486 in the joint order (stage 1 itself needs the wide lists: 404d80e8's B rays ranked ~22900). fb1Stage2 now scores
+   the first FB1_S2_FIRST (320) by joint rank plus the per-effect picks first, and stops when the best is >= FB1_EARLY_MIN
+   (3500) and >= FB1_EARLY_RATIO (2.0) times the best off its stream; else it scores the rest as before. Replayed on 36 kept
+   T1 captures (the 22 re-reads and 14 that never locked): every lock is the same seed as before, no new lock that the full
+   search does not make too, and 18 of the 20 wide re-reads stop early (stage 2 1.3-1.6 s instead of 3.4-3.7 s). The 17:27
+   capture: stage 2 3.42 -> 1.34 s, 404d80e8 (test_v239).
+2. **The T7 / backup T8 Power Bounce beeps take the runner's learned press correction** ('fb2pb', its own record, as T1-T6's
+   levers). They never did: the five bounce presses since v225 read 0.08-1.32 frames early (mean 0.87; 17:33's 1.32 early
+   missed a 1-frame window). The record starts from those five (correction +0.48 frame) and each bounce press on the beeps
+   goes in net of the correction shown. The press is still read against the unmoved beeps (tLast), as T6's.
+3. **Why T6's Close Call is rare** (no page change): the T1-T4 plans on the same fight are calibrated on console (70 T1 skip
+   presses: 0.67 planned / 0.67 got; 76 T2: 0.71 / 0.68; 50 T4: 0.72 / 0.70), and the T6 model matches the emulator exactly
+   (fb2_route README: 229/229 runs, attack and Close Call value). On console the attack the T6 states predict comes up about
+   as predicted (17 seen: 0.42 -> 0.40, 0.69 -> 0.86, 0.97 -> 0.75), but the Close Call roll does not follow the states at any
+   frame offset (v238). The roll is drawn 52-62 frames after Bowser's AI; T1-T4's dodge is mostly Cloud Nine's 50% test on the
+   same timing, T6 is the only planned dodge that is Close Call alone. Not settled; candidates: draws on console in Bowser's
+   T6 wind-up that the emulator runs do not make (only lightning, coin and step are logged there), or a T6 state (Mario's HP,
+   the T5 attack flags) the emulator builds did not cover.
+
 ## v238: phase 2 Do Nothing odds measured on console (12-04 trials)
 
 All 43 T6 Do Nothing presses that hit their beep (logs v114-v236) were replayed on this page (fb2SetP at the confirm read,

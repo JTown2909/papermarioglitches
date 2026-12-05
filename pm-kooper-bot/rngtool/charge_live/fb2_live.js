@@ -1159,6 +1159,10 @@ function fb2Backup(info) {
  * animation and the T7 menu frames), so its share (1 - pLucky) is counted as background in fb2Prune: the coin must show the
  * dodge branch before a T7 beep. */
 /* the T7 plan on the Power Bounce target screen (or at clock frame cScr in tests): the best target-A frame for 7+ */
+/* v239 (console 12-04 17:33: the T7 bounce read 1.32 frames early, the bounce failed; the five bounce presses since v225 read 0.08-1.32
+ * early, mean 0.87): the final Power Bounce's beeps never took the runner's learned press correction (T1-T6 do). They now do, from
+ * the bounce's own record ('fb2pb', page_template.html LEVER_STORE); the read stays on the unmoved beeps (tLast), as T6's */
+const fb2PbBias = () => (typeof leverBias === 'function' ? leverBias('fb2pb') : 0);
 function fb2PlanT7(cScr) {
   if (cScr == null && typeof seriesHold === 'function' && seriesHold('fb2')) return st.plan;      // v106: a begun series plays out
   if (!FB2.on || !FB2.t7) return false;
@@ -1188,7 +1192,7 @@ function fb2PlanT7(cScr) {
   // that give 7 for the states (ppPick); with no such frame, the best 7 frame as before. Spread-weighted p7 / p6 logged.
   let k = 0; for (let i = 1; i <= W; i++) if (s7[i] + 0.1 * s6[i] > s7[k] + 0.1 * s6[k] + 1e-12) k = i;
   const pk = ppWiden(ppPick(e7, e6, from - 1, from + W + 1, from, W, x => (s7[x - from] || 0) / tot, 'safe3'), e7, from - 1, from + W + 1, from, W, 'fb2pb'); if (pk.ok) k = pk.target - from;     // v139: ppWiden
-  const d = from + k, dz = S.doubt || 0, plan = { d, p7: (1 - dz) * s7[k] / tot, p6: (1 - dz) * s6[k] / tot, pp7: (1 - dz) * e7[k + 1], pp6: (1 - dz) * e6[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: S.length, planned: SP.length, tPress: fb2PressT(d) };   // the background's share counts as no 7 (blind 7 is ~7%)
+  const d = from + k, dz = S.doubt || 0, plan = { d, p7: (1 - dz) * s7[k] / tot, p6: (1 - dz) * s6[k] / tot, pp7: (1 - dz) * e7[k + 1], pp6: (1 - dz) * e6[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: S.length, planned: SP.length, bias: +fb2PbBias().toFixed(2), tPress: fb2PressT(d) + fb2PbBias() * fb2Rate() };   // the background's share counts as no 7 (blind 7 is ~7%)
   // v95 (log 906bfb29 T7: p7 0, p6 0, win 0 at doubt 0.44 on 3 states, and the countdown played; the runner got 3): the
   // page's edge rule as every other plan (zwChoose): beeps only when the perfect-press 7 share, the background counted as
   // no 7, reaches Settings > Best chance (zwedge). Below it: "No edge", no countdown.
@@ -1208,7 +1212,7 @@ function fb2PlanT7(cScr) {
   if (cScr != null) return plan;
   if (cScr == null) { cancelBeeps(); playBeeps(plan.tPress);
     const r7 = fb2Rate(), w7 = pk.ok ? pk.run : { start: d, end: d, length: 1 };      // v109: the strip's frames (7 bounces for most states), as T6
-    st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, tLast: plan.tPress - (d - 0.5 + num('off')) * r7, rate: r7, carried: true, from, to: from + W, first: from - 1, prof: 'fb2', tab: e7.map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: e7.map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true } }; }
+    st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, tLast: fb2PressT(d) - (d - 0.5 + num('off')) * r7, bias: plan.bias, rate: r7, carried: true, from, to: from + W, first: from - 1, prof: 'fb2', tab: e7.map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: e7.map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true } }; }
   slog('fb2PlanT7', plan); fb2Truth('planT7'); fb2Show(); if (cScr == null) render(); return true;
 }
 /* v238 (12-04 trials; 43 T6 Do Nothing presses on target, replayed on this page): 17 Close Calls (40%) against the plans' 70-80%, blind 30%.

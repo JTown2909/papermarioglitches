@@ -448,7 +448,7 @@ const ZW_MAX_AHEAD = 10000;      // ms (zwPlan): the latest press a zero-wait pl
  * on top of the built-in values below). Keys: jr = every Jr. Troopa lever (Ultra, partnerless and Normal Boots: Close
  * Calls and the Power Bounce), hw = Hallway Bowser's levers (Ultra Spiny Flip / Time Out, Normal Boots Goombario's Charge
  * Close Call and Time Out), dup = the Duplighosts' Do Nothing, fb14 / fb14sk = Final Bowser T2-T4 / T1's skip (and T6). */
-const LEVER_PRESS0 = {}, LEVER_STORE = { fb14: 'tot-fb14press-v93', fb14sk: 'tot-fb14skip-v101', jr: 'tot-lever-jr-v110', hw: 'tot-lever-hw-v110', dup: 'tot-lever-dup-v110' }, LEVER_LEARN = { fb14: true, fb14sk: true, jr: true, hw: true, dup: true }, LEVER_MIN_N = 4, LEVER_MAX = 1.5;
+const LEVER_PRESS0 = {}, LEVER_STORE = { fb14: 'tot-fb14press-v93', fb14sk: 'tot-fb14skip-v101', jr: 'tot-lever-jr-v110', hw: 'tot-lever-hw-v110', dup: 'tot-lever-dup-v110', fb2pb: 'tot-lever-fb2pb-v239' }, LEVER_LEARN = { fb14: true, fb14sk: true, jr: true, hw: true, dup: true, fb2pb: true }, LEVER_MIN_N = 4, LEVER_MAX = 1.5;
 const leverKey = id => (id === 'fb14' ? 'fb14' : /^jr(cc|pb)/.test(id || '') ? 'jr' : /^(hwcc|hwpb|timeout|hw_)/.test(id || '') ? 'hw' : /^dup/.test(id || '') ? 'dup' : null);
 /* v110: the built-in press-read corrections per fight (frames; true press frame = read + the value's negative, as the Settings
  * corrections, which now default to 0 and add on top). Fitted on the runner's console logs of Nov 15 (logs1115, README v110):
@@ -457,6 +457,8 @@ const leverKey = id => (id === 'fb14' ? 'fb14' : /^jr(cc|pb)/.test(id || '') ? '
  * spread; the Hallway's two Normal Boots presses do not support -0.5; no Duplighosts presses that day). */
 const BUILTIN_FIX = { jr: -0.5, hw: 0, dup: 0, fb14: 0 };
 const builtinFix = k => BUILTIN_FIX[k] || 0;
+/* v239: the final Power Bounce's record starts from the runner's five bounce presses since v225 (logs 12-03 15:49 .. 12-04 17:36) */
+LEVER_PRESS0.fb2pb = [-0.66, -1.07, -0.08, -1.21, -1.32];
 function leverList(k) { if (!LEVER_STORE[k]) return []; try { const L = JSON.parse(localStorage.getItem(LEVER_STORE[k]) || 'null'); if (Array.isArray(L) && L.length) return L.slice(-8); } catch (e) {} return (LEVER_PRESS0[k] || []).slice(); }
 /* v123 (the runner's saved press records, Nov 20-21: Duplighosts -1.57, Final Bowser Do Nothing +1.27, its skip +1.61, Jr. Troopa
  * -0.68 frames on 8 presses each, the spread ~0.7-0.9): the fixed n / (n + 4) shrink left a third of a steady offset in (Duplighosts
@@ -2092,7 +2094,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v238';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v239';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -3090,7 +3092,8 @@ function fb2PbPress(P, tObs, stp) {
   const label = 'Final Bowser ' + (stp.b8 ? 'T8' : 'T7') + ': Power Bounce';
   slog('press', { prof: 'fb2', step: routeStep, err: +err.toFixed(2), inWin, works, onBeeps: Math.abs(err) <= 5 });
   try { pressShow(P, c, label); } catch (e) {}
-  try { leverPressNote(label, err, 'fb2pb', works); } catch (e) {}     // v128 (the runner's screenshot: the badge still showed T6's press after the T7 bounce): the badge is this press's
+  try { leverPressNote(label, err, 'fb2pb', works); } catch (e) {}
+  if (Math.abs(err) <= 5 && typeof leverAdd === 'function') leverAdd('fb2pb', err - (P.bias || 0));     // v239: the bounce's own press record (its beeps take the correction)     // v128 (the runner's screenshot: the badge still showed T6's press after the T7 bounce): the badge is this press's
   V.pressNote = 'Last press · ' + (Math.abs(err) < 0.5 ? 'on the frame' : Math.abs(err).toFixed(1) + ' frame' + (Math.abs(err) >= 1.5 ? 's' : '') + (err < 0 ? ' early' : ' late')) + ' ' + (works ? '✓' : '✗');
   try { showPresses(); } catch (e) {}
 }

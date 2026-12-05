@@ -2032,11 +2032,29 @@ async function fb14Refine1(res, G, o) {
 }
 /* FB2 profile 'fb1' stage 2 (charge_live.js chgSearch): the relaxed score of every candidate, then the structured fit of
  * the best one */
+/* v239 (console 12-04 17:27, T1: the shift -1 re-read took 6.6 s, 3.4 s of it stage 2 on 1122 candidates; the lock came after Cloud Nine and
+ * T1 had no plan): a wide re-read scores its first FB1_S2_FIRST by joint rank (and the per-effect picks) first, and stops there when the best
+ * is a clear lock (FB1_EARLY_MIN, FB1_EARLY_RATIO over the best off its stream, stricter than the lock's 1.8); else the rest as before. On the
+ * 9 kept T1 re-reads measured, the true seed ranked 0-486 of the joint order (README v239) */
+const FB1_S2_FIRST = 320, FB1_EARLY_MIN = 3500, FB1_EARLY_RATIO = 2.0;
+function fb1OffStream(all) {
+  if (all.length < 2) return all;
+  const b0 = all[0].seed >>> 0, near = new Set(); let x = b0, y = b0; for (let k = 0; k <= 48; k++) { near.add(x >>> 0); near.add(y >>> 0); x = fbAdv(x); y = Math.imul((y - 1) >>> 0, 0x6A76AE6D) >>> 0; }
+  return [all[0]].concat(all.slice(1).filter(o => !near.has(o.seed >>> 0)));
+}
 async function fb1Stage2(W, call, top, times, t3, narrow) {
-  const ps = [];
   const V = top.v && top.v.every(x => x != null) ? top.v : null;
-  for (let k = 0; k < W.length; k++) { const idx = top.map((x, i) => i).filter(i => i % W.length === k), sd = idx.map(i => top[i]); if (sd.length) ps.push(call(W[k], { type: 'fb1', seeds: sd, v: V ? idx.map(i => V[i]) : null }, 'fb1').then(r => r.out.map((o, i) => ({ seed: sd[i], sc: o.sc })))); }
-  let all = [].concat(...(await Promise.all(ps))).sort((a, b) => b.sc - a.sc);
+  const score = async idxAll => { const ps = []; for (let k = 0; k < W.length; k++) { const idx = idxAll.filter((i, j) => j % W.length === k), sd = idx.map(i => top[i]); if (sd.length) ps.push(call(W[k], { type: 'fb1', seeds: sd, v: V ? idx.map(i => V[i]) : null }, 'fb1').then(r => r.out.map((o, i) => ({ seed: sd[i], sc: o.sc })))); } return [].concat(...(await Promise.all(ps))); };
+  const nOwn = top.own || 0, early = !narrow && top.length - nOwn > 2 * FB1_S2_FIRST && !window.__fb1NoEarly;
+  let all;
+  if (early) {
+    const first = []; for (let i = 0; i < FB1_S2_FIRST; i++) first.push(i); for (let i = top.length - nOwn; i < top.length; i++) first.push(i);
+    all = (await score(first)).sort((a, b) => b.sc - a.sc); const off = fb1OffStream(all), b = off[0], r = off[1];
+    const ok = b && b.sc >= FB1_EARLY_MIN && (!r || b.sc >= FB1_EARLY_RATIO * Math.max(1, r.sc));
+    times.early = { n: first.length, of: top.length, best: b ? Math.round(b.sc) : null, ratio: b && r ? +(b.sc / Math.max(1, r.sc)).toFixed(2) : null, stop: !!ok };
+    if (window.__fb1EarlyLog) window.__fb1EarlyLog.push(Object.assign({ seed: b ? (b.seed >>> 0).toString(16) : null }, times.early));     // (tests)
+    if (!ok) { const fs = new Set(first), rest = []; for (let i = 0; i < top.length; i++) if (!fs.has(i)) rest.push(i); all = all.concat(await score(rest)).sort((a, b) => b.sc - a.sc); }
+  } else { const idx = []; for (let i = 0; i < top.length; i++) idx.push(i); all = (await score(idx)).sort((a, b) => b.sc - a.sc); }
   // a candidate on the best one's stream a few steps away shares B's rays and every respawn (B's creation is 24 + v steps
   // after A's base draw for any v), so it scores all but A's initial rays: the same seed, not a rival (T1 render: the true
   // seed 5853, the one 1 step off 4645). The runner-up for the lock's ratio is the best candidate off that stream.

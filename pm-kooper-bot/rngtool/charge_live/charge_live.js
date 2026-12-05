@@ -961,6 +961,7 @@ function chgSearch(maps, opts) {
         const add = i => { if (seen.has(IS0[i])) return; seen.add(IS0[i]); top.push(IS0[i]); topV.push(vOf(i)); stats.own++; };
         for (let i = 0; i < Math.min(nAi, CHG_M2_OWN); i++) add(i);
         for (let i = nAi, k = 0; i < nI && k < CHG_M2_OWN; k++) { let bi = i, j = i; for (; j < nI && IS1[j] === IS1[i]; j++) if (IJ[j] > IJ[bi]) bi = j; add(bi); i = j; } }
+      top.own = stats.own || 0;     // v239: the per-effect picks sit at the end (fb1Stage2 scores them in its first batch)
       top.v = topV;      // the aura profile: B's offset the joint stage found best for each (fb1Stage2 scores v +-1 around it)
       if (window.__chgTrue != null) { const T0 = window.__chgTrue >>> 0, first = f => { for (let i = 0; i < nI; i++) if (f(i)) return i; return -1; };     // (diagnostic: where a known seed stands at each stage)
         let rA = -1; for (let i = 0; i < nA; i++) if (IS0[i] === T0) { rA = i; break; }
