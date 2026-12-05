@@ -6390,6 +6390,14 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v243: the OBS Virtual Camera is the default video source
+
+The Video source list started on "A window (OBS projector)", so before Chrome's camera grant (or a Start watching pressed before
+the automatic start) the page asked to share a window. The OBS Virtual Camera is now listed first and is the default; the window
+source is used only when chosen. The automatic start (v230 / v231: ask Chrome for the camera on load, open the OBS camera, retry
+when OBS starts it) is unchanged. Chrome's camera prompt cannot be answered by the page itself; "Allow while visiting the site"
+keeps the grant.
+
 ## v242: T6's attack logged after a hit too (to tell a wrong locked state from a missed press)
 
 What is left of T6's shortfall after v240: at the press the odds said 0.58 and 0.47 came (47 Ultra Boots presses with the outcome read,

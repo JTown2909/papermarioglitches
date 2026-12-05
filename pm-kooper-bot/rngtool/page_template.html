@@ -346,7 +346,7 @@ details[open] summary { margin-bottom: 10px; }
       </div>
       <div style="display:grid; gap:10px; min-width:0">
         <div class="row">
-          <label class="f" style="flex:1 1 180px">Video source<select id="cam-sel"><option value="window">A window (OBS projector, no Virtual Camera)</option><option value="">OBS Virtual Camera</option></select></label>
+          <label class="f" style="flex:1 1 180px">Video source<select id="cam-sel"><option value="">OBS Virtual Camera</option><option value="window">A window (OBS projector, no Virtual Camera)</option></select></label>
         </div>
         <div class="row">
           <button class="b primary" id="cam-start">Start watching</button>
@@ -2094,7 +2094,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v242';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v243';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

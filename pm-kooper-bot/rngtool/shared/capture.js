@@ -6,9 +6,10 @@ async function listCams() {
   try {
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); const sel = $('cam-sel'), cur = sel.value;
     const obs = ds.filter(d => /obs/i.test(d.label));
-    sel.innerHTML = '<option value="window">A window (OBS projector, no Virtual Camera)</option>' +
-      (obs.length ? obs.map(d => '<option value="' + d.deviceId + '">' + d.label.replace(/</g, '&lt;') + '</option>').join('') : '<option value="">OBS Virtual Camera</option>');
-    sel.value = [...sel.options].some(o => o.value === cur) ? cur : (cur === '' && obs.length ? obs[0].deviceId : 'window');
+    // v243: the OBS Virtual Camera is listed first and is the default; the window source only when chosen
+    sel.innerHTML = (obs.length ? obs.map(d => '<option value="' + d.deviceId + '">' + d.label.replace(/</g, '&lt;') + '</option>').join('') : '<option value="">OBS Virtual Camera</option>') +
+      '<option value="window">A window (OBS projector, no Virtual Camera)</option>';
+    sel.value = [...sel.options].some(o => o.value === cur) ? cur : (cur === 'window' ? 'window' : sel.options[0].value);
   } catch (e) {}
 }
 const VIDEO = { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 60 } };
