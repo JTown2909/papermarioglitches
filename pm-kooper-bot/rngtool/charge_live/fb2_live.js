@@ -421,7 +421,23 @@ function fb2T5Watch(t, present) {
  * as T1-T4's (fb14_live.js fbAtkFrame: Fire Breath fills a third of the game box with saturated orange for ~2.5 s; a watched stretch with
  * none is a Body Slam / Claw): from the T6 Do Nothing confirm, on the main T7 step; the T7 states whose own T6 attack differs keep FB2_ATKW */
 const FB2_ATKW = 0.01, FB2_ATK_MS = 12000;
+/* v242 (diagnostic: T6's Close Call came 0.47 where the odds at the press said 0.58; in 4 of the 10 logged T6 attack reads most states had
+ * called another attack): after a T6 hit the T6 attack is read too (Fire Breath or not, fb14's picture test) and logged against the
+ * prediction at the confirm (fb2P's atk), so a wrong locked state shows apart from a missed press. Changes no state. */
+function fb2AtkDiag(t, present) {
+  const T7 = FB2.t7; if (!T7 || T7.leg !== 'main' || !T7.atk || T7.atkDiag != null || !fb2BackupOn() || FB2.pT == null || !present || t < FB2.pT || t - FB2.pT > FB2_ATK_MS) return;
+  if (typeof fbVisGrid !== 'function' || typeof FB14_FIRE === 'undefined') return;
+  const A = T7.atkD || (T7.atkD = { seen: 0, run: 0, best: 0, mx: 0 });
+  const g = window.__fbVisTest ? window.__fbVisTest('game') : fbVisGrid(chgGame(), 32, 24); if (!g) return;
+  let nf = 0; const n = g.length / 4; for (let i = 0; i < g.length; i += 4) { const R = g[i], G = g[i + 1], B = g[i + 2]; if (R > 190 && R - G > 90 && B < 90) nf++; }
+  const fs = nf / n; A.seen++; A.mx = Math.max(A.mx, fs); A.run = fs >= FB14_FIRE.px ? A.run + 1 : 0; A.best = Math.max(A.best, A.run);
+  let fire = null; if (A.best >= FB14_FIRE.run) fire = true; else if (A.seen >= FB14_FIRE.seen && A.mx < FB14_FIRE.none) fire = false;
+  if (fire == null) return;
+  T7.atkDiag = fire; const pF = T7.hitAtk ? T7.hitAtk.fire || 0 : 0;
+  slog('fb2T6AtkDiag', { fire, pFireHit: +pF.toFixed(3), pFireAll: +((T7.atk.fire || 0)).toFixed(3), agree: +(fire ? pF : 1 - pF).toFixed(3), pLucky: +T7.pLucky.toFixed(3), afterMs: Math.round(t - FB2.pT), fireRun: A.best, fireMax: +A.mx.toFixed(3) });
+}
 function fb2AtkWatch(t, present) {
+  fb2AtkDiag(t, present);     // v242
   const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; if (!s || s.turn !== 'fb2_pb' || s.b8 || fb2BackupOn()) return;
   const T7 = FB2.t7; if (!T7 || !T7.states || FB2.pT == null || T7.atkSeen != null || !present || t < FB2.pT || t - FB2.pT > FB2_ATK_MS) return;
   if (typeof fbVisGrid !== 'function' || typeof FB14_FIRE === 'undefined') return;
@@ -907,7 +923,7 @@ function fb2SetP(c, zArg) {
   // v216 (console 17:01: 1321 seeds at the T6 lock x the read's shifts x the lag = 19953 states, 6734 after the dodge; each T7 replan's coin
   // check took ~100 ms of them, 4 a second, and the page lagged): the dodge states drawn by weight down to FB2_T7_KEEP (each an equal share)
   let st7 = out.filter(o => o.a.lucky); if (st7.length > FB2_T7_KEEP) { const n0 = st7.length; st7 = fb2Resample(st7, FB2_T7_KEEP); slog('fb2T7Resampled', { from: n0, to: st7.length }); }
-  FB2.t7 = { states: st7, pLucky: luck, atk, hitAtk };
+  FB2.t7 = { states: st7, pLucky: luck, atk, hitAtk, leg: zN ? 'nbg' : b7 ? 'b7' : 'main' };
   if (zN && zN.nbgGoal) fb2NbgAfterSet(out, zN);     // v225
   if (zN) { const la = {}, lw = out.reduce((x, o) => x + (o.a.lucky ? o.w : 0), 0); out.forEach(o => { if (o.a.lucky) la[o.a.atk] = (la[o.a.atk] || 0) + o.w / (lw || 1); }); FB2.nbgLast = { t: zN.nbg, atk: la }; slog('fb2NbgLast', FB2.nbgLast); }     // v208: the next turn's flags
   if (zN && zN.nbgMove === 'charge' && !(FB2.box && FB2.box.gch)) fb2GchStart(c, zN, out);     // v209: Goombario's rays, read after his confirm (v214: Press A started it at the confirm)

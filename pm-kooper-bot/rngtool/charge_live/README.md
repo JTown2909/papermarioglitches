@@ -6390,6 +6390,20 @@ read did not lock live (early search 1394, then the full maps 1688, 1.18x). Its 
 On this run T4's outcome is all misses (Star Shield 0.80, wave 0.20): Mario at 10 HP after the Life Shroom is not in Danger, so no T4
 frame could give its Close Call. test_v234.js (needs the 19:30 log for the replay parts).
 
+## v242: T6's attack logged after a hit too (to tell a wrong locked state from a missed press)
+
+What is left of T6's shortfall after v240: at the press the odds said 0.58 and 0.47 came (47 Ultra Boots presses with the outcome read,
+~2 sd). Two causes would look alike in the outcome alone: the press (the read press frame is off) or the state (the true seed / bolt
+phase is not what the lock kept, and the roll falls back to ~30%). Bowser's T6 attack separates them: it is drawn just before the roll
+from the same state. The logs cannot settle it yet: the page read the T6 attack only after a dodge (fb2T6Attack, on the main T7 step),
+10 of the presses; in 4 of those most of the dodge states had called another attack (kept 0.006, 0.12, 0.34, ~0.6), so a wrong state
+is likely part of it.
+
+fb2AtkDiag now reads the T6 attack after a hit too (the same Fire Breath picture test as fb2AtkWatch / fb14, from the T6 confirm, on
+the backup steps) and logs `fb2T6AtkDiag` {fire, pFireHit (the hit states' Fire Breath odds), pFireAll, agree, pLucky}. It changes
+no state. With fb2T6Attack (dodges) every T6 press now logs predicted against seen, so the next console session shows whether the
+states are right when the Close Call misses. test_v242.
+
 ## v241: an HP read of 2 after T5 is a misread (the runner always guards T5)
 
 The runner guards T5 every run, so T6 starts on 3 (Body Slam or Claw guarded) or 1 (Fire Breath guarded); 2 (an unguarded Body Slam)
