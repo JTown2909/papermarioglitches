@@ -22,8 +22,10 @@ DELTA = {'slam': 52, 'claw': 62, 'fire': 55}      # target-test frame after the 
 MENU = {'slam': 101, 'claw': 83, 'fire': 134}      # Lucky branch: T7 menu opens this many frames after the test
 # v97 (t6dn_log.py): Lakilester up on T6 (T4's wave blocked), Bowser's AI on his Do Nothing confirm + 13: the Claw's test
 # comes 55 frames after the AI (not 62) and its T7 menu 134 after the test, as Fire Breath's
-DNDELTA = {'slam': 52, 'claw': 55, 'fire': 55}
-DNMENU = {'slam': 101, 'claw': 134, 'fire': 134}
+# 12-05 (fbheap_trace.py, guarded-T5 T6 states): a real Claw's test is at AI + 62 on the Do Nothing route too; the v97 55 / 134
+# was a Fire Breath logged while Claw was not allowed. Same values as the page's FB2_DNDELTA / FB2_DNMENU.
+DNDELTA = {'slam': 52, 'claw': 62, 'fire': 55}
+DNMENU = {'slam': 101, 'claw': 83, 'fire': 134}
 KMIN, KMAX = 77, 137                                 # popup-dismiss window (A on confirm + K)
 P130 = (78, 83, 113, 118); P220 = (18, 78, 88, 178)
 
