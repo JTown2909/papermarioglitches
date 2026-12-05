@@ -6404,8 +6404,12 @@ frame could give its Close Call. test_v234.js (needs the 19:30 log for the repla
    (KEY_AIM, up to 3 s later) prefers wider runs. The plan logs the spread (`sd`). The T7 / T8 Power Bounce plans keep their
    +-1 bounce spread (bounce presses sd ~0.67).
 3. The 17:29 T6 capture (9cdc1089 capture 3, f6898b41): 64% on 142 with +-1 becomes 59% on 142 with sd 1.11 (test_v240).
-4. Still open: the at-press odds (0.58) over the outcomes (0.47) leave ~0.1 that the press spread does not explain (Mario on
-   1 HP did worse, n 13). The emulator Close Call draws at HP 1 and HP 2 are being compared.
+4. Mario's HP and poison do not move the roll (emulator, t6dn_log t6 from one T5 outcome at Danger, 4 seeds x 6 confirm
+   frames): HP 2 and the same state set to HP 1 give the same draws and the same Close Calls on all 24 runs (8 dodges); a
+   poisoned HP 1 state draws the same as it cured up to the dodge (18 / 24 runs identical, the other 6 dodge and then die to
+   the poison at T7's start: Life Shroom fireworks). The page reads the dodge during Bowser's attack, before the poison, so
+   the live counts stand. Still open: the at-press odds (0.58) over the outcomes (0.47) leave ~0.1; HP 1's worse rate
+   (n 13) is within noise. The next console T6 presses check v240's odds.
 
 ## v239: T1's re-read 2 s faster, the final Power Bounce takes the press correction; why T6's Close Call misses (console 12-04)
 
