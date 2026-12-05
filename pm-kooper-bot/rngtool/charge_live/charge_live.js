@@ -106,6 +106,11 @@ CHG_PROF.nbhw = Object.assign({}, CHG_PROF.hw, { id: 'nbhw', turn: null });
 const CHG_NCC_MIN = 0.5;     // Mario on frame 0 (route clips and live 0.94, FB2 0.85; a capture with no Charge 0.09)
 const CHG_EARLY_N = 23;      // stage 1 and the joint stage need frames 0..21 (A's initial rays on 0..18, B's on 3..21)
 const CHG_M2_OWN = 64;     // v116: the aura profile's extra stage-2 candidates per effect, by stage 1's own score (chgSearch)
+/* v246 (the 8 uploaded Final Bowser T1 reads that no placement locked, each's true seed found back from its next lock: every one scores
+ * 4600-7100 in stage 2 - far above any wrong seed's best, 3546 - but its initial rays sit near the noise top of all 2^32, so stage 1 or the
+ * joint rank dropped it. Two (the 10:26 read, ee4290fe) had A's initial rays 51st-135th by their own score, just past the 64 sent on):
+ * A's own picks for the aura profile go to CHG_M2_OWN_A (the extra ~190 cost ~0.3 s of stage 2) */
+const CHG_M2_OWN_A = 256;
 const CHG_K = 16384, CHG_K_FB2 = 65536, CHG_M2 = 300, CHG_K_WIDE = 65536, CHG_M2_WIDE = 1000, CHG_IMPS = Array.from({ length: 136 }, (_, i) => 40 + i);   // Spiny Flip thrown with A: impact +40..+175
 /* v235 (the true seed's rank on the 30 kept fb2 reads that locked live on a full search, window.__chgTrue: stage 1 median 1362, 90% 16129,
  * max 47261, one beyond 65536; the 19:30 T4's 26085th; f0b4baf8's 27572nd and 463rd after the joint stage, past the 300 sent on): Final
@@ -959,7 +964,7 @@ function chgSearch(maps, opts) {
       // effect's best CHG_M2_OWN of stage 1 by its own score (A: with B's best offset; B: its best offset), stage 2 decides.
       if (P.aura) { stats.own = 0; const n0 = IE.indexOf(1), nAi = n0 < 0 ? nI : n0;
         const add = i => { if (seen.has(IS0[i])) return; seen.add(IS0[i]); top.push(IS0[i]); topV.push(vOf(i)); stats.own++; };
-        for (let i = 0; i < Math.min(nAi, CHG_M2_OWN); i++) add(i);
+        for (let i = 0; i < Math.min(nAi, window.__chgOwnA != null ? window.__chgOwnA : CHG_M2_OWN_A); i++) add(i);     // (__chgOwnA: tests)
         for (let i = nAi, k = 0; i < nI && k < CHG_M2_OWN; k++) { let bi = i, j = i; for (; j < nI && IS1[j] === IS1[i]; j++) if (IJ[j] > IJ[bi]) bi = j; add(bi); i = j; } }
       top.own = stats.own || 0;     // v239: the per-effect picks sit at the end (fb1Stage2 scores them in its first batch)
       top.v = topV;      // the aura profile: B's offset the joint stage found best for each (fb1Stage2 scores v +-1 around it)
@@ -1135,6 +1140,11 @@ function chgRetryStop(why) {
 /* lock: the best seed's score must be clearly above the rest (true seeds 2900-8300 at 2.1-5.4x the runner-up on the
  * route clips, live under load included; no-lock bests 750-1500 at 1.0-1.2x) */
 const CHG_MIN = 2000, CHG_RATIO = 1.8, CHG_LONE_FB1 = 4500;
+/* v246 (the same 8 T1 reads: two had their true seed best at 4194 / 4743, 1.76x a runner-up at the noise level, on every re-read): a
+ * Final Bowser phase 2 full search whose best clears CHG_FB1_STRONG locks at CHG_FB1_STRONG_Q. Over the 404 kept fb1 reads no wrong
+ * seed's best reached 3600 (the noise's best 3546 at 1.02x), and the 25 bests of 4000+ under 1.8x were each that read's true seed */
+const CHG_FB1_STRONG = 4000, CHG_FB1_STRONG_Q = 1.5;
+const chgFb1Strong = (r, a, b) => !!(r && r.fb1 && a && b && chgP() && chgP().id === 'fb1' && !window.__noFb1Strong && a.sc >= CHG_FB1_STRONG && a.sc / b.sc >= CHG_FB1_STRONG_Q);     // (__noFb1Strong: tests)
 /* v115 (the runner's Duplighosts T1 no-locks of 11-17, both on the best seed in every placement): the runner-up was the
  * best seed one RNG step back (2aa59bf8 6387 / e25f4a2b 3680 = 1.74x; the next other seed 2150, 2.97x). A seed on the
  * best one's own stream (48 steps either way, as the Final Bowser reads already count it) is the same answer read one
@@ -1152,7 +1162,7 @@ function chgRunnerUp(T) {
 function chgLockOk(r, plain) {
   const T = r && r.top, a = T && T[0]; if (!a) return false;
   const b = !plain && r.fb2 ? (T.slice(1).find(x => x.sc > -1e29) || { sc: a.sc / (CHG_RATIO * 1.0001) }) : plain ? (T[1] || { sc: 1 }) : chgRunnerUp(T);
-  return !!r.stream || (a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO);
+  return !!r.stream || (a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO) || (plain && chgFb1Strong(r, a, b));
 }
 function chgDecide() {
   const T = CHG.res.top, a = T[0], fb2 = !!CHG.res.fb2;
@@ -1163,7 +1173,9 @@ function chgDecide() {
   if (CHG.res.stats && CHG.res.stats.truth) CHG.info.truth = CHG.res.stats.truth;     // (diagnostic: window.__chgTrue)
   if (CHG.res.fb1 && CHG.res.fb1.times) CHG.info.stage = CHG.res.fb1.times;
   const G = CHG.G; CHG.G = null;
-  const locked = CHG.res.stream ? true : !!a && a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO;   // v89: a stream lock passed its own threshold (chgSolve)
+  const strong = !CHG.res.stream && !!a && !(a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO) && chgFb1Strong(CHG.res, a, b);     // v246
+  const locked = CHG.res.stream ? true : (!!a && a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO) || strong;   // v89: a stream lock passed its own threshold (chgSolve)
+  if (strong) CHG.info.strong = true;
   if (CHG.res.stream) CHG.info.best.stream = CHG.res.stream;
   chgRecAttempt(G, locked);
   if (!locked) {
