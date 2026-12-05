@@ -1339,7 +1339,7 @@ function zwUpdate(to) {
       // RNG state after the roll (the roll and the coin draw swap, the count is the same) while their rolls differ: merged
       // on the RNG state alone they kept the first shift's outcome (console 2026-11-08 T3: every state said hit, a dodge)
       const k = p.S.s + ':' + p.S.nc + ':' + p.g + (p.cc ? ':' + Object.keys(p.cc).map(x => x + (p.cc[x] ? 'd' : 'h')).join() : ''); const q = keep.get(k);
-      if (q) { q.w += p.w; q.err = Math.min(q.err, p.err); continue; } keep.set(k, p);
+      if (q) { if (zw.fight === 'jr' && typeof jrGchMerge === 'function') jrGchMerge(q, p, q.w); q.w += p.w; q.err = Math.min(q.err, p.err); continue; } keep.set(k, p);     // v247: jrGchMerge keeps both states' Goombario tags
     }
     out.push(p);
   }

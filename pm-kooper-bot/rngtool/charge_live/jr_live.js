@@ -325,6 +325,7 @@ function jrConfirm(k, t, h, src, shifts) {
   if (s.cancel) { inp.pid = pid; if (wait) inp.wait = true; }
   JRT.inputs.push(inp);
   jrPress(inp);
+  if (id === 'nb_gch' && typeof gchArm === 'function') gchArm(k, t - h * jrRate(), jrRate());     // v247: his rays' pictures kept from now (gch_live.js)
   if (s.charge) JRT.chargeK = k;
   if (zw.on && zw.fight === 'jr') jrApply(inp);
   if (s.cc && id === s.id) JRT.ccPend = { k, t: t - h * jrRate() };
@@ -495,7 +496,8 @@ function jrApply(inp, re) {
   if (zw.parts.length > ZW_MAXP) { slog('zwTooMany', { n: zw.parts.length }); zw.parts = []; zw.dead = true; }
   else zwBgAdd(ZW_BGIN);
   slog('jrInput', { k: inp.k, id: inp.id, c, src: inp.src, particles: zw.parts.length, re: re || undefined });
-  if (inp.id === 'nb_gch' && !inp.cancel && !re) jrGchStart(inp, c);   // re: replayed onto a new lock (jrStartFrom), in its clock
+  // v247: also replayed onto a new lock (re: jrStartFrom, in its clock and on its states): the read starts again on the pictures kept since the confirm (gchArm)
+  if (inp.id === 'nb_gch' && !inp.cancel && (!re || (typeof gchKept === 'function' && gchKept(inp.k)))) jrGchStart(inp, c);
 }
 // one state x the confirm frame c + sh for each shift: the input's events in, and on a Close Call confirm the roll's
 // outcome (q.cc[k]); the outcome is part of the state (zwUpdate merges only states with the same outcomes)
@@ -506,6 +508,28 @@ function jrApply(inp, re) {
  * seed his rays show. */
 const JR_GCH = new WeakMap();
 const JR_GCH_MINW = 12;     // v247: the box frames a plan waiting on Goombario's read keeps at the least (nbCancelPlan)
+const JR_GCH_BGSHARE = 0.01;     // v247: the share of the states' weight the read's answer must have held for the read to lower the background
+/* v247 (the uploaded logs' Goombario reads: 16 of 46 found their answer at 'bestShare 0' among the states, the next Charge's lock agreeing with
+ * the carry all the same, e.g. 12-01 18:10 T2 / T3): two states with his confirm a frame apart and the same seed at his rays draw the same
+ * numbers a frame apart, so once his effects are over they are the same RNG state and zwUpdate merges them (the same s, nc, g), keeping one
+ * of their tags: the read's (P, seed) then had no state of its own, and the merged state was weighed by the other P's likelihood. A merge
+ * keeps every tag it joins with its share of the weight (zwUpdate -> jrGchMerge); the read weighs a state by its tags' likelihoods so shared */
+const JR_GCH_LIST = 8;
+const jrGchList = T => T.list || [{ P: T.P, seed: T.seed, w: 1 }];
+function jrGchMerge(q, p, wq) {
+  const A = JR_GCH.get(q), B = JR_GCH.get(p); if (!A || !B || A.k !== B.k || !(wq + p.w > 0)) return;
+  const m = new Map();
+  for (const [T, W] of [[A, wq], [B, p.w]]) { const L = jrGchList(T); let sw = 0; for (const x of L) sw += x.w; if (!(sw > 0)) continue;
+    for (const x of L) { const key = x.P + ':' + x.seed, o = m.get(key), w = W * x.w / sw; if (o) o.w += w; else m.set(key, { P: x.P, seed: x.seed, w }); } }
+  const list = [...m.values()].sort((a, b) => b.w - a.w).slice(0, JR_GCH_LIST);
+  JR_GCH.set(q, { k: A.k, P: list[0].P, seed: list[0].seed, list });
+}
+/* a state's tag: its likelihood under the read, and the share of it on the read's answer */
+function jrGchLike(T, res, b) {
+  const L = jrGchList(T); let sw = 0, sl = 0, sb = 0;
+  for (const x of L) { sw += x.w; sl += x.w * res.like(x.P, x.seed); if (x.P === b.P && x.seed === b.seed) sb += x.w; }
+  return sw > 0 ? { like: sl / sw, onBest: sb / sw } : { like: res.like(T.P, T.seed), onBest: T.P === b.P && T.seed === b.seed ? 1 : 0 };
+}
 function jrGchSeed(q, f) {
   const S = { s: q.S.s, nc: q.S.nc, inst: q.S.inst.map(I => ({ rm: I.rm, per: I.per, p: I.p.slice() })), extra: q.S.extra ? new Map(q.S.extra) : undefined, ccAt: q.S.ccAt };
   let g = q.g;
@@ -515,24 +539,29 @@ function jrGchSeed(q, f) {
 function jrGchStart(inp, c) {
   if (typeof gchStart !== 'function' || !zw.on) return;
   const k = inp.k, PW = new Map(), seeds = new Map(); let tot = 0;
-  for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k || T.seed == null) continue; PW.set(T.P, (PW.get(T.P) || 0) + p.w); tot += p.w; if (!seeds.has(T.P)) seeds.set(T.P, new Set()); seeds.get(T.P).add(T.seed); }
+  for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k || T.seed == null) continue; const L = jrGchList(T); let sw = 0; for (const x of L) sw += x.w;
+    for (const x of L) { if (x.seed == null) continue; const w = sw > 0 ? p.w * x.w / sw : p.w / L.length; PW.set(x.P, (PW.get(x.P) || 0) + w); tot += w; if (!seeds.has(x.P)) seeds.set(x.P, new Set()); seeds.get(x.P).add(x.seed); } }
   if (!tot) return;
   const T0 = zw.t0, rate = zw.rate, lat = num('pfix') + jrFix(), vl = num('vlag');     // the clock as it is now (zwF with the confirm's own corrections)
   // v247: a box A planned after this Charge (Press-A mode, a roll: jrInput's JRT.cancel) waits on the read: its short form (GCH_NR frames)
   const s = JRS()[k] || {}, box = !!s.cancel && !inp.wait && !!(s.ccP || s.ai) && !JRT.hp10[k];
   gchStart(c, { tag: (s.t) + ' ' + (zw.fight || ''), k, box, n: box && typeof GCH_NR !== 'undefined' ? GCH_NR : undefined, clock: t => (t - vl - T0) / rate - lat, Ps: [...PW].map(([P, w]) => [P, w / tot]),
+    pre: typeof gchKept === 'function' ? gchKept(k) : null,
     cands: P => [...(seeds.get(P) || [])],
     done: res => {
       if (!zw.on || zw.t0 !== T0) { slog('jrGch', { k, skipped: 'the clock moved' }); return; }
       const b = res.best; let w0 = 0, w1 = 0, wb0 = 0, wb1 = 0, n = 0;
-      for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k) continue; n++; w0 += p.w; if (T.P === b.P && T.seed === b.seed) wb0 += p.w; p.w *= res.like(T.P, T.seed); w1 += p.w; if (T.P === b.P && T.seed === b.seed) wb1 += p.w; }
+      for (const p of zw.parts) { const T = JR_GCH.get(p); if (!T || T.k !== k) continue; const g = jrGchLike(T, res, b); n++; w0 += p.w; wb0 += p.w * g.onBest; p.w *= g.like; w1 += p.w; wb1 += p.w * g.onBest; }
       // v247 (console 12-05 10:38: Jr. T2 doubt 0.08 -> 0.67, T3 0.32 -> 0.99, Hallway T4 0.96 for 3 s, each right after a confident read): the
       // read reweighed the states but not the background (zwDoubt: 'none of them is the game's'), so a read that found its state among them
       // raised the doubt by the weight it took off the others. A game outside the tracked states shows a seed of their noise: the background
       // takes the likelihood of the best seed other than the read's (its score ratio), as a tracked state with that seed does
-      const bg0 = zw.bg || 0, rOther = res.ratio || (res.best.sc / GCH_MINSC);
-      if (bg0 > 0 && rOther > 1) zw.bg = bg0 * Math.exp(GCH_KAPPA * (1 / rOther - 1));
-      slog('jrGch', { k, turn: JRS()[k] && JRS()[k].t, bar: c, rays: b.P, ratio: res.ratio, ratioP: res.ratioP, states: n, bestShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null, doubt: +zwDoubt().toFixed(3) });
+      // v247: only when the read's answer was among the states the tracker held likely (JR_GCH_BGSHARE of their weight before it): an
+      // answer the tracker had all but ruled out (bestShare 0: the coin or the outcomes went against it) is two readings that disagree,
+      // and the doubt stays up (the states lose weight, the background does not)
+      const bg0 = zw.bg || 0, rOther = res.ratio || (res.best.sc / GCH_MINSC), held = w0 > 0 && wb0 / w0 >= JR_GCH_BGSHARE;
+      if (held && bg0 > 0 && rOther > 1) zw.bg = bg0 * Math.exp(GCH_KAPPA * (1 / rOther - 1));
+      slog('jrGch', { k, turn: JRS()[k] && JRS()[k].t, bar: c, rays: b.P, ratio: res.ratio, ratioP: res.ratioP, states: n, bestShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null, held, doubt: +zwDoubt().toFixed(3) });
       // v247: the box A planned before the read is planned again on the read's states while all its beeps are still ahead
       const C = JRT.cancel, P0 = st.plan;
       if (box && C && C.k === k && !C.done && C.roll && P0 && P0.nbK === k && !P0.stopped && beepsFit(P0.tPress) && !(typeof beepsInFlight === 'function' && beepsInFlight(performance.now()))) {
