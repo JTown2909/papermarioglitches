@@ -30,6 +30,13 @@ def k115_run(r, p):               # stick held through the door: run (74,27), Z 
 def k115_runnj(r, p):             # run, then spin with no jump: hold (79,14) from the Z (one timed press fewer)
     rr = max(1, p['r'] + E(r))
     return [[0, 74, 27, CTRL['115'] + rr], [Z, 79, 14, 150]] + mash()
+def k115_ground(r, p):            # grounded: held stick (20 deg) through the door, run p['r'] frames, Z; the spin itself
+    rr = max(1, p['r'] + E(r))      # carries Mario into the statue face; switch to straight right (timed by sight) and push
+    sw = max(4, p.get('sw', 12) + E(r))
+    return [[0, *st(p.get('deg', 20)), CTRL['115'] + rr], [Z, *st(p.get('deg', 20)), sw], [0, 80, 0, 140 - sw]] + mash()
+def k115_groundr(r, p):           # grounded, Z on reaction (no held stick)
+    sw = max(4, p.get('sw', 12) + E(r))
+    return [[0, 0, 0, react(r)], [Z, *st(p.get('deg', 20)), sw], [0, 80, 0, 140 - sw]] + mash()
 def k115_runang(r, p):            # same, but the run is aimed elsewhere (deg) before turning into the spin line
     tail, s = k115_tail(r)
     rr = max(1, p['r'] + E(r))
@@ -53,7 +60,7 @@ def k111_runend(r, p):           # run start + a different first move at control
     rr = max(1, p['r'] + E(r))
     return [[0, 78, 17, CTRL['111'] + rr], [Z, 78, 17, s]] + tail + mash(*st(p['deg']))
 
-STRATS = {'k115_base': k115_base, 'k115_run': k115_run, 'k115_runang': k115_runang, 'k115_runnj': k115_runnj, 'k115_pure': k115_pure,
+STRATS = {'k115_base': k115_base, 'k115_run': k115_run, 'k115_runang': k115_runang, 'k115_runnj': k115_runnj, 'k115_ground': k115_ground, 'k115_groundr': k115_groundr, 'k115_pure': k115_pure,
           'k111_base': k111_base, 'k111_run': k111_run, 'k111_runend': k111_runend}
 
 def parse(name):                  # e.g. k115_run:r=6  or  k115_runang:r=6:deg=40

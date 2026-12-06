@@ -3933,6 +3933,28 @@ How to do it (`videos/c8_kpa115_run_spin_route.mp4`):
 
 It costs about 7 frames over the old fixed-start best, and removes the start-frame gamble.
 
+**Grounded push (no jump)**: the same held-stick start, but with no A. The spin is aimed at 20° (stick 75,27). Its
+fast part carries Mario right up to the statue face (z about 25), and he starts the push straight from the spin.
+Switch the stick to straight right when the spin ends (about 20 frames after Z).
+
+| strategy | success | mean exit | expected time |
+|---|---|---|---|
+| jump route (above) | 95.0% (475/500) | 166.5 | 197 |
+| **grounded: hold 20° through the door, run 10 frames, Z, right when the spin ends** | 92.2% (461/500) | 167.1 | 214 |
+| grounded, Z on reaction (no held stick) | 52.5% (63/120) | 172.0 | – |
+
+Grounded sweeps:
+- Run length (120 replays each): run 9–10 frames 92.5%, run 8 or 11 68–86%, run 6–7 or 12–14 26–73%.
+- Spin angle: 17° misses the face (0%) and 23° gives 43%.
+- When you switch to straight right (12 or 20 frames after Z) doesn't matter.
+
+Why the jump isn't faster: traced on one seed, both routes start the push on the same frame (41) at the same spot
+(x 15.2, z 25.7–26.9). The push begins one frame after the spin ends either way. The jump only cancels the spin's
+slow tail and lands Mario at the face, and the grounded spin reaches the face on its own. The 3-point gap (about 1.8
+standard errors over 500 replays each) is near noise. If anything it comes from how press timing errors move the
+push-start frame inside the safe 40–43 band. Pick the grounded route if you prefer it; it is one press fewer.
+Video: `videos/c8_kpa115_grounded_push_route.mp4`.
+
 **kpa_111 (Dry Bones)**: the misses come from Dry Bones #2's random wander, not from timing, so no start or press
 timing changes the odds (`c8_rank.py 111`):
 
