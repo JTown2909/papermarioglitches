@@ -1,5 +1,5 @@
 """Full-run Monte Carlo of a copy route with human timing spread: every trial replays the whole room from the entry
-state with jittered inputs (entry jump jA +-2, platform jump jB +0..2, run start +-2, each bar jump +-2 on the room clock, mount 0..3 frames
+state with jittered inputs (entry jump jA -2..+1 (its window is only 4 frames wide), lane +-4, platform jump jB +0..2, run start +-2, each bar jump +-2 on the room clock, mount 0..3 frames
 late, spin cadence +0..2) and fresh Lava Bubble wander states (yaw/duration redrawn at the island landing, which is
 before either bubble moves). usage: kzn11_spread_mc.py N '<json params>' [nofire]; env SEED0 (default 5000)."""
 import sys, os, json, random
@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def jitter(P, r, L0):
     from kzn11_copy import default_params
     Q = default_params(); Q.update(P)
-    Q['jA'] += r.randint(-2, 2); Q['jB'] += r.randint(0, 2); Q['run_lead'] += r.randint(-2, 2)
+    Q['jA'] += r.randint(-2, 1); Q['lane'] += r.uniform(-4, 4); Q['jB'] += r.randint(0, 2); Q['run_lead'] += r.randint(-2, 2)
     Q['jumps'] = [L0 + j + r.randint(-2, 2) for j in Q['jrel']]; Q['mount_delay'] = r.randint(0, 3)
     Q['gap_jit'] = 2; Q['jit'] = r.randrange(1 << 30)
     return Q
@@ -33,7 +33,7 @@ def work(a):
     for s in seeds:
         r = random.Random(s); Q = jitter(P, r, L0); e.load(STATE)
         res = copy_route(e, Q, on_land=lambda e, f: set_bubbles(e, r, *moved(e)), nofire=nofire)
-        res.update(seed=s, jit={k: Q[k] for k in ('jA', 'jB', 'run_lead', 'jumps', 'mount_delay')}); out.append(res)
+        res.update(seed=s, jit={k: Q[k] for k in ('jA', 'jB', 'run_lead', 'jumps', 'mount_delay', 'lane')}); out.append(res)
     return out
 
 def mc(N, P, nofire=False, S0=5000):
