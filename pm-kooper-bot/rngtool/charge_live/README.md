@@ -6787,3 +6787,33 @@ was seen. The turn slip came from the step by hand during T1, which the turn-cou
 **Video** (17:45 recording): the Peach Beam on phase 2 T1 and Goombario's T1 Charge, then Bowser's hit (10 → 3 HP), Mario's T2 Super Charge (+3 popup, FP 14 → 10) and Goombario's T2 menu and Charge. So the lock the page called T3 was T2's: the route was a turn ahead, as the log shows.
 
 Test: `test_v249_nbg.js` (`window.__noNbgCarry` turns the window off; `__nbgCarryReplay` lets a replay's candidates use its lone rule).
+
+## v251 (log 12-06 13:59: Phase 2 T1 after a skipped Twink; the T7 look-ahead's wait)
+
+- **Phase 2 T1 locked too late for a beep.** Phase 1 T2 failed and the runner skipped the Twink fight, so Phase 1's lock was only
+  127.6 s (13114 steps) before Phase 2's T1 Charge. The gap-history window (v195) only knows Phase 1 -> Phase 2 gaps with Twink fought
+  (198-300 s), so it missed (5.5 s, best 1903 at 1.03x), and the full search then locked the true seed 8321c4af 4.9 s later, 12.3 s after
+  the Charge: no T1 plan. Now, when the time since Phase 1's lock is under `FBH_TWINK_S` (180 s; Twink skipped, a teleport) or unknown,
+  the full search goes first, and the history window, then the whole window, only after it if it does not lock (`fbStreamSkipped` logs
+  the gap). With Twink fought the v195 order is kept. Replays (`test_v251.js`, the five Phase 2 T1 reads on Phase 1's stream since v195):
+
+  | read | gap | v195 order | v251 |
+  |---|---|---|---|
+  | 12-06 13:59 (Twink skipped) | 115 s | 8.2-8.9 s (history misses first) | **4.5-4.7 s**, full search |
+  | 11-29 18:17 | 220 s | 9.6-9.9 s (history misses first) | same (history first) |
+  | 11-30 15:12 | 225 s | 2.0-2.3 s | same |
+  | 12-01 17:14 | 229 s | 8.7-9.2 s | same |
+  | 12-03 15:49 | 229 s | 4.5-4.6 s | same |
+
+  Putting the full search first for every gap was tried and rejected: it cost 3.4 s and 6.4 s on two of the Twink-fought reads.
+- **T7's "13 s load" was the look-ahead waiting for a better window, not computation.** Timeline: T7 menu at 988.1 s with 1434 states
+  (doubt 0.35, the T6 attack still unknown); Fire Breath seen at 990.4 s; the T7 plans held (no edge, best 14%) until a bolt's start
+  time cut the states to 124 at 997.3 s (`boltTiming`, v249); then the look-ahead picked frame 940, 11.8 s on, at 91% (the next few
+  seconds gave at most 41%); it rose to 99% and the press landed 0.03 frames off. The header now says so while it waits:
+  "Stay on the target screen: a better window about N s on (the next few seconds give X%), press A on its last beep", N counting down.
+  Battle menus have no time limit, so the wait cannot time out.
+- **Phase 1 T2** (the runner's miss): the plan was frame 746 at 91% (3-frame window, 98 states, doubt 0.08) after a coin shine ruled
+  the first plan (542) out; the press read 747.09, at the window's late edge. The video parts covering it did not arrive (the disk was
+  full), so the outcome could not be checked against the picture. The recovery after it (waiting out Phase 1, the 81 s break, the step
+  to Phase 2 T1 by the burst) behaved.
+- No other faults in the log: all four Jr. Close Calls dodged, the Hallway, Phase 2 T2-T4 and T6 locked on the first read.

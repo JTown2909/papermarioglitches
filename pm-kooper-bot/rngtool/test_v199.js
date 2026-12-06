@@ -8,10 +8,12 @@ const PAGE = process.env.PAGE || process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file://' + PAGE);
   const cap = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_v199.json'), 'utf8')).cap;
-  const r = await p.evaluate(async cap => { const r = await window.__tot.chgReplay(cap, { maxAlts: 0, fb14: true, stream: '463c77a8', streamHi: 31933, streamHow: 'p1', histSec: 228.78, lateStream: true });
+  const r = await p.evaluate(async cap => { const r = await window.__tot.chgReplay(cap, { maxAlts: 0, fb14: true, stream: '463c77a8', streamHi: 31933, streamHow: 'p1', histSec: 228.78, lateStream: true, histFirst: true });     // v251: the window's own check (live, the full search goes first)
     const s = r.info && r.info.stream; return { state: r.state, seed: r.best && r.best.seed, hist: !!(s && s.histWin && s.histWin.locked), seeds: s && s.histWin && s.histWin.seeds }; }, cap);
   console.log('     ' + JSON.stringify(r));
   ok(r.state === 'locked' && r.seed === '3256b962' && r.hist, 'the built-in gap list: the history window locks 3256b962');
   ok(r.seeds <= 1200, 'the window stays within FBH_MAXC');
+  const r2 = await p.evaluate(async cap => { const r = await window.__tot.chgReplay(cap, { maxAlts: 0, fb14: true, stream: '463c77a8', streamHi: 31933, streamHow: 'p1', histSec: 228.78, lateStream: true }); return { state: r.state, seed: r.best && r.best.seed }; }, cap);
+  ok(r2.state === 'locked' && r2.seed === '3256b962', 'v251 order (the full search first): locks 3256b962 ' + JSON.stringify(r2));
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();

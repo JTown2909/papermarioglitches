@@ -13,6 +13,6 @@ const run = async (b, fx, o) => { const p = await b.newPage(); await p.goto('fil
   const a = await run(b, 'console_v195_a.json', { stream: '854dba64', streamHi: 34000, streamHow: 'p1', hist: [[22381, 230.4]], histSec: 227.05, lateStream: true });
   console.log('     ' + JSON.stringify(a)); ok(a.state === 'locked' && a.seed === '7835293f' && a.hist, '(a) the real run: the history window locks 7835293f');
   const c = await run(b, 'console_v195_b.json', { stream: 'd34a853a', streamHi: 17308, streamHow: 'p1', hist: [[22381, 230.4], [23480, 246.02]], histSec: 116.4, lateStream: true });
-  console.log('     ' + JSON.stringify(c)); ok(c.state === 'locked' && c.seed === '327097a0' && c.histOnly, '(b) the teleport: no history gap fits, the full search locks 327097a0 (the whole window not first)');
+  console.log('     ' + JSON.stringify(c)); ok(c.state === 'locked' && c.seed === '327097a0' && !c.hist, '(b) the teleport: no history gap fits, the full search locks 327097a0 (v251: the full search first; the whole window not first)');
   await b.close(); console.log(fails ? 'FAIL ' + fails : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();

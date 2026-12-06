@@ -118,6 +118,7 @@ const CHG_M2_OWN = 64;     // v116: the aura profile's extra stage-2 candidates 
  * joint rank dropped it. Two (the 10:26 read, ee4290fe) had A's initial rays 51st-135th by their own score, just past the 64 sent on):
  * A's own picks for the aura profile go to CHG_M2_OWN_A (the extra ~190 cost ~0.3 s of stage 2) */
 const CHG_M2_OWN_A = 256;
+const FBH_TWINK_S = 180;     // v251: a Phase 1 -> Phase 2 gap under this skipped Twink (13:59: 115 s; with Twink 198-300 s in the gap history)
 /* v247: the aura profile's second stage-1 pass (CHG_FB1_HOLD): K per effect and A's own picks (the true A rays of the 8 T1 reads: 49-3434th) */
 const CHG_K_HOLD = 4096, CHG_HOLD_OWN_A = 256;
 const chgHoldW = P => (window.__chgHold != null ? window.__chgHold : P.s1hold || 0);
@@ -783,7 +784,15 @@ if (window.__chgDebug) {
     // came after Cloud Nine's message window): past the in-fight window (FBS_HI) the full search (~4 s) goes first
     let SWlate = null;     // v157 (console 11-26 10:15: T1 and T2 no lock, the full search's best at noise; the stream skipped here held T1's seed, 1335
     // steps before T2's, and locks it at 2.23 in 2.2 s over 28k steps): a skipped window is searched after a full search that does not lock
-    if (SW && SW.how === 'p1' && !SW.histOnly && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) { SWlate = SW; SW = Object.assign({}, SW, { histOnly: true }); }     /* v195 (console 11-29 17:08, a teleport to Phase 2: the gap-history window missed and the 17308-step window took 7.8 s; T1's lock 10 s after its Charge): Phase 1's stream - its history window only first, then the full search, then the whole window */
+    /* v195 (console 11-29 17:08, a teleport to Phase 2: the gap-history window missed and the 17308-step window took 7.8 s; T1's lock 10 s after its Charge): Phase 1's stream - its history window only first, then the full search, then the whole window.
+     * v251 (log 12-06 13:59, Phase 2 T1 after a skipped Twink: the history window missed in 5.5 s - 13114 steps over 127.6 s, no Phase 1 -> Phase 2 gap
+     * that short in the history (198-300 s with Twink fought) - and the full search locked 4.9 s after it, 12.3 s after the Charge: no T1 beep): when the time
+     * since Phase 1's lock is under FBH_TWINK_S (Twink skipped, a teleport) or unknown, the full search goes first (13:59 4.7 s, 11-29 18:17 5.8 s in replay); with
+     * Twink fought the history window stays first (its hits 2.3-9.2 s; the full search first cost 3-6 s on two of three such reads) */
+    if (SW && SW.how === 'p1' && !SW.histOnly && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {
+      const R = CHG.replay, hs = R ? R.histSec : SW.tt != null && CHG.trig ? (CHG.trig.t - SW.tt) / 1000 : null;
+      if (!(R && R.histFirst) && (hs == null || hs < FBH_TWINK_S)) { if (!R) slog('fbStreamSkipped', { hi: SW.hi, sec: hs != null ? +hs.toFixed(1) : null, why: 'Phase 1 to Phase 2 in under ' + FBH_TWINK_S + ' s (Twink skipped?): the full search first (the history window, then the whole window, after it if it does not lock)' }); SWlate = SW; SW = null; }
+      else { SWlate = SW; SW = Object.assign({}, SW, { histOnly: true }); } }
     if (SW && SW.how !== 'p1' && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {     /* v187: Phase 1's stream goes first on Phase 2 T1 (11-29 14:39: the full search failed, the window locks in ~3 s) */ slog('fbStreamSkipped', { hi: SW.hi, why: 'past the in-fight window: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
     // v153 (console 11-25 17:14 T4 after T3's hit: the stream from T2's lock took 7.3 s, the full search ~3 s): after a hit with no fresh lock
     // since, the stream is not searched (nor the weak window below)
@@ -815,7 +824,7 @@ if (window.__chgDebug) {
           // (the pictures one frame early only after a strong miss: replays, the one shifted lock had 4405 / 1.47x as placed;
           // a weak or a same-stream miss goes straight to the wide window, ~2 s sooner)
           if (!(T0 && T0.sc >= FBS_MIN)) break; } }
-      if (!hist && SW.histOnly) { CHG.info.stream = { from: (SW.seed >>> 0).toString(16).padStart(8, '0'), hi: SW.hi, ms: Math.round(performance.now() - t0s), locked: false, histOnly: true, tries }; if (!CHG.replay) slog('chargeStream', CHG.info.stream); return null; }     // v195
+      if (!hist && SW.histOnly) { CHG.info.stream = { from: (SW.seed >>> 0).toString(16).padStart(8, '0'), hi: SW.hi, ms: Math.round(performance.now() - t0s), locked: false, histOnly: true, tries }; if (HW) CHG.info.stream.histWin = { sec: HW.sec, n: HW.n, seeds: HW.cands.length, ranges: HW.ranges.length, locked: false }; if (!CHG.replay) slog('chargeStream', CHG.info.stream); return null; }     // v195
       if (!hist) for (const d of fast ? [0] : [0, -1]) { if (d && typeof fbShiftG !== 'function') break;
         const r2 = await chgSearch(d ? await chgMapsA(fbShiftG(G, d), cen, CHG_N) : maps, { cands: wc, stream: true }), q = rOf(r2);
         tries.push({ d, best: r2.top[0] && Math.round(r2.top[0].sc), ratio: +q.toFixed(2), seed: r2.top[0] && (r2.top[0].seed >>> 0).toString(16) });
@@ -895,7 +904,7 @@ if (window.__chgDebug) {
     // v158 (console 11-26 10:39 T1: the full search's best was the true seed at 1.8, the late window took 8.7 s and the re-read that locked
     // it came after Bowser's hit): only when the full search has no near-lock (its best under FBS_LATE_Q), and the window once (~2 s)
     const fullQ = (() => { const T = res.top; if (!T || !T[0]) return 0; const b = res.fb1 ? T[1] : chgRunnerUp(T); return b && b.sc > 0 ? T[0].sc / b.sc : 99; })();
-    if (SWlate && !chgLockOk(res, !!res.fb1) && fullQ < FBS_LATE_Q) { const fullBest = res.top && res.top[0] ? { seed: (res.top[0].seed >>> 0).toString(16).padStart(8, '0'), score: Math.round(res.top[0].sc) } : null; const r3 = await streamTry(SWlate, false, true);
+    if (SWlate && !chgLockOk(res, !!res.fb1) && fullQ < FBS_LATE_Q) { const fullBest = res.top && res.top[0] ? { seed: (res.top[0].seed >>> 0).toString(16).padStart(8, '0'), score: Math.round(res.top[0].sc) } : null; const r3 = await streamTry(SWlate, false, SWlate.how !== 'p1');     /* v251: Phase 1's window keeps its history pass */
       if (!CHG.replay) slog('fbStreamLate', { hi: SWlate.hi, fullQ: +fullQ.toFixed(2), locked: !!r3, full: fullBest, seed: r3 && r3.top[0] ? (r3.top[0].seed >>> 0).toString(16).padStart(8, '0') : null }); if (r3) res = r3; }
     // v114 (console fb1810): on the backup T7 a no-lock is searched again on the pictures one / two frames off (chgFb2Wide)
     if (chgP().id === 'fb2' && chgFb2Wide() && !chgLockOk(res)) {
