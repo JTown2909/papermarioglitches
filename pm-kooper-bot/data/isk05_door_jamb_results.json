@@ -1,0 +1,85 @@
+{
+ "target": "isk_05 lower (near-camera) door-frame corner (498,-287), door shut",
+ "reach": {
+  "positions": 50400,
+  "closest_to_corner_landing": 11.24,
+  "closest_floor": 15.38,
+  "max_behind": -9.84
+ },
+ "kooper_all_acts": {
+  "spots": 60,
+  "runs": 21600,
+  "hits": []
+ },
+ "partners_goombario_bombette_parakarry": {
+  "spots": 30,
+  "runs_each": 2160,
+  "hits": []
+ },
+ "wall_pin": {
+  "spots": 12,
+  "frames": 414720,
+  "hits": [],
+  "closest": [
+   11.238586897674786,
+   {
+    "spot": [
+     502.7099914550781,
+     -303.04638671875,
+     0.0
+    ],
+    "pin": 106.35820308772475,
+    "P": 4,
+    "deg": 30,
+    "act": "jump",
+    "mag": 30,
+    "f": 9,
+    "p": [
+     492.3493347167969,
+     31.83197593688965,
+     -296.7147216796875
+    ],
+    "behind": -11.388281616210936
+   }
+  ]
+ },
+ "forced_speed": {
+  "spots": 10,
+  "hits": 272,
+  "exitfloor_hits": 0,
+  "min_speed_far_right_corner": 26,
+  "min_speed_left_void": 100
+ },
+ "hits_p2": {
+  "cal": {
+   "ax": -131.55792352080283,
+   "ay": 139.97029431996663
+  },
+  "spots": 60,
+  "hits": []
+ },
+ "hits_p1": {
+  "cal": {
+   "ax": -131.55792352080283,
+   "ay": 139.97029431996663
+  },
+  "spots": 30,
+  "hits": []
+ },
+ "hits_p3": {
+  "cal": {
+   "ax": -131.55792352080283,
+   "ay": 139.97029431996663
+  },
+  "spots": 30,
+  "hits": []
+ },
+ "hits_p4": {
+  "cal": {
+   "ax": -131.55792352080283,
+   "ay": 139.97029431996663
+  },
+  "spots": 30,
+  "hits": []
+ }
+}

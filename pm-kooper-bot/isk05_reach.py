@@ -9,7 +9,9 @@ from pm import player, where
 e = Emu('pm-jp.z64', '/dev/shm/pmbot/i05r%d' % os.getpid())
 S.CAL['ax'], S.CAL['ay'] = S.calib(e)
 pts = []
-for (x0, z0, y0) in ((462, -285, 25.0), (440, -300, 25.0), (420, -320, 0.0), (440, -340, 0.0)):
+STARTS = [tuple(float(v) for v in t.split(',')) for t in os.environ['STARTS'].split()] if os.environ.get('STARTS') else \
+    [(462, -285, 25.0), (440, -300, 25.0), (420, -320, 0.0), (440, -340, 0.0)]
+for (x0, z0, y0) in STARTS:
     S.setup(e); S.put(e, x0, z0, y0); sp = '/dev/shm/pmbot/i05reach.st'; e.save(sp)
     for b in (0, S.Z):
         for deg in range(0, 360, 5):

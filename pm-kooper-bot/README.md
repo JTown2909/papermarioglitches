@@ -4030,3 +4030,37 @@ movement there wasn't searched.
 
 Scripts (run with cwd = the bot working copy): `isk05_make_state.py` (entry state, `PARTNER`), `dump_collision_isk05.py`,
 `isk05_reach.py`, `isk05_slit_search.py`, `isk05_force.py`, `isk05_figure.py`. Results: `data/isk05_slit_results.json`.
+
+### The lower part of the door frame (near-camera jamb)
+
+**Question:** can Mario clip through the bottom of the door frame instead, at the jamb nearer the camera?
+**Answer: no.** With the door shut as after the ambush, Mario can't get closer than 11.2 units to that corner, and nothing
+gets behind the frame into the exit passage.
+
+**The corner** is at (498, −287). Three pieces of collision meet there:
+- the shut door (collider 2) on one side;
+- the sloped back wall (wall 5), running from (498, 25, −287) down to (580, 0, −335);
+- the landing's front side face (collider 10, (477, −317)–(498, −287), y 0–25), the "step" under the doorway.
+
+The passage's right side wall (collider 3, (523, −244)–(498, −287)) is one-sided and faces into the passage. So a Mario who
+got past the corner at floor level would not be stopped by it. That is why this corner was worth checking.
+
+**Searches** (door shut, same hit rule as above). Start spots came from a new reach map with starts around the landing
+and the floor under it: 50,400 positions. The closest Mario got by walking and spinning was 11.2 units from the corner on
+the landing and 15.4 on the floor. He never got behind the back-wall line (best −9.8).
+
+| Search | What | Hits |
+|---|---|---|
+| `isk05_slit_search.py`, Kooper | the 60 reachable spots nearest the corner (landing and floor, within 40 units) × 36 directions × stick 80 and 30 × walk / spin / jump / hammer / Kooper (21,600 runs) | 0 |
+| same, Goombario / Bombette / Parakarry | the 30 nearest spots × 36 directions × 2 strengths, partner ability (2,160 runs each) | 0 |
+| `isk05_pin.py` (wall pin) | the 12 nearest spots: stick held into the corner, square into the back wall or into the landing's side face for 4 or 12 frames, then every 15° × walk / spin / jump / tapped stick × 2 strengths (414,720 frames) | 0 |
+| `isk05_force.py` | the 10 nearest spots: jumps into the frame with Mario's speed held by RAM at 4–160 | never the exit floor: ≥ 26 slides along wall 5 into the far right room corner, ≥ 100 ends up behind the left wall |
+
+The closest real attempt is 11.24 units. Mario stands on the floor at (502.7, −303.0) under the corner, holds the stick
+into the landing for 4 frames, then does a light jump toward world angle 30°. He hops up against the landing's front
+corner at (492.3, −296.7) and drops back. Holding the stick straight into the corner doesn't press him in either: the
+sloped wall deflects him, and he slides off along it.
+
+**Video:** `videos/isk05_door_jamb_attempt.mp4` replays that attempt from the room entry. An overlay shows the distance
+from Mario's centre to the corner and the inputs. It is rendered by `isk05_video.py` (`MODE=jamb JPLAN=502.7,-303.0,106.36,4,30,2,30`).
+Results: `data/isk05_door_jamb_results.json`.

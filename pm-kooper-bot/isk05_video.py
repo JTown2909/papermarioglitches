@@ -14,7 +14,10 @@ from pm import player, PLAYER, PS_CURSPEED
 S.CAL['ax'], S.CAL['ay'] = -131.55792352080283, 139.97029431996663
 e.w32(e.u32(S.GCOLL + 4) + 2 * 0x1C, 0)     # door collider solid, as after the Stone Chomp ambush (the door model still draws open)
 e.step(0, 0, 0, 2)
+JAMB = MODE.startswith('jamb')
+def jd(x, z): return math.hypot(x - 498, z + 287)
 def w8(x, z):
+    if JAMB: return jd(x, z)
     ax, az, bx, bz = 429, -270, 455, -262; dx, dz = bx - ax, bz - az
     t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return math.hypot(x - ax - t * dx, z - az - t * dz)
 n = [0]; best = [99.0]
@@ -24,10 +27,32 @@ def grab(inp, title, note=''):
     d.rectangle([0, 0, 640, 58], fill=(0, 0, 0)); d.rectangle([0, 430, 640, 480], fill=(0, 0, 0))
     d.text((8, 6), title, fill=(255, 220, 120)); d.text((8, 24), note, fill=(255, 255, 255))
     d.text((8, 40), 'frame %d   input: %s' % (n[0], inp), fill=(180, 230, 255))
-    d.text((8, 436), 'Mario centre to the invisible wall sealing the slit: %.1f units (closest %.1f)' % (dist, best[0]), fill=(255, 255, 255))
+    lab = 'Mario centre to the lower door-frame corner (498,-287): %.1f units (closest %.1f)' if JAMB else 'Mario centre to the invisible wall sealing the slit: %.1f units (closest %.1f)'
+    d.text((8, 436), lab % (dist, best[0]), fill=(255, 255, 255))
     d.text((8, 454), 'x %.1f  y %.1f  z %.1f   speed %.1f' % (p['x'], p['y'], p['z'], p['speed']), fill=(200, 200, 200))
     im.save(os.path.join(OUT, 'f%04d.png' % n[0])); n[0] += 1
-if MODE == 'closest':
+def goto(tx, tz, T, note, mag=80):
+    for f in range(200):
+        p = player(e); dx, dz = tx - p['x'], tz - p['z']
+        if math.hypot(dx, dz) < 2.5: break
+        sx, sy = S.stick(math.degrees(math.atan2(dz, dx)) % 360, mag if math.hypot(dx, dz) > 8 else 30)
+        e.step(0, sx, sy, 2); grab('stick (%d,%d)' % (sx, sy), T, note)
+    for i in range(8): e.step(0, 0, 0, 2); grab('-', T, note)
+if MODE == 'jamb':
+    T = 'isk_05 Pyramid Stone Room: closest real attempt at the lower door frame'
+    J = [float(v) for v in os.environ['JPLAN'].split(',')]      # tx, tz, pin_deg, P, deg, act(0 walk 1 spin 2 jump 3 tap), mag
+    for i in range(15): e.step(0, 0, 0, 2); grab('-', T, 'room entry; door collision shut as after the Stone Chomp ambush (model still drawn open)')
+    goto(J[0], J[1], T, 'walk down off the landing to the floor right under the near door jamb')
+    psx, psy = S.stick(J[2], 80)
+    for f in range(int(J[3])): e.step(0, psx, psy, 2); grab('stick pinned into the jamb (%d,%d)' % (psx, psy), T, 'pin against the lower door frame')
+    sx, sy = S.stick(J[4], int(J[6])); act = int(J[5])
+    for f in range(30):
+        b = (0x80 if act == 2 and f < 6 else 0) | (S.Z if act == 1 and f < 2 else 0)
+        tap = act == 3 and f % 2
+        e.step(b, 0 if tap else sx, 0 if tap else sy, 2)
+        grab(('A + ' if b & 0x80 else 'Z + ' if b else '') + ('neutral' if tap else 'stick (%d,%d)' % (sx, sy)), T, 'turn and %s from the pin' % ['walk', 'spin', 'jump', 'tap'][act])
+    for i in range(25): e.step(0, 0, 0, 2); grab('-', T, 'no clip: Mario got no closer than %.1f units to the corner, still in the room' % best[0])
+elif MODE == 'closest':
     T = 'isk_05 Pyramid Stone Room: closest real attempt at the slit'
     for i in range(20): e.step(0, 0, 0, 2); grab('-', T, 'room entry; door collision shut as after the Stone Chomp ambush (model still drawn open)')
     sx, sy = S.stick(72, 80)
