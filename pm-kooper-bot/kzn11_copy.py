@@ -67,6 +67,7 @@ def copy_route(e, P=None, inputs=None, log=None, on_land=None, start_f=0, start_
             sx, sy = stick_to(e, tx, tz)
         if b & A_BTN == 0 and f <= a_until and ph in (0, 1, 2): b |= A_BTN
         if inputs is not None: inputs.append((b, sx, sy))
+        if log: log(e, f, p, b)
         e.step(b, sx, sy, 2); f += 1
         m = e.s16(GAME_MODE); q = player(e)
         if log is not None: log.append((f, round(q['x'], 1), round(q['y'], 1), round(q['z'], 1), q['action'], ph))
