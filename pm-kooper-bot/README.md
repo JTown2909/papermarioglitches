@@ -3907,3 +3907,43 @@ Ideas that were ruled out:
 - `c8_video.py`: renders a route to mp4.
 - Videos: `videos/c8_kpa111_dry_bones_spin_route.mp4`, `videos/c8_kpa115_hammer_bros_spin_route.mp4`, plus the two
   failure clips.
+
+## Dry Dry Ruins Pyramid Stone Room (isk_05): the slit by the exit
+
+**Question:** can the slit in the wall beside the way out be clipped through or climbed?
+**Answer: no.** It is sealed by an invisible wall Mario can't get within about 12 units of. There is also nothing
+useful behind it except, at most, the exit passage, and nothing realistic reaches that.
+
+**The room** (decomp `isk_05`, "Pyramid Stone Room"): one exit, a walk exit to isk_04 on the passage floor
+(collider 0). Breaking the Super Hammer block starts the Stone Chomp ambush: the door (collider 2, (455,−262)–(498,−287),
+y 25–85) slams shut and only opens again if you win. Fleeing leaves it shut. So a way through here would skip the Stone
+Chomp fight.
+
+**The slit** (figure `figures/isk05_door_slit.png`, collision `data/isk05_collision.json`):
+- It is the small wedge between the left room wall, the short wall stub left of the door ((440,−254)–(455,−262)) and
+  invisible wall 8 (flag 0x8000, (429,−270)–(455,−262), y 25–174, up to the ceiling). Its sides are about 19, 17 and
+  27 units, too small for Mario's collision even if it were open.
+- The landing floor (collider 10) pokes out behind the walls there, and the passage side walls (collider 3) are one-sided.
+  So a Mario who got behind the back wall at that corner could walk into the passage and out. That is why it looked
+  promising.
+- The walls go up to the ceiling (y 174), so there's nothing to climb to.
+
+**Searches** (Speedy Spin, Super Hammer, door shut as after the ambush; a hit = Mario behind the back-wall line, on the
+exit floor, any map change, y < −5 or > 90). Start spots were only ones Mario really reached (`isk05_reach.py`: 40,320
+positions from walking and spinning everywhere). The closest he gets is 12.4 units from wall 8, 13 from the left door
+jamb and about 10 from the door:
+
+| Search | What | Hits |
+|---|---|---|
+| `isk05_slit_search.py`, Kooper | 159 reachable spots within 28 units of the door / wall 8 × 72 directions × stick 80 and 30 × walk / spin / jump / hammer / Kooper C-down (114,480 runs) | 0 |
+| same, Parakarry (`PARTNER=4`) | 60 spots × 72 directions × 2 strengths, Parakarry's carry | 0 |
+| `isk05_force.py` | 30 spots: jumps into the door / wall 8 with Mario's speed held by RAM at 4–160 | only at speed ≥ 80 near the slit (lands in the void behind the left wall, no floor), or ≥ 26 sliding into the far right room corner; never the passage |
+
+Mario's real top speed here is about 11 (Speedy Spin), and Lakilester isn't available in Chapter 2. So none of the
+forced-speed hits can happen in a run, and none of them reaches the exit floor anyway.
+
+Not covered: the room's far right corner at (580,−335). It only leaked at forced speeds of 26 or more, and normal
+movement there wasn't searched.
+
+Scripts (run with cwd = the bot working copy): `isk05_make_state.py` (entry state, `PARTNER`), `dump_collision_isk05.py`,
+`isk05_reach.py`, `isk05_slit_search.py`, `isk05_force.py`, `isk05_figure.py`. Results: `data/isk05_slit_results.json`.
