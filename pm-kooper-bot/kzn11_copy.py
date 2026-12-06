@@ -12,7 +12,7 @@ def default_params():
                 land_spin=2, spin_len=30, nospin_before=40.0, nospin_lastjump=24, lane_gain=1.5, lane_max=20, run_lead=6, edge=8.0, jumps=None, jrel=(14, 50, 88), mount_x=330.0, mount_rel=110, mount_delay=0, jit=None, gap_jit=0,
                 ride=((405, 62), (455, 108), (780, 118), (840, 60), (920, 0)), maxf=700)
 
-def copy_route(e, P=None, inputs=None, log=None, on_land=None, start_f=0, start_ph=0, stop_safe=False, nofire=False):
+def copy_route(e, P=None, inputs=None, log=None, on_land=None, on_frame=None, start_f=0, start_ph=0, stop_safe=False, nofire=False):
     """run the policy from the current state (normally the entry state, frame 0).
     on_land(e, f): called once on the island landing frame (e.g. to randomise the bubbles).
     returns dict(result=exit|battle|fire|lava|timeout|safe, f=frame, mind, chased, land, mount)"""
@@ -67,7 +67,7 @@ def copy_route(e, P=None, inputs=None, log=None, on_land=None, start_f=0, start_
             sx, sy = stick_to(e, tx, tz)
         if b & A_BTN == 0 and f <= a_until and ph in (0, 1, 2): b |= A_BTN
         if inputs is not None: inputs.append((b, sx, sy))
-        if log: log(e, f, p, b)
+        if on_frame: on_frame(e, f, p, b)
         e.step(b, sx, sy, 2); f += 1
         m = e.s16(GAME_MODE); q = player(e)
         if log is not None: log.append((f, round(q['x'], 1), round(q['y'], 1), round(q['z'], 1), q['action'], ph))
