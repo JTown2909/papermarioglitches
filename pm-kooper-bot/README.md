@@ -3895,6 +3895,56 @@ Ideas that were ruled out:
   - spin left: no exit
   - spin up: best
 
+### Long-run ranking without standing still (`c8_rank.py`)
+
+The tables above fix the start frame. A real run doesn't, and the runner never stands still on purpose. So each
+strategy was replayed many times. Every replay draws a random gRandSeed (DIAGNOSTIC, as above) and random human
+timing:
+- a press with nothing to time it against after the room appears comes 0–10 frames late (uniform);
+- a press timed by sight (Mario's position, the end of the fast spin) is off by 0 (40%), ±1 (20% each) or
+  ±2 frames (10% each);
+- no strategy waits: either the first press is that reaction, or the stick is held through the door so Mario runs
+  from his first free frame. Holding the stick through the door makes the run start frame-exact
+  (kpa_115: Mario moves on frame 1; kpa_111: on frame 12).
+
+Expected time counts a failure (a battle) as 600 frames (20 s); the ranking doesn't change between 300 and 900.
+
+**kpa_115 (Hammer Bros)**: success is set by the frame Mario touches the statue. Touching it on frames 40–43 is
+91–100%, 38–39 is 0–1%, 35 is 100% but 34 and 36 are 69–77%. So the best route aims at frames 40–43 and gets there
+from a frame-exact start (`c8_rank.py 115 ... 500`):
+
+| strategy | success | mean exit | expected time |
+|---|---|---|---|
+| **hold up-right (74,27) through the door, run 10 frames, Z; A after 20 frames of spin; then as before** | **95.0%** (475/500) | 166.5 | **197** |
+| same, Z after 5 frames of running (spin 18) | 75.6% | 159.5 | 306 |
+| old route, Z on reaction (no held stick) | 66.0% (43 of the misses are jumps that miss the statue line) | 159.8 | 364 |
+| run then spin with no jump | 0% (the spin misses the statue) | – | – |
+
+Sweep of the run length (spin 18, 80 replays each): run 4–6 frames 75–79%, run 7–8 46–58%, run 11–13 80–84%.
+With spin 19–21 (200 each), run 10 frames is best: 87.5 / 94 / 92.5%. Run 9 and 12 are 77–85%.
+
+How to do it (`videos/c8_kpa115_run_spin_route.mp4`):
+1. Hold up-right (stick about 74,27) through the door so Mario runs in at once.
+2. After about 1/3 s of running (10 frames, about 43 units; see the video for where Mario is), press
+   **Z**.
+3. Let the fast part of the spin finish (about 20 frames), then press **A** while holding right, slightly up
+   (79,14), for 5 frames.
+4. Hold right into the statue (touching it on frames 40–43) and mash Z with up when control returns.
+
+It costs about 7 frames over the old fixed-start best, and removes the start-frame gamble.
+
+**kpa_111 (Dry Bones)**: the misses come from Dry Bones #2's random wander, not from timing, so no start or press
+timing changes the odds (`c8_rank.py 111`):
+
+| strategy | success | mean exit | expected time |
+|---|---|---|---|
+| **hold right, slightly up (78,17) through the door, Z after 4 frames of running, then as before** | 91.8% (597/650) | **203.5** | 253 |
+| old route, Z on reaction | 92.5% (601/650) | 208.3 | 253 |
+| held stick, Z after 1 / 2 / 3 / 6 / 8 frames (150 each) | 91 / 89 / 93 / 91 / 79% | 203–206 | – |
+
+The odds are the same within noise; the held-stick start is about 5 frames faster on a success, so it's the pick
+(`videos/c8_kpa111_run_spin_route.mp4`). Pressing Z later than about 6 frames into the run starts to cost odds.
+
 ### Files
 
 - `c8_make_state.py`: builds the room-entry savestates (boots and hammer 2, Speedy Spin equipped, no other badges).
@@ -3905,6 +3955,7 @@ Ideas that were ruled out:
 - `c8_fastsearch.py`: spin → jump → walk grid to the statue face, enemies parked (geometry only).
 - `c8_cue111.py`: the wait-for-the-throw test.
 - `c8_video.py`: renders a route to mp4.
+- `c8_rank.py`: long-run ranking of strategies over seeds and human timing.
 - Videos: `videos/c8_kpa111_dry_bones_spin_route.mp4`, `videos/c8_kpa115_hammer_bros_spin_route.mp4`, plus the two
   failure clips.
 
