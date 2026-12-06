@@ -21,7 +21,7 @@ def work(a):
     e = make_emu('cm%d_%d' % (os.getpid(), wid)); out = []
     for s in seeds:
         e.load(land_path); set_bubbles(e, random.Random(s))
-        r = copy_route(e, P, start_f=land_f, start_ph=3, nofire=nofire); r['seed'] = s; out.append(r)
+        r = copy_route(e, P, start_f=land_f, start_ph=3, nofire=nofire, stop_safe=nofire); r['seed'] = s; out.append(r)
     return out
 
 def mc(N, P, nofire=False, S0=1000, tag='x'):
@@ -34,9 +34,10 @@ def mc(N, P, nofire=False, S0=1000, tag='x'):
     cnt = {}
     for r in res: cnt[r['result']] = cnt.get(r['result'], 0) + 1
     fs = sorted(r['f'] for r in res if r['result'] == 'exit')
+    enc = sum(1 for r in res if r['result'] == 'battle')
     md = {i: sorted(r['mind'][i] for r in res if r.get('mind')) for i in (100, 101)}
     q = lambda v: [v[int(len(v) * p)] for p in (0, .01, .05, .5)] if v else None
-    return {'land': lf, 'n': len(res), 'counts': cnt, 'exit_f': [fs[0], fs[len(fs) // 2], fs[-1]] if fs else None,
+    return {'land': lf, 'n': len(res), 'battle_rate': round(enc / len(res), 4), 'counts': cnt, 'exit_f': [fs[0], fs[len(fs) // 2], fs[-1]] if fs else None,
             'mind_q': {i: q(v) for i, v in md.items()},
             'bad': [(r['seed'], r['result'], r['f'], r.get('x')) for r in res if r['result'] != 'exit'][:8]}
 
