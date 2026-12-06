@@ -103,7 +103,13 @@ const CHG_PROF = {
   // through the fight; the T3 / T5 locks check the carry or start it again.
   jr: { id: 'jr', turn: null, cams: () => CHG_CAMS, mario: () => CHG_MARIO, bright: () => CHG_BRIGHT_JR, bolts: false, early: false, offs: [24, 25], effects: [0, 1], trigLo: 5, trigHi: 25, trigN: true, tol: () => 1.5, trigMin: 250, trigMax: 1000, baseMin: 30, shape: true } };
 // v85, Normal Boots Hallway T1 (route step chg 'nbhw'): the Hallway's reader (hw), the lock handed to jrLock (jr_live.js, HW_SEQ_NB)
-CHG_PROF.nbhw = Object.assign({}, CHG_PROF.hw, { id: 'nbhw', turn: null });
+/* v252 (console 12-06 14:20 Hallway T1: a lock on the 5th placement, 7.5 s after the rays; over the 24 uploaded Normal Boots Hallway
+ * reads 15 first placements failed, 14 of them the same way: a skip put at game frame 8, the locking placement had none). With Goombario
+ * out the burst runs 2-3 levels above CHG_BRIGHT on frames 7-19 (the 24 locked placements' mean, sd 0.4-1.4 there), so the DP met the
+ * brighter pictures by placing them a frame later. Its own curve: the mean of the 24 locked placements, frames 3..45 */
+const CHG_BRIGHT_NBHW = [7.5, 13.1, 20, 29, 37.6, 45.1, 50.1, 51.6, 52.7, 55.7, 58.2, 59.1, 61.1, 63.7, 63.7, 64.1, 63.2, 63, 60.1, 57.9, 54, 48, 42.7,
+  34.6, 25.7, 18.3, 14.2, 8.4, 3.4, 2.2, 4.9, 8.1, 8.7, 7.7, 6.1, 5.9, 5.8, 5.7, 5.7, 5.5, 5.4, 5.2, 5.1];
+CHG_PROF.nbhw = Object.assign({}, CHG_PROF.hw, { id: 'nbhw', turn: null, bright: () => (window.__nbhwOldBright ? CHG_BRIGHT : CHG_BRIGHT_NBHW) });     // (__nbhwOldBright: tests)
 /* the burst's first picture (frame 3) comes 13 game frames after the bar hides for the Charge confirm: 433-478 ms on the
  * 7 route clips and the first live attempt. hw: the trigger only counts trigMin..trigMax ms after a hide that ended a
  * real bar-up (600+ ms, as hudWatch's barHide); a flicker of the coin box never arms it, and a hide with no burst in

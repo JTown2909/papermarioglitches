@@ -28,7 +28,7 @@ const replay = async (b, cap, o) => { const p = await b.newPage(); await p.addIn
       st.msg = null; st.lock = null; st.plan = { tMade: performance.now(), w: { start: 939, end: 941, length: 3 }, target: 940, tPress: performance.now() + 11800, prof: 'fb2', later: { waitS: 11.8, pFrom: 0.41 }, mix: { p: 0.91, pp: 0.97, win: 3, doubt: 0, groups: 124, zw: true } };
       try { ev('render()'); } catch (e) {} const h = document.getElementById('headline').textContent; st.plan.later = null; try { ev('render()'); } catch (e) {} const h2 = document.getElementById('headline').textContent; st.plan = null; return { h, h2, v: T.VERSION }; });
     ok(/better window about 12 s on/.test(r.h) && /41%/.test(r.h) && !/better window/.test(r.h2), 'the look-ahead T7 plan\'s header says it waits (' + r.h + ')');
-    ok(r.v === 'v251', 'VERSION v251');
+    ok(+String(r.v).slice(1) >= 251, 'VERSION v251 or later (' + r.v + ')');
     ok(!errs.length, 'no page errors ' + errs.join(' | ')); await p.close(); }     // (render's strip needs a whole plan: its throw on this stub is caught; the headline is set before it)
   for (const [f, seed, histSec, missed] of READS) {
     const path = U + '/' + f; if (!fs.existsSync(path)) { console.log('skip ' + f + ' (not on this machine)'); skipped++; continue; }

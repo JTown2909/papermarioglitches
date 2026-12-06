@@ -6817,3 +6817,26 @@ Test: `test_v249_nbg.js` (`window.__noNbgCarry` turns the window off; `__nbgCarr
   full), so the outcome could not be checked against the picture. The recovery after it (waiting out Phase 1, the 81 s break, the step
   to Phase 2 T1 by the burst) behaved.
 - No other faults in the log: all four Jr. Close Calls dodged, the Hallway, Phase 2 T2-T4 and T6 locked on the first read.
+
+## v252 (console 12-06 14:20, Normal Boots Goombario run on v250)
+
+- **Hallway Charge reads placed the burst a frame late.** Hallway T1's read locked only on its 5th placement, 7.5 s after the rays
+  (the lock-by limit is 10.5 s); T4's needed a re-read. Over the 24 uploaded Normal Boots Hallway reads (`nbhw`), 15 first
+  placements failed, 14 of them the same way: the DP put a skip at game frame 8 and the locking placement had none. With Goombario
+  out, the burst runs 2-3 levels above `CHG_BRIGHT` on frames 7-19 (the 24 locked placements: sd 0.4-1.4 there), so the DP met the
+  brighter pictures by moving them a frame later. `nbhw` now has its own curve, `CHG_BRIGHT_NBHW`, the mean of those 24 locked
+  placements (frames 3..45). Replayed (6 re-reads allowed): all 25 kept `nbhw` captures lock on the **first** placement with the
+  same seed as before (old: 15 on a re-read, up to the 5th; 14:20 T1 9.1 s -> 2.1 s). The curve is fitted on the same reads it is
+  checked on. `window.__nbhwOldBright` restores the old curve (tests). Ultra Boots Hallway (`hw`) keeps `CHG_BRIGHT`.
+- **Not page faults** (log + video):
+  - Jr. T2 box A: the plan made on Goombario's read was a 1-frame window, 41% with the press spread (96% on a perfect press);
+    no wider window was left in the box after the read. The press was +2.02: hit. It beeped because "Best chance" is 0.4.
+  - Hallway Time Out: plan 95% (3 frames), press +1.79: missed.
+  - Phase 1: three Super Charge reads dropped ("Phase 1 Super Charge") is the holding step working as designed (v217/v232).
+  - Phase 2: the step by hand to T2 came before the page would have moved on its own (at T2's Super Charge, 3 hides after the break).
+  - Phase 2 T2 box A: 62% plan (65% on a perfect press, 54 states right after the lock), press +0.43: Bowser's Fire Breath, KO,
+    Life Shroom.
+  - Phase 2 T3 box A read at +73.3, 10 frames before the plan: the video shows the box closed about 0.2 s after it opened, so the
+    press was early (Bowser powered up with the Star Rod; no attack).
+  - The log and video end at phase 2 T4's menu.
+- `test_v252.js`; `test_v251.js` accepts VERSION v251 or later.
