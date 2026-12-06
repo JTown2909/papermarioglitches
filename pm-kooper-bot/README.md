@@ -3996,5 +3996,15 @@ forced-speed hits can happen in a run, and none of them reaches the exit floor a
 Not covered: the room's far right corner at (580,−335). It only leaked at forced speeds of 26 or more, and normal
 movement there wasn't searched.
 
+**Videos:**
+- `videos/isk05_closest_attempt.mp4`: the closest real approach. From the room entry with the door shut, a Speedy Spin
+  chain toward world angle 72° (stick about (−17, 78)) pins Mario 12.4 units from the invisible wall, which is as close
+  as any of the searches got. An overlay shows the distance and the inputs.
+- `videos/isk05_forced_speed.mp4`: **RAM-forced, not possible in a run.** A jump from the landing at 110° with Mario's
+  speed held at 80 by memory writes passes the slit corner and falls into the void behind the left wall, not the exit
+  passage.
+- Both are rendered by `isk05_video.py` (`MODE=closest|forced`). Its door collision is shut by a RAM write, but the door
+  model is still drawn open.
+
 Scripts (run with cwd = the bot working copy): `isk05_make_state.py` (entry state, `PARTNER`), `dump_collision_isk05.py`,
 `isk05_reach.py`, `isk05_slit_search.py`, `isk05_force.py`, `isk05_figure.py`. Results: `data/isk05_slit_results.json`.
