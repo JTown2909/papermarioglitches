@@ -3799,3 +3799,111 @@ Files:
 - `kzn11_sweep.py`.
 - `kzn11_perturb.py`.
 - `kzn11_video.py`.
+
+## Bowser's Castle statue rooms with Speedy Spin (kpa_111 Dry Bones room, kpa_115 Hammer Bros room)
+
+Two Chapter 8 rooms where you push a Bowser statue while enemies throw things at you. Both were searched in the emulator
+with Speedy Spin equipped. Frames below are game frames (30 per second), counted from the first frame of the room.
+Success rates are over random RNG seeds: gRandSeed is overwritten in the test (`c8_sim.py`) only to stand in for the
+run's unknown RNG. The route inputs never depend on the seed.
+
+Why both rooms fail the same way: once the 20-frame push is held, the push script locks Mario's input for 100 frames.
+During that lock Mario moves with the statue and cannot be hit. The **first frame you have control again** is the
+dangerous one. A projectile that was already falling on Mario's spot hits him on that frame, and nothing you press on
+that frame can stop it. Spinning only bounces projectiles away with Spin Attack or Dizzy Attack equipped, which this
+loadout doesn't have. So consistency comes down to *when* control returns compared with the enemy's throw cycle.
+
+### kpa_111: the Dry Bones room after the 4 cannons (push the left statue to the right)
+
+**Route** (`c8_eval.py` program; stick values out of 80, positive y is up):
+1. When Mario can first move (game frame 11 of the room), hold right and slightly up (about 12°) and press **Z**.
+2. When the fast part of the spin ends (22 frames, about 0.7 s), press **A** to jump. That cancels the slow tail.
+   Hold up-right (about 20°) for about 25 frames.
+3. Hold right, slightly up (stick 80,20), into the statue's left face. Contact is at game frame 79 and the push starts.
+   Keep holding right through the push.
+4. When control returns, mash **Z** while holding **up**. Mario spins up through the opening and the room ends at
+   frame **202**.
+
+`[[32,78,17,22],[128,75,27,1],[0,75,27,25],[0,80,20,136]] + [[32,0,80,1],[0,0,80,1]]*8 + [[0,0,80,30]]`, pre 11.
+
+| route | exit frame | success |
+|---|---|---|
+| naive walk + mash Z/up at control return | 237 | 175/200 (87.5%) |
+| naive walk, no mash | 239 | 81/100 |
+| **Speedy Spin route** | **202** (−35 frames) | **285/300 (95%)**: pre 11/12/13 = 95/98/92 % |
+
+Timing robustness: the spin route was also tested with the jump 2 frames early or late, the up-right hold 5 frames
+shorter or longer, and the start up to 2 frames late (32 seeds each). It succeeded 813/864 (94%) overall:
+- Jumping 2 frames **early** costs 4 frames and drops to about 88%.
+- Jumping 2 frames late costs 2 frames and still succeeds 93–97%.
+- The up-right hold length doesn't matter.
+
+If Z is pressed before Mario can move (pre 9–10), the spin is dropped. Mario then walks into Dry Bones #1's first bone
+(thrown at a fixed time from the start of the room) and it fails 100% of the time. So press Z when Mario is able to
+move, not before.
+
+**Remaining failure (about 5%)**: Dry Bones #2 (the right one) throws every 27 frames while Mario is in its range. Its
+phase depends on when it first notices Mario, which comes from its random wander and facing. If it throws 16–20
+frames before control returns, the bone lands on Mario's end spot exactly on the first free frame
+(`videos/c8_kpa111_failure_bone_at_control_return.mp4`).
+
+Ideas that were ruled out:
+- Waiting at the statue face for a throw first (`c8_cue111.py`): Mario can be hit while standing there, so every seed
+  fails.
+- Escaping the bone's reach: Mario's end spot is fixed at about (314, 13–33) and stays inside Dry Bones #2's 180-unit
+  range.
+- Contact heights from z 13 to 39: same rate.
+
+### kpa_115: the Hammer Bros + Bowser statue push room (push the middle statue to the right)
+
+**Route**:
+1. Hold up-right (about 20°, stick 74,27) and press **Z** right away.
+2. After 18 frames of the spin, press **A** (jump) while holding right, slightly up (stick 79,14), for 5 frames.
+3. Hold right into the statue. Contact is at about frame 29, so the 20-frame push is done before the Hammer Bro's
+   first hammer arrives (around frame 57).
+4. Keep holding right. When control returns (about frame 150), mash **Z** while holding **up**. The room ends at
+   frame **154 + your start delay**.
+
+`[[32,74,27,18],[128,79,14,1],[0,79,14,5],[0,80,0,121]] + [[32,0,80,1],[0,0,80,1]]*8 + [[0,0,80,60]]`.
+
+| route | exit frame | success |
+|---|---|---|
+| naive walk (Hammer Bro walks over and touches you / hammers) | 185 | 16/100 |
+| **Speedy Spin route**, start delay 0–9 frames | **154–163** (−31) | 308/400 (77%) |
+
+By start delay (frames from the room's first frame to the spin; 40 seeds each, 16 for 10–17):
+
+| delay | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14–17 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| success % | 90 | 0 | 58 | 100 | 100 | 100 | 100 | 95 | 28 | 100 | 100 | 100 | 63 | 0 | 6–44 |
+
+**Failure cause**: the Hammer Bro stands at about (100,123), more than 70 units from Mario, so it throws instead of
+chasing. A new hammer comes every 8 frames, each aimed at Mario's current spot. Its throw schedule is set from the
+start of the room (not by Mario), so the start delay alone decides whether a hammer is coming down on Mario on the
+first free frame (`videos/c8_kpa115_failure_hammer_at_control_return.mp4`, delay 1).
+
+Practical version: wait a short beat after the room appears (about 3–7 frames, roughly 0.1–0.25 s) before spinning.
+That band is 99% (198/200). Spinning on the very first frame is 90%, but 1–2 frames late is the worst case.
+
+Ideas that were ruled out:
+- Waiting at the statue face before pushing (0–8 frames): the bro's cycle doesn't follow Mario, so it stays at about
+  45%.
+- Six approach paths with contact heights from z 13 to 40: 54–77%.
+- Other moves on the first free frame:
+  - walk up: 44%
+  - mash A: no exit
+  - spin left: no exit
+  - spin up: best
+
+### Files
+
+- `c8_make_state.py`: builds the room-entry savestates (boots and hammer 2, Speedy Spin equipped, no other badges).
+- `c8_sim.py`: room runner (exit, encounter or timeout).
+- `c8_eval.py`: seeds × start-delay evaluation.
+- `c8_trace.py`: positions of Mario and every NPC.
+- `c8_throws.py`: throw log.
+- `c8_fastsearch.py`: spin → jump → walk grid to the statue face, enemies parked (geometry only).
+- `c8_cue111.py`: the wait-for-the-throw test.
+- `c8_video.py`: renders a route to mp4.
+- Videos: `videos/c8_kpa111_dry_bones_spin_route.mp4`, `videos/c8_kpa115_hammer_bros_spin_route.mp4`, plus the two
+  failure clips.
