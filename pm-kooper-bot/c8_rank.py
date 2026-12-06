@@ -23,8 +23,8 @@ def k115_tail(r, spin=18):
 def k115_base(r, p):              # press Z on reaction (the old route, no buffered stick)
     tail, s = k115_tail(r)
     return [[0, 0, 0, react(r)], [Z, 74, 27, s]] + tail + mash()
-def k115_run(r, p):               # stick held through the door: run (74,27), Z after `r0` frames of running (timed by sight)
-    tail, s = k115_tail(r)
+def k115_run(r, p):               # stick held through the door: run (74,27), Z after p['r'] frames of running (timed by sight),
+    tail, s = k115_tail(r, p.get('L', 18))     # A after p['L'] frames of spin (timed by sight)
     rr = max(1, p['r'] + E(r))
     return [[0, 74, 27, CTRL['115'] + rr], [Z, 74, 27, s]] + tail + mash()
 def k115_runang(r, p):            # same, but the run is aimed elsewhere (deg) before turning into the spin line
