@@ -3800,6 +3800,94 @@ Files:
 - `kzn11_perturb.py`.
 - `kzn11_video.py`.
 
+### Copying the runner's movement without stalls (follow-up)
+
+The runner sent two clips from the same run with nearly the same inputs: in clip 1 the bubble misses, in clip 2 it touches Mario. The goal was to keep their path and pace, never stand around, and never get touched.
+
+Frames below are room frames, counted from the first world-mode frame after the fade-in:
+- Clip 1 video frame = room frame + 9; clip 2 video frame = room frame + 511.
+- The runner's clip-1 loading zone is at about room frame 496.
+
+**Why clip 2 got caught: bad RNG, not inputs.**
+- In both clips bubble 1 notices Mario at the same moment: the "!" is at room frame ≈ 257 in each. Then it chases at 3.2/frame.
+- What differs is where the bubble already is. Its first wander leg (heading 60–120°, 50–100 frames) is drawn from the RNG when the room loads, before Mario moves.
+- The runner's lane is mid-island (z ≈ 40–45). In clip 2 that leg had carried the bubble over the lane, and it touched Mario at room frame ≈ 263.
+- My copy of their inputs on my state gets caught the same way (frozen at x −140, room frame 258).
+- Crossing at z ≈ 42 with this route's other inputs, 110 of 300 runs with random bubble states and human timing errors are encounters (37%). The lane decides it, not small input differences.
+
+**What each obstacle depends on** (emulator test, and checked against the clips):
+
+| obstacle | depends on | evidence |
+|---|---|---|
+| fire bars | the room-load timer only. Each dodge inside a bar's circle also speeds that bar up ×1.12. | Idling 1, 3 or 7 extra frames in kzn_10, or 5 or 23 frames in nok_14, before entering gives identical bar angles (and platform positions) at room frames 0/30/60/100/160/240. In the runner's video, matching the bars between clip 1 and clip 2 (with the camera pan removed) gives a 501–502 frame offset. That is the same offset as the two fade-ins. A global timer would only line up if the gap between the attempts happened to be a multiple of 45 frames. |
+| moving platforms | the room-load timer | Same test as the bars. Riding the left platform with Lakilester while it is past −45 makes it turn back early (EVS_UpdateLeftPlatform). |
+| Lava Bubbles | the RNG state when you enter the room (leg 1, then every later draw), and Mario's path | Writing the seed at room frame 0 doesn't change leg 1, because it is drawn at load. Randomising leg 1 changes who gets caught. |
+
+So nothing here runs on a global cycle. Time it from the room's fade-in, or by watching the bars.
+
+**Building the route.** I started from the runner's inputs and changed as little as possible:
+1. **Never stand while waiting for a platform.** Speedy Spin in place on the ledge and on the platform instead. About 12 frames on the platform are still standing: no spin fits before the run, and the runner stands there too (room frame ≈ 187). Those frames are set by the platform, so they cost nothing. Walking during them made the island jump less reliable.
+2. **Slide on the bottom wall** (stick down-right while mashing Z; Mario's centre at z 65). This removes the lane error, and both bubbles stay far away: closest bubble 1 / bubble 2 = 41 / 28 over 600 runs, with contact at < 20.
+
+   | lane (bars on, 300 random bubble states, exact inputs) | encounters | closest bubble 1 / 2 |
+   |---|---|---|
+   | z 55 | 0 | 32.5 / 33.3 |
+   | z 60 | 0 | 34.1 / 26.4 |
+   | z 65 (steered, not pushed into the wall) | 1 | 42.2 / 16.1 |
+
+   With human timing errors, aiming at z 60 still lost 1 of 150 runs to bubble 2: Mario drifted to z 56 near x 110 while bubble 2 was coming at him.
+3. **Jump each fire bar by sight**, about 2 frames before the bar reaches Mario.
+   - Fixed room frames are too fragile. With every input moved up to ±2, only 270 of 600 runs got through (261 burned): a landing 1–2 frames off moves the spin chain against the bars.
+   - The by-sight jump with a lead of 1–3 frames clears every run-start offset tested. A lead of 4 or more gets burned.
+4. **Stop mashing Z from x ≈ 220, and don't queue a spin during a spin past x 100.** A queued spin fires after the bar-3 landing and carries Mario off the tip into the lava.
+5. **Past x 300, stand and mash C-down once bar 3 has swept past Mario and points right** (65–105° past his direction from its pivot). Mounting at other moments let bar 3 come round and hit the rider: 1–4% of runs. The mount animation itself is about 6 frames of Mario standing.
+
+Simulation note: the bars-off rows in the table above, and my first bars-off sweeps here, are not trustworthy. `disable_fire_bars` changes Mario's movement (in one test the path split at room frame 284). Everything in this follow-up has the bars on.
+
+**Validation** (`kzn11_spread_mc.py`). Every trial replays the whole room with a fresh random bubble state and these human timing errors:
+- entry jump −2..+1 (its window is frames 7–10);
+- platform jump +0..2;
+- run start ±2;
+- lane ±4;
+- spin every 6–8 frames;
+- bar-jump lead 1–3;
+- mount 0–3 frames late.
+
+| route | trials | encounters | fire / lava | clears: mean (range) | expected time* |
+|---|---|---|---|---|---|
+| **winner**: wall slide, by-sight bar jumps, mash C-down once bar 3 points right (`data/kzn11_copy_params.json`) | 600 | **0** | **0 / 0** | **507.6** (503–555; above 512 only when the bar-3 moment is missed and you wait a turn) | **508** |
+| same, C-down every 3rd frame | 600 | **0** | 7 / 0 (bar 3 on the ride) | 507.7 (503–511) | 515 |
+| wall slide, no bar-3 mount timing | 300 | **0** | 7 / 0 (bar 3 on the ride) | 507.9 (504–511) | 522 |
+| fixed-frame bar jumps, z 57 | 600 | 39 | 261 / 30 | 504.5 (498–511) | 835 |
+| runner's lane z ≈ 42 (same policy otherwise) | 300 | 110 | 120 / 0 | 538 | — |
+
+\* Expected time = mean clear time + (failure rate × 600 frames). 600 frames (20 s) is my assumed cost of a battle or a burn and recovery.
+
+Compared with the runner's clip 1 (≈ 496), the winner is about 12 frames slower. Most of that comes from the bar-3 mount timing and the slightly longer wall line. Mounting without waiting for bar 3 isn't faster on average: it averages 507.9 because the bar gets the rider 2% of the time. My old route was 533.
+
+**The route for a human:**
+1. Run in and jump onto the ledge: A within room frames 7–10, at the end of the entry path. Spin in place at the edge until the left platform arrives.
+2. Jump onto the platform as soon as it reaches the ledge (room frame ≈ 84). Spin in place on its right end.
+3. At room frame ≈ 193, when the gap is small, run right and jump off the platform's right end. You land on the island at ≈ 214.
+4. Hold down-right and mash Z (a spin every 6–8 frames). Mario slides along the bottom wall.
+5. Jump each fire bar just before it reaches you:
+   - bar 1 at about x −333 (room ≈ 230);
+   - bar 2 over its pivot at about x 0 (≈ 272);
+   - bar 3 at about x 280 (≈ 313).
+6. Stop mashing Z around x 220, before bar 3. Land past x 300, then mash C-down once bar 3 has swept by and points right (toward the exit).
+7. Ride Lakilester over the tip, down-right into the lava, right along the bottom (z ≈ 116) to x ≈ 780, then up-right onto the ledge and into the exit.
+
+Video: `kzn11_copy_route.mp4`. The left side is this route, with labels, the room frame and both bubble distances. The right side is the runner's clip 1 at the same room frame.
+
+Files:
+- `kzn11_copy.py`: the policy.
+- `kzn11_copy_mc.py`: Monte Carlo from the island landing.
+- `kzn11_spread_mc.py`: full-room Monte Carlo with human timing errors.
+- `kzn11_copy_video.py`: side-by-side video.
+- `kzn11_render.py`: screenshots of chosen frames.
+- `data/kzn11_copy_params.json`: the winner.
+- `kzn11_make_state.py`: VIA=kzn_10 for a real entry.
+
 ## Bowser's Castle statue rooms with Speedy Spin (kpa_111 Dry Bones room, kpa_115 Hammer Bros room)
 
 Two Chapter 8 rooms where you push a Bowser statue while enemies throw things at you. Both were searched in the emulator

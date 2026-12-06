@@ -14,13 +14,16 @@ os.makedirs('/dev/shm/kzn11/vid', exist_ok=True); shutil.copy('/usr/share/games/
 e = make_emu("vid")
 inputs = []; e.load(STATE); r = copy_route(e, P, inputs=inputs)
 print('route:', r['result'], r['f'], 'land', r['land'], 'mount', r['mount'], flush=True)
-Q = default_params(); Q.update(P); jumps = [r['land'] + j for j in Q['jrel']] if Q['jumps'] is None else Q['jumps']
+Q = default_params(); Q.update(P)
+jumps = [f for f in range(r['land'], r['mount'][0]) if inputs[f][0] & A_BTN and not inputs[f - 1][0] & A_BTN]   # bar jumps actually pressed
 LAB = [(0, 'run in, jump onto the ledge (A by frame 7-10)'), (14, 'Speedy Spin in place at the ledge edge'),
-       (Q['jB'], 'jump onto the left platform the moment it arrives'), (Q['jB'] + 12, 'spin in place on its right end'),
+       (Q['jB'], 'jump onto the platform as it arrives'), (Q['jB'] + 12, 'spin in place on its right end'),
+       ] + ([(next(f for f in range(Q['jB'] + 12, Q['jC'] - Q['run_lead']) if inputs[f][1] == Q['fill']), 'no time for another spin')]
+            if Q['fill'] and any(inputs[f][1] == Q['fill'] for f in range(Q['jB'] + 12, Q['jC'] - Q['run_lead'])) else []) + [
        (Q['jC'] - Q['run_lead'], 'run right, jump off its end to the island'),
-       (r['land'], 'spin chain right, ~3/4 of the way down the island'),
-       (jumps[0] - 2, 'full jump over fire bar 1'), (jumps[0] + 14, 'spin chain'), (jumps[1] - 2, 'full jump over fire bar 2'),
-       (jumps[1] + 14, 'spin chain'), (jumps[2] - 2, 'full jump over fire bar 3'), (jumps[2] + 14, 'C-down at x~300, past bar 3'),
+       (r['land'], 'stick down-right + mash Z: slide on the wall'),
+       (jumps[0] - 2, 'jump fire bar 1 just before it reaches you'), (jumps[0] + 14, 'spin chain'), (jumps[1] - 2, 'full jump over fire bar 2'),
+       (jumps[1] + 14, 'spin chain'), (jumps[2] - 2, 'full jump over fire bar 3'), (jumps[2] + 14, 'C-down once bar 3 points right'),
        (r['mount'][0], 'ride: tip, down into the lava, along the bottom to the exit')]
 e.load(STATE); frames = []
 for f, (b, x, y) in enumerate(inputs):
