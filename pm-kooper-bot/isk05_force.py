@@ -15,7 +15,7 @@ out = []; n = 0
 sp = '/dev/shm/pmbot/i05force.st'
 for (x0, z0, y0) in spots:
     S.setup(e); S.put(e, x0, z0, y0); e.save(sp)
-    for deg in range(0, 360, 5):
+    for deg in range(0, 360, int(os.environ.get('DSTEP', '5'))):
         ux, uz = math.cos(math.radians(deg)), math.sin(math.radians(deg))
         if ux * 0.5 + uz * 0.866 <= 0 and not (ux * -0.29 + uz * 0.96 > 0 and x0 < 462): continue     # only toward the door / wall 8
         sx, sy = S.stick(deg, 80)
