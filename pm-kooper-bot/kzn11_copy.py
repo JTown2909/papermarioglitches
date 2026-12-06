@@ -9,7 +9,7 @@ AIR = (3, 4, 5, 6, 8)          # jump / bounce / hop / launch / fall
 
 def default_params():
     return dict(jA=10, ex=-732.0, jB=84, pdx=15.0, jC=201, lane=15.0, spin_gap=20, idle='spin',
-                land_spin=2, spin_len=30, nospin_before=40.0, nospin_lastjump=24, lane_gain=1.5, lane_max=20, run_lead=6, edge=8.0, jumps=None, jrel=(14, 50, 88), mount_x=330.0, mount_rel=110, mount_delay=0, jit=None, gap_jit=0, react=False, bar_r=100.0, bar_k=6, bar_w=14.0, react_jit=0, mount_clear=0, tip_x=None, fill=0, cd_every=3, noqueue_x=None, ride_react=0, mount_gate=None,
+                land_spin=2, spin_len=30, nospin_before=40.0, nospin_lastjump=24, lane_gain=1.5, lane_max=20, run_lead=6, edge=8.0, jumps=None, jrel=(14, 50, 88), mount_x=330.0, mount_rel=110, mount_delay=0, jit=None, gap_jit=0, react=False, bar_r=100.0, bar_k=6, bar_w=14.0, react_jit=0, mount_clear=0, tip_x=None, fill=0, cd_every=3, noqueue_x=None, ride_react=0, mount_gate=None, stop_at=None,
                 ride=((405, 62), (455, 108), (780, 118), (840, 60), (920, 0)), maxf=700)
 
 def bar_contact(e, x, z, vx, vz, R=100.0, W=14.0, T=24):
@@ -42,7 +42,7 @@ def copy_route(e, P=None, inputs=None, log=None, on_land=None, on_frame=None, st
     f = start_f; ph = start_ph; area0 = where(e)[:2]; a_until = -1; last_spin = -99; land = None; mount = None; mstart = 0
     mind = {100: 1e9, 101: 1e9}; chased = {}; ri = 0; jumps = sorted(P['jumps'] or ())
     if nofire: disable_fire_bars(e)
-    import random as _r; rj = _r.Random(P['jit']); gap = P['spin_gap']; mreach = None; prev = None; kreact = P['bar_k']
+    import random as _r; rj = _r.Random(P['jit']); gap = P['spin_gap']; mreach = None; stop_left = None; prev = None; kreact = P['bar_k']
     if start_ph == 3:                                  # resuming on the island landing frame
         land = f; last_spin = f - P['spin_gap'] + P['land_spin']
         jumps = sorted(P['jumps']) if P['jumps'] is not None else [land + j for j in P['jrel']]
@@ -74,6 +74,8 @@ def copy_route(e, P=None, inputs=None, log=None, on_land=None, on_frame=None, st
                 if on_land: on_land(e, f)
         if ph == 3:                                    # island: spin chain along the lane, jumps over the bars
             sx = 80; sy = int(max(-P['lane_max'], min(P['lane_max'], -(P['lane'] - p['z']) * P['lane_gain'])))
+            if P['stop_at'] and p['x'] >= P['stop_at'][0] and stop_left != 0:                # test only: stand still for N frames at x
+                stop_left = P['stop_at'][1] if stop_left is None else stop_left - 1; sx = sy = 0; last_spin = f
             if P['tip_x'] is not None and p['x'] > P['tip_x']: sx = 0          # don't run off the island's tip while waiting to mount
             if P['react']:
                 vx, vz = (p['x'] - prev[0], p['z'] - prev[1]) if prev else (0.0, 0.0)

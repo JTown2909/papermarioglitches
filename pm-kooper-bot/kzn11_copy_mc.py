@@ -39,7 +39,7 @@ def mc(N, P, nofire=False, S0=1000, tag='x'):
     q = lambda v: [v[int(len(v) * p)] for p in (0, .01, .05, .5)] if v else None
     return {'land': lf, 'n': len(res), 'battle_rate': round(enc / len(res), 4), 'counts': cnt, 'exit_f': [fs[0], fs[len(fs) // 2], fs[-1]] if fs else None,
             'mind_q': {i: q(v) for i, v in md.items()},
-            'bad': [(r['seed'], r['result'], r['f'], r.get('x')) for r in res if r['result'] != 'exit'][:8]}
+            'bad': [(r['seed'], r['result'], r['f'], r.get('x')) for r in res if r['result'] != 'exit'][:None if os.environ.get('BADALL') else 8]}
 
 if __name__ == '__main__':
     N = int(sys.argv[1]); P = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}

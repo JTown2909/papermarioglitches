@@ -3888,6 +3888,48 @@ Files:
 - `data/kzn11_copy_params.json`: the winner.
 - `kzn11_make_state.py`: VIA=kzn_10 for a real entry.
 
+#### Proof: the lane decides it (same bubble, same inputs, only the lane changed)
+
+**1. Clip 2's bubble state, reproduced.** I replayed the runner's movement on their lane (z 42) and searched bubble 1's first wander leg (heading 60–119°, length 50–100) together with the RNG seed, which drives everything later including the chase.
+- In every combination the bubble notices Mario at room frame 255. Clip 2's "!" appears at about 254–257, and clip 1's at about 257.
+- Mario is only touched when the first leg heads 108° or more, i.e. drifting toward the camera, into the runner's lane:
+
+  | first-leg heading | 60–105° | 108° | 111° | 114° | 117° |
+  |---|---|---|---|---|---|
+  | touched on the runner's lane (40 RNG seeds each) | 0 / 640 | 2 / 40 | 9 / 40 | 13 / 40 | 25 / 40 |
+
+- The leg length makes no difference: the bubble is still on its first leg when it notices Mario.
+- Heading 117° with seed 249103477 matches clip 2:
+  - the bubble sits over Mario's lane at the "!";
+  - it touches him at room frame 257–258;
+  - the encounter stars appear on the same frame as in the runner's video (263).
+- Clip 1's bubble (its "!" is far up and to the right of Mario) is one of the headings at 105° or less. None of those ever touched Mario on the runner's own lane (0 of 640).
+- So getting caught took both: the bad RNG draw (heading 108°+, about one room load in five) and the mid-island lane.
+
+**2. Same bubble, same inputs, only the lane changed.** Video: `kzn11_proof_lane.mp4` (0.6 MB, 15 fps, room frames 200–330).
+- Left panel: the runner's lane (z 42). Mario is touched at room frame 257–258.
+- Middle panel: identical inputs and timing, but Mario slides on the bottom wall (z 65). The same bubble chases but never gets closer than 42; it is 87 away at frame 263.
+- Right panel: the runner's real clip 2 at the same room frame.
+- Each emulator panel has a top-down inset with bubble 1's alert radius (90) and contact radius (20).
+
+**3. Controlled lane sweep.** Same inputs and timing (the winner's policy), only the target lane changed. 200 random bubble states each (both bubbles' first legs plus the RNG seed), bars on, from the same island landing (`kzn11_copy_mc.py`):
+
+| lane | encounters | other | closest bubble 1 / bubble 2 |
+|---|---|---|---|
+| z 65, sliding on the bottom wall | **0 / 200** | — | 42.5 / 29.3 |
+| z 60 | 0 / 200 | — | 38.7 / 25.4 |
+| z 55 | 14 / 200 (7%) | 2 burned | 42.5 / 17.9 |
+| z 50 | 51 / 200 (26%) | 147 burned (this lane lines Mario up badly with the bars, so many runs end before a bubble can reach him) | 39.0 / 12.5 |
+| z 42, the runner's lane | **120 / 200 (60%)** | — | 18.1 / 12.8 |
+| z 42 with a 15-frame stop at x −200 | 120 / 200 | — | 18.1 / 12.8 |
+| z 65 with a 15-frame stop at x −200 | 0 / 200 | — | 42.5 / 26.1 |
+
+Which bubble does it, judging by where Mario was caught: on the runner's lane, 14 of the 120 encounters are bubble 1 (x < 0, the clip-2 kind, 7% of room loads) and 106 are bubble 2 (x ≈ 80–120). At z 55, all 14 are bubble 2. Past bar 2 my copy simply holds z 42; the runner may not stay that far up the island there, so 60% overstates their own risk from bubble 2. Bubble 1, the clip-2 one, is 7% on their lane and 0% on the wall.
+
+None of these runs stop except the two rows that say so. The lane alone takes the rate from 0% to 60%. A 15-frame stop changes nothing on either lane, so it was the lane, not stopping. On the wall even a stop is safe. Bubble 2 matters too: away from the wall, Mario also passes close to bubble 2 near x 80–120.
+
+`kzn11_proof_video.py` makes the video. `PROOF_SEED=249103477 kzn11_proof_video.py 117 75 42 70 out.mp4 CLIPDIR 511` reproduces it (CLIPDIR holds clip-2 frames numbered by video frame).
+
 ## Bowser's Castle statue rooms with Speedy Spin (kpa_111 Dry Bones room, kpa_115 Hammer Bros room)
 
 Two Chapter 8 rooms where you push a Bowser statue while enemies throw things at you. Both were searched in the emulator
