@@ -552,11 +552,14 @@ if __name__ == '__main__':
                    skip=dict(k=kS, global_=G + R0 + 1 + d + kS, info=skinfo) if skm else None,
                    page=dict(late=res.get('late'), fb14=res.get('fb14'), fb2=res.get('fb2'), errors=res.get('pageErrors'), panels=res.get('panels'), events=[e for e in res.get('events', []) if e.get('ev', '').startswith('fb14') or e.get('ev', '').startswith('fb2') or e.get('ev', '').startswith('charge') or e.get('ev', '').startswith('fbStream') or e.get('ev', '').startswith('bolt') or e.get('ev') == 'harnessMsg'][-80:]))
         if PLANCHECK: row['plancheck'] = plan_check(r, Y, res, len(frames), R0, GM1, G, GMS, t, pa, lambda o: ok(o, t), dC if skm else None)
-        if ((FULL and t >= 6) or os.environ.get('SCANALL') == '1') and ma == 'charge' and not skm and os.environ.get('SCAN6', '1') == '1':     # v156: which Do Nothing frames around the press work (the truth for the page's T6 / backup T7 window)
-            sc = {}
+        scan7 = os.environ.get('SCAN7') == '1' and FULL and t == 7 and ma != 'charge'     # v255: the main T7's Power Bounce, Bowser's HP after it on d-12..d+12
+        if (((FULL and t >= 6) or os.environ.get('SCANALL') == '1') and ma == 'charge' and not skm and os.environ.get('SCAN6', '1') == '1') or scan7:     # v156: which Do Nothing frames around the press work (the truth for the page's T6 / backup T7 window)
+            sc = {}; hp7 = {}
             for dd in range(max(0, d - 12), min(WAIT - 1, d + 12) + 1):
-                tmp = Seg(r, os.path.join(out, 'tmp')); tmp.load(Y, False); tmp.idle(dd, False); play_after_confirm(tmp, pa, False); sc[dd - d] = 1 if ok(outcome(r), t) else 0
+                tmp = Seg(r, os.path.join(out, 'tmp')); tmp.load(Y, False); tmp.idle(dd, False); play_after_confirm(tmp, pa, False); o7 = outcome(r); sc[dd - d] = 1 if ok(o7, t) else 0
+                if scan7: bh7 = r.bowser_hp(); hp7[dd - d] = bh7[0] if bh7 else None
             row_scan = ''.join(str(sc[k]) for k in sorted(sc)); print('T%d scan d-12..d+12 (the press at d): %s' % (t, row_scan), flush=True)
+            if scan7: print('T7 Bowser HP d-12..d+12: %s' % json.dumps(hp7), flush=True)
         else: row_scan = None
         # the neighbours: from Y, confirm at d - 1 and d + 1 (no shots)
         nb = {}

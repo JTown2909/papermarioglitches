@@ -1287,6 +1287,7 @@ function chgDecide() {
     if (CHG.res.fb1 && chgP().id === 'fb1' && CHG.info.best && !CHG.res.stream && (!CHG.weakBest || CHG.info.best.ratio > CHG.weakBest.ratio)) CHG.weakBest = Object.assign({ alt: CHG.alt || 0 }, CHG.info.best);
     CHG.state = 'nolock'; CHG.why = a ? 'no clear seed (best ' + Math.round(a.sc) + ', ' + (a.sc / b.sc).toFixed(2) + 'x the next)' : 'no candidates';
     if (!CHG.replay) slog('chargeNoLock', CHG.info);
+    if (fb2 && !CHG.replay && typeof fb2BoxPendFail === 'function') fb2BoxPendFail();     // v255: Goombario's confirm held for the lock goes on as a confirm
     if (!fb2 && CHG.info.marioNcc >= CHG_NCC_MIN && CHG.F0 && !CHG.Gfix) {
       if (chgRetryTime()) { CHG.why += '; re-reading (placement ' + (CHG.alt + 2) + ')'; chgShow(); chgYield(chgRetry); return; }   // a task of its own: the page stays responsive
       chgRetryStop('time'); return;

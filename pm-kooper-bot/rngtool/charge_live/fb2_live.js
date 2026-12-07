@@ -530,6 +530,7 @@ function fb2Lock(res) {
   slog('fb2Lock', { pairs: hy.pairs.length, hyps: H.length, states: new Set(H.map(h => h.s + ':' + h.nc)).size, kSeen: FB2.kSeen });
   // v97: the lever is Lakilester's Do Nothing (the popup A plays no part): a confirm seen before the lock is applied now
   if (fb2NbgPopup(fb2Nbg())) { if (FB2.kSeen != null && FB2.kSeen >= 0) { FB2.plan = { none: 'the lock came after the popup closed' }; fb2NbgSeenK(FB2.kSeen, FB2.kHow, FB2.kFrom); } else fb2PlanK(); return; }     // v224: Goombario KO'd, the popup A
+  if (FB2.boxPend) { const b = FB2.boxPend; FB2.boxPend = null; if (fb2BoxMode(fb2Nbg()) && (typeof routeStep === 'undefined' || routeStep === b.step)) { slog('fb2BoxPendOpen', { c: +b.c.toFixed(2) }); fb2BoxOpen(b.t, b.c); return; } }     // v255
   if (fb2LateLock()) return;
   if (FB2.pObs != null) { FB2.plan = { none: 'the lock came after the Do Nothing confirm' }; fb2SetP(FB2.pObs); } else fb2PlanP();
 }
@@ -748,11 +749,17 @@ function fb2NbgHide(t, upMs) {
   // came late on a false trigger, and Mario's real T2 menu hide - his Super Charge read 0.5 s after it - was taken for Goombario's confirm:
   // the route a turn ahead): a hide that is not this turn's, with no lock on it, starts the turn's menu count over
   if (c > FB2_NBG_CMAX) { slog('fb2NbgHideLate', { c: +c.toFixed(2) }); if (CHG.state !== 'locked') FB2.nbgMenuSeen = false; return; }
-  if (FB2.box) return;      // v214: his box is open (the A comes back on the bar)
+  if (FB2.box || FB2.boxPend) return;      // v214: his box is open (the A comes back on the bar); v255: or his confirm is held for the lock
   slog('fb2NbgHide', { at: Math.round(t), c: +c.toFixed(2), upMs: Math.round(upMs || 0) });
   if (fb2BoxMode(z) && FB2.on) { fb2BoxOpen(t, c); return; }
+  // v255 (emulator e2e, the Normal Boots Goombario harness in Press-A mode under load: Goombario's Charge was confirmed while the Super Charge
+  // read was still searching; with no lock the hide was taken for the turn's lever confirm, the route went to T3 and the read was thrown
+  // away - no lock, no box beep). In Press-A mode the confirm is not the lever: it is held (FB2.boxPend) until the read ends - a lock opens
+  // the box on it (fb2Lock), a no-lock passes it on as a confirm (fb2BoxPendFail)
+  if (fb2BoxMode(z) && !FB2.on && CHG.trig && ['capture', 'maps', 'search'].includes(CHG.state) && !window.__noBoxPend) { FB2.boxPend = { t, c, step: routeStep }; slog('fb2BoxPend', { c: +c.toFixed(2), state: CHG.state }); return; }
   fb2Confirm(t, c);
 }
+function fb2BoxPendFail() { const b = FB2.boxPend; if (!b) return; FB2.boxPend = null; if (typeof routeStep !== 'undefined' && routeStep !== b.step) return; slog('fb2BoxPendFail', { c: +b.c.toFixed(2) }); fb2Confirm(b.t, b.c); }
 /* v214, Press A: his Charge confirm read (G = c): the confirm frames it may be (the read's shifts x the lag), then the box A plan */
 function fb2BoxOpen(t, c) {
   const shifts = typeof FB14_SHIFTS_S !== 'undefined' ? FB14_SHIFTS_S : [[0, 1]], F0 = Math.round(c), combos = [];
@@ -826,7 +833,7 @@ function fb2NbgEnter(was, now) {
       const ko = fb2NbgWave() === 5, keep = T.states.filter(o => !!o.a.wave === ko); if (keep.length) T.states = keep;
       if (ko) { jl = true; Object.assign(FB2, { on: true, hyps: [] }); Object.assign(T, { plan: null, next: null, edgeLogged: null, workLogged: null, pLucky: 1 }); } }     // (Goombario KO'd: the wave happened, its states are all there is: no background for the rest)
     slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, carry: T && T.states ? T.states.length : 0, jelly: jl }); return; }
-  FB2.box = null; FB2.boxC = null; FB2.nbgMenuSeen = false;     // v214; v232
+  FB2.box = null; FB2.boxC = null; FB2.boxPend = null; FB2.nbgMenuSeen = false;     // v214; v232; v255
   slog('fb2NbgTurn', { from: a && a.nbg, to: b.nbg, move: b.nbgMove }); if (FB2.keepRead) FB2.keepRead = false; else if (typeof chgReset === 'function' && !(a && a.fbnbP1)) chgReset('Normal Boots Goombario T' + b.nbg);     // v249: a read kept over a step back by hand (userStep)     // v217: from Phase 1's holding step the read in hand is T2's
 }
 const FB2_NBG_SAME_MS = 1500;
