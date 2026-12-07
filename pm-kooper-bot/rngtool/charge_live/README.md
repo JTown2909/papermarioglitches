@@ -7007,3 +7007,39 @@ windows, and the plans scored windows over PRESS_ERR (25/50/25 over -1/0/+1, sd 
   spread 61.9% (Brier 0.2407). By window width (observed / PRESS_ERR / learned): 1 frame 54% / 50% / 42% (n 261), 2 frames 54% / 75%
   / 66% (n 168), 3 frames 90% / 100% / 90% (n 111). The page's own logged p averaged 74.5% against the same 63.3%.
 - Test: `test_press_spread.js`.
+
+## v255 (Normal Boots Goombario in the emulator harness, the kept T6 reads, more fights)
+
+**Fixed:**
+- **Goombario's Charge confirmed during the Super Charge search threw the read away** (Press-A mode, the default since v214). With no lock
+  yet the bar hide was taken for the turn's lever confirm, the route went to the next turn and its entry reset the reader: no lock, no box
+  beep. In Press-A mode that confirm is not the lever: it is held (`FB2.boxPend`, `fb2BoxPend`) until the read ends - a lock opens his
+  box on it (`fb2BoxPendOpen`), a no-lock passes it on as a confirm (`fb2BoxPendFail`, the route moves on as before); later hides wait
+  while it is held. Found with the updated harness (below); `test_v255.js`.
+- **The Normal Boots Goombario harness** (`fb2_route/nbg_e2e.py`) follows the Press-A flow: on the Charge turn it confirms Goombario's
+  Charge on his target screen (CONF frames on, random 15-45) and the press is the page's box-A plan (`BOXA=0`: the old wait mode). Its
+  late pictures (400-750 per run in v254) came from running without `VCLOCK`; with `VCLOCK=1 LATEMS=600000` none are late.
+  Three seeds, T2 Charge: locked 6.2-7.2 s after the rays (769ed89f 7225 at 4.1x, cce75c6e 6111 at 3.3x, 6ef664cd 7180 at 3.6x), box-A
+  plans 53% / 44% / 63% (beeped at the default "Best chance" 0.4), pressed on the plan: Mario lived 2 of 3 (the 44% plan was hit).
+- `fb14_e2e.py SCAN7=1`: the main T7's Power Bounce replayed on d-12..d+12 (Bowser's HP after each), the truth for a T7 window.
+
+**Investigated, not changed:**
+- **The kept T6 (fb2) reads that do not lock in replay:** 112 kept T6 captures over the uploaded logs, 98 lock in replay, 14 (10
+  distinct) do not - 9 of the 10 did not lock live either. 8 of the 10 are degraded captures from v97-v124 pages (before the frame
+  worker): a trigger base of 30-58 (a false trigger on a fade, the menu reads ~81) or stalls of 180-630 ms in the pictures. The other two
+  (yql27p, v145, clean; o3lm8k, v215) score nothing over noise even against the RNG stream window after the last lock before them
+  (`scratchpad/v255/t6stream.js`: 2569 / - seeds, best 2652 at 1.06x), so their true seed is not on that stream (a retry or revive in
+  between) or the pictures are off; jn76dj locked live on its narrowed candidates and does not replay (52 dropped frames). No fix.
+- **The T7 lag question:** the 3 distinguishable T7s of v254 matched lag 1; no new distinguishable case this round (94789f59's rerun
+  diverged at T2 and never reached a T7 plan). The console logs do not record a T7 outcome the page can check frame by frame, so the
+  0.75 lag-0 weight stays until the fp seed watch gives a console truth.
+- **94789f59's T7** (v254: six true-seed states gave 6+ on 1448-1450, the game fell short): the rerun took another path (its T2 read
+  -2.92 off a press on the plan's frame, then a hit and a retry), so the case did not recur; its T7 scan with SCAN7 is in place for the
+  next time.
+
+**Fights** (Ultra Boots phase 2, SPREAD=1, 2 at a time plus one NBG / rerun slot): 5 runs - 68fad047 Bowser down on T7; 5706bfa5 lost (T4
+hit with a +1 press on a 100% plan, T6 hit on a 79% plan, T7 59% pressed +2); 94789f59 rerun lost (above); a978c7a8 and 37a3d989
+Chromium "Target crashed" at T3 / T6. 10 queued seeds not run. The crash rate (2 in 5, 3 in 23 over v253-v254) is the harness's
+limit now.
+
+- `test_v255.js` (the held confirm, the no-lock pass-on).
