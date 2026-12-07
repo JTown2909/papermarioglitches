@@ -36,6 +36,11 @@ const LOG = process.env.LOG || '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10
     ok(T.R[2419] === 'waveh' && ['2417', '2418', '2420', '2421', '2422'].every(k => T.R[k] === 'wavem'), 'the watch-fitted state: the wave hits only on 2419 in 2417-2422 ' + JSON.stringify(T.R));
     ok(Object.values(S.R).every(v => v === 'wavem'), 'its sibling (one aura draw a frame later) misses on every frame of the window ' + JSON.stringify(S.R));
   }
+  // v258: a split's score against its fit's best split weighs at FB14_SIG_ALT x FB14_SIG: the sibling's lead over the true split at T1
+  // falls from ~7.6x (v257: binomial 2.14 x the rays' 33.4-point lead) to under 3.5x (the binomial and ~1.4x)
+  const sh = JSON.parse(await p.evaluate(() => window.__tot.v111.ev(`(() => { const o = {}; for (const S of window.__S0) { const c = Array.from(S.c).join(''); o[c] = (o[c] || 0) + S.w; }
+    return JSON.stringify({ T: o['21120000021010130110'] || 0, S: o['21111000021010130110'] || 0 }); })()`)));
+  ok(sh.T > 0 && sh.S / sh.T < 3.5 && sh.S / sh.T > 1.5, 'T1 fresh fits: sibling / true weight ' + (sh.S / sh.T).toFixed(2) + ' (v257 7.6)');
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);
 })();

@@ -7156,3 +7156,17 @@ screen. `tools/seed_ocr.py --box 925,694,208,24` with six seeds read by eye: 778
   never beeped), and an aim past the strip's right edge is pointed at from the edge with the time to it ("window in 2.4 s").
 
 Test: `test_v258_ub.js`.
+
+## v258 (aura siblings): a split's score against its fit's best split weighs at FB14_SIG_ALT x FB14_SIG
+
+12-07 15:39 console (fp seed watch): T4's wave hit on a 93% plan. The true aura split 21120000021010130110 was in T1's fresh
+fits, but its sibling ...21111... (one aura draw a frame later, the same coin shines and T1-T3 outcomes) carried 7.6x its weight:
+the binomial prior x2.14 and the rays' score x3.6 (the sibling 33.4 ahead, 1.3 FB14_SIG). The two splits differ only in the respawns
+of one residue class. Over the 71 kept e2e truth locks (exact emulator pictures) the true split scored up to 23 below its fit's best
+split (34 of 71 at 0; 9 below -5); the binomial share alone (wRel 0.467 = 1 / 2.14) is the commonest reason the truth was not top.
+So `fbAuraVariants` weighs a fit by its own score at FB14_SIG and each split against the fit's best split at FB14_SIG_ALT (4) x that.
+15:39 T1: sibling / true 7.67 -> 2.95; rescoring T4 from those states (the 12 that reach both true Charge seeds with the true T1-T3
+outcomes, no later coins): frame 2419's risk 23% -> 35%, the best target stays 2420 (0.905 -> 0.875 with the learned spread), so
+this run's pressed frame would not have changed; the planner already sums state weights, so siblings now hedge in proportion.
+The binomial prior is kept: the four true patterns known (emulator, 10:21, 15:39, the e2e build) count 0/1/2/3 like Binomial(16, 1/20).
+`window.__fb14SigAlt = 1` restores v257. Test: test_v256_t4wave.js (sibling / true under 3.5x).
