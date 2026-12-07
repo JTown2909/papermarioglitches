@@ -6933,3 +6933,52 @@ checked on; on console it is learned from the runner's own reads as they lock.
 
 - `test_setup_check.js`: the read gain, use only from the 5th agreeing read, disagreeing / shifted reads not used, the report, the
   late-frame warning on and off. The suite passes.
+
+## v254 (more ground-truth emulator fights, with a console-like press spread)
+
+`fb14_e2e.py SPREAD=1`: every beeped press is moved by a press error drawn once per press from its own stream (-2 3%, -1 20%, 0 54%,
++1 20%, +2 3%; the report's `jitter`). Ultra Boots phase 2, the same settings as v253, page v253 then v254's fixes as they landed:
+**10 fight runs on 9 new seeds** (7beafe22 twice; plus T1-T2 replays of 51ed270b). Bowser down 3 times (2 on T7, 1 on the backup T8),
+6 lost, 1 harness crash (80135771: Chromium "Target crashed" at T6). The losses: 7beafe22's first run (fault 2), b7d72365 and 94789f59
+(T7, below), ad041d99, 5ff32385 and 403e9a99 (press spread, below). The machine ran 4 fights at once (load 10-15 on 4 cores) for most of it, so the
+capture lost pictures and the press reads scatter about +-1 frame more than v253's idle runs; 11 more seeds were not run.
+
+**Faults found and fixed:**
+1. **A real Super Charge burst thrown out as a false trigger** (51ed270b T2, every run on v252/v253: no T2 read, a blind press, a hit).
+   The page's brightness trace (`window.__chgTrace`, dumped by `test_fb14_live.js CHGTRACE=`) shows the camera brightening 75 -> 84 in
+   the quarter second before the burst; the median of the menu's last 12 levels read 80, so the burst sat 10-14 under `CHG_BRIGHT_FB1`
+   on frames 17-19 and the shape check counted 4 bad pictures. The shape is now measured from the lower quartile of those levels
+   (`CHG.trig.baseShape`; the trigger's own base, its frame number and the false-trigger floor are unchanged): 2 bad pictures, kept.
+   Replayed T1-T2 in the emulator: T2 locks (carried, 3.0 s), the true state in the plan, Bowser misses. T1 unchanged.
+   v253's `chgRefeedAfterFalse` stays (it only acts when a flash fades back under the band; it did not apply here).
+2. **The carried T6 window's pick lost to a full search that found nothing** (7beafe22 T6: the window's lone pick de8f16a0 at 7007 -
+   the true seed, exactly on the stream at game step 3540 - and the full search's best 12cc871a at 1518, noise; they disagreed, so no
+   lock: no T6 or T7 plan, lost). A lone pick of 2 CHG_MIN or more and 3x the full search's best stands when that best is under CHG_MIN
+   (`chargeNarrowWeakFull`). Rerun: won on T7.
+3. **T3's Strategies close read a frame early.** The 14 v253 fights (press exactly on the plan's frame): T2 / T4 +0.02 .. +0.13, T3
+   -0.83 .. -1.25 every time (the same panel, after the Jammin' Jelly); v233's emulator check had T3 0.9 frames earlier than T2 too. T3's
+   reading is moved a frame later (`FB14_T3_READ`, `fb14VanT`); T2 / T4 / the bar unchanged.
+
+**Seen, not fixed:**
+- **T7 and the capture lag.** In every T7 whose true family could be told apart (2b7e1516, ad041d99, b7d72365) the game matched the
+  lag-1 family; the page weighs lag 0 at 0.75 (`FB2_LAGS`, fitted on console). b7d72365's T7 was planned on the lag-0 family's window
+  and pressed on its own frame: short. Whether the console's lag is the emulator's capture simulation's is the open question - the fp
+  seed watch (`tools/seed_ocr.py`) on a console recording would settle it.
+- **94789f59 T7:** six states, every one with the true seed, gave 6+ bounces on 1448-1450; the game fell short on all three (Bowser at
+  12). Not traced.
+- **Press-spread losses** (the realistic kind): ad041d99 T7 (the true window one frame, the press a frame early), 403e9a99 T4 (a 1-frame
+  hole beside the planned frame, the press a frame late), 5ff32385 T7.
+- **T1 fresh-lock "aliases"** (94789f59, 00e84ce0 T4): the true seed with another coin timer; the true state's own early-T1 shines are
+  predicted ~5 frames before the taps (falseTaps -46 / 147 / 194 against shines -51 / 141 / 189) while later ones match within 1.4, so it
+  collects 7 coin errors and is cut. The early stretch is the build's battle start (FADEB0), which the console does not have; every turn
+  still dodged.
+- **"T7 coin drift" was the diagnostic's own doing:** fb2's truth test matches the seed on one frame, so it counts aliases with other
+  coin timers; the exact true state (51ed270b) predicts the taps to within 0.6.
+- **Normal Boots Goombario single-turn harnesses** (`nbg_e2e.py`, `nbg_e2e8.py`, v208-era): on an idle machine the T2 Charge locked
+  (769ed89f 6992 at 4.0x; cce75c6e 5261 at 3.3x) but made no box-A plan, and T7 gave no plan, with 400-750 late pictures - the
+  harnesses predate the Press-A box flow (v214) and need updating before their results mean anything. T6 Do Nothing: 100% plan, pressed,
+  Mario lived.
+- The backup branch after a T4 hit: the harness logged T6 "blind" while the page planned 94% and the press read -0.54 off it (a harness
+  labelling issue).
+
+- `test_v254.js` (the 51ed270b T2 brightness trace kept / T1 unchanged, T3's reading, the narrow check), `fixtures/v254_charge_trace.json`.
