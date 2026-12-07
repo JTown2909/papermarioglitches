@@ -1282,8 +1282,11 @@ function fb2PlanT7(cScr) {
   if (cScr == null) { const tb = performance.now(); let left = 0;
     for (const o of SP) { if (fb2PBHas(o, from - 1 - o.l, from + Wt + 1 - o.l)) continue; if (performance.now() - tb > FB2_T7_BUDGET) { left++; continue; } fb2PBRow(o, from - 1 - o.l, from + Wt + 1 - o.l); }
     if (left) { fb2T7Work(); if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } FB2.t7.plan = { none: 'working' }; st.msg = TN + (JL ? ' Jammin\' Jelly: working out Bowser\'s choice for ' : ' Power Bounce: working out the bounces for ') + SP.length + ' seeds (' + Math.round(100 * (1 - left / SP.length)) + '%)'; if (FB2.t7.workLogged !== true) { FB2.t7.workLogged = true; slog('fb2T7Working', { states: S.length, planned: SP.length, left }); } fb2Show(); render(); return true; } }
+  // press_spread.js: the runner's learned press spread (sd ~0.96) instead of PRESS_ERR's +-1; kept to +-2 frames (the rows reach a frame past
+  // the window, so a press 2 off an edge frame counts as a miss: edge frames are slightly undervalued, never overvalued)
+  const PDT7 = (() => { const P0 = typeof psPD === 'function' ? psPD() : PRESS_ERR, P1 = P0.filter(([d]) => Math.abs(d) <= 2), z = P1.reduce((a, [, q]) => a + q, 0); return P1.map(([d, q]) => [d, q / z]); })();
   for (const o of SP) { const b = fb2PBRow(o, from - 1 - o.l, from + Wt + 1 - o.l);
-    for (let k = 0; k <= Wt; k++) for (const [d, q] of PRESS_ERR) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
+    for (let k = 0; k <= Wt; k++) for (const [d, q] of PDT7) { s7[k] += o.w * q * (b[k + 1 + d] >= G ? 1 : 0); s6[k] += o.w * q * (b[k + 1 + d] >= G - 1 ? 1 : 0); }
     for (let i = 0; i < Wt + 3; i++) { if (b[i] >= G) e7[i] += o.w / tot; if (b[i] >= G - 1) e6[i] += o.w / tot; } }
     if (pass === 0 && (cScr == null || window.__t7WaitTest) && !JL && Math.max(...s7.slice(0, W + 1)) / tot < FB2_T7_GOOD && Math.max(...e7) >= num('zwedge')) { L = FB2_T7_LATER; continue; } break; }     // (only when a weak window would beep: with none, the No edge search looks on)
   FB2.t7.planMs = Math.round(performance.now() - t0);

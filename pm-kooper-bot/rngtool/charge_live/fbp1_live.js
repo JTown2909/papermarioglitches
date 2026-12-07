@@ -260,7 +260,7 @@ function fbp1Plan(cScr) {
   const viaW = cScr == null && FBP1W.ok === true && !window.__fbsSync; let totU = tot;     // v185: with the workers only their rows (no row worked out here); the weight of the states that have one
   if (viaW) { totU = 0; for (const S of SP) if (fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l)) totU += S.w * S.lw; }
   for (const S of SP) { const b = viaW && !fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l) ? null : fbp1RowC(S, from - 1 - S.l, from + W + 1 - S.l); if (!b) continue; const w = S.w * S.lw / totU;
-    for (let k = 0; k <= W; k++) for (const [d, q] of PRESS_ERR) s5[k] += w * q * (b[k + 1 + d] >= G ? 1 : 0);
+    for (let k = 0; k <= W; k++) for (const [d, q] of (typeof psPD === 'function' ? psPD() : PRESS_ERR)) s5[k] += w * q * (b[k + 1 + d] >= G ? 1 : 0);
     for (let i = 0; i < W + 3; i++) { if (b[i] >= G) e5[i] += w; if (b[i] >= G - 1) e4[i] += w; } }
   let k = 0; for (let i = 1; i <= W; i++) if (s5[i] > s5[k] + 1e-12) k = i;
   const pk = ppWiden(ppPick(e5, e4, from - 1, from + W + 1, from, W, x => s5[x - from] || 0, 'safe3'), e5, from - 1, from + W + 1, from, W, 'fbp1'); if (pk.ok) k = pk.target - from;     // v139: ppWiden

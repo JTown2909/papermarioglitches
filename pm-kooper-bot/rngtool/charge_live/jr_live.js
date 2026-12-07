@@ -953,7 +953,7 @@ function jrPlanAt(cScr, leadS, winS, profId) {
   const S = zwStatesAt(cScr);
   if (!S.list.length) return { none: 'nothing fits', states: 0 };
   const prof = R.PROFILES[profId || PROF().id], from = Math.ceil(cScr + leadS * 1000 / zw.rate + 1), W = Math.max(0, Math.round(winS * 1000 / zw.rate));
-  const top = R.TOP[prof.id], C = zwChoose(S.list, from, W, PRESS_ERR, prof, { d: S.doubt, b3: jrBlind(prof.id), b4: top ? jrBlind(top) : 0 });
+  const top = R.TOP[prof.id], C = zwChoose(S.list, from, W, typeof psPD === 'function' ? psPD() : PRESS_ERR, prof, { d: S.doubt, b3: jrBlind(prof.id), b4: top ? jrBlind(top) : 0 });
   return { target: C.target, p: C.p, p6: C.p4, pp: C.pp, pp6: C.pp4, w4: C.w4, pStates: C.pStates, doubt: S.doubt, w: C.w, none: C.none, from, W, states: S.list.map(q => ({ s: q.s >>> 0, nc: q.nc, g: q.g, w: q.w })) };
 }
 const jrBlind = id => (/^jrpb5[np]?$/.test(id) ? JR_BLIND.p5 : /^jrpb6[np]?$/.test(id) ? JR_BLIND.p6 : JR_BLIND.cc);

@@ -6982,3 +6982,28 @@ capture lost pictures and the press reads scatter about +-1 frame more than v253
   labelling issue).
 
 - `test_v254.js` (the 51ed270b T2 brightness trace kept / T1 unchanged, T3's reading, the narrow check), `fixtures/v254_charge_trace.json`.
+
+## Learned press spread, wider windows, weak-window notice (charge_live/press_spread.js)
+
+The runner: "if there is more that can be added to make consistent higher let's run it". Most losses left are the press on narrow
+windows, and the plans scored windows over PRESS_ERR (25/50/25 over -1/0/+1, sd 0.71) unless a session had 3+ non-lever presses.
+
+- **The runner's spread.** 683 beeped presses in the uploaded logs (12-01..12-06), each lever's error about its own mean (the bias
+  the lever stores remove): sd 0.957 (MAD 0.984); rounded -2 7%, -1 23%, 0 38%, +1 27%, +2 5%. Per lever 0.42-1.34 (jrcc_nothing
+  0.95 n 183, timeout 0.93 n 93, dup3 1.23 n 81, jrpb5 0.88 n 51, fb2 0.91 n 38, hwpb4 0.65 n 20).
+- **psPD()**: a normal over -4..+4 with sd from a pooled store of the runner's residuals (localStorage `tot-pspread-v1`, the last 80,
+  fed by leverAdd and the non-lever presses, each lever's own mean removed), shrunk toward the fitted 0.96 (20 pseudo-presses),
+  clamped 0.7-1.6. pressDist() falls back to it on a fresh page and blends the session's presses into it. The planners that used
+  PRESS_ERR directly now use it: Jr. (jr_live zwChoose), the mix plan, Final Bowser T7 (kept to +-2 frames: the rows reach one frame
+  past the window), Phase 1 T2. The state weighting by a beeped press (fb2 T6 luck rows) and fb14's anchored replans keep PRESS_ERR.
+  `window.__psOff = true` restores PRESS_ERR everywhere.
+- **Wider windows.** With the wider spread a 1-frame window scores 41% instead of 50% and a 2-frame one 66% instead of 75%, so every
+  pick leans to the wider window. The 3 s look-ahead for a likelier window (KEY_LATER_S) now also covers the Jr. menu Close Calls
+  (jrcc_nothing / bomb / syrup / hb: pressed on a battle menu, no time limit). Goombario's box (jrcc_gch) keeps its box limit.
+- **Weak window.** A plan under 60% with the learned spread still beeps when it clears "Best chance" (the runner's setting is not
+  overridden), but the display leads with "WEAK WINDOW (X% with your press spread): about a coin flip." and logs `weakWindow` once.
+- **Calibration** (645 beeped plans with a logged window width and a known outcome; prediction = perfect-press share x the best
+  placement of a window that wide under the spread): observed 63.3% works. PRESS_ERR predicts 69.3% (Brier 0.2445); the learned
+  spread 61.9% (Brier 0.2407). By window width (observed / PRESS_ERR / learned): 1 frame 54% / 50% / 42% (n 261), 2 frames 54% / 75%
+  / 66% (n 168), 3 frames 90% / 100% / 90% (n 111). The page's own logged p averaged 74.5% against the same 63.3%.
+- Test: `test_press_spread.js`.
