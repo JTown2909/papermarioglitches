@@ -7064,3 +7064,46 @@ the recording: 50182 of 56086 video frames decoded, every one chained to the pre
   castle and outside by the braziers alike.
 
 Test: `test_v256_hw.js`.
+
+## v257 (phase 2 NBG): 12-07 16:01 Normal Boots Goombario phase 2, checked against the fp seed watch
+
+The video (2026-12-07 15-46-24) shows gRandSeed every frame; read off it by following the LCG (`tools/fp_seedtrack.py`:
+glyph templates from 13 labelled frames, each frame's candidates the stream from the last read, best vs next ~0.06 vs 0.13+; fp drops
+leading zeros, left-aligned). 9062 seed changes read from 10:00 to the end. The input display (A button) gives the presses.
+
+- **Every phase 2 lock was the true seed** (T2 c1238733, T3 0759ee03, T4 e29fc7fe, T7 22362cbc, T8 c35e7075 all on the stream). T8's
+  is the seed before the *second* sparkle creation (confirm + 16), not the first: the read came off the re-trigger after a false trigger.
+- **The fb2 clock was 3-4 frames late on every turn.** True confirm frames from the seeds (the Super Charge's two creations, 22 draws on
+  + 13 / + 16) and the input display (its A 3-4 frames ahead of the game's confirm): the trigger fired on confirm + 18.7 / 18.7 / 20.3 /
+  19.7 (T2 / T3 / T4 / T7), taken as + 16. So every read was early and every beep late against the model by the same amount:
+
+  | Turn | Planned | Page read (err) | True press | vs plan |
+  |---|---|---|---|---|
+  | T2 box A | 249 | 247.31 (-1.69) | 251.2 | +2.2 |
+  | T3 box A | 233 | 232.36 (-0.64) | 235.2 | +2.2 |
+  | T4 Headbonk | 145 | 141.63 (-3.37) | 145.75 | +0.75 |
+  | T7 Do Nothing | 253 | 253.81 (+0.81) | 256.75 | +3.75 |
+
+  T4's "early" press (the runner: "good by a fluke? i think i was early") was on the model's frame; T7's press "on the beep" was 3.75
+  late and Bowser's AI (true seed 68049d42 on confirm + 269.5) drew the Star Rod; on the planned frame (seed f31f021f) it was a Lightning
+  Blast. T4's carry to T5 / T6 was conditioned on the misread press (+4 frames off, at the edge of the read's shifts), so the item turns
+  planned on mostly wrong states. The trigger came 15.3-16.4 frames after the bar hide on all 5 phase 2 locks here and 15.5 / 16.1 on
+  the Ultra Boots T6 locks of 12-05 17:38 / 12-06 13:59 (same capture), so the Ultra Boots T6 / T7 clock is most likely late too (task:
+  T6 Do Nothing plans 35% vs 70%).
+  **Fix:** `fb2D0()` anchors the clock on the bar hide that armed the trigger (`CHG.trig.hideT`): frame 16 = hide + `FB2_HIDE16`
+  (12.3, fitted on the four presses; residuals -0.8 / +0.1 / -0.5 / +1.1 frames, against 2.8-4.1 on the trigger alone), clamped
+  -1..6; no bar hide or a gap off 9-21 frames: the trigger as before (tests, replays). `fb2Pic`, `fb2PressT` and Goombario's ray read
+  clock use it; `fb2Lock` logs `d0`. `window.__fb2NoHideAnchor` turns it off. Applies to every fb2 read (Ultra Boots T6 / T7 too).
+- **Item turns beeped too early:** T5 / T6 planned Goombario's Do Nothing from 74 / 70 frames after the item's A, while his menu was not
+  up (both targets passed, re-planned 2-4 s later). True: after the Repel Gel's A his menu's first input at + 104 and the Do Nothing at
+  + 211; after the Jelly's + 170 / + 262. Now no frame before A + 110 (Repel Gel) / + 165 (Jelly) (`FB2_NBG_JMIN`, `fb2ItemKMin`).
+- **T6 now aims for the wave** when it is still to come (Settings "Bowser's wave" on T6, set by a T5 miss): goal `wave6` (his choice
+  the wave, so no Star Shield). With no edge for it, the plain "no Star Shield" goal (`fb2NbgWaveGoalOff`). The route wants the wave on
+  T5 / T6 (none on T8 then); here T6 drew Fire / Claw, T7 the Star Rod, T8 the wave.
+- **Phase 2 entry:** the runner stepped to T2 by hand again. The move needs 2 hides since the break now (was 3: one missed hide would
+  have dropped the T2 read as phase 1's), and the holding step says "no need to step".
+- **Not fixed:** after T8's wave nothing carried (the model carries no wave / Star Rod to the next menu), so the T9+ bounce had no
+  states and no countdown; the extra turns (T9 Life Shroom, T10, T11 bounce) are not tracked. The Repel Gel itself is modelled
+  (v225); the cheated-in item changed nothing else.
+
+Test: `test_v257_nbg.js`.

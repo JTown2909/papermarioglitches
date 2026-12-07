@@ -36,11 +36,11 @@ const FB2B_DMG0 = 18, FB2B_GOAL = 5;
 // (FB2 is reset when the backup starts, so every FB2 lock / plan while it is on belongs to the backup T7 / T8)
 /* v224: the blind chance of a goal turn (fb2NbgGoal on Bowser's choice alone), from his AI over 4000 seeds, per (turn, goal, wave, flags) */
 function fb2NbgBlind(z) {
-  const v = NBG.vars(z.nbg, null, fb2NbgWave()), k = z.nbg + ':' + z.nbgGoal + ':' + fb2NbgWave(); fb2NbgBlind.c = fb2NbgBlind.c || {};
+  const v = NBG.vars(z.nbg, null, fb2NbgWave()), k = z.nbg + ':' + fb2NbgGoalKey(z) + ':' + fb2NbgWave(); fb2NbgBlind.c = fb2NbgBlind.c || {};
   if (fb2NbgBlind.c[k] == null) { let ok = 0, s = 0x9e3779b9; for (let i = 0; i < 4000; i++) { s = R.adv(s ^ (i * 2654435761)) >>> 0; if (fb2NbgGoal(z, R.fbnbAi(s, v).atk)) ok++; } fb2NbgBlind.c[k] = ok / 4000; }
   return fb2NbgBlind.c[k];
 }
-const fb2NbgTxt = z => { if (z.nbgGoal) { const b = fb2NbgBlind(z), g = z.nbgGoal === 'noshieldwave' ? 'no Star Shield, no wave' : 'no Star Shield'; return { turn: 'T' + z.nbg, goal: g, blind: g + ' about ' + Math.round(100 * b) + '%', b }; }
+const fb2NbgTxt = z => { if (z.nbgGoal) { const b = fb2NbgBlind(z), gk = fb2NbgGoalKey(z), g = gk === 'noshieldwave' ? 'no Star Shield, no wave' : gk === 'wave6' ? 'the wave (no Star Shield)' : 'no Star Shield'; return { turn: 'T' + z.nbg, goal: g, blind: g + ' about ' + Math.round(100 * b) + '%', b }; }
   if (z.nbg === 9) { let b = 1; for (let k = 0; k < FB2_NBG_GOAL - 2; k++) b *= Math.min(1, (FB2_TH[k] + 1) / 100); return { turn: 'T9', goal: FB2_NBG_GOAL + ' bounces', blind: FB2_NBG_GOAL + '+ bounces about ' + Math.round(100 * b) + '%', b }; }     // v225: the Power Bounce (every roll so far passed)
   if (z.nbg === 5) { const P = k => Math.min(100, k) * 10 / 1010, b = (1 - P(75)) * P(75) * P(30); return { turn: 'T5', goal: 'the wave\'s Close Call (no Star Shield)', blind: 'the wave\'s Close Call about ' + Math.round(100 * b) + '%', b }; }     // v208: T5 wants the wave
   if (!fb2NbgDz(z)) { const v = NBG.vars(z.nbg), k = 'out:' + z.nbg; fb2NbgBlind.c = fb2NbgBlind.c || {};     // v235: out of Danger (a KO's Life Shroom): his attack, guarded
@@ -108,11 +108,17 @@ function fb2AI(S0, E, ph, slamOk, clawOk, dn) {
  * (his sparkles on P + 14 / P + 17, his box left to run out: the AI on P + 149). Bowser's choice is fbnbAi with the turn's vars: a
  * Close Call needs an attack (not the Star Rod's shield, not the wave) and the roll under 30. */
 const fb2Nbg = () => { const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return s && s.nbg ? s : null; };
-const fb2NbgGoal = (z, atk) => (z.nbgGoal ? NBG_GOALS[z.nbgGoal](atk) : z.nbg === 5 ? atk === 'wave' : atk !== 'wave');     // v208: T5 wants the wave dodged (it resets Bowser's wave counter for T6 / T7); every other turn a normal attack
+const fb2NbgGoal = (z, atk) => (z.nbgGoal ? NBG_GOALS[fb2NbgGoalKey(z)](atk) : z.nbg === 5 ? atk === 'wave' : atk !== 'wave');     // v208: T5 wants the wave dodged (it resets Bowser's wave counter for T6 / T7); every other turn a normal attack
 /* v224, the runner's v223 phase 2 (T7 "Charge; Do Nothing - No Star Shield", T8 "... - No Star Shield, No Wave"): Mario's fate does not
  * matter on these turns (he guards, the Life Shrooms pick him up), only Bowser's choice: the goal is his attack, no Close Call roll needed
  * (fb2NbgOk). His heal (recover) counts as a miss too: it puts back HP the T9 bounce has to take. */
-const NBG_GOALS = { noshield: atk => atk != null && atk !== 'starrod' && atk !== 'recover', noshieldwave: atk => atk != null && atk !== 'starrod' && atk !== 'recover' && atk !== 'wave' };
+const NBG_GOALS = { noshield: atk => atk != null && atk !== 'starrod' && atk !== 'recover', noshieldwave: atk => atk != null && atk !== 'starrod' && atk !== 'recover' && atk !== 'wave', wave6: atk => atk === 'wave' };
+/* v257 (the runner, 16:01: "t8 good wave dodge, but i dont think this is part of the plan, he should have waved on turn 6"): the route wants
+ * Bowser's wave on T5 or T6 (T6 better: no wave on T8 then; page_template v223), but T6's goal was only "no Star Shield", so a T5 miss
+ * left the wave to chance: he used Fire / Claw on T6, the Star Rod on T7 and the wave on T8. With the wave still to come (Settings
+ * "Bowser's wave" on T6, which a T5 miss sets) T6 now plans the wave itself (wave6: his choice is the wave, so no Star Shield either);
+ * no frame good enough for it (no edge) -> the plain "no Star Shield" goal again (FB2.nbgWaveOff, for the turn) */
+const fb2NbgGoalKey = z => (z && z.nbgGoal === 'noshield' && z.nbg === 6 && z.nbgCarry && fb2NbgWave() === 6 && !(FB2 && FB2.nbgWaveOff) ? 'wave6' : z && z.nbgGoal);
 const fb2NbgOk = (z, r, dz) => (z && z.nbgGoal ? fb2NbgGoal(z, r.atk) : dz === false ? fb2NbgOutOk(z, r.atk) : !!r.lucky && fb2NbgGoal(z, r.atk));
 /* v235 (console 2026-12-03 19:30: Bowser's T3 attack KO'd Mario, the Life Shroom put him on 10 HP, and T4's Close Call could not happen:
  * no roll out of Danger, the plan said 0%): a Close Call turn (T2-T4) with Mario on 6+ HP read since the route came onto it (FB2HP5: a
@@ -159,6 +165,13 @@ const fb2NbgCarries = z => !!(z && (z.nbg === 8 || (z.nbg === 5 && z.nbgCarry)))
  * partner turn, the Jelly's own A is the lever (Bowser's AI on J + 177), planned on T5's states as T9's bounce is (fb2PlanT7, fb2PB) */
 const fb2NbgRepel = z => !!(z && z.nbgCarry && (z.nbg === 5 || z.nbg === 6));
 const fb2NbgJLever = () => { const z = fb2Nbg(); return !!(z && z.nbg === 6 && z.nbgCarry && fb2NbgWave() === 5); };
+/* v257 (the runner, 16:01: "it beeps when it shouldn't on the repel and jammin jelly turns"): T5 / T6 planned Goombario's Do Nothing from
+ * the item's A on (74 / 70 frames after it), but his menu is not up until the item's animation is over: both first plans' targets
+ * passed with the runner still watching the item and were planned again 2-4 s later. The seed watch and the input display (16:01):
+ * after the Repel Gel's A his menu's first input came at A + 104 and his Do Nothing at A + 211; after the Jelly's, + 170 and + 262;
+ * the earliest Do Nothing in the uploaded logs, 170 frames after the Jelly. The first Do Nothing frame planned: A + FB2_NBG_JMIN */
+const FB2_NBG_JMIN = { repel: 110, jelly: 165 };
+const fb2ItemKMin = () => { const z = fb2Nbg(); return z && z.nbgCarry && FB2.nbgJ != null && !fb2NbgJLever() ? Math.ceil(FB2.nbgJ + (FB2_NBG_JMIN[z.nbgItem] || FB2_NBG_JMIN.jelly)) : null; };
 function fb2NbgJGoal(S0, f0, d, ph) {     // T6, Goombario KO'd: the Jelly's A on frame d (state S0 at the start of f0) -> FB2_NBG_GOAL if Bowser's choice is the goal, else 0
   const z = fb2Nbg(), S = { s: S0.s, nc: S0.nc }; fb2Idle(S, f0, d, ph);
   const r = NBG.turn({ s: S.s, nc: S.nc, inst: [] }, d, { move: 'none', J: d, mario: false, vars: fb2NbgVars(z, true, true), ph, transparent: true });
@@ -252,7 +265,7 @@ function fb2BoxLucky(h, G, P0, P1, F, z) {
 function fb2NbgVars(z, so, co) { const v = NBG.vars(z.nbg, null, z.nbgGoal ? fb2NbgWave() : undefined); if (!so) v.sinceSlam = 0; if (!co) v.sinceClaw = 0; if (typeof window !== 'undefined' && window.__nbgVars) Object.assign(v, window.__nbgVars); return v; }
 function fb2NbgLucky(h, S0, P, F, z) {      // lucky (1 / 0) per flag of F, for hypothesis h with the state S0 at the start of frame P
   const C = FB2.nbgC || (FB2.nbgC = new WeakMap()); let m = C.get(h); if (!m) { m = new Map(); C.set(h, m); }
-  const dz = fb2NbgDz(z), key = P + ':' + (z.nbgMove || 'donothing') + ':' + z.nbg + ':' + dz; let r = m.get(key); if (r) return r;
+  const dz = fb2NbgDz(z), key = P + ':' + (z.nbgMove || 'donothing') + ':' + z.nbg + ':' + dz + ':' + fb2NbgGoalKey(z); let r = m.get(key); if (r) return r;
   const rs = NBG.turnMulti({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, ph: h.ph, transparent: fb2NbgRepel(z), mario: fb2NbgRepel(z) ? false : undefined, danger: dz }, F.map(([so, co]) => fb2NbgVars(z, so, co)));
   r = rs.map(x => (fb2NbgOk(z, x, dz) ? 1 : 0)); r.atk = rs.map(x => x.atk); m.set(key, r); return r;     // v237: his move per flag (the no-plan message)
 }
@@ -486,10 +499,27 @@ function fb2Flags() { { const z = fb2Nbg(); if (z) return fb2NbgFlags(z); }     
  * the popup and ~0.9 at the T7 target A on a real N64. Emulator renders run at 33.367: tests set Settings > Console frame
  * time to that. */
 const fb2Rate = () => (FB2 && FB2.rate) || (typeof chgRate === 'function' ? chgRate() : FRAME);
-const fb2Pic = t => 16 + (t - CHG.trig.t) / fb2Rate();                  // logic frame shown by a picture at time t (lag 0)
+/* v257 (console 2026-12-07 16:01, Normal Boots Goombario phase 2 with the fp seed watch on screen: every lock was the true seed, yet the
+ * page read every Goombario press 2.8-4.1 frames early and beeped 3-4 frames late against its own model, so the presses it scored "on
+ * time" were late in the game: T7's Do Nothing on the beep (read +0.8) was +3.75 against the model's frame and drew the Star Rod, T4's
+ * "early" press (-3.4) was on the model's frame and dodged). The cause is the clock's anchor: the trigger picture is taken as rays
+ * frame 3 (confirm + 16), but on the console capture the burst crosses the trigger 3-4 frames later. True frames from the seeds (the
+ * Super Charge's two sparkle creations, 22 draws each on confirm + 13 / + 16) and the input display (its A 3-4 frames before the game's
+ * confirm): the trigger fired on confirm + 18.7 / 18.7 / 20.3 / 19.7 (T2 / T3 / T4 / T7) while the status bar hid on confirm + 3.4
+ * every turn; the trigger came 15.3-16.4 frames after the bar hide on all 5 phase 2 locks of the 16:01 log and on the Ultra Boots T6
+ * locks of 12-05 17:38 / 12-06 13:59 (15.5, 16.1) - the same capture lateness. The clock now anchors on the bar hide that armed the
+ * trigger: frame 16 = that hide + FB2_HIDE16 frames (12.3, fitted to the four 16:01 presses: residual sd 0.8 frame), the offset
+ * clamped to FB2_D0_LIM; no bar hide (replays, tests) or a gap off 9-21 frames: the trigger as before. window.__fb2NoHideAnchor: off */
+const FB2_HIDE16 = 12.3, FB2_D0_LIM = [-1, 6];
+const fb2D0 = () => {
+  const T = typeof CHG !== 'undefined' && CHG.trig; if (!T || T.hideT == null || (typeof window !== 'undefined' && window.__fb2NoHideAnchor)) return 0;
+  const g = (T.t - T.hideT) / fb2Rate(); if (!(g >= 9 && g <= 21)) return 0;
+  return Math.min(FB2_D0_LIM[1], Math.max(FB2_D0_LIM[0], g - FB2_HIDE16));
+};
+const fb2Pic = t => 16 + fb2D0() + (t - CHG.trig.t) / fb2Rate();                  // logic frame shown by a picture at time t (lag 0)
 // the press for logic frame k: as Time Out's (zwPlan: 4.7 frames before the picture of that frame, minus the capture
 // delay, plus the runner's offset)
-const fb2PressT = k => CHG.trig.t + (k - 13 - 4.7 + num('off')) * fb2Rate() - num('vlag');
+const fb2PressT = k => CHG.trig.t + (k - fb2D0() - 13 - 4.7 + num('off')) * fb2Rate() - num('vlag');
 /* v120 (console 18:47, the backup T7's Charge: 6.7 s to lock, then no edge): the backup T7 Charge was searched on the T6
  * candidates (the Peach Beam carry, FB14.t6), which held no T7 seed. Between the T6 and T7 Charges the RNG runs 56.9 steps a
  * second plus 99-117 (3 console pairs, Nov 17-19: 1329 / 21.29 s, 1345 / 21.90 s, 1344 / 21.67 s; the v119 gap rule, its
@@ -527,7 +557,7 @@ function fb2Lock(res) {
   Object.assign(FB2, { on: true, hyps: Hk, pairs: hy.pairs.length, best: hy.best, kObs: null, plan: null, plans: [], t7: null, taps: [], vis: [], visFrom: null, tLock: performance.now() });
   if (!fb2BackupOn() && res.top && res.top[0] && typeof CHG !== 'undefined' && CHG.trig) FB2_T6 = { seed: res.top[0].seed >>> 0, t: CHG.trig.t };
   fb2Truth('lock6');     // v120: the backup T7's search starts from it
-  slog('fb2Lock', { pairs: hy.pairs.length, hyps: H.length, states: new Set(H.map(h => h.s + ':' + h.nc)).size, kSeen: FB2.kSeen });
+  slog('fb2Lock', { pairs: hy.pairs.length, hyps: H.length, states: new Set(H.map(h => h.s + ':' + h.nc)).size, kSeen: FB2.kSeen, d0: +fb2D0().toFixed(2) });     // v257: d0, the clock's offset from the trigger (fb2D0)
   // v97: the lever is Lakilester's Do Nothing (the popup A plays no part): a confirm seen before the lock is applied now
   if (fb2NbgPopup(fb2Nbg())) { if (FB2.kSeen != null && FB2.kSeen >= 0) { FB2.plan = { none: 'the lock came after the popup closed' }; fb2NbgSeenK(FB2.kSeen, FB2.kHow, FB2.kFrom); } else fb2PlanK(); return; }     // v224: Goombario KO'd, the popup A
   if (FB2.boxPend) { const b = FB2.boxPend; FB2.boxPend = null; if (fb2BoxMode(fb2Nbg()) && (typeof routeStep === 'undefined' || routeStep === b.step)) { slog('fb2BoxPendOpen', { c: +b.c.toFixed(2) }); fb2BoxOpen(b.t, b.c); return; } }     // v255
@@ -594,6 +624,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // T6 countdown is the runner's own (Settings: Beeps, Beep spacing, Lead time; playBeeps, earliestPress), never squeezed: the
   // first frame is the first whose press time leaves the whole countdown ahead, as T1-T4 and T7
   let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < earliestPress(now); i++) kFirst++; }
+  { const km = kAt == null ? fb2ItemKMin() : null; if (km != null) kFirst = Math.max(kFirst, km); }     // v257: no Do Nothing before Goombario's menu is up
   const W = Math.max(10, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate())), KL = kAt == null && !window.__noKeyLater ? Math.round(FB2_KEY_S * 1000 / fb2Rate()) : 0, P0 = kFirst - 4, P1 = kFirst + W + KL + 4, rows = [];
   const zN = fb2Nbg();     // v208: the Normal Boots Goombario route (Goombario's lever, Bowser's AI by the turn's vars)
   const BX = fb2BoxMode(zN) ? FB2.box : null;
@@ -658,6 +689,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // v237 (console 12-04 17:11 T4, Mario on 3: no frame over 18%, Bowser used the Star Rod - 71% at the runner's press): when the states say he
   // mostly does not attack, the message says so (no Close Call to time this turn) instead of only "no frame"
   const noAtk = fb2NoAtkNote(atkW);
+  if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b) && zN && fb2NbgGoalKey(zN) === 'wave6') { FB2.nbgWaveOff = true; FB2.nbgC = null; slog('fb2NbgWaveGoalOff', { pp: +(pl.pp || 0).toFixed(3) }); return fb2PlanP(kAt); }     // v257: no good wave frame on T6: plain no Star Shield
   if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b)) { const nl = { none: (noAtk ? noAtk + ': ' : '') + 'no Do Nothing frame gives ' + fb2Txt().goal + ' for enough of the states (best ' + Math.round(100 * (pl.pp || 0)) + '% with a perfect press)', noAtk: noAtk || undefined, edge: true, blind: fb2Txt().b, kFirst, pp: pl.pp, p: pl.p, lever: 'nothing' }; if (kAt != null) return nl; cancelBeeps(); FB2.plan = nl; if (st.plan && st.plan.prof === 'fb2') st.plan = null; st.msg = 'No edge: ' + nl.none + '. Do Nothing whenever you like (' + fb2Txt().blind + ').'; slog('fb2PlanP', { none: 'edge', pp: +(pl.pp || 0).toFixed(3), kFirst }); fb2Show(); if (typeof render === 'function') render(); return nl; }     // v99: the No edge text at once (v98 left it to makePlan, which the T6 step never reached)
   if (kAt != null) return pl;
   // v253 (emulator e2e with the true seed, v252: d4000001 T6 beeped 2 frames at 55% (59% perfect press) and b2000002 at 60% (69%): both hit, the
@@ -806,14 +838,18 @@ const FBNB_P2_NCC = 0.6;
  * cutscene, or a save loaded into it) and at least FBNB_P2_HIDES menus closed since (Peach Beam, Goombario's T1 Charge, Mario's T2
  * menu); phase 1 T1's Charge comes after one (Mario's T1 menu, right after the arena's intro cutscene). FBNB counts the status bar's
  * hides since the last break of FBNB_GAP_MS or more (fbnbBar, from the page's barHide). Mario off the phase 2 spot is phase 1 as before. */
-const FBNB_GAP_MS = 20000, FBNB_P2_HIDES = 3, FBNB = { last: null, hides: 0, gapAt: null, p1At: null };
+/* v257 (console 16:01 and 12-05 17:56: the runner stepped to phase 2 T2 by hand before its Super Charge both times, unsure the page would):
+ * the read that moves the route needs FBNB_P2_HIDES hides since the break; a hide the page misses (a dropped picture) left it at 2 and
+ * the T2 read would have been taken as phase 1's and dropped. 2 still tells the phases apart (phase 1's T1 Charge comes after 1), and
+ * the holding step now says plainly that phase 2 T1 needs nothing and the page moves on by itself. */
+const FBNB_GAP_MS = 20000, FBNB_P2_HIDES = 2, FBNB = { last: null, hides: 0, gapAt: null, p1At: null };
 function fbnbBar(t, upMs) {
   const from = t - (upMs || 0); if (FBNB.last != null && from - FBNB.last >= FBNB_GAP_MS) { FBNB.hides = 0; FBNB.gapAt = from; slog('fbnbBreak', { at: Math.round(from), gapMs: Math.round(from - FBNB.last) }); fbnbMsg(); }
   FBNB.last = t; FBNB.hides++;
 }
 function fbnbMsg() {
   const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; if (!s || !s.fbnbP1) return;
-  st.msg = FBNB.p1At != null && FBNB.gapAt != null && FBNB.gapAt > FBNB.p1At ? 'Phase change seen: waiting for phase 2 T2\'s Super Charge (after T1\'s Peach Beam and Goombario\'s Charge).'
+  st.msg = FBNB.p1At != null && FBNB.gapAt != null && FBNB.gapAt > FBNB.p1At ? 'Phase 2 seen. T1 (Peach Beam, Goombario\'s Charge) needs nothing: no need to step. The page moves to T2 by itself when it reads your T2 Super Charge.'
     : FBNB.p1At != null ? 'Phase 1: T1\'s Charge seen. Nothing is beeped in phase 1; the page waits for the phase change, then phase 2 T2\'s Super Charge.' : null;
   if (typeof render === 'function') render();
 }
@@ -826,6 +862,7 @@ function fbnbHold(ncc) {
 /* v208: a new Normal Boots Goombario Close Call turn: a fresh Super Charge read (the last turn's attack shares stay for the flags) */
 function fb2NbgEnter(was, now) {
   const a = RT()[was], b = RT()[now]; if (!b || !b.nbg || b.turn !== 'fb2_k' || was === now || (a && a.nbg === b.nbg)) return;
+  FB2.nbgWaveOff = false;     // v257 (fb2NbgGoalKey)
   FB2NBG_IN[now] = performance.now();     // v235
   if (b.nbgCarry) { Object.assign(FB2, { nbgJ: null, on: false, hyps: null, plan: null, plans: [], topH: null, topHN: null });     // T5: T4's states go on (no read)
     const T = FB2.t7; let jl = false;
@@ -946,8 +983,8 @@ function fb2GchStart(c, z, out) {
   const PW = new Map(), hs = new Map(); let tot = 0;
   for (const o of out) { PW.set(o.P, (PW.get(o.P) || 0) + o.w); tot += o.w; if (!hs.has(o.P)) hs.set(o.P, new Set()); hs.get(o.P).add(o.h); }
   const memo = new Map(), seedOf = (h, P) => { let m = memo.get(h); if (!m) memo.set(h, m = new Map()); if (!m.has(P)) m.set(P, fb2GchSeed(h, P)); return m.get(P); };
-  const planK = FB2.lastPlanK, t7 = FB2.t7, T0 = CHG.trig.t, rate = fb2Rate();     // the clock as it is now (the next turn's entry resets the reader)
-  gchStart(c, { tag: 'fb2 T' + z.nbg, clock: t => 16 + (t - T0) / rate, Ps: [...PW].map(([P, w]) => [P, w / tot]),
+  const planK = FB2.lastPlanK, t7 = FB2.t7, T0 = CHG.trig.t, rate = fb2Rate(), D0 = fb2D0();     // the clock as it is now (the next turn's entry resets the reader)
+  gchStart(c, { tag: 'fb2 T' + z.nbg, clock: t => 16 + D0 + (t - T0) / rate, Ps: [...PW].map(([P, w]) => [P, w / tot]),
     cands: P => [...(hs.get(P) || [])].map(h => seedOf(h, P)).filter(s => s != null),
     done: res => {
       const b = res.best; let w0 = 0, w1 = 0, wb0 = 0, wb1 = 0;

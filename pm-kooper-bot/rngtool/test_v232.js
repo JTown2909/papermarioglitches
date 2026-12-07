@@ -33,7 +33,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   ok(r.v >= 'v232', 'page version v232+');
   ok(/T2$/.test(r.afterTO.t) && /^Goombario: Charge/.test(r.afterTO.label) && r.afterTO.jr === 3 && /T3$/.test(r.afterTO.next) && /^Maple Syrup/.test(r.afterTO.nextLabel) && r.afterTO.nextJr === 5, '1. after Time Out: Goombario\'s T2 Charge on T2, then T3 (' + JSON.stringify(r.afterTO) + ')');
   ok(r.p1 === 'p1' && r.p1Step && /Phase 1/.test(r.p1Msg || ''), '2. phase 1 T1\'s Charge (NCC 0.89, one menu after the intro) holds the Phase 1 step');
-  ok(/Phase change seen/.test(r.breakMsg || ''), '2. the phase change cutscene is shown on the holding step');
+  ok(/Phase 2 seen/.test(r.breakMsg || ''), '2. the phase change cutscene is shown on the holding step (v257 words)');
   ok(r.p2 === 'p2' && r.p2Nbg === 2, '2. after the phase change and three menus: phase 2 T2');
   ok(r.menuStep === 3 && /fb2NbgMenuHide/.test(r.menuEv), '3. Mario\'s menu (no Charge read yet, a false trigger left) does not move phase 2 T3 on (' + r.menuEv + ')');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
