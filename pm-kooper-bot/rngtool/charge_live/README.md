@@ -7170,3 +7170,41 @@ outcomes, no later coins): frame 2419's risk 23% -> 35%, the best target stays 2
 this run's pressed frame would not have changed; the planner already sums state weights, so siblings now hedge in proportion.
 The binomial prior is kept: the four true patterns known (emulator, 10:21, 15:39, the e2e build) count 0/1/2/3 like Binomial(16, 1/20).
 `window.__fb14SigAlt = 1` restores v257. Test: test_v256_t4wave.js (sibling / true under 3.5x).
+
+## High Caps (page of its own, built from this one)
+`build_page.py` now also writes `high_caps_standalone.html` and `high_caps.html` (same folder as the timer): this page with
+`HC_PAGE` true (`charge_live/high_caps.js`). Same capture, Charge reader, phase 2 tracker, beeps and settings; the Time Out
+Timer itself is unchanged (`HC_PAGE` false; `test_high_caps_fb2.js` 1 checks both).
+
+**How the Power Bounce cap is decided** (powerbounce/README.md section 1, emulator-matched, and fb2PB):
+- The whole outcome is fixed by the frame `d` of the target-screen A, as long as every action command is hit (press timing
+  inside each window changes no draw: rngtool README, "does action-command timing change the cap? (No.)").
+- Final Bowser phase 2: hit k lands on `d + 45 + 27(k-1)` and draws its firework stars (`rand_int(359)` x 11 for damage >= 9,
+  10 for 5-8, 8 for 3-4, 6 for 1-2); roll k is `rand_int(100)` on `d + 71 + 27(k-1)` and the bounce goes on while it is
+  <= 120, 72, 43, 25, 15, 9, 5, 3, 1, 0, 0 ... (thresholds 200 x 0.6^k, floored: the 2nd bounce always comes, then each
+  next one 73%, 44%, 26%, 16%, 10%, 6%, 4%, 2%, then about 1% a bounce for good, since a roll of 0 always passes). Bounces = rolls
+  passed + 2. Same-frame order: lightning (period 130 and 220 bolts), the roll or the stars, the coin, the step.
+- No hard cap in the model (the page counts to 60); the try ends at the hit that kills: damage first hit (1 + Boots + Charges
+  - defence: 15 on the route after four Super Charges), one less a bounce, at least 1. Phase 2 Bowser has 80 HP at T7 on the
+  route, so 7 bounces (15 + ... + 9 = 84) kill him: High Caps' Enemy HP left (0 = no limit) sets this.
+- Blooper (powerbounce/blmodel.js): the same rolls with value 90 (Dodge Master 97), hits at d + 51 + 26k, rolls at d + 76 + 26k,
+  1 damage a hit, 30 HP (the 30th kills). Ultra / Super Boots change the damage (so the stars per hit and where the kill falls),
+  not the roll chances; the Power Bounce badge count does not enter the model.
+
+**Final Bowser phase 2 in High Caps:** the route's T6 turn as on the timer (Super Charge lock, Lakilester's Do Nothing on the
+beep), then the Power Bounce target screen: fb2PlanT7 with the goal from High Caps (Target cap; Auto = the highest cap whose
+best frame reaches Best chance with the learned press spread), its own look-ahead (default 10 s; the target screen has no time
+limit), first-hit damage and Enemy HP from the panel. Each plan carries `hc`: P(>= K) on its frame with the spread and with a
+perfect press, the mean and the highest bounce count over the states; the panel shows them.
+
+**Blooper / Lakilester:** not supported yet (the panel says so). The interface a boss model fills is in `high_caps.js`
+(`HC_BOSSES[id]`: `states(now)`, `bounces(o, d)`, `frameNow(now)`, `pressT(d)`), with `hcPlanGeneric` planning any boss that
+fills it. Blooper is done today by the older High Power Bounce Manipulator page (powerbounce/, coin lock, emulator closed loop
+12 / 16 / 20 caps as planned).
+
+**Checks** (`test_high_caps_fb2.js`): the page's fb2PB with no HP limit gives the two emulator-verified caps on the
+`fb2_t7like_pb` state (lightning phases 90/90 reproduce its measured bolt frames exactly, coin from frame 3, first hit 13):
+192a7c5a confirm 3 -> 12, 038c7d04 confirm 119 -> 13; it agrees with a port of fb2model.py (113/113 emulator-matched) on 300 of
+300 random (seed, confirm, phases, coin) cases; Enemy HP 40 ends the 12 at hit 4. On the 12-05 17:38 console T6 capture, target
+8: frame 954, 8+ 77% perfect / 32% with the spread (held "unsure"); Auto: 6+ on frame 1758 (93% perfect, 87% with the spread).
+Not done: a fresh emulator run of planned frames (the `fb2_t7like_pb.st` state is no longer in bot1/states), console use.

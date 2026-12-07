@@ -19,11 +19,12 @@
  * 3. The status bar is up through Bowser's turn and the T7 menu: its coin shines prune the states.
  * 4. On the T7 Power Bounce target screen: the best target-A frame for 7+ bounces (the kill at Bowser 80 HP), as the
  *    page's other plans (lead, window, beeps). */
+const fb2HC = () => typeof HC_PAGE !== 'undefined' && HC_PAGE;     // the High Caps page (charge_live/high_caps.js)
 const FB2_TOL = 0.002, FB2_P130 = [78, 83, 113, 118], FB2_P220 = [18, 78, 88, 178];
 const FB2_DELTA = { slam: 52, claw: 62, fire: 55 }, FB2_MENU = { slam: 101, claw: 83, fire: 134 }, FB2_KMIN = 77, FB2_KMAX = 137;
 const FB2_KEY_S = 3;     // v124: the Do Nothing's look-ahead past the base window (s)
 const FB2_LAGS = [[0, 0.75], [1, 0.25]], FB2_BEEPS = 3, FB2_GAP = 300, FB2_DMG0 = 15, FB2_HP = 80, FB2_MAXH = 4000;
-const FB2_TH = (() => { const t = []; let c = 200; for (let i = 0; i < 30; i++) { c = Math.floor(c * 60 / 100); t.push(c); } return t; })();
+const FB2_TH = (() => { const t = []; let c = 200; for (let i = 0; i < 64; i++) { c = Math.floor(c * 60 / 100); t.push(c); } return t; })();
 var FB2 = { on: false };      // var: charge_live.js calls fb2Reset (via chgReset) before this file has run
 /* v114: the runner's backup ending after a failed T6 Close Call (console fb1810): T6 "Close Call failed, Life Shroom", T7 "Charge;
  * Do Nothing - No Wave or Shield" (v133), T8 "Bounce x5". FB2B lives outside FB2 (chgReset -> fb2Reset clears FB2 for the T7 Charge's
@@ -47,9 +48,9 @@ const fb2NbgTxt = z => { if (z.nbgGoal) { const b = fb2NbgBlind(z), gk = fb2NbgG
     if (fb2NbgBlind.c[k] == null) { let ok = 0, s = 0x9e3779b9; for (let i = 0; i < 4000; i++) { s = R.adv(s ^ (i * 2654435761)) >>> 0; if (fb2NbgOutOk(z, R.fbnbAi(s, v).atk)) ok++; } fb2NbgBlind.c[k] = ok / 4000; }
     const b = fb2NbgBlind.c[k], g = 'Bowser\'s attack, guard it (Mario on ' + fb2NbgHpNow(z) + ' HP: no Close Call out of Danger; a guarded hit puts him on 3 or 1)'; return { turn: 'T' + z.nbg, goal: g, blind: 'his attack about ' + Math.round(100 * b) + '%', b, out: true }; }
   const b = R.fbnbTurnBlind(z.nbg, NBG.vars(z.nbg)); return { turn: 'T' + z.nbg, goal: 'Close Call (no Star Shield)', blind: 'Close Call about ' + Math.round(100 * b) + '%', b }; };
-const fb2Dmg0 = () => (fb2BackupOn() ? FB2B_DMG0 : FB2_DMG0), fb2Goal = () => (fb2Nbg() ? FB2_NBG_GOAL : fb2BackupOn() ? FB2B_GOAL : FB2_GOAL7());     /* v123 (the runner: "need 6 or 7 bounce"): the main T7 plans for 6+ (6 or 7 both win on the route), the backup T8 for 5 */
+const fb2Dmg0 = () => (fb2BackupOn() ? FB2B_DMG0 : fb2HC() ? hcDmg0() : FB2_DMG0), fb2Goal = () => (fb2Nbg() ? FB2_NBG_GOAL : fb2BackupOn() ? FB2B_GOAL : FB2_GOAL7());     /* v123 (the runner: "need 6 or 7 bounce"): the main T7 plans for 6+ (6 or 7 both win on the route), the backup T8 for 5 */
 /* the runner: "if we get a 5 cap in phase 1, we need a 6 cap in phase 2, if we get a 3/4 cap in phase 1, we need a 7 cap" (route row: P1 bounce) */
-const FB2_GOAL7 = () => ((typeof $ === 'function' && $('s-fbp1cap') && $('s-fbp1cap').value === '34') ? 7 : 6);
+const FB2_GOAL7 = () => fb2HC() ? hcGoal() : ((typeof $ === 'function' && $('s-fbp1cap') && $('s-fbp1cap').value === '34') ? 7 : 6);
 /* the step's words (T6 main / the backup T7) */
 const fb2Txt = () => (fb2Nbg() ? fb2NbgTxt(fb2Nbg()) : fb2BackupOn() ? { turn: 'T7', goal: 'a Body Slam / Claw (no wave, Mario in Danger)', blind: 'a Body Slam / Claw about 8%', b: 0.08 } : { turn: 'T6', goal: 'Close Call', blind: 'Close Call about 30%', b: 0.3 });
 const fb2Leg = () => { const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return s && s.b7 ? 'b7' : s && s.b8 ? 'b8' : 'main'; };
@@ -379,10 +380,11 @@ function fb2PB(S0, f0, d, ph) {
   if (fb2Nbg()) return fb2NbgJLever() ? fb2NbgJGoal(S0, f0, d, ph) : fb2PBnb(S0, f0, d, ph);      // v208 (v225: T6's Jelly lever, its goal as 6 "bounces")
   const S = { s: S0.s, nc: S0.nc }; fb2Idle(S, f0, d, ph);
   let k = 0, hit = 0, dmg = 0;
-  for (let f = d; f < d + 71 + 27 * 20; f++) {
+  const KM = fb2HC() ? 60 : 20, HP = fb2HC() ? hcHp() : FB2_HP;     // High Caps: up to 60 bounces, the HP cap from its setting (0 = none)
+  for (let f = d; f < d + 71 + 27 * KM; f++) {
     for (let i = fb2nb(f, ph[0], ph[1]); i; i--) S.s = R.randInt(S.s, 359)[0];
     if (f === d + 71 + 27 * k && k === hit - 1) { const r = R.randInt(S.s, 100); S.s = r[0]; if (r[1] > FB2_TH[k]) return k + 2; k++; }
-    if (f === d + 45 + 27 * hit) { const dm = Math.max(1, fb2Dmg0() - hit); for (let i = dm >= 9 ? 11 : dm >= 5 ? 10 : dm >= 3 ? 8 : 6; i; i--) S.s = R.randInt(S.s, 359)[0]; hit++; dmg += dm; if (dmg >= FB2_HP) return hit; }
+    if (f === d + 45 + 27 * hit) { const dm = Math.max(1, fb2Dmg0() - hit); for (let i = dm >= 9 ? 11 : dm >= 5 ? 10 : dm >= 3 ? 8 : 6; i; i--) S.s = R.randInt(S.s, 359)[0]; hit++; dmg += dm; if (dmg >= HP) return hit; }
     if (f === S.nc) { const r = R.randInt(S.s, 100); S.s = r[0]; S.nc += r[1] >= 70 ? 48 : 24; }
     S.s = R.adv(S.s);
   }
@@ -1345,13 +1347,14 @@ const fb2PbBias = () => (typeof leverBias === 'function' ? leverBias('fb2pb') : 
 function fb2PlanT7(cScr) {
   if (cScr == null && typeof seriesHold === 'function' && seriesHold('fb2')) return st.plan;      // v106: a begun series plays out
   if (!FB2.on || !FB2.t7) return false;
+  if (fb2HC() && hcBoss() !== 'fb2') return false;     // High Caps: another boss picked
   if (FB2.t7.offModel != null) { FB2.t7.plan = { none: 'off the model' }; if (cScr != null) return FB2.t7.plan; if (FB2.t7.offMsg !== true) { FB2.t7.offMsg = true; slog('fb2NoEdge', { why: 'backup T7 HP ' + FB2.t7.offModel + ' fits no state' }); } if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } st.msg = 'No edge: Mario\'s HP after Bowser\'s T7 attack (' + FB2.t7.offModel + ') fits none of the page\'s states. Press Power Bounce normally.'; if (typeof render === 'function') render(); return false; }     // v253
   if (FB2.t7.hit) { FB2.t7.plan = { none: 'hit' }; if (cScr != null) return FB2.t7.plan; if (FB2.t7.hitMsg !== true) { FB2.t7.hitMsg = true; slog('fb2NoEdge', { why: 'hit' }); } st.msg = 'No edge: Bowser hit Mario on T6 (the Close Call missed). Press Power Bounce normally.'; fb2Show(); render(); return true; }
   const JL = fb2NbgJLever(), PBN = JL ? 'Use the Jammin\' Jelly normally.' : 'Press Power Bounce normally.';     // v225: T6's Jelly lever on the same plan
-  const G = fb2Goal(), TN = fb2Nbg() ? 'T' + fb2Nbg().nbg : fb2BackupOn() ? 'T8' : 'T7', now = performance.now(), cNow = cScr != null ? cScr : fb2Pic(now + num('vlag')), S = fb2Prune(cNow);
+  let G = fb2Goal(); const TN = fb2Nbg() ? 'T' + fb2Nbg().nbg : fb2BackupOn() ? 'T8' : 'T7', now = performance.now(), cNow = cScr != null ? cScr : fb2Pic(now + num('vlag')), S = fb2Prune(cNow);
   if (window.__fb14seeds) fb2TruthPrune(S, cNow);     // v253 (diagnostic)
   if (!S.length || S.doubt >= 0.5) { st.msg = 'No edge: the FB2 states the page kept do not fit what it saw in Bowser\'s turn (the coin' + (fb2BackupOn() ? ', or not a Body Slam / Claw / guarded Fire Breath or Lightning' : ', or the popup frame') + '). ' + PBN; FB2.t7.plan = { none: 'no state fits' }; { const dq = S.doubt != null ? Math.round(S.doubt * 20) : null; if (FB2.t7.nsLogged !== dq) { FB2.t7.nsLogged = dq; slog('fb2NoEdge', { doubt: S.doubt != null ? +S.doubt.toFixed(3) : null, states: S.length }); } }     /* v123: logged when the doubt moves 5 points (console 09:05: 314 lines in 5 s) */ fb2Show(); render(); return true; }
-  const tot = S.reduce((a, o) => a + o.w, 0), W = Math.max(0, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate()));
+  const tot = S.reduce((a, o) => a + o.w, 0), W = Math.max(0, Math.round(Math.max(1, fb2HC() ? hcWin() : num('zwwin')) * 1000 / fb2Rate()));     // High Caps: its own look-ahead (the target screen has no time limit)
   let from = Math.ceil(cNow + num('lead') * 1000 / fb2Rate() + 1);
   if (cScr == null) for (let i = 0; i < 300 && fb2PressT(from) < earliestPress(now); i++) from++;   // every beep still ahead
   // v245 (console 12-05 10:26 T7: a 1-frame window, 70% with a perfect press, 39% with the press spread, beeped; read 0.93 early, 3 bounces):
@@ -1363,6 +1366,7 @@ function fb2PlanT7(cScr) {
   // frames from just before now to from are worked out too (rows from fromD; shown only, never beeped)
   const fromD = cScr != null ? from : Math.min(from, Math.floor(cNow) - FB2_T7_PAST), nD = from - fromD; let eD = [];
   const SP = S.length > FB2_T7_MAXS ? fb2T7Sample(S) : S;
+  if (fb2HC()) { hcAutoG(SP, from, W, cScr != null); G = fb2Goal(); }     // High Caps Auto: the highest cap at Best chance (live: once the rows are worked out)
   for (let pass = 0; pass < 2; pass++) { const Wt = W + L; s7 = new Array(Wt + 1).fill(0); s6 = new Array(Wt + 1).fill(0); e7 = new Array(Wt + 3).fill(0); e6 = new Array(Wt + 3).fill(0);
   // v122 (console 21:12: 8454 states after the T6 dodge, each replan ~10 s with the page frozen, the capture restarted twice and
   // the coins that narrow the states were never seen): the heaviest FB2_T7_MAXS states are planned on (the rest count as no 7,
@@ -1396,6 +1400,7 @@ function fb2PlanT7(cScr) {
         k = bc; pk = { ok: okE(c), target: c, run: { start: a0, end: b0, length: b0 - a0 + 1 }, later: true }; } } }
   if (L) slog('fb2T7Later', { from, L, best1: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(3), pick: from + k, pPick: +((s7[k] || 0) / tot).toFixed(3), later: !!pk.later });     // v139: ppWiden
   const d = from + k, dz = S.doubt || 0, plan = { d, p7: (1 - dz) * s7[k] / tot, p6: (1 - dz) * s6[k] / tot, pp7: (1 - dz) * e7[k + 1], pp6: (1 - dz) * e6[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: S.length, planned: SP.length, bias: +fb2PbBias().toFixed(2), tPress: fb2PressT(d) + fb2PbBias() * fb2Rate() };   // the background's share counts as no 7 (blind 7 is ~7%)
+  if (fb2HC()) { plan.hc = hcDist(SP, d, tot); plan.g = G; if (typeof hcShow === 'function') setTimeout(hcShow, 0); }     // High Caps: the cap distribution on the planned frame
   // v95 (log 906bfb29 T7: p7 0, p6 0, win 0 at doubt 0.44 on 3 states, and the countdown played; the runner got 3): the
   // page's edge rule as every other plan (zwChoose): beeps only when the perfect-press 7 share, the background counted as
   // no 7, reaches Settings > Best chance (zwedge). Below it: "No edge", no countdown.

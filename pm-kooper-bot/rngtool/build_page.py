@@ -21,3 +21,10 @@ b64 = base64.b64encode(gzip.compress(standalone.encode(), 9, mtime=0)).decode() 
 art = standalone.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + b64 + '</script>\n<script id="core-src">', 1)
 open(os.path.join(D, 'timeout_timer.html'), 'w').write(art)
 print('standalone', len(standalone), 'artifact', len(art))
+# High Caps (charge_live/high_caps.js): the same page with HC_PAGE true and its own title, its Save for OBS file its own
+assert standalone.count('const HC_PAGE = /*HC*/false;') == 1
+hc = standalone.replace('const HC_PAGE = /*HC*/false;', 'const HC_PAGE = /*HC*/true;', 1).replace('<title>ChargeTime</title>', '<title>High Caps</title>', 1)
+open(os.path.join(D, 'high_caps_standalone.html'), 'w').write(hc)
+hb = base64.b64encode(gzip.compress(hc.encode(), 9, mtime=0)).decode()
+open(os.path.join(D, 'high_caps.html'), 'w').write(hc.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + hb + '</script>\n<script id="core-src">', 1))
+print('high caps', len(hc))

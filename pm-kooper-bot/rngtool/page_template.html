@@ -162,6 +162,18 @@ details[open] summary { margin-bottom: 10px; }
       <option value="all-bosses">All Bosses</option><option value="rev-all-cards">Reverse All Cards</option><option value="glitchless">Glitchless</option>
     </select></label></div>
   </header>
+  <section class="panel" id="hc-panel" hidden>
+    <h2 style="margin:0 0 6px">High Caps</h2>
+    <p class="note" style="margin:0 0 8px">Aim the Power Bounce at the highest cap the page can reach, instead of the route's 6. Pick the boss; the target is the cap to aim at (Auto: the highest the page can give at Best chance or better).</p>
+    <div class="row" style="gap:12px; flex-wrap:wrap">
+      <label class="f">Boss<select id="hc-boss"><option value="fb2">Final Bowser phase 2</option><option value="blooper">Blooper</option><option value="laki">Lakilester</option></select></label>
+      <label class="f">Target cap<select id="hc-target"><option value="auto">Auto (highest)</option></select></label>
+      <label class="f">Enemy HP left (0 = ignore)<input id="hc-hp" type="number" min="0" step="1" value="0"><small>The bounce that kills ends the try.</small></label>
+      <label class="f">First-hit damage<input id="hc-dmg0" type="number" min="1" step="1" value="15"><small>Final Bowser after four Super Charges: 15.</small></label>
+      <label class="f">Look ahead (s)<input id="hc-win" type="number" min="1" max="60" step="1" value="10"><small>How far ahead the page looks for the best frame (the target screen has no time limit).</small></label>
+    </div>
+    <div id="hc-status" class="note" style="margin-top:8px" role="status" aria-live="polite"></div>
+  </section>
   <section class="panel cat-none" id="cat-none"><h2 style="margin:0 0 6px">No fights for <span class="cat-name">this category</span> yet</h2>
     <p class="note" style="margin:0">ChargeTime's fights so far are Any% (No ACE)'s: Duplighosts, Jr. Troopa, Hallway Bowser and Final Bowser. Switch the category back to Any% (No ACE) to use them; your settings and press corrections are kept.</p></section>
 
@@ -397,6 +409,7 @@ details[open] summary { margin-bottom: 10px; }
 <script>
 (function () {
 'use strict';
+const HC_PAGE = /*HC*/false;     // the High Caps page: build_page.py builds high_caps*.html with this true (charge_live/high_caps.js)
 const coreText = document.getElementById('core-src').textContent;
 const R = (new Function('self', coreText + '\nreturn self.PMRNG;'))({});
 const FRAME = R.FRAME_MS;
@@ -1851,6 +1864,7 @@ function zwTick(now) {
 /*@include charge_live/fb14_sharew.js*/
 /*@include charge_live/fbbolt_core.js*/
 /*@include charge_live/fbbolt_live.js*/
+/*@include charge_live/high_caps.js*/
 /*@include charge_live/fbp1_live.js*/
 /*@include charge_live/hwcc_live.js*/
 /* v97 (the runner: "Charge; Do Nothing - Close Call"; he "didn't identify the right turn on 6"): the T6 lever is Lakilester's

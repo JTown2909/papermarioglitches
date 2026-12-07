@@ -1,0 +1,93 @@
+//@ High Caps (charge_live/README.md, High Caps section). Inlined into page_template.html after fb2_live.js; //@ lines are dropped.
+//@ The page is the Time Out Timer built with HC_PAGE true (build_page.py: high_caps.html / high_caps_standalone.html): the same
+//@ capture, Charge reader, phase 2 tracker and beeps, with the Power Bounce aimed at the highest cap instead of the route's 6.
+/* ---------- High Caps ----------
+ * Final Bowser phase 2 (supported): the route's T6 turn as on the timer (Super Charge: its rays lock the seed; Lakilester's Do Nothing on
+ * the beep -> Close Call), then on the Power Bounce target screen the page plans the target-A frame for the target cap (Settings:
+ * Auto = the highest cap whose best frame reaches Best chance with the learned press spread). fb2PB counts the bounces: the cap
+ * rolls rand_int(100) on d + 71 + 27k must stay <= 120, 72, 43, 25, 15, 9, 5, 3, 1, 0, 0 ... (bounces = rolls passed + 2), each
+ * hit's star draws by its damage, the lightning and the coin between (powerbounce/README.md section 1). The kill ends the try:
+ * Enemy HP left (0 = no limit), first-hit damage -1 a bounce, at least 1.
+ * Blooper / Lakilester: not supported here yet. The interface a boss model fills (HC_BOSSES[id]):
+ *   states(now)     -> [{ w, ... }]   the weighted RNG states the page holds for that fight at the page clock `now` (frames)
+ *   bounces(o, d)   -> integer        the bounces for state o with the target-screen A on frame d (the cap or the kill)
+ *   frameNow(now)   -> number         the game frame shown at page time `now` (the clock the beeps use)
+ *   pressT(d)       -> ms             the page time to beep for frame d
+ * hcPlanGeneric() plans any boss that fills it (the same Auto / spread / beep rules as phase 2). */
+const HC_BOSSES = {
+  fb2: { name: 'Final Bowser phase 2', supported: true },
+  blooper: { name: 'Blooper', supported: false, why: 'Blooper is not in High Caps yet: its seed comes from the coin alone (no Super Charge). The High Power Bounce Manipulator page does Blooper today (coin lock, verified in the emulator up to a 20 cap).' },
+  laki: { name: 'Lakilester', supported: false, why: 'Lakilester is not in High Caps yet: the Flower Fields fight\'s seed read (the background flowers) and his Power Bounce model are being worked out.' }
+};
+const HC_KEY = 'hc-settings-v1', HC_TARGETS = ['auto'].concat(Array.from({ length: 26 }, (_, i) => String(i + 5)));
+const hcEl = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
+function hcBoss() { const e = hcEl('hc-boss'); return e ? e.value : 'fb2'; }
+function hcTarget() { const e = hcEl('hc-target'); return e && e.value !== 'auto' ? Math.max(2, parseInt(e.value, 10) || 7) : 'auto'; }
+function hcHp() { const e = hcEl('hc-hp'), v = e ? parseInt(e.value, 10) : 0; return v > 0 ? v : Infinity; }
+function hcDmg0() { const e = hcEl('hc-dmg0'), v = e ? parseInt(e.value, 10) : 15; return v > 0 ? v : 15; }
+function hcWin() { const e = hcEl('hc-win'), v = e ? parseFloat(e.value) : 10; return v >= 1 ? Math.min(60, v) : 10; }
+function hcGoal() { const t = hcTarget(); return t === 'auto' ? ((typeof FB2 !== 'undefined' && FB2.hcG) || 7) : t; }
+/* the press spread as fb2PlanT7 uses it: the learned one (press_spread.js), kept to +-2 frames */
+function hcPD() { const P0 = typeof psPD === 'function' ? psPD() : PRESS_ERR, P1 = P0.filter(([d]) => Math.abs(d) <= 2), z = P1.reduce((a, [, q]) => a + q, 0); return P1.map(([d, q]) => [d, q / z]); }
+/* Auto: the highest cap G whose best frame in [from, from + W] reaches Best chance with the spread, over states whose rows are already
+ * worked out (fb2PlanT7's budget fills them; until then the last G stands). Sets FB2.hcG for the plan. */
+function hcAutoG(SP, from, W, force) {
+  if (hcTarget() !== 'auto' || !SP.length) return;
+  if (!force) for (const o of SP) if (!fb2PBHas(o, from - 1 - o.l, from + W + 1 - o.l)) return;
+  const tot = SP.reduce((a, o) => a + o.w, 0), PD = hcPD(), rows = SP.map(o => fb2PBRow(o, from - 1 - o.l, from + W + 1 - o.l));
+  let mx = 2; for (const b of rows) for (const v of b) if (v > mx) mx = v;
+  const edge = typeof num === 'function' ? num('zwedge') : 0.4;
+  let G = 2;
+  for (let g = mx; g > 2; g--) { let best = 0;
+    for (let k = 0; k <= W; k++) { let s = 0; rows.forEach((b, i) => { for (const [d, q] of PD) if (b[k + 1 + d] >= g) s += SP[i].w * q; }); if (s > best) best = s; }
+    if (best / tot >= edge) { G = g; break; } }
+  if (FB2.hcG !== G) slog('hcAutoG', { G, max: mx, states: SP.length });
+  FB2.hcG = G;
+}
+/* the bounce distribution at frame d: perfect press (pp) and with the spread (p), { K: P(bounces >= K) }, the mean and the highest */
+function hcDist(SP, d, tot) {
+  const PD = hcPD(), pp = new Map(), p = new Map(); let mean = 0, hi = 0;
+  for (const o of SP) { const b = fb2PBRow(o, d - 2 - o.l, d + 2 - o.l), w = o.w / tot;
+    pp.set(b[2], (pp.get(b[2]) || 0) + w); mean += w * PD.reduce((a, [e, q]) => a + q * b[2 + e], 0); if (b[2] > hi) hi = b[2];
+    for (const [e, q] of PD) p.set(b[2 + e], (p.get(b[2 + e]) || 0) + w * q); }
+  const atLeast = m => { const r = {}; for (let K = 2; K <= hi; K++) { let s = 0; for (const [v, w] of m) if (v >= K) s += w; r[K] = +s.toFixed(3); } return r; };
+  return { pp: atLeast(pp), p: atLeast(p), mean: +mean.toFixed(2), hi };
+}
+/* a generic plan for a boss model that fills the interface (not used by phase 2, which plans through fb2PlanT7) */
+function hcPlanGeneric(B, now, W, G) {
+  const S = B.states(now); if (!S || !S.length) return null;
+  const tot = S.reduce((a, o) => a + o.w, 0), PD = hcPD(), from = Math.ceil(B.frameNow(now)) + 1; let best = null;
+  for (let d = from; d <= from + W; d++) { let s = 0; for (const o of S) for (const [e, q] of PD) if (B.bounces(o, d + e) >= G) s += o.w * q; if (!best || s > best.s) best = { d, s }; }
+  return best && { d: best.d, p: best.s / tot, tPress: B.pressT(best.d) };
+}
+function hcShow() {
+  const el = hcEl('hc-status'); if (!el) return;
+  const B = HC_BOSSES[hcBoss()] || HC_BOSSES.fb2;
+  if (!B.supported) { el.innerHTML = '<b>' + B.name + ':</b> ' + B.why; return; }
+  const pc = x => Math.round(100 * x) + '%', T = typeof FB2 !== 'undefined' && FB2.on ? FB2.t7 : null, P = T && T.plan;
+  const tg = hcTarget() === 'auto' ? 'Auto (now ' + hcGoal() + ')' : String(hcTarget()), hp = hcHp() === Infinity ? 'no HP limit' : 'kill at ' + hcHp() + ' HP';
+  let h = '<b>Final Bowser phase 2</b> · target cap ' + tg + ' · ' + hp + ', first hit ' + hcDmg0() + '.';
+  if (!FB2 || !FB2.on) h += '<br>Do the turn before the Power Bounce as the route\'s T6: Super Charge (its rays lock the seed), Lakilester\'s Do Nothing on the beep (Close Call). Then go to the Power Bounce target screen and wait for the beeps.';
+  else if (!P) h += '<br>Locked. The Power Bounce plan comes on its target screen.';
+  else if (P.none) h += '<br>No beep yet (' + P.none + ').';
+  else if (P.hc) { const K = P.g, row = k => (P.hc.p[k] != null ? pc(P.hc.p[k]) : '0%') + ' (perfect ' + (P.hc.pp[k] != null ? pc(P.hc.pp[k]) : '0%') + ')';
+    h += '<br>Target A on +' + P.d + ': ' + K + '+ bounces ' + row(K) + (P.hc.p[K + 1] ? ' · ' + (K + 1) + '+ ' + row(K + 1) : '') + (P.hc.p[K + 2] ? ' · ' + (K + 2) + '+ ' + row(K + 2) : '') + (K > 2 && P.hc.p[K - 1] != null ? ' · ' + (K - 1) + '+ ' + row(K - 1) : '') + '. Mean ' + P.hc.mean + ', highest on this frame ' + P.hc.hi + '.'; }
+  el.innerHTML = h;
+}
+function hcLoad() { try { return JSON.parse(localStorage.getItem(HC_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function hcSave() { try { localStorage.setItem(HC_KEY, JSON.stringify({ boss: hcBoss(), target: hcEl('hc-target').value, hp: hcEl('hc-hp').value, dmg0: hcEl('hc-dmg0').value, win: hcEl('hc-win').value })); } catch (e) {} }
+function hcInit() {
+  if (!HC_PAGE) return;
+  document.title = 'High Caps';
+  { const a = document.querySelector('h1 .ct-charge'), b = document.querySelector('h1 .ct-time'); if (a) a.textContent = 'High '; if (b) b.textContent = 'Caps'; }
+  { const c = document.querySelector('.cat-row'); if (c) c.hidden = true; }
+  const P = hcEl('hc-panel'); if (P) P.hidden = false;
+  const ts = hcEl('hc-target'); if (ts && ts.options.length < 2) for (const v of HC_TARGETS.slice(1)) { const o = document.createElement('option'); o.value = v; o.textContent = v + '+'; ts.appendChild(o); }
+  const S = hcLoad(); if (S.boss && HC_BOSSES[S.boss]) hcEl('hc-boss').value = S.boss; if (S.target && HC_TARGETS.includes(S.target)) ts.value = S.target; if (S.hp != null) hcEl('hc-hp').value = S.hp; if (S.dmg0 != null) hcEl('hc-dmg0').value = S.dmg0; if (S.win != null) hcEl('hc-win').value = S.win;
+  for (const id of ['hc-boss', 'hc-target', 'hc-hp', 'hc-dmg0', 'hc-win']) hcEl(id).addEventListener('change', () => { hcSave(); if (typeof FB2 !== 'undefined') FB2.hcG = null; hcShow(); if (typeof fb2PlanT7 === 'function' && FB2.on && FB2.t7) fb2PlanT7(); });
+  // the route: phase 2's T6 turn (the Super Charge that locks, then the Do Nothing), then the Power Bounce
+  try { const R0 = RT(), i = R0.findIndex(s => s.turn === 'fb2_k' && !s.nb && !s.b7 && !s.backup); if (i >= 0 && typeof setStep === 'function') setStep(i); } catch (e) { slog('hcInitError', { msg: String(e && e.message || e).slice(0, 120) }); }
+  hcShow(); setInterval(hcShow, 1000);
+}
+if (HC_PAGE) setTimeout(hcInit, 0);
+if (typeof window !== 'undefined') window.__hc = { HC_BOSSES, hcBoss, hcTarget, hcHp, hcDmg0, hcGoal, hcAutoG, hcDist, hcWin, hcPlanGeneric, hcShow, on: HC_PAGE };
