@@ -6840,3 +6840,58 @@ Test: `test_v249_nbg.js` (`window.__noNbgCarry` turns the window off; `__nbgCarr
     press was early (Bowser powered up with the Star Rod; no attack).
   - The log and video end at phase 2 T4's menu.
 - `test_v252.js`; `test_v251.js` accepts VERSION v251 or later.
+
+## v253 (ground-truth end-to-end fights: the game's true seed on every frame)
+
+The page (v252) played full Ultra Boots Final Bowser phase 2 fights in the emulator (`fb2_route/fb14_e2e.py` FULL=1 LIVE=1
+RUNNER=patient GUARD=1 TRUTH=1 VCLOCK=1 MARIO_HP=10 SHROOMS=3 FADEB0=640, b10 states), its beeps driving the presses, with
+gRandSeed read on every frame. `tools/e2e_truth_report.py` sums each fight: per turn the read, the plan, whether the true state was
+among the plan's states (the page's own fb14Truth / fb2Truth diagnostics), Bowser's outcome on the pressed frame and one frame either
+side. `tools/e2e_overlay_video.py` draws the true seed and the page's reading on a kept turn (`videos/e2e_true_seed_t1.mp4`).
+
+**15 fights on 10 seeds** (5 reruns): Bowser down 10 times (8 on T7, 2 on the backup T8), 4 lost, 1 harness crash (a1000002:
+Chromium "Target crashed" at T3). The losses: 9e3779b9 (first run, T7 doubt jump, below), b2000002 and c3000004 first runs (T7
+pressed a frame late by the harness, fault 1; c3000004's neighbours also failed), c3000004's rerun (fault 3). T1-T4: 58 turns, 54
+planned and every one dodged; the other 4 are 51ed270b's T2 (no read, fault 4: hit) and T3 (no states, blind: dodged), both runs. Every plan's
+state set held the true seed on the frame; in b2000002 and d4000001 the T1 fresh lock held it only as "aliases" (the true seed on
+the frame, another coin timer or lightning phase: no state matched the next 90 frames), and every turn still dodged.
+
+**Faults found and fixed:**
+1. **The harness pressed the FB2 turns one frame late** (`fb14_e2e.py`, not the page). With the press on the plan's own frame the page
+   read every T6 confirm 0.91-1.18 frames late (T2 / T4 0.02-0.13); b2000002's T7 bounce, pressed on the plan's frame, was short while
+   the frame before (the page's own frame) took Bowser down. The page's FB2 clock runs one frame ahead of the harness's Mario-confirm
+   origin; `FB2ORG` (default 1) moves the origin onto the page's clock. After it: T6 reads -0.17..+0.24. On console the beeps come
+   from the page's own clock, so the runner was never affected.
+2. **Weak T6 Do Nothing plans beeped at once** (d4000001 55%, b2000002 60%: both hit, the backup ending). The T6 plan was made once,
+   at the lock, on 380-400 hypotheses still disagreeing. Now a plan under `FB2_DN_SURE` (0.85) with a perfect press and under
+   `FB2_DN_GOOD` (0.8) with the spread is held - "wait on Lakilester's Strategies screen" - and made again every 0.7 s as the
+   lightning comes in, up to `FB2_DN_WAITMS` (12 s) after the lock, and only while it improves (the best perfect-press share up by
+   0.05 within `FB2_DN_STALLMS`, 5 s); then the edge rule as before. 51ed270b's rerun: held 4 s, then 81% (v252 there: 60%), dodged.
+   e5000001: 400 hypotheses the bolts never narrowed (16 s at 60-78% with the old 25 s cap), hence the stall stop. A held plan never
+   feeds the press correction (fb2Confirm) or centres the read (fb2SetP). `window.__noDnWait` turns it off (tests). The patient
+   e2e runner now waits 30 s for beeps (was 12).
+3. **The backup T8 beeped on states its HP read ruled out** (c3000004 rerun): after the backup T7 Mario was at 5 HP, which no kept
+   state's attack leaves; the true state was in none of the 1311 states and T8 beeped 74-76% at doubt 0 - the bounce stopped short.
+   The HP read still weighs nothing (`FB2_B7HP_ON` off since v136), but a read that fits none of the states now stops T8's beep
+   ("No edge: Mario's HP after Bowser's T7 attack fits none of the page's states", `fb2B7OffModel`).
+4. **Not fixed: a Super Charge trigger set off just before the burst** (51ed270b T2, both runs and a replay): the trigger fired
+   ~0.5 s after the bar hid (base 80, +9), the shape check rejected it 0.5 s later at +40, and by then the real burst was past the
+   trigger band: "Charge not seen: no burst", no T2 lock, a blind press, a hit. `chgRefeedAfterFalse` now feeds the held pictures
+   again from the first one where a flash has faded back under the band (a synthetic bolt then burst triggers on the burst's first
+   frame, `test_v253.js` 4), but here the brightness never fell back before the burst, so the replay still ended "no burst". The
+   kept capture is the case to work from.
+
+**Seen, not changed:**
+- T7 after T6: the true states often carry 1-2 coin errors after the T6 outcome (taps sparse in the stretch the bar is up through
+  Bowser's turn), and 9e3779b9's first run lost its T7 plan to a doubt jump (0.07 -> 0.99, "No edge"); its rerun won. Logged now:
+  `fb2TruthPrune` (the true states kept, their coin errors, the true shines against the taps) and `fb2TruthRows` (the bounces true
+  and false states give around the planned frame) - diagnostics, e2e only.
+- T3's read (the Jelly turn) sits 0.8-1.25 frames early in every fight; T1's skip 0.54-0.65 late.
+
+**Tools** (all diagnostic): `tools/e2e_truth_report.py`, `tools/e2e_overlay_video.py`, and `tools/seed_ocr.py`, which reads an
+fp practice-ROM memory watch of `800743F0` (u32, hex) off a console recording: pass the 8 digits' box; with one seed read by eye
+(`--calib FRAME=HEX`) it follows the RNG stream frame by frame (only seeds a whole number of steps on are candidates) and learns the
+font as it goes; `--selftest` reads back 120 of 120 synthetic frames.
+
+- `test_v253.js` (the T6 hold on the 17:38 T6 lock, the beep after the wait, the refeed on a synthetic bolt). The suite passes
+  (test_v156 (1) fails as on v252). test_v106 / v108 / v110 skip their cases whose logs were in the deleted logs1114 / logs1115.

@@ -347,6 +347,20 @@ function chgWkPic(t, m, Y, ms) {
   chgPic(t, m, Y, ms);
   if (!chgWkWant()) chgWkSync();
 }
+/* v253 (emulator e2e with the true seed, 51ed270b T2, both runs: a sky bolt flashed ~0.2 s before the Super Charge's burst and set off the
+ * trigger; the burst came while that false capture ran (the shape check needs ~0.3 s to reject it), so when it was rejected the burst was
+ * already past the trigger band (+6..+27 over the menu) and the read ended "Charge not seen: no burst" - no T2 lock, a blind press, a hit).
+ * On a false trigger the pictures it held are fed again from the first one where the flash has faded back under the band, against the
+ * menu's brightness from before it: a burst that started inside the false capture triggers on its own first frame */
+function chgRefeedAfterFalse() {
+  const F = CHG.frames, T0 = CHG.trig, P = CHG.prof || CHG_PROF.hw; if (!T0 || !F || F.length < 3 || CHG.refeeding) return false;
+  let k = -1; for (let i = (T0.i || 0) + 1; i < F.length; i++) if (F[i].m < T0.base + P.trigLo) { k = i; break; }     // (F starts with the ring before the trigger: from the picture after the trigger's)
+  if (k < 0 || k >= F.length - 1) return false;
+  const pre = F.slice(0, k), rest = F.slice(k); CHG.state = 'armed'; CHG.ring = pre.slice(-16); CHG.frames = [];
+  slog('chargeRefeed', { frames: rest.length, from: Math.round(rest[0].t - T0.t) });
+  CHG.refeeding = true; try { for (const fr of rest) chgPic(fr.t, fr.m, fr.Y, 0); } finally { CHG.refeeding = false; }
+  return true;
+}
 function chgPic(t, m, Yw, msW) {
   const tg = performance.now(), last = CHG.state === 'capture' ? CHG.frames[CHG.frames.length - 1] : CHG.ring[CHG.ring.length - 1];
   // FB2: a repeated picture (same coarse brightness) reuses the raster: half the grabs. v75: only right after a fresh grab
@@ -377,7 +391,7 @@ function chgPic(t, m, Yw, msW) {
   if (chgP().shape) { const n = 3 + (t - CHG.trig.t) / FRAME, BRS = chgP().bright();
     if (n >= 5 && n <= 27) { let lo = 1e9, hi = -1e9; for (let k = Math.max(3, Math.floor(n - 1.5)); k <= Math.min(45, Math.ceil(n + 1.5)); k++) { lo = Math.min(lo, BRS[k - 3]); hi = Math.max(hi, BRS[k - 3]); }
       const d = m - CHG.trig.base; if (d < lo - 10 || d > hi + 10 + (chgP().shapeUp || 0) * Math.abs(hi)) CHG.shapeBad++; } }
-  if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
+  if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); if (chgRefeedAfterFalse()) return; CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
   if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else if (chgP().id === 'fb2' && typeof fb2NbgCarryOn === 'function' && fb2NbgCarryOn()) CHG.early = { narrow: true };     /* v249: the NBG carried window first (fb2_nbg_carry.js) */ else { CHG.early = { t }; chgYield(chgEarly); } }   // stage 1 while the rays go on
   if (dt > CHG_N * FRAME) { chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; chgYield(chgSolve); }
 }

@@ -162,7 +162,11 @@ def fb2_press(res, nbefore, M, R0, G, t, GMS, kind):
     t0 = res.get('t0') or 0
     step_of = lambda tt: ((tt - t0) * 60 / 1000 - nbefore + 2) * 29.97 / 60
     H = M + 1; Dl = H + int(round(DL * 29.97)); evs = res.get('events', [])
-    org = (GMS.get(t) if kind == 'dn' else GMS.get(t - 1)) - G
+    # v253: the page's FB2 clock (T6 / backup T7 Do Nothing, T7 / T8 bounce) runs one frame ahead of the harness's Mario-confirm origin: with
+    # the press exactly on the plan's frame the page read every T6 confirm 0.91-1.18 frames late (T2 / T4: 0.02-0.13), and b2000002's
+    # T7 bounce pressed on the plan's frame was short while the frame before (the page's own frame) took Bowser down. FB2ORG (default 1)
+    # moves the harness's origin onto the page's clock, so the runner presses the frame the page beeps
+    org = (GMS.get(t) if kind == 'dn' else GMS.get(t - 1)) - G - int(os.environ.get('FB2ORG', '1'))
     key = 'k' if kind == 'dn' else 'd'; nm = 'fb2PlanP' if kind == 'dn' else 'fb2PlanT7'
     plans = sorted([dict(E=step_of(e['t']), T=org + e[key], p=e) for e in evs if e.get('ev') == nm and e.get(key) is not None and not e.get('none')], key=lambda x: x['E'])
     info = dict(hide=H, nplans=len(plans), plan_s=round((plans[0]['E'] - H) / 29.97, 2) if plans else None)
@@ -272,7 +276,7 @@ def skip_press(res, nbefore, c_step, GM1, G):
         info['cancelled'] = True
     info.update(planned=False)
     return BLINDSKIP, info
-DL = float(os.environ.get('DL', '12' if RUNNER == 'patient' else '5.5'))
+DL = float(os.environ.get('DL', '30' if RUNNER == 'patient' else '5.5'))     # v253: patient 30 s (12 before): the T6 / backup T7 Do Nothing may say "wait on the Strategies screen" up to 25 s after the lock
 REACT = 15                                  # frames from a "No edge" on the screen to the runner's confirm (patient)
 
 

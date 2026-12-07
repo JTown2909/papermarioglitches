@@ -360,6 +360,7 @@ const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 400, FB2_T7_BUDGET = 25, FB2_T7_GOOD = 0.
  * FB2_T7_GOOD is held while the bolts (every 1-2 s) can still tell the states apart: up to FB2_T7_WAITMS after T6's outcome was seen,
  * then the edge rule as before */
 const FB2_T7_SURE = 0.85, FB2_T7_WAITMS = 35000;
+const FB2_DN_SURE = 0.85, FB2_DN_GOOD = 0.8, FB2_DN_WAITMS = 12000, FB2_DN_STALLMS = 5000, FB2_DN_RECHECK = 700;     // v253: the T6 / backup T7 Do Nothing waits as T7 does (fb2PlanP)
 const FB2_T7_KEEP = 1500;
 function fb2Resample(S, n) {     // systematic by weight; a state drawn c times keeps c shares (the total weight unchanged)
   const tot = S.reduce((a, o) => a + o.w, 0), step = tot / n, c = new Map(); let acc = 0, next = step / 2;
@@ -658,6 +659,25 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   const noAtk = fb2NoAtkNote(atkW);
   if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b)) { const nl = { none: (noAtk ? noAtk + ': ' : '') + 'no Do Nothing frame gives ' + fb2Txt().goal + ' for enough of the states (best ' + Math.round(100 * (pl.pp || 0)) + '% with a perfect press)', noAtk: noAtk || undefined, edge: true, blind: fb2Txt().b, kFirst, pp: pl.pp, p: pl.p, lever: 'nothing' }; if (kAt != null) return nl; cancelBeeps(); FB2.plan = nl; if (st.plan && st.plan.prof === 'fb2') st.plan = null; st.msg = 'No edge: ' + nl.none + '. Do Nothing whenever you like (' + fb2Txt().blind + ').'; slog('fb2PlanP', { none: 'edge', pp: +(pl.pp || 0).toFixed(3), kFirst }); fb2Show(); if (typeof render === 'function') render(); return nl; }     // v99: the No edge text at once (v98 left it to makePlan, which the T6 step never reached)
   if (kAt != null) return pl;
+  // v253 (emulator e2e with the true seed, v252: d4000001 T6 beeped 2 frames at 55% (59% perfect press) and b2000002 at 60% (69%): both hit, the
+  // backup ending; across the eight fights the T6 locks kept 380-400 hypotheses, the states disagreeing, and the T6 plan was made once, at the
+  // lock, before the Strategies screen's lightning told them apart (the bolt reads there moved the true seed's share 0.80 -> 0.84 in 1234abcd).
+  // The Strategies screen has no time limit: a plan whose states still disagree (perfect-press share under FB2_DN_SURE) and that the spread
+  // leaves under FB2_DN_GOOD is held - "wait on the Strategies screen" - and made again every FB2_DN_RECHECK ms as the bolts come in, up to
+  // FB2_DN_WAITMS after the lock (or until it stalls); then the edge rule as before. Not on the Normal Boots Goombario turns (their own menus)
+  // (e5000001: 400 hypotheses, the bolts never narrowed them - 16 s held at 60-78% - so the hold stops after FB2_DN_WAITMS, or once the best
+  // perfect-press share has not risen by 0.05 for FB2_DN_STALLMS: a run's seconds are not spent on a wait that does not pay)
+  const DB = FB2.dnBest && FB2.dnBest.tLock === FB2.tLock ? FB2.dnBest : (FB2.dnBest = { tLock: FB2.tLock, pp: pl.pp, t: now });
+  if (pl.pp >= DB.pp + 0.05) { DB.pp = pl.pp; DB.t = now; }
+  const stalled = now - DB.t > FB2_DN_STALLMS;
+  if (!zN && !window.__noDnWait && !stalled && pl.pp < FB2_DN_SURE && pl.p < FB2_DN_GOOD && FB2.tLock != null && now - FB2.tLock < FB2_DN_WAITMS) {
+    const was = st.plan && st.plan.prof === 'fb2'; cancelBeeps(); if (was) st.plan = null;
+    FB2.plan = { none: 'unsure', unsure: true, k, p: pl.p, pp: pl.pp, lever: 'nothing' };
+    if (FB2.dnUnsureK !== k || was) { FB2.dnUnsureK = k; slog('fb2DnUnsure', { k, p: +pl.p.toFixed(3), pp: +pl.pp.toFixed(3), states: rows.length, waitS: Math.round((FB2_DN_WAITMS - (now - FB2.tLock)) / 1000) }); }
+    st.msg = (b7 ? 'Backup T7' : 'T6') + ': wait on Lakilester\'s Strategies screen (do not press Do Nothing yet): the states still disagree on Bowser\'s move (best ' + Math.round(100 * pl.pp) + '% with a perfect press, ' + Math.round(100 * pl.p) + '% with your spread). The lightning is telling them apart; beeps follow.';
+    clearTimeout(FB2.dnRecheck); const step0 = typeof routeStep !== 'undefined' ? routeStep : null;
+    FB2.dnRecheck = setTimeout(() => { if (FB2.on && FB2.pObs == null && FB2.plan && FB2.plan.unsure && (step0 == null || routeStep === step0)) fb2PlanP(); }, FB2_DN_RECHECK);
+    fb2Show(); if (typeof render === 'function') render(); return FB2.plan; }
   cancelBeeps(); playBeeps(pl.tPress);
   FB2.plan = pl; FB2.plans = (FB2.plans || []).concat([Object.assign({ tMade: now }, pl)]); slog('fb2PlanP', pl);
   // v99: early (made on the lock, before the Strategies screen opens): the screen-lost rule (planScreenLost) waits for that
@@ -817,7 +837,7 @@ function fb2Confirm(tObs, cRead) {
   // FB2_NBG_SAME_MS of the confirm that moved the route onto it (each turn's own inputs are seconds apart)
   if (zc && FB2.nbgStepT != null && tObs - FB2.nbgStepT < FB2_NBG_SAME_MS) { slog('fb2ConfirmSame', { at: Math.round(tObs), afterMs: Math.round(tObs - FB2.nbgStepT), step: routeStep }); return; }
   if (!CHG.trig) { slog('fb2ConfirmNoTrig', { at: Math.round(tObs) }); if (typeof FB2HP5 !== 'undefined' && !fb2BackupOn()) { FB2HP5.c5 = tObs; FB2HP5.tHit = null; FB2HP5.dt = null; } return; }     // v181: T5's Do Nothing, for the hit's time
-  const c = cRead != null ? cRead : fb2Pic(tObs) - (typeof fb14Van === 'function' ? fb14Van('S') : -1.4), P = FB2.plan && FB2.plan.k != null ? FB2.plan : null;
+  const c = cRead != null ? cRead : fb2Pic(tObs) - (typeof fb14Van === 'function' ? fb14Van('S') : -1.4), P = FB2.plan && FB2.plan.k != null && !FB2.plan.unsure ? FB2.plan : null;     // v253: a held (unsure) plan was never beeped: no press error from it
   // v109 (console fb0722 T5: a Strategies-like close 87 frames after a false trigger moved the route to T7): without a T6 lock, a
   // close before FB2_PMIN - 20 frames after the trigger is not the Do Nothing (console Do Nothing confirms: 149-392)
   if (!FB2.on && c < FB2_PMIN - 20) { slog('fb2ConfirmTooEarly', { c: +c.toFixed(2) }); return; }
@@ -867,6 +887,33 @@ function fb2Truth(at) {
     const r = b => Object.fromEntries(Object.entries(b).map(([k, [a, t]]) => [k, [+(a / w).toFixed(4), +(t / w).toFixed(4)]]));
     slog('fb2TruthWhy', { at, seedOnly: +(so / w).toFixed(4), trueHyps: seeds.size, l: r(by.l || {}), d: r(by.d || {}), atk: r(by.atk || {}) }); }
 }
+/* v253 (diagnostic, the e2e's true seeds only): at a T7 plan, the true states after the coin prune - kept or cut, their coin errors,
+ * their share of the kept weight - against the doubt; logged when the doubt moves by 0.2 or more, or on a "No edge" */
+function fb2TruthPrune(S, cNow) {
+  const T = window.__fb14seeds; if (!T || !FB2.t7 || !FB2.t7.states) return;
+  const base = f => (T.off2 != null ? f - T.off2 : f + FB2.d14 - T.off), ix = f => { const i = base(f); return i >= 0 && i < T.s.length ? T.s[i] >>> 0 : null; };
+  const isT = o => (o.a.S.s >>> 0) === ix(o.a.T + 1 + (o.l || 0));
+  const all = FB2.t7.states.filter(isT), kept = S.filter(isT), sw = S.reduce((a, o) => a + o.w, 0), kw = kept.reduce((a, o) => a + o.w, 0);
+  const d = S.doubt != null ? S.doubt : 1, last = FB2.t7._tpD;
+  if (last != null && Math.abs(d - last) < 0.2 && d < 0.5) return; FB2.t7._tpD = d;
+  const errs = {}; for (const o of S) if (isT(o)) errs[o.err] = (errs[o.err] || 0) + 1;
+  // the heaviest true state's predicted shines since the coin's cut (its own idle run, as fb2Prune keeps it) against the taps: which shine was missed, which tap is false
+  let tb = null; for (const o of FB2.t7.states) if (isT(o) && (!tb || o.w > tb.w)) tb = o;
+  const tsh = tb && tb._idle ? tb._idle.S.coins.filter(c => c[1]).map(c => +(c[0] + tb.l).toFixed(1)).slice(-10) : null;
+  slog('fb2TruthPrune', { c: +cNow.toFixed(1), doubt: +d.toFixed(3), states: S.length, trueAll: all.length, trueKept: kept.length, trueShare: sw ? +(kw / sw).toFixed(4) : 0, errs,
+    taps: FB2.taps.slice(-8).map(x => +x.toFixed(1)), vis: FB2.vis.slice(-4).map(([a, b]) => [Math.round(a), Math.round(b)]), visFrom: FB2.visFrom != null ? Math.round(FB2.visFrom) : null, cut: FB2.t7.cutF != null ? FB2.t7.cutF : FB2.t7.outT != null ? +fb2Pic(FB2.t7.outT).toFixed(1) : null, trueShines: tsh, trueErr: tb ? tb.err : null });
+}
+/* v253 (diagnostic, the e2e's true seeds only): the bounces each kept true state gives on the plan's frame d-3..d+3, against the
+ * kept false states' (are the true ones kept, and does the model give them the planned window) */
+function fb2TruthRows(S, d) {
+  const T = window.__fb14seeds; if (!T) return;
+  const base = f => (T.off2 != null ? f - T.off2 : f + FB2.d14 - T.off), ix = f => { const i = base(f); return i >= 0 && i < T.s.length ? T.s[i] >>> 0 : null; };
+  const isT = o => (o.a.S.s >>> 0) === ix(o.a.T + 1 + (o.l || 0)), rows = o => fb2PBRow(o, d - 3 - o.l, d + 3 - o.l).join('');
+  const tr = S.filter(isT), fa = S.filter(o => !isT(o)), tot = S.reduce((a, o) => a + o.w, 0);
+  const key = tr.length + '/' + S.length + '/' + d; if (FB2.t7._trK === key) return; FB2.t7._trK = key;
+  slog('fb2TruthRows', { d, states: S.length, trueKept: tr.length, trueShare: tot ? +(tr.reduce((a, o) => a + o.w, 0) / tot).toFixed(4) : 0,
+    true: tr.slice(0, 6).map(o => [rows(o), o.l, +(o.w / tot).toFixed(3)]), false: fa.slice(0, 6).map(o => [rows(o), o.l, +(o.w / tot).toFixed(3)]) });
+}
 /* v184 (e2e, 31 Do Nothing reads with the harness on the planned frame: T6 read -0.55 +- 0.15 off a lock not shifted, the backup T7
  * -0.25 .. -1.57; rounded, the true frame got 16 % of the press weight): the read's own fraction (FB2_READB on) places the shift table
  * (FB14_SHIFTS_S, interpolated), and a beeped plan's frame weighs in as the runner's press around its beeps (PRESS_ERR, over a floor
@@ -874,7 +921,7 @@ function fb2Truth(at) {
 const FB2_READB = 0.55, FB2_PLANW_FLOOR = 0.25;
 function fb2ReadShifts(c, shifts) {
   const F0 = Math.round(c), cc = c + FB2_READB, tab = new Map(shifts), at = x => { const a = Math.floor(x), f = x - a; return (tab.get(a) || 0.005) * (1 - f) + (tab.get(a + 1) || 0.005) * f; };
-  const P = FB2.plan && FB2.plan.k != null && Math.abs(c - FB2.plan.k) <= 4 ? FB2.plan.k : null, PE = new Map(fb2PressErr());      // v240: the runner's spread around the beeps
+  const P = FB2.plan && FB2.plan.k != null && !FB2.plan.unsure && Math.abs(c - FB2.plan.k) <= 4 ? FB2.plan.k : null, PE = new Map(fb2PressErr());      // v240: the runner's spread around the beeps
   const out = []; let tot = 0; for (let d = -4; d <= 4; d++) { let w = at(F0 + d - cc); if (P != null) w *= FB2_PLANW_FLOOR + (PE.get(F0 + d - P) || 0); out.push([d, w]); tot += w; }
   const r = out.filter(([, w]) => w / tot >= 0.002).map(([d, w]) => [d, w / tot]); slog('fb2ReadShifts', { c: +c.toFixed(2), plan: P, w: Object.fromEntries(r.map(([d, w]) => [F0 + d, +w.toFixed(3)])) }); return r;
 }
@@ -1165,6 +1212,11 @@ function fb2B7Watch(t, present) {
   T7.hpRead = d; let keep = 0, tot = 0;
   for (const o of T7.states) { const e = FB2_B7HP_EXP[o.a.atk], want = e ? e[o.a.gd ? 1 : 0] : null; tot += o.w; if (want === d) keep += o.w; else if (FB2_B7HP_ON) o.w *= FB2_B7HP_W; }
   slog('fb2B7Hp', { hp: d, kept: tot ? +(keep / tot).toFixed(3) : 0, states: T7.states.length, afterMs: Math.round(t - FB2.pT), means: d === 3 ? 'Body Slam guarded' : d === 2 ? 'Body Slam, or Claw guarded' : d === 1 ? 'Claw, Fire Breath or Lightning (v155: all a success; v164 / v181: Claw, guarded Fire Breath and guarded Lightning carry to T8)' : d === 4 ? 'the wave' : 'off the model' });
+  // v253 (emulator e2e c3000004 with the true seed: the backup T7's Do Nothing, then Mario at 5 - a value no kept state's attack leaves (kept 0):
+  // the true state was in none of the 1311 states, and T8 still beeped 74-76% at doubt 0 on them; the bounce stopped short). The HP weighs the
+  // states only with FB2_B7HP_ON (v136), but a read that fits none of them says the states are not the game's: no T8 beep then
+  if (tot > 0 && keep === 0) { T7.offModel = d; slog('fb2B7OffModel', { hp: d, states: T7.states.length });
+    st.msg = 'Backup T7: Mario at ' + d + ' HP after Bowser\'s attack, which none of the page\'s states gives: no T8 beep (the states are not the game\'s). Press Power Bounce normally.'; }
   if (FB2_B7HP_ON && (d === 4 || !(d >= 1 && d <= 3))) { st.msg = 'T7: HP ' + d + ' after Bowser\'s attack (' + (d === 4 ? 'the wave: the route is off' : 'not a Body Slam / Claw') + '). T8\'s beep, if any, is off the model.'; }
   fb2Show(); if (typeof render === 'function') render();
 }
@@ -1207,9 +1259,11 @@ const fb2PbBias = () => (typeof leverBias === 'function' ? leverBias('fb2pb') : 
 function fb2PlanT7(cScr) {
   if (cScr == null && typeof seriesHold === 'function' && seriesHold('fb2')) return st.plan;      // v106: a begun series plays out
   if (!FB2.on || !FB2.t7) return false;
+  if (FB2.t7.offModel != null) { FB2.t7.plan = { none: 'off the model' }; if (cScr != null) return FB2.t7.plan; if (FB2.t7.offMsg !== true) { FB2.t7.offMsg = true; slog('fb2NoEdge', { why: 'backup T7 HP ' + FB2.t7.offModel + ' fits no state' }); } if (st.plan && st.plan.prof === 'fb2') { st.plan = null; cancelBeeps(); } st.msg = 'No edge: Mario\'s HP after Bowser\'s T7 attack (' + FB2.t7.offModel + ') fits none of the page\'s states. Press Power Bounce normally.'; if (typeof render === 'function') render(); return false; }     // v253
   if (FB2.t7.hit) { FB2.t7.plan = { none: 'hit' }; if (cScr != null) return FB2.t7.plan; if (FB2.t7.hitMsg !== true) { FB2.t7.hitMsg = true; slog('fb2NoEdge', { why: 'hit' }); } st.msg = 'No edge: Bowser hit Mario on T6 (the Close Call missed). Press Power Bounce normally.'; fb2Show(); render(); return true; }
   const JL = fb2NbgJLever(), PBN = JL ? 'Use the Jammin\' Jelly normally.' : 'Press Power Bounce normally.';     // v225: T6's Jelly lever on the same plan
   const G = fb2Goal(), TN = fb2Nbg() ? 'T' + fb2Nbg().nbg : fb2BackupOn() ? 'T8' : 'T7', now = performance.now(), cNow = cScr != null ? cScr : fb2Pic(now + num('vlag')), S = fb2Prune(cNow);
+  if (window.__fb14seeds) fb2TruthPrune(S, cNow);     // v253 (diagnostic)
   if (!S.length || S.doubt >= 0.5) { st.msg = 'No edge: the FB2 states the page kept do not fit what it saw in Bowser\'s turn (the coin' + (fb2BackupOn() ? ', or not a Body Slam / Claw / guarded Fire Breath or Lightning' : ', or the popup frame') + '). ' + PBN; FB2.t7.plan = { none: 'no state fits' }; { const dq = S.doubt != null ? Math.round(S.doubt * 20) : null; if (FB2.t7.nsLogged !== dq) { FB2.t7.nsLogged = dq; slog('fb2NoEdge', { doubt: S.doubt != null ? +S.doubt.toFixed(3) : null, states: S.length }); } }     /* v123: logged when the doubt moves 5 points (console 09:05: 314 lines in 5 s) */ fb2Show(); render(); return true; }
   const tot = S.reduce((a, o) => a + o.w, 0), W = Math.max(0, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate()));
   let from = Math.ceil(cNow + num('lead') * 1000 / fb2Rate() + 1);
@@ -1274,7 +1328,8 @@ function fb2PlanT7(cScr) {
   if (cScr == null) { cancelBeeps(); playBeeps(plan.tPress);
     const r7 = fb2Rate(), w7 = pk.ok ? pk.run : { start: d, end: d, length: 1 };      // v109: the strip's frames (7 bounces for most states), as T6
     st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, tLast: fb2PressT(d) - (d - 0.5 + num('off')) * r7, bias: plan.bias, rate: r7, carried: true, from, to: from + W, first: from - 1, prof: 'fb2', later: pk.later ? { waitS: +((plan.tPress - now) / 1000).toFixed(1), pFrom: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(2) } : null,     /* v251 (log 12-06 13:59: the look-ahead's 91% window 11.8 s on read as a 13 s load): the header says it waits */ tab: e7.map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: e7.map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true } }; }
-  slog('fb2PlanT7', plan); fb2Truth('planT7'); fb2Show(); if (cScr == null) render(); return true;
+  slog('fb2PlanT7', plan); fb2Truth('planT7');
+  if (window.__fb14seeds && plan.d != null) fb2TruthRows(S, plan.d);     // v253 (diagnostic) fb2Show(); if (cScr == null) render(); return true;
 }
 /* v238 (12-04 trials; 43 T6 Do Nothing presses on target, replayed on this page): 17 Close Calls (40%) against the plans' 70-80%, blind 30%.
  * No fixed offset of the confirm frame (-24..+24) nor any spread of it fits better than a flat 40%, and the attack type misses too, so the
@@ -1291,4 +1346,4 @@ function fb2Show() {
     (T && T.plan ? '<br>T7: ' + (T.plan.none ? 'no edge (' + (T.plan.none === 'edge' ? 'best ' + fb2Goal() + '+ ' + pc(T.plan.pp7) + ' with a perfect press' : T.plan.none) + ')' : 'target A on +' + T.plan.d + ': perfect press ' + fb2Goal() + '+ bounces ' + pc(T.plan.pp7 != null ? T.plan.pp7 : T.plan.p7) + (T.plan.win ? ' (window ' + T.plan.win + ')' : '') + ', 6+ ' + pc(T.plan.pp6 != null ? T.plan.pp6 : T.plan.p6) + '; with your press spread 7 ' + pc(T.plan.p7) + ', 6+ ' + pc(T.plan.p6) + ' (' + T.plan.states + ' states)') : '');
 }
 fb2Reset();
-window.__fb2 = { v136: { hpOn: () => FB2_B7HP_ON }, v134: { onesDigit: m => fb2OnesDigit(m), T: FB2_ONES_T, watch: (t, p) => fb2B7Watch(t, p), EXP: FB2_B7HP_EXP }, v123: { assume: () => fb2T8Assume() }, v122: { planT7: () => fb2PlanT7(), maxS: FB2_T7_MAXS, budget: FB2_T7_BUDGET }, v114: { ai7: (s, nc, ph, P, so, co) => { const S = { s: s >>> 0, nc }; fb2Idle(S, P, P + FB2_DNAI, ph); const a = fb2AI7(S, P + FB2_DNAI, ph, so !== false, co !== false); return { atk: a.atk, lucky: a.lucky, T: a.T, s: a.S.s >>> 0, nc: a.S.nc }; }, pb: (s, nc, ph, f0, d) => fb2PB({ s: s >>> 0, nc }, f0, d, ph), backupOn: () => fb2BackupOn(), FB2B, backup: i => fb2Backup(i), hpVec: t => fb2HpVec(t), txt: () => fb2Txt() }, v108: { outcome: (o, i) => fb2Outcome(o, i), prune: c => fb2Prune(c), hpWatch: (t, pr) => fb2HpWatch(t, pr) }, FB2, ai: (s, nc, ph, E, so, co) => { const S = { s: s >>> 0, nc }; fb2Idle(S, 61, E, ph); const a = fb2AI(S, E, ph, so !== false, co !== false, true); return { atk: a.atk, cc: a.cc, lucky: a.lucky, T: a.T, menu: a.menu }; }, van: () => (typeof fb14Van === 'function' ? fb14Van('S') : null), bias: () => fb2Bias(), planPAt: k => fb2PlanP(k), confirm: t => fb2Confirm(t), setP: c => fb2SetP(c), dnPressT: k => fb2DnPressT(k), seenK: (k, how) => fb2SeenK(k, how || 'test'), planKAt: k => fb2PlanK(k), setK: (k, how, k0) => fb2SetK(k, how || 'test', k0), planT7At: c => fb2PlanT7(c), pic: t => fb2Pic(t), pressT: k => fb2PressT(k), prune: c => fb2Prune(c).length };   // for tests
+window.__fb2 = { v136: { hpOn: () => FB2_B7HP_ON }, v134: { onesDigit: m => fb2OnesDigit(m), T: FB2_ONES_T, watch: (t, p) => fb2B7Watch(t, p), EXP: FB2_B7HP_EXP }, v123: { assume: () => fb2T8Assume() }, v122: { planT7: () => fb2PlanT7(), maxS: FB2_T7_MAXS, budget: FB2_T7_BUDGET }, v114: { ai7: (s, nc, ph, P, so, co) => { const S = { s: s >>> 0, nc }; fb2Idle(S, P, P + FB2_DNAI, ph); const a = fb2AI7(S, P + FB2_DNAI, ph, so !== false, co !== false); return { atk: a.atk, lucky: a.lucky, T: a.T, s: a.S.s >>> 0, nc: a.S.nc }; }, pb: (s, nc, ph, f0, d) => fb2PB({ s: s >>> 0, nc }, f0, d, ph), backupOn: () => fb2BackupOn(), FB2B, backup: i => fb2Backup(i), hpVec: t => fb2HpVec(t), txt: () => fb2Txt() }, v108: { outcome: (o, i) => fb2Outcome(o, i), prune: c => fb2Prune(c), hpWatch: (t, pr) => fb2HpWatch(t, pr) }, FB2, ai: (s, nc, ph, E, so, co) => { const S = { s: s >>> 0, nc }; fb2Idle(S, 61, E, ph); const a = fb2AI(S, E, ph, so !== false, co !== false, true); return { atk: a.atk, cc: a.cc, lucky: a.lucky, T: a.T, menu: a.menu }; }, van: () => (typeof fb14Van === 'function' ? fb14Van('S') : null), bias: () => fb2Bias(), planPAt: k => fb2PlanP(k), planP: () => fb2PlanP(), confirm: t => fb2Confirm(t), setP: c => fb2SetP(c), dnPressT: k => fb2DnPressT(k), seenK: (k, how) => fb2SeenK(k, how || 'test'), planKAt: k => fb2PlanK(k), setK: (k, how, k0) => fb2SetK(k, how || 'test', k0), planT7At: c => fb2PlanT7(c), pic: t => fb2Pic(t), pressT: k => fb2PressT(k), prune: c => fb2Prune(c).length };   // for tests
