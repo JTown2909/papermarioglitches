@@ -6,6 +6,7 @@
  * 2. the item turns (T5 Repel Gel / T6 Jelly) plan no Do Nothing frame before the item's A + 110 / + 165 (Goombario's menu);
  * 3. the phase 1 holding step moves to phase 2 T2 on a Super Charge read 2 hides after the break (1 hide: phase 1's T1 Charge);
  * 5. T6 with the wave still to come (Settings "Bowser's wave" on T6) plans the wave itself; none good enough: "no Star Shield";
+ * 6. Bowser's vars chain from T7 (deviations carried); a Super Charge on the bounce step is an extra T8-type turn (read kept);
  * 4. the true seeds at T7: Bowser's AI on the true press (confirm + 256.5, AI + 13) is the Star Rod (what the video shows), and on the
  *    planned frame (253) a Lightning Blast - the goal ("no Star Shield") was on the planned frame; the press was 3.5 frames late.
  * usage: node test_v257_nbg.js [PAGE] */
@@ -24,6 +25,7 @@ const nbgSetup = `(() => { for (const [id, v] of [['s-boots', 'normal'], ['s-fbn
   const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.addInitScript(() => localStorage.clear()); await p.goto('file://' + PAGE);
   const ev = s => p.evaluate(x => window.__tot.v111.ev(x), s);
   ok(await ev('VERSION') >= 'v255', 'page version v255+');
+  await ev(nbgSetup); await ev(`setStep(RT().findIndex(s => s.nbg === 7))`);
   // 1: [gap trigger - bar hide (frames), the page's v255 read, the true frame]
   const rate = 33.37, C = [[15.43, 247.31, 251.2], [15.28, 232.36, 235.2], [15.97, 141.63, 145.75], [16.36, 253.81, 256.75]];
   const r1 = JSON.parse(await ev(`(() => { FB2.rate = ${rate}; const out = []; for (const [g, c] of ${JSON.stringify(C)}) { CHG.trig = { t: 100000, hideT: 100000 - g * ${rate} }; const d = fb2D0(); out.push([+d.toFixed(2), +(c + d).toFixed(2)]); }
@@ -34,8 +36,17 @@ const nbgSetup = `(() => { for (const [id, v] of [['s-boots', 'normal'], ['s-fbn
   ok(res.every(x => Math.abs(x) <= 1.2), '1. the four presses read on the bar-hide anchor within 1.2 frames of the truth: ' + JSON.stringify(res) + ' (offsets ' + JSON.stringify(r1.out.map(x => x[0])) + ')');
   ok(r1.none === 0 && r1.far === 0, '1. no bar hide / a 30-frame gap: no offset (' + r1.none + ', ' + r1.far + ')');
   ok(Math.abs(r1.pic - (16 + 15.5 - 12.3)) < 0.01 && Math.abs(r1.pt - 20 * rate) < 0.5, '1. the trigger picture is frame ' + r1.pic + ', the beeps on the same clock (' + r1.pt + ' ms for 20 frames)');
+  { const ub = await ev(`(() => { const j = routeStep; setStep(0); CHG.trig = { t: 100000, hideT: 100000 - 15.5 * ${rate} }; const d = fb2D0(); setStep(j); return d; })()`);
+    ok(ub === 0, '1. off the Normal Boots Goombario route (Ultra Boots T6 / T7): no offset (' + ub + ')'); }
+  // 6: Bowser's vars chained from T7 (the 16:01 T7 Star Rod, T8 wave) and an extra Super Charge turn on the bounce step
+  const r6 = JSON.parse(await ev(`(() => { const L = RT(), j7 = L.findIndex(s => s.nbg === 7), j8 = L.findIndex(s => s.nbg === 8), j9 = L.findIndex(s => s.nbg === 9);
+    FB2N = { vc: null, extra: 0 }; setStep(j7); fb2NbgChain(L[j7], { starrod: 0.6, lightning: 0.4 }); setStep(j8); const v8 = fb2NbgVars(L[j8], true, true);
+    fb2NbgChain(L[j8], { wave: 0.7, fire: 0.3 }); const v9 = fb2NbgVars(L[j8], true, true);
+    setStep(j9); CHG.state = 'capture'; fb2TrigHook(); const after = { step: routeStep === j8, extra: FB2N.extra, keep: FB2.keepRead, state: CHG.state };
+    return JSON.stringify({ v8, v9, after, prof: chgProfNow() && chgProfNow().id, j9prof: (setStep(j9), chgProfNow() && chgProfNow().id) }); })()`));
+  ok(r6.v8.enchanted === true && r6.v8.turn === 7 && r6.v9.sinceShock === 0 && r6.v9.turn === 8, '6. T8 on T7\'s Star Rod (enchanted), the next turn on T8\'s wave (counter 0): ' + JSON.stringify([r6.v8, r6.v9]));
+  ok(r6.after.step && r6.after.extra === 1 && r6.after.state === 'capture' && r6.j9prof === 'fb2', '6. a Super Charge on the bounce step runs T8\'s step again with its read kept (' + JSON.stringify(r6.after) + ', bounce step reads: ' + r6.j9prof + ')');
   // 2
-  await ev(nbgSetup);
   const r2 = JSON.parse(await ev(`(() => { const L = RT(), out = {}; for (const n of [5, 6]) { const j = L.findIndex(s => s.nbg === n); setStep(j); FB2.nbgJ = 463.2; out[n] = fb2ItemKMin(); } return JSON.stringify(out); })()`));
   ok(r2[5] === 574 && r2[6] === 629, '2. the first Do Nothing frame: Repel Gel A 463.2 -> ' + r2[5] + ', Jelly -> ' + r2[6]);
   // 5: T6's goal with the wave still to come

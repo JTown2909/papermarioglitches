@@ -794,7 +794,7 @@ const ENDGAME_NB_FBG = [
     { text: 'T8: Charge; Do Nothing - No Star Shield, No Wave', steps: [{ label: 'Super Charge (its rays lock the seed again), then the beep: +3 popup A (Goombario KO\'d) or his Do Nothing (Goombario up) → no Star Shield, no wave (guard his attack)', cat: 'S', nb: true, chg: 'fb2', turn: 'fb2_k', nbg: 8, nbgMove: 'donothing', nbgGoal: 'noshieldwave', nbgPopup: true, pre: [{ cat: 'M', id: 'fb2_charge' }] }] },
     // v225: T9 beeped: T8's states carried through Bowser's T8 attack to this menu (charge_live/nbg_model.js after(): a Close Call dodge, a guarded
     // hit, a KO and the Life Shroom, exact to the menu on 24 emulator turns), the Normal Boots Power Bounce (fb2PBnb) planned on them (fb2PlanT7)
-    { text: 'T9: Bounce x6', steps: [{ label: 'Power Bounce, its target A on the beep → 6 (the seed carried from T8 through Bowser\'s attack: guard it)', cat: 'B', nb: true, nbg: 9, turn: 'fb2_pb' }] } ] } ];
+    { text: 'T9: Bounce x6', steps: [{ label: 'Power Bounce, its target A on the beep → 6 (the seed carried from T8 through Bowser\'s attack: guard it)', cat: 'B', nb: true, nbg: 9, turn: 'fb2_pb', chg: 'fb2' }] } ] } ];     // v257: chg - an extra Super Charge turn before the bounce is read (fb2TrigHook)
 const FBNB_CAP = (() => { const c = [120, 72, 43, 25, 15, 9]; let p = 1; const out = {}; for (let n = 3; n <= 8; n++) { p *= Math.min(101, c[n - 3] + 1) / 101; out[n] = p; } return out; })();
 const fbnbCapText = () => [4, 5, 6, 7].map(n => n + '+ ' + (FBNB_CAP[n] >= 0.1 ? Math.round(100 * FBNB_CAP[n]) : (100 * FBNB_CAP[n]).toFixed(1)) + '%').join(', ');
 /* v86 (charge_live/README.md v86 section 3): Bowser's turn after Goombario's Charge and the Power Bounce against him are now

@@ -7093,7 +7093,11 @@ leading zeros, left-aligned). 9062 seed changes read from 10:00 to the end. The 
   **Fix:** `fb2D0()` anchors the clock on the bar hide that armed the trigger (`CHG.trig.hideT`): frame 16 = hide + `FB2_HIDE16`
   (12.3, fitted on the four presses; residuals -0.8 / +0.1 / -0.5 / +1.1 frames, against 2.8-4.1 on the trigger alone), clamped
   -1..6; no bar hide or a gap off 9-21 frames: the trigger as before (tests, replays). `fb2Pic`, `fb2PressT` and Goombario's ray read
-  clock use it; `fb2Lock` logs `d0`. `window.__fb2NoHideAnchor` turns it off. Applies to every fb2 read (Ultra Boots T6 / T7 too).
+  clock use it; `fb2Lock` logs `d0`. `window.__fb2NoHideAnchor` turns it off. **Normal Boots Goombario only:** re-scoring the 79
+  logged Ultra Boots T6 Do Nothing presses with a seen dodge / hit, the trigger's clock told them apart (inside the planned window 60%
+  dodged, outside 32%) and the bar-hide clock did not (29% / 57%), so the Ultra Boots T6 / T7 clock stays on the trigger until a
+  seed-watch run checks it (`window.__fb2HideAnchorAll`). Only 2 logged NBG Do Nothing outcomes exist (both through Repel Gel), too
+  few to re-score; the NBG evidence is the frame-by-frame check above.
 - **Item turns beeped too early:** T5 / T6 planned Goombario's Do Nothing from 74 / 70 frames after the item's A, while his menu was not
   up (both targets passed, re-planned 2-4 s later). True: after the Repel Gel's A his menu's first input at + 104 and the Do Nothing at
   + 211; after the Jelly's + 170 / + 262. Now no frame before A + 110 (Repel Gel) / + 165 (Jelly) (`FB2_NBG_JMIN`, `fb2ItemKMin`).
@@ -7102,8 +7106,21 @@ leading zeros, left-aligned). 9062 seed changes read from 10:00 to the end. The 
   T5 / T6 (none on T8 then); here T6 drew Fire / Claw, T7 the Star Rod, T8 the wave.
 - **Phase 2 entry:** the runner stepped to T2 by hand again. The move needs 2 hides since the break now (was 3: one missed hide would
   have dropped the T2 read as phase 1's), and the holding step says "no need to step".
-- **Not fixed:** after T8's wave nothing carried (the model carries no wave / Star Rod to the next menu), so the T9+ bounce had no
-  states and no countdown; the extra turns (T9 Life Shroom, T10, T11 bounce) are not tracked. The Repel Gel itself is modelled
-  (v225); the cheated-in item changed nothing else.
+- **Bowser's vars chained from T7 on** (`FB2N.vc`, `fb2NbgChain`, `fb2NbgApplyAtk`): the route's plan vars (no Star Rod since T1, the
+  wave on T5 / T6) were used for every turn, so after T7's Star Rod (enchanted: no Star Rod again) and T8's wave (its counter reset)
+  every later plan was on the wrong vars. Now each T7 / T8-type close applies its states' likeliest attack, and the next turn starts
+  there. On the chained T9 / T10 vars (enchanted, the wave 1 / 2 turns back) Bowser's AI has no Star Rod draw and no wave path, only
+  Body Slam / Claw / Fire (the route's vars gave a 75% Star Rod); the user saw a KO on T9 and a dodge on T10. The exact AI frames
+  of T9 / T10 could not be pinned from the seeds alone (a 2-draw attack matches many frames without the turn's press).
+- **Extra turns before the bounce** (the runner did Super Charges on T9 and T10 - the seed watch shows both pairs of sparkle creations -
+  but the bounce step never read them): the bounce step now arms the Super Charge reader, and a Super Charge read there runs T8's step
+  again (`fb2TrigHook`, the read kept, `fb2NbgExtraTurn`) on the chained vars and the last turn's HP; its Do Nothing close carries to
+  the bounce (Close Call dodge, guarded hit, KO and the Life Shroom: NBG.after), so every bounce turn after however many extra turns
+  gets its plan. Not checked against this run's T9-T11: the page never captured those two Super Charges, so there is no read to replay.
+- **Not fixed:** a turn whose goal failed (the wave, the Star Rod) carries nothing to the next menu (no model for their effects on to
+  it): fine when the next turn is a Super Charge (it locks again), not when the runner bounces straight after. T8's lock was the seed
+  before the *second* sparkle creation (confirm + 16): from it the true + 13 seed is 24 steps back (9d769f6d, found by running Mario's
+  two creations back from it), but making the lock test both placements needs the lock pairs (pattern, coin offset) rebuilt on the
+  shifted rays frames - not done. The Repel Gel itself is modelled (v225); the cheated-in item changed nothing else.
 
 Test: `test_v257_nbg.js`.
