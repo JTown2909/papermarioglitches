@@ -37,7 +37,7 @@ const nbgSetup = `(() => { for (const [id, v] of [['s-boots', 'normal'], ['s-fbn
   ok(r1.none === 0 && r1.far === 0, '1. no bar hide / a 30-frame gap: no offset (' + r1.none + ', ' + r1.far + ')');
   ok(Math.abs(r1.pic - (16 + 15.5 - 12.3)) < 0.01 && Math.abs(r1.pt - 20 * rate) < 0.5, '1. the trigger picture is frame ' + r1.pic + ', the beeps on the same clock (' + r1.pt + ' ms for 20 frames)');
   { const ub = await ev(`(() => { const j = routeStep; setStep(0); CHG.trig = { t: 100000, hideT: 100000 - 15.5 * ${rate} }; const d = fb2D0(); setStep(j); return d; })()`);
-    ok(ub === 0, '1. off the Normal Boots Goombario route (Ultra Boots T6 / T7): no offset (' + ub + ')'); }
+    ok(ub === 1, '1. off the Normal Boots Goombario route (Ultra Boots T6 / T7): v258\'s fixed FB2_UB_D0, not the bar-hide anchor (' + ub + ')'); }
   // 6: Bowser's vars chained from T7 (the 16:01 T7 Star Rod, T8 wave) and an extra Super Charge turn on the bounce step
   const r6 = JSON.parse(await ev(`(() => { const L = RT(), j7 = L.findIndex(s => s.nbg === 7), j8 = L.findIndex(s => s.nbg === 8), j9 = L.findIndex(s => s.nbg === 9);
     FB2N = { vc: null, extra: 0 }; setStep(j7); fb2NbgChain(L[j7], { starrod: 0.6, lightning: 0.4 }); setStep(j8); const v8 = fb2NbgVars(L[j8], true, true);

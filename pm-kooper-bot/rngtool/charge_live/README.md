@@ -7124,3 +7124,35 @@ leading zeros, left-aligned). 9062 seed changes read from 10:00 to the end. The 
   shifted rays frames - not done. The Repel Gel itself is modelled (v225); the cheated-in item changed nothing else.
 
 Test: `test_v257_nbg.js`.
+
+## v258 (phase 2 Ultra Boots): 12-07 17:09 fight checked against the fp seed watch; the T7 strip
+
+The runner's clean Ultra Boots phase 2 (page v255, Bowser at 80 HP so he lived through the 6 bounces) with the gRandSeed watch on
+screen. `tools/seed_ocr.py --box 925,694,208,24` with six seeds read by eye: 7781 of 7881 video frames on the stream.
+
+- **Locks:** T1 a6e84194, T2 81055a89 (carried), T4 1b34ac2e (carried), T6 cb984ebb (q 17, the setup check's fb2 gain 1.119 in use):
+  each is the seed the watch shows on the frame before the Super Charge's first 22-draw sparkle creation. No offset, gain or not.
+- **T6 Do Nothing, exact from the stream:** the true family (8405a1c9, phases 29/189 - 30/190) runs the idle model from frame 61; the
+  AI's 4 draws start on the seed that begins frame 224, so P = 211 (Fire Breath, dodged). Planned 210, read 209.93: the trigger's clock
+  is ~1.07 frames late here. The four coin shines of T6-T7 (pic - 4.8) are 0.13 / 1.32 / 0.94 / 0.36 frames early against the true coin
+  draws (mean 0.69): the same direction.
+- **T7 target A, exact from the stream:** the idle model from the T6 test matches the watch frame for frame to the bounce; the first hit's
+  11 draws start on the step that begins frame 643, so d = 598 (6 hits). Planned 597 (window 597-598), read 595.53 (2.47 early).
+- **Which clock for Ultra Boots:** trigger clock reads -1.07 / -2.47; the bar-hide anchor (12.3; the trigger came 13.97 frames after the
+  hide here) would read +0.60 / -0.80; a fixed +1 frame -0.07 / -1.47. The anchor is closer on this fight, but it moves the older Ultra
+  Boots logs 3.2-3.8 frames (their trigger came 15.5-16.1 after the hide) and the 80 logged T6 outcomes reject that (in-window dodges
+  60% -> 29%); a fixed +1 keeps them (62%; +1.5 66%; -1 46%). So Ultra Boots takes `FB2_UB_D0 = 1` (fb2D0, live triggers with a bar
+  hide; `window.__fb2UbD0`). Medium confidence: one seed-watch fight (two presses, four coins) and the 80 re-scored outcomes, on the
+  practice ROM.
+- **T7 lag:** the true d is 2.5 frames after the press read (1.5 with the +1 clock), never before it, so nothing here favours lag 1
+  (logic = clock - 1); one press cannot fit the weight. FB14_LAGS / the T7 lag-0 weight 0.75 unchanged.
+- **T1-T4:** reads against the input display's A (the same lead each turn): T2 / T3 sit 156.3 / 156.2 game frames after it, T4 158.1
+  (a video frame slip between T3 and T4 can account for part); no absolute check (no fb14 frame-by-frame replay here).
+- **RNG steps per game frame:** T1-T4 menus 2.0 (the aura), T6 / T7 menus and the T6 Fire Breath 1.06, the Power Bounce 1.5, T4's
+  attack to the T6 menu 13.7.
+- **The T7 strip ("the timeline did not show anything on t7"):** the plan's frames began at `from`, the beeps' lead (~1.7 s) ahead of
+  now, while the strip shows now to now + its zoom (1.5 s here), so it stayed empty while the runner waited on the target screen (the
+  look-ahead's window was 9 s on). The plan now also works out the frames from just before now (`fromD = now - FB2_T7_PAST (12)`; shown,
+  never beeped), and an aim past the strip's right edge is pointed at from the edge with the time to it ("window in 2.4 s").
+
+Test: `test_v258_ub.js`.
