@@ -4194,3 +4194,16 @@ sloped wall deflects him, and he slides off along it.
 **Video:** `videos/isk05_door_jamb_attempt.mp4` replays that attempt from the room entry. An overlay shows the distance
 from Mario's centre to the corner and the inputs. It is rendered by `isk05_video.py` (`MODE=jamb JPLAN=502.7,-303.0,106.36,4,30,2,30`).
 Results: `data/isk05_door_jamb_results.json`.
+
+## Ultra Shroom: inside the castle or outside by the flames (12-07 16:01 seed watch)
+
+Measured from the gRandSeed watch on a console run (Normal Boots, Ultra Shroom eaten inside the castle):
+
+- The RNG advances **about 1.0 step per frame both outside** (the courtyard with the braziers: 1.00-1.07 per frame over
+  2 s bins) **and inside** the castle (0.83-1.07). The flames don't draw extra random numbers.
+- Eating the shroom adds a short burst (the 2 s bins around the eat read 2.3-2.8 per frame, a few dozen draws), the same
+  wherever it is eaten.
+- The Hallway's first Charge is read with a full search (it locked in 1.45 s this run), so where the shroom is eaten
+  doesn't change how well the page reads the Hallway, and no menu choice there changes the Time Out odds: those come from
+  the Hallway battle's own draws after the lock.
+- **Recommendation:** eat it wherever is fastest for the route. Not checked in the emulator.

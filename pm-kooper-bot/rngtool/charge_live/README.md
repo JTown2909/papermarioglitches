@@ -7043,3 +7043,24 @@ Chromium "Target crashed" at T3 / T6. 10 queued seeds not run. The crash rate (2
 limit now.
 
 - `test_v255.js` (the held confirm, the no-lock pass-on).
+
+## v256 (pre-phase-2): 12-07 16:01 Normal Boots run with the fp seed watch
+
+The run showed gRandSeed (0x800743F0) on screen. `tools/seedwatch_follow.py` + `tools/seedwatch_decode.py` read it off
+the recording: 50182 of 56086 video frames decoded, every one chained to the previous on the RNG stream.
+
+- **Every Charge lock was the true seed** (Duplighosts, Jr. T1/T2/T4/T5, Hallway T1/T4: 0-22 steps from the decoded stream).
+  The Duplighosts -> Jr. gap search found 3513 steps; the truth is 3512 (the 1 is the 60 fps frame pairing).
+  Goombario's ray reads' top seeds were on the true stream every turn.
+- **Jr. T3 (the Life Shroom):** not a page fault. Press-A box plan, a 1-frame window at 48% (72% even on a perfect press:
+  the states disagreed), beeped as a weak window; the press read +0.68 frames late. Wait mode models 81-86% there.
+- **Hallway Time Out (73% planned, 54% by the press):** a 1-frame window and no keyLater move within 3 s. Half of the 97
+  logged Time Out plans were 1-frame windows, and logged keyLater moves reached the 3 s edge (up to 105 frames), so
+  Time Out and the Hallway Power Bounces (battle menus, no time limit) now look **6 s** ahead (`KEY_LATER_S`). On 120
+  single-state seeds (test_v124's harness) the odds and plan times are unchanged (mean 0.929, plan <= 60 ms); the gain is
+  for live plans with several state groups, not yet measured on console.
+- **RNG steps measured (true seed):** Duplighosts lock -> Jr. T1 3512 steps / 67.3 s (1.74 per frame); Jr. -> Hallway T1
+  5406 / 141.2 s (1.28); Hallway -> phase 2 T1 37108 / 375 s (3.3). The overworld runs ~1.0 step per frame inside the
+  castle and outside by the braziers alike.
+
+Test: `test_v256_hw.js`.
