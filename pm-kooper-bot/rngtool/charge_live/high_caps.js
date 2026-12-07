@@ -16,10 +16,10 @@
  * hcPlanGeneric() plans any boss that fills it (the same Auto / spread / beep rules as phase 2). */
 const HC_BOSSES = {
   fb2: { name: 'Final Bowser phase 2', supported: true },
-  blooper: { name: 'Blooper', supported: false, why: 'Blooper is not in High Caps yet: its seed comes from the coin alone (no Super Charge). The High Power Bounce Manipulator page does Blooper today (coin lock, verified in the emulator up to a 20 cap).' },
+  blooper: { name: 'Blooper', supported: false, why: 'Blooper is not in High Caps yet: its seed comes from the coin alone (no Super Charge). Until it lands here, use the older High Power Bounce Manipulator page for Blooper (coin lock on the Power Bounce target screen, verified in the emulator up to a 20 cap): high_power_bounce_manipulator.html, built by powerbounce/build_hpbm.py in the same tools folder.' },
   laki: { name: 'Lakilester', supported: false, why: 'Lakilester is not in High Caps yet: the Flower Fields fight\'s seed read (the background flowers) and his Power Bounce model are being worked out.' }
 };
-const HC_KEY = 'hc-settings-v1', HC_TARGETS = ['auto'].concat(Array.from({ length: 26 }, (_, i) => String(i + 5)));
+const HC_KEY = 'settings-v1'     /* (stored as hc-settings-v1: the page's storage adds 'hc-') */, HC_TARGETS = ['auto'].concat(Array.from({ length: 26 }, (_, i) => String(i + 5)));
 const hcEl = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
 function hcBoss() { const e = hcEl('hc-boss'); return e ? e.value : 'fb2'; }
 function hcTarget() { const e = hcEl('hc-target'); return e && e.value !== 'auto' ? Math.max(2, parseInt(e.value, 10) || 7) : 'auto'; }

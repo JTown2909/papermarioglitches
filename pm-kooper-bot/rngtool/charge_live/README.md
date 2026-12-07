@@ -7208,3 +7208,10 @@ fills it. Blooper is done today by the older High Power Bounce Manipulator page 
 300 random (seed, confirm, phases, coin) cases; Enemy HP 40 ends the 12 at hit 4. On the 12-05 17:38 console T6 capture, target
 8: frame 954, 8+ 77% perfect / 32% with the spread (held "unsure"); Auto: 6+ on frame 1758 (93% perfect, 87% with the spread).
 Not done: a fresh emulator run of planned frames (the `fb2_t7like_pb.st` state is no longer in bot1/states), console use.
+
+**Storage:** High Caps keeps its own localStorage namespace. Every key it writes gets `hc-` (the route step, settings, presses,
+learned data), so opening both pages from disk (one origin) never changes the timer's saved step or settings. Learned data about
+the runner and the capture (press spread, capture brightness gain, calibration, boxes, lever press records: `HC_SHARED_READ`) is
+read from the timer's keys until High Caps has written its own copy; it never writes them. `test_high_caps_fb2.js` 4 checks it.
+The older High Power Bounce Manipulator (Blooper today) is `powerbounce/hpbm_template.html`, built by `powerbounce/build_hpbm.py`
+into `high_power_bounce_manipulator.html` / `_standalone.html`; the High Caps panel points to it for Blooper.

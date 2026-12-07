@@ -34,7 +34,7 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
   if (!fs.existsSync(HC)) { console.log('(skipped: no page at ' + HC + ')'); return; }
   const { chromium } = require('playwright'), b = await chromium.launch(), errs = [];
   const open = async (file, set) => { const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
-    await p.addInitScript(s => { try { localStorage.clear(); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} }, Object.assign({ prof: 'endgame', off: '-4.5', vlag: '50', zwedge: '0.4', zwwin: '1' }, set || {}));
+    await p.addInitScript(([s, k]) => { try { localStorage.clear(); localStorage.setItem(k, JSON.stringify(s)); } catch (e) {} }, [Object.assign({ prof: 'endgame', off: '-4.5', vlag: '50', zwedge: '0.4', zwwin: '1' }, set || {}), file === HC ? 'hc-tot-settings' : 'tot-settings']);
     await p.goto('file://' + file); await p.waitForTimeout(300); return p; };
   // ---- 1
   { const p = await open(HC);
@@ -93,6 +93,18 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
       ok(r && r.g === 8 && r.hc && r.hc.p && r.hc.pp && r.hc.hi >= 2 && r.hc.mean > 1 && Math.abs((r.hc.pp[8] || 0) - r.pp7) < 0.02, '3. the High Caps plan on the 17:38 T6 capture: target 8, the cap distribution on its frame (P(8+) perfect ' + (r && r.hc ? r.hc.pp[8] : '?') + ' = the plan\'s ' + (r && r.pp7) + ')');
       ok(ra && ra.g >= 6 && !ra.none && ra.pp7 >= 0.4 && ra.hc && ra.hc.pp[ra.g] >= 0.4, '3. Auto on the same capture: the highest cap at Best chance (0.4) with a perfect press: ' + (ra && ra.g) + '+ at ' + (ra && ra.pp7) + ' on +' + (ra && ra.d));
     } }
+  // ---- 4. storage: High Caps never writes the timer's keys (both pages opened from disk share one origin)
+  { const ctx = await b.newContext(), p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e)));
+    const T0 = { 'tot-route-step': '3', 'tot-settings': JSON.stringify({ prof: 'endgame', zwedge: '0.6', off: '-2' }), 'tot-pspread-v1': JSON.stringify([0.5, -0.5, 1, 0]) };
+    await p.goto('file://' + HC); await p.evaluate(T => { localStorage.clear(); for (const [k, v] of Object.entries(T)) localStorage.setItem(k, v); }, T0);
+    await p.reload(); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => { const T = window.__tot, g = id => document.getElementById(id);
+      T.setStep(T.RT().findIndex(s => s.turn === 'fb2_pb')); g('hc-target').value = '9'; g('hc-target').dispatchEvent(new Event('change'));
+      const z = document.getElementById('s-zwedge'); if (z) { z.value = '0.3'; z.dispatchEvent(new Event('change')); }
+      const all = {}; for (let i = 0; i < window.localStorage.length; i++) { const k = window.localStorage.key(i); all[k] = window.localStorage.getItem(k); } return all; });
+    const same = Object.entries(T0).every(([k, v]) => r[k] === v), foreign = Object.keys(r).filter(k => !k.startsWith('hc-') && !(k in T0));
+    ok(same && !foreign.length && r['hc-tot-route-step'] != null && r['hc-tot-route-step'] !== '3' && /"target":"9"/.test(r['hc-settings-v1'] || ''), '4. High Caps writes only hc- keys; the timer\'s step, settings and press spread unchanged ' + JSON.stringify({ same, foreign, hcStep: r['hc-tot-route-step'], hcKeys: Object.keys(r).filter(k => k.startsWith('hc-')).length }));
+    await ctx.close(); }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all ok');
 })();
