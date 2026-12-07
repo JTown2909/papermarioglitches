@@ -20,11 +20,12 @@ const { chromium } = require('playwright'); const readline = require('readline')
     window.__vpause = () => { if (frozen == null) frozen = dil() - paused; }; window.__vresume = () => { if (frozen != null) { paused = dil() - frozen; frozen = null; } };
     const st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
     window.setTimeout = (f, d, ...a) => st(f, (+d || 0) * K, ...a); window.setInterval = (f, d, ...a) => si(f, (+d || 0) * K, ...a); }, +process.env.SLOWK);
+  if (process.env.CHGTRACE) await p.addInitScript(() => { window.__chgTrace = []; });     // v254 (diagnostic): every Charge-reader picture's brightness, dumped on quit
   await p.goto(base + '/tot.html');
   const rl = readline.createInterface({ input: process.stdin }); let nErr = 0;
   for await (const line of rl) {
     if (!line.trim()) continue; const C = JSON.parse(line);
-    if (C.cmd === 'quit') break;
+    if (C.cmd === 'quit') { if (process.env.CHGTRACE) { try { require('fs').writeFileSync(process.env.CHGTRACE, JSON.stringify(await p.evaluate(() => window.__chgTrace || []))); } catch (e) {} } break; }
     const out = await p.evaluate(async ({ C, base }) => {
       const T = window.__tot, F = window.__fb14, L = window.__live || (window.__live = { i: 0, slog: 0, late: 0 });
       const BOX = { M: { x: 0.36, y: 0.265, w: 0.08, h: 0.06 }, B: { x: 0.36, y: 0.265, w: 0.08, h: 0.06 }, S: { x: 0.33, y: 0.317, w: 0.176, h: 0.1 } };
@@ -50,7 +51,7 @@ const { chromium } = require('playwright'); const readline = require('readline')
           T.V.src = vf; try { T.onFrame(tf); } finally { T.V.src = null; vf.close(); } L.i++;
           { const m = T.st ? T.st.msg : null; if (m !== L.msg) { L.msg = m; (L.msgs = L.msgs || []).push({ t: performance.now(), ev: 'harnessMsg', step: T.step(), msg: m ? String(m).slice(0, 200) : null }); } } } if (window.__K) window.__vpause(); }     // v179: the headline's changes (the T8 that never planned)
       const S = T.SLOG, nw = S.slice(L.slog), cf = t => +((t - L.t0) * 60 / 1000).toFixed(1); L.slog = S.length;
-      const fbe = nw.filter(x => /^fb14|^fb2|^fbP1|^bolt|^charge(Lock|NoLock|Trigger|FalseTrigger|Refeed|Narrow|Stream|NotSeen|Retry|Error|Arena)|^fbStream|^step$|^beepsStopped|^screenClosed|^pageError|^fbsWorkerError/.test(x.ev));
+      const fbe = nw.filter(x => /^fb14|^fb2|^fbP1|^bolt|^charge(Lock|NoLock|Trigger|FalseTrigger|Refeed|NarrowWeakFull|Narrow|Stream|NotSeen|Retry|Error|Arena)|^fbStream|^step$|^beepsStopped|^screenClosed|^pageError|^fbsWorkerError/.test(x.ev));
       if (L.msgs && L.msgs.length) { fbe.push(...L.msgs); L.msgs = []; }
       const plans = nw.filter(x => x.ev === 'fb14Plan').map(x => Object.assign({}, x, { tPressCap: x.tPress != null ? cf(x.tPress) : null }));
       return { i: L.i, t0: L.t0, events: fbe, plans, step: T.step(), fb14: { on: F.FB14.on, states: F.FB14.states.length }, fb2: window.__fb2 && { on: window.__fb2.FB2.on, plan: window.__fb2.FB2.plan, t7: window.__fb2.FB2.t7 ? { n: window.__fb2.FB2.t7.states.length, plan: window.__fb2.FB2.t7.plan || null, hit: !!window.__fb2.FB2.t7.hit, hpRead: window.__fb2.FB2.t7.hpRead } : null } };

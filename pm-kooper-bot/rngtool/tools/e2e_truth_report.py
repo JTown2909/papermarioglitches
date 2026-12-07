@@ -33,7 +33,7 @@ def fight(d):
         row = dict(turn=n, planned=bool(run.get('planned') or info.get('planned')), p=None if p is None else round(p, 3),
                    lock_s=run.get('lock_s'), plan_s=run.get('plan_s', info.get('plan_s')), blind=t.get('blind'),
                    hit=not t.get('miss'), m1=not t.get('miss_m1'), p1=not t.get('miss_p1'), hp=t['outcome'].get('hp'),
-                   down=t['outcome'].get('down'))
+                   down=t['outcome'].get('down'), jitter=(run.get('jitter') if run else info.get('jitter') if info else None) if (run or info) else None)
         if last:
             row['true_in_plan'] = last.get('nS', 0) > 0; row['true_n'] = last.get('nS'); row['plan_pp'] = last.get('pp')
             if row['p'] is None: row['p'] = last.get('pp')
@@ -56,8 +56,8 @@ def main(a):
             C['turns'] += 1; C['hits'] += t['hit']; C['unplanned'] += (not t['planned']) and not t['blind']
             if t.get('true_in_plan') is False: C['true_missing'] += 1
             if t['hit'] and (not t['m1'] or not t['p1']): C['edge_hits'] += 1
-            print('  T%d %s p=%s lock %ss plan %ss true:%s  %s  (-1:%s +1:%s)' % (
-                t['turn'], 'planned' if t['planned'] else ('blind' if t['blind'] else 'NO PLAN'), t['p'], t['lock_s'],
+            print('  T%d %s p=%s j=%s lock %ss plan %ss true:%s  %s  (-1:%s +1:%s)' % (
+                t['turn'], 'planned' if t['planned'] else ('blind' if t['blind'] else 'NO PLAN'), t['p'], t.get('jitter'), t['lock_s'],
                 t['plan_s'], t.get('true_in_plan', '-'), 'HIT' if t['hit'] else 'ok', 'hit' if t['m1'] else 'ok', 'hit' if t['p1'] else 'ok'))
         for l in f['lost']: print('  true state lost at', l)
     print('== totals', json.dumps(C))

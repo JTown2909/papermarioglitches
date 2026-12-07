@@ -525,7 +525,7 @@ function fb14Lock(res) {
   // v110 (hh, log v109b T4: a T3 close taken as T4's Do Nothing before the lock, replayed at F -507 on the new clock, dropped every
   // state: "fresh, fits 6134, states 0"): a confirm from before this lock's Charge is not this turn's; and a lock never ends empty
   const kept0 = FB14.states.slice();
-  for (const x of pend) { const c = fbPic(x.tObs) - fb14Van(x.cat, x.src), F = Math.round(c); if (F <= M + 13) { slog('fb14PendDropped', { turn: x.turn, F, M }); continue; } FB14.P[x.turn] = F; fb14Input(fb14Kind(x.turn), F, x.turn, x.shifts || (x.cat === 'S' ? FB14_SHIFTS_S : FB14_SHIFTS), x.tObs, fb14Van(x.cat, x.src)); slog('fb14LateConfirm', { turn: x.turn, F }); }
+  for (const x of pend) { const c = fbPic(x.tObs) - fb14VanT(x.turn, x.cat, x.src), F = Math.round(c); if (F <= M + 13) { slog('fb14PendDropped', { turn: x.turn, F, M }); continue; } FB14.P[x.turn] = F; fb14Input(fb14Kind(x.turn), F, x.turn, x.shifts || (x.cat === 'S' ? FB14_SHIFTS_S : FB14_SHIFTS), x.tObs, fb14Van(x.cat, x.src)); slog('fb14LateConfirm', { turn: x.turn, F }); }
   if (window.__fb14dbg) { const T = window.__fb14truth; window.__fb14dbg.push({ turn, M, how, n: FB14.states.length, truth: T ? FB14.states.filter(S => S.s === T.s && (T.nc == null || S.nc === T.nc)).map(S => ({ c: Array.from(S.c).join(''), ph: S.ph, l: S.l, w: S.w, lw: S.lw })) : null }); }
   if (false) window.__fb14dbg.push({ turn, M, how, states: FB14.states.slice(0, 3000).map(S => ({ s: S.s >>> 0, nc: S.nc, f: S.f, l: S.l, c: Array.from(S.c).join(''), ph: S.ph, w: S.w, lw: S.lw, sh: S.sh })) });
   if (!FB14.states.length && kept0.length) { slog('fb14LockKeptFits', { turn, fits: kept0.length }); FB14.states = kept0; }
@@ -1700,6 +1700,11 @@ const FB14_READX = { S: 1.0, bar: 2.5, K: 3.4 };
 if (typeof LEVER_STORE === 'object' && LEVER_STORE) LEVER_STORE.fb14 = 'tot-fb14press-v246';     // v246: the bias learned off the late reading (above) is not reused
 const fb14ReadX = (cat, src) => src === 'bar' ? FB14_READX.bar : (FB14_READX[cat] || 0);
 const fb14Van = (cat, src) => (FB14_VAN[cat] || 2) + num('pfix') - fb14ReadX(cat, src);
+/* v254 (emulator e2e with the true seed, 14 fights with the press exactly on the plan's frame: T2 / T4's Strategies close read +0.02 ..
+ * +0.13, T3's - the same panel, after the Jammin' Jelly - -0.83 .. -1.25 every time; v233's emulator check had T3 0.9 frames earlier than
+ * T2 too): on T3 the panel goes a frame sooner after the A, so its reading is moved a frame later (FB14_T3_READ) */
+const FB14_T3_READ = 1.0;
+const fb14VanT = (turn, cat, src) => fb14Van(cat, src) - (turn === 3 && cat === 'S' && src !== 'bar' && !window.__noT3Read ? FB14_T3_READ : 0);
 /* v94: which burst frame the fb1 trigger picture is. The page takes it as frame 3; the console's levels (base-relative) by
  * burst frame, the median of 26 console fb1 captures of 11-09 .. 11-12: a trigger picture a whole frame early (a87486a0 T4:
  * +6.2 where frame 3 reads +9.8; its curve is the others' one picture later) put that turn's clock a frame early. Fitted on
@@ -1779,7 +1784,7 @@ function fb14Confirm(tObs, stp, shifts, src) {
   if (!shifts && src !== 'bar' && !(turn === 1 && fb14SkipMode())) { const on = typeof V === 'object' && V ? V.onAt : null, gap = on && tObs > on ? tObs - on : 0, bg = typeof V === 'object' && V && (V.curSrc === 'bg' || V.onSrc === 'bg'), base = stp.cat === 'S' ? FB14_SHIFTS_S : FB14_SHIFTS;
     if ((gap > FB14_CLOSE_GAP && gap <= 600) || bg) { shifts = gap > FB14_CLOSE_GAP && gap <= 600 ? fb14GapShifts(base, gap) : base; if (bg) shifts = fb14Widen(shifts, 2); slog('fb14ConfirmGap', { turn, gapMs: Math.round(gap), bg: !!bg, shifts: [shifts[0][0], shifts[shifts.length - 1][0]] }); } }
   if (FB14.t0 == null || !FB14.on) { FB14.pend = (FB14.pend || []).concat([{ tObs, turn, cat: stp.cat, shifts, src }]); slog('fb14ConfirmBeforeLock', { turn, src }); return; }   // the lock comes later: applied then
-  const c = fbPic(tObs) - fb14Van(stp.cat, src), F = Math.round(c);
+  const c = fbPic(tObs) - fb14VanT(turn, stp.cat, src), F = Math.round(c);
   FB14.P[turn] = F; if (turn === 4) FB14.p4t = tObs; const P0 = st.plan && st.plan.fb14 === turn && !st.plan.sk ? st.plan : null;
   // v91 (logs E, F: the confirm logged at err -91 / -63 against a replan made after the press): the plan up at the press
   const Ph = (FB14.plans || []).filter(x => x.turn === turn && !x.sk && x.tMade <= tObs).pop(), P = Ph && (!P0 || P0.tMade > tObs) ? Object.assign({}, P0 || {}, { target: Ph.target, tMade: Ph.tMade, tPress: Ph.tPress, bias: Ph.bias, stopped: false }) : P0;
@@ -1787,7 +1792,7 @@ function fb14Confirm(tObs, stp, shifts, src) {
   slog('fb14Confirm', { turn, F, c: +c.toFixed(2), planned: P ? P.target : null, err: P ? +(c - P.target).toFixed(2) : null, aim: P && A !== P.target ? +A.toFixed(2) : undefined, errBeep: P && A !== P.target ? +(c - A).toFixed(2) : undefined, src, lever: turn === 1 && fb14SkipMode() ? 'cloud nine (not the lever: the skip is)' : undefined });
   if (P && !P.stopped && Math.abs(c - A) <= 5 && P.mix && typeof calNote === 'function') calNote('fb14:' + turn, P.mix.p);     // v203: the track record
   if (P && !P.stopped && src !== 'bar' && Math.abs(c - A) <= 5) { const L = fb14PressAdd(c - A - (P.bias || 0), 'fb14'); slog('fb14PressBias', { n: L.length, bias: +fb14Bias().toFixed(2) }); const lb = 'Final Bowser T' + turn + ', ' + (turn === 1 ? 'Cloud Nine' : 'Do Nothing'), P1 = P0 && P0.target === P.target ? (A !== P.target ? Object.assign({}, P0, { target: A }) : P0) : null, wk = typeof pressShow === 'function' ? pressShow(P1, c, lb) : null; if (typeof leverPressNote === 'function') leverPressNote(lb + (A !== P.target ? ' (the clock moved ' + (A - P.target).toFixed(1) + ' frames after the beeps: read against the beeped frame)' : ''), c - A, 'fb14', wk); }
-  if (FB14.on) { const h = fb14Horizon(performance.now()); fb14Advance(Math.min(h, F - 3)); fb14Input(fb14Kind(turn), F, turn, shifts || (stp.cat === 'S' ? FB14_SHIFTS_S : FB14_SHIFTS), tObs, fb14Van(stp.cat, src)); }
+  if (FB14.on) { const h = fb14Horizon(performance.now()); fb14Advance(Math.min(h, F - 3)); fb14Input(fb14Kind(turn), F, turn, shifts || (stp.cat === 'S' ? FB14_SHIFTS_S : FB14_SHIFTS), tObs, fb14VanT(turn, stp.cat, src)); }
   fb14Show();
 }
 /* v101: Cloud Nine's message box on screen. The box (320-space x 47..272, y 82..105; opaque beige 200,191,164 in the Glide64

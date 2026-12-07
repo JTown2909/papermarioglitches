@@ -156,6 +156,17 @@ class LivePage:
         except Exception: self.p.kill()
 
 
+SPREAD = os.environ.get('SPREAD') == '1'; _JR = [None]; _JC = {}
+def jitter(info, key):
+    """v254 (SPREAD=1): a console-like press error on every beeped press, drawn from a stream of its own (the fight's other draws
+    unchanged): -2 3%, -1 20%, 0 54%, +1 20%, +2 3% (the runner's logged spread, sd ~0.7)"""
+    if not SPREAD: return 0
+    if key not in _JC:     # one draw per press (the runner functions are called again as the fight is fed: the same error each time)
+        if _JR[0] is None: _JR[0] = random.Random(int(os.environ.get('SEEDHEX_J', '0'), 16) ^ 0x5bd1e995)
+        u = _JR[0].random(); _JC[key] = -2 if u < 0.03 else -1 if u < 0.23 else 0 if u < 0.77 else 1 if u < 0.97 else 2
+    info['jitter'] = _JC[key]; return _JC[key]
+
+
 def fb2_press(res, nbefore, M, R0, G, t, GMS, kind):
     """v155: the runner on the T6 / backup T7 Do Nothing (fb2PlanP k: clock frame k of this turn's Charge, Mario's confirm M) or the
     T7 / T8 Power Bounce target A (fb2PlanT7 d: on the clock of the Charge turn before): follows the beeps as runner_press does"""
@@ -177,7 +188,7 @@ def fb2_press(res, nbefore, M, R0, G, t, GMS, kind):
         for x in plans:
             if x['E'] > cur['E'] and x['E'] < cur['T'] and x['E'] < x['T']: cur = x
         info.update(planned=True, p=cur['p'].get('p') if kind == 'dn' else cur['p'].get('p7', cur['p'].get('p6')), press_s=round((cur['T'] - H) / 29.97, 2))
-        return int(cur['T']), info
+        return int(cur['T']) + jitter(info, (kind, t)), info
     P = max(Dl if kind == 'dn' else R0 + 1 + WAIT // 2, R0 + 1); info.update(planned=False, press_s=round((P - H) / 29.97, 2)); return int(P), info
 
 
@@ -272,7 +283,7 @@ def skip_press(res, nbefore, c_step, GM1, G):
             if x['E'] > cur['E'] and x['E'] < cur['T']: cur = x
         if not [e for e in noedge if cur['E'] < e < cur['T']]:
             info.update(planned=True, pp=cur['p'].get('pp'), target=cur['p']['target'])
-            return int(cur['T'] - c_step), info
+            return int(cur['T'] - c_step) + jitter(info, ('skip', GM1)), info
         info['cancelled'] = True
     info.update(planned=False)
     return BLINDSKIP, info
@@ -313,7 +324,7 @@ def runner_press(res, nbefore, M, R0, GM1, G, t, GMS=None):
         cancel = [e for e in noedge if cur['E'] < e < cur['T']]
         if not cancel:
             info.update(planned=True, beep_before_dl=cur['T'] <= Dl, press_s=round((cur['T'] - H) / 29.97, 2))
-            return cur['T'], info
+            return cur['T'] + jitter(info, ('fb14', t, GM1)), info
         info['cancelled'] = True
     P = Dl
     if RUNNER == 'patient':
@@ -381,6 +392,7 @@ def black_frame(out, like):
 
 if __name__ == '__main__':
     build, seed, out, urlbase = sys.argv[1], int(sys.argv[2], 16), os.path.abspath(sys.argv[3]), sys.argv[4]
+    os.environ.setdefault('SEEDHEX_J', sys.argv[2])     # v254: the press spread's own stream (SPREAD=1)
     turns = int(sys.argv[5]) if len(sys.argv) > 5 else 4; do_t6 = (sys.argv[6] if len(sys.argv) > 6 else '1') == '1'
     start = int(os.environ.get('START', '1'))      # START=4: from the build's T4 menu (the page starts on T4's step)
     SERVE = os.environ.get('SERVE_ROOT', os.path.dirname(out)); rel = os.path.relpath(out, SERVE)

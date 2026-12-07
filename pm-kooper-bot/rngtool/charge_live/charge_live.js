@@ -362,6 +362,7 @@ function chgRefeedAfterFalse() {
   return true;
 }
 function chgPic(t, m, Yw, msW) {
+  if (window.__chgTrace) window.__chgTrace.push([+t.toFixed(1), +m.toFixed(2), CHG.state]);     // (diagnostic: every picture's brightness and the reader's state)
   const tg = performance.now(), last = CHG.state === 'capture' ? CHG.frames[CHG.frames.length - 1] : CHG.ring[CHG.ring.length - 1];
   // FB2: a repeated picture (same coarse brightness) reuses the raster: half the grabs. v75: only right after a fresh grab
   // (each game frame shows on 2 captures): two game frames in a row with the same coarse brightness made the second a
@@ -380,7 +381,7 @@ function chgPic(t, m, Yw, msW) {
         // browser dropped frame 3's pictures the first one above the menu is frame 4 (+12.5) or 5 (+19.4), and v69 took it
         // as frame 3 (or, at +19.4, did not trigger at all): every frame after it one or two off, no lock
         const d0 = m - base, cut = P.trigCut || [9.85, 15.95], n0 = P.trigN ? (d0 < cut[0] ? 3 : d0 < cut[1] ? 4 : 5) : 3;
-        CHG.state = 'capture'; CHG.trig = { t: t - (n0 - 3) * FRAME, tRaw: t, n: n0, base, i: CHG.ring.length - 1, d0, cut }; CHG.trig0 = Object.assign({}, CHG.trig); CHG.Fm = null; CHG.shapeBad = 0; if (P.id === 'fb2' && typeof fb2Reset === 'function') fb2Reset(); CHG.frames = CHG.ring.slice(); CHG.ring = []; slog('chargeTrigger', { base: +base.toFixed(1), m: +m.toFixed(1) }); arenaNote(routeStep, t); if (P.id === 'fb1' && typeof fb14Trigger === 'function') fb14Trigger(); if (P.id === 'fbp1' && typeof fbp1Trigger === 'function') fbp1Trigger(); }
+        CHG.state = 'capture'; CHG.trig = { t: t - (n0 - 3) * FRAME, tRaw: t, n: n0, base, baseShape: Math.min(base, CHG.means.slice(0, -1).sort((a, b) => a - b)[(CHG.means.length - 1) >> 2]), i: CHG.ring.length - 1, d0, cut }; CHG.trig0 = Object.assign({}, CHG.trig); CHG.Fm = null; CHG.shapeBad = 0; if (P.id === 'fb2' && typeof fb2Reset === 'function') fb2Reset(); CHG.frames = CHG.ring.slice(); CHG.ring = []; slog('chargeTrigger', { base: +base.toFixed(1), m: +m.toFixed(1) }); arenaNote(routeStep, t); if (P.id === 'fb1' && typeof fb14Trigger === 'function') fb14Trigger(); if (P.id === 'fbp1' && typeof fbp1Trigger === 'function') fbp1Trigger(); }
     }
     return;
   }
@@ -390,7 +391,11 @@ function chgPic(t, m, Yw, msW) {
   // hw: every picture of the burst (game frames 5..27 by time) must sit on CHG_BRIGHT, within +-1.5 frames and 10 levels
   if (chgP().shape) { const n = 3 + (t - CHG.trig.t) / FRAME, BRS = chgP().bright();
     if (n >= 5 && n <= 27) { let lo = 1e9, hi = -1e9; for (let k = Math.max(3, Math.floor(n - 1.5)); k <= Math.min(45, Math.ceil(n + 1.5)); k++) { lo = Math.min(lo, BRS[k - 3]); hi = Math.max(hi, BRS[k - 3]); }
-      const d = m - CHG.trig.base; if (d < lo - 10 || d > hi + 10 + (chgP().shapeUp || 0) * Math.abs(hi)) CHG.shapeBad++; } }
+      // v254 (emulator e2e with the true seed, 51ed270b T2 in every run: the camera brightened 75 -> 84 in the quarter second before the
+      // burst, the median base read 80 where the menu was ~75, the real burst sat 10-14 under the curve on frames 17-19 and was thrown out
+      // as a false trigger: no T2 read, a blind press, a hit). The shape is measured from the lower quartile of the menu's levels before
+      // the trigger (baseShape); the trigger's own base (its frame number, the false-trigger floor) is unchanged
+      const d = m - (CHG.trig.baseShape != null ? CHG.trig.baseShape : CHG.trig.base); if (d < lo - 10 || d > hi + 10 + (chgP().shapeUp || 0) * Math.abs(hi)) CHG.shapeBad++; } }
   if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); if (chgRefeedAfterFalse()) return; CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
   if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else if (chgP().id === 'fb2' && typeof fb2NbgCarryOn === 'function' && fb2NbgCarryOn()) CHG.early = { narrow: true };     /* v249: the NBG carried window first (fb2_nbg_carry.js) */ else { CHG.early = { t }; chgYield(chgEarly); } }   // stage 1 while the rays go on
   if (dt > CHG_N * FRAME) { chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; chgYield(chgSolve); }
@@ -906,7 +911,12 @@ if (window.__chgDebug) {
       if (!ok) { CHG.tSearch = performance.now(); const full = await chgSearch(maps);
         if (lone && lone.top[0] && full.top[0]) { const N1 = near(lone.top[0].seed), agree = N1.has(full.top[0].seed >>> 0);
           slog('chargeNarrowCheck', { narrow: (lone.top[0].seed >>> 0).toString(16), full: (full.top[0].seed >>> 0).toString(16), agree, nScore: Math.round(lone.top[0].sc), fScore: Math.round(full.top[0].sc) });
-          if (agree) { res = lone; ok = true; CHG.info.narrow.locked = true; CHG.info.narrow.checked = true; res.top = [res.top[0]].concat(res.top.slice(1).filter(x => !N1.has(x.seed >>> 0))); } else res = full; } else res = full; }
+          // v254 (emulator e2e with the true seed, 7beafe22 T6: the carried window's lone pick de8f16a0 scored 7007 and the full search's best
+          // 12cc871a 1518 - noise, under CHG_MIN - so the check disagreed and the T6 read ended in no lock: no T6 / T7 plan, a blind T7, lost).
+          // A full search that found nothing cannot contradict the window: a lone pick of 2 CHG_MIN or more, 3x the full search's noise, stands
+          const weakFull = !agree && full.top[0].sc < CHG_MIN && lone.top[0].sc >= 2 * CHG_MIN && lone.top[0].sc >= 3 * full.top[0].sc && !window.__noNarrowWeakFull;
+          if (weakFull) slog('chargeNarrowWeakFull', { narrow: (lone.top[0].seed >>> 0).toString(16), nScore: Math.round(lone.top[0].sc), fScore: Math.round(full.top[0].sc) });
+          if (agree || weakFull) { res = lone; ok = true; CHG.info.narrow.locked = true; CHG.info.narrow.checked = true; res.top = [res.top[0]].concat(res.top.slice(1).filter(x => !N1.has(x.seed >>> 0))); } else res = full; } else res = full; }
     } else if (E) { E.give(maps); res = await CHG.searchP;
       // v228 (console 12-03 16:22, Normal Boots Phase 2 T2: stage 1 began on the pictures 0.7 s in, placed before the rest came; its 14
       // hypotheses missed the seed (best 1317, 1.0x) that the whole read locks at 5518, 3.7x): an early search that does not lock is
