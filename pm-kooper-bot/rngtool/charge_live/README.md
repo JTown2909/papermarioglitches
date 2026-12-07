@@ -6895,3 +6895,41 @@ font as it goes; `--selftest` reads back 120 of 120 synthetic frames.
 
 - `test_v253.js` (the T6 hold on the 17:38 T6 lock, the beep after the wait, the refeed on a synthetic bolt). The suite passes
   (test_v156 (1) fails as on v252). test_v106 / v108 / v110 skip their cases whose logs were in the deleted logs1114 / logs1115.
+
+## Setup check (capture quality, per-setup Charge brightness, late-frame warning)
+
+The runner asked what would help the page read the seed accurately and consistently. `charge_live/setup_check.js` adds three things,
+all quiet unless something is off:
+
+- **Setup check** (button under Start watching, and once by itself a minute after watching starts, showing only what is off). It
+  reports pass / warn / fail with what to do: the frame timing over the last 20 s (mean and spread of the gaps between pictures, the
+  share over 20 ms, pictures dropped), the tab hidden, main-thread stalls in the last 2 minutes, the capture size (under 640×480 =
+  scaled down) and the source's frame rate, the coin box placed / no shine seen, and the Charge burst brightness against the page's
+  curves. Logged as `setupCheck`.
+- **Per-setup Charge brightness gain.** After each locked Charge read on an unshifted, unbanned placement (not a stream lock), the
+  burst's levels as placed (`CHG.placeD`) are fitted to the profile's curve on its plateau (levels 40+, least squares through 0).
+  The last 12 gains per profile are kept in `localStorage` `tot-capgain-v1` (button "Reset brightness calibration"). Once 5+ reads
+  agree (MAD-sd <= 0.03) on a gain 2% or more off 1 (clamped 0.85–1.15), later reads place the pictures on the curve scaled by it
+  (`chgBrightUse` in `chgGameFrames` and the shape check). Logged as `capGain`. Replays (`CHG.replay`) learn nothing unless
+  `window.__scLearnReplay`; `window.__scNoGain` turns the gain off.
+- **Late-frame warning.** While watching, frames arriving more than 20 ms apart on average for 6 s (3 polls of 2 s) show an amber
+  banner: a Charge or lightning read may fail; close other tabs / lower the OBS encoder load / keep the tab visible. It clears after
+  4 s back under 18.5 ms. Logged as `frameGapWarn`.
+
+**Replays of the runner's kept reads** (167 sampled over the uploaded logs; gain learned from these same reads, gain off vs on):
+
+| Profile | Reads | Learned gain (median, MAD-sd) | Used | Locked off → on | First placement off → on |
+|---|---|---|---|---|---|
+| hw (Ultra Boots Hallway) | 30 | 1.034, 0.012 | yes | 29 → 29 | **14 → 28** |
+| dup | 25 | 1.028, 0.009 | yes | 25 → 25 | 24 → 24 |
+| fb2 (phase 2 T6) | 25 | 1.105, 0.012 | yes | 19 → 19 | 19 → 19 |
+| nbhw | 25 | 1.014, 0.008 | no (< 2%) | 25 | 25 |
+| jr | 30 | 0.999, 0.005 | no | 29 | 29 |
+| fbp1 | 12 | 1.008, 0.006 | no | 12 | 9 |
+| fb1 | 20 | 0.998, 0.011 | no | 20 | 18 |
+
+No lock was lost and no locked seed changed with the gain on. As with `CHG_BRIGHT_NBHW` (v252) the gain was fitted on the reads it was
+checked on; on console it is learned from the runner's own reads as they lock.
+
+- `test_setup_check.js`: the read gain, use only from the 5th agreeing read, disagreeing / shifted reads not used, the report, the
+  late-frame warning on and off. The suite passes.

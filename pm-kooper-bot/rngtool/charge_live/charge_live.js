@@ -389,7 +389,7 @@ function chgPic(t, m, Yw, msW) {
   CHG.frames.push(fr);
   const dt = t - CHG.trig.t;   // from frame 3 (CHG.trig.t is frame 3's time even when the trigger picture was a later frame)
   // hw: every picture of the burst (game frames 5..27 by time) must sit on CHG_BRIGHT, within +-1.5 frames and 10 levels
-  if (chgP().shape) { const n = 3 + (t - CHG.trig.t) / FRAME, BRS = chgP().bright();
+  if (chgP().shape) { const n = 3 + (t - CHG.trig.t) / FRAME, BRS = chgBrightUse();
     if (n >= 5 && n <= 27) { let lo = 1e9, hi = -1e9; for (let k = Math.max(3, Math.floor(n - 1.5)); k <= Math.min(45, Math.ceil(n + 1.5)); k++) { lo = Math.min(lo, BRS[k - 3]); hi = Math.max(hi, BRS[k - 3]); }
       // v254 (emulator e2e with the true seed, 51ed270b T2 in every run: the camera brightened 75 -> 84 in the quarter second before the
       // burst, the median base read 80 where the menu was ~75, the real burst sat 10-14 under the curve on frames 17-19 and was thrown out
@@ -423,6 +423,8 @@ function chgVbGrid(ts) {
 const CHG_VB_COST = { lag: 2.5, late: 0.5, bad: 9 };
 /* distinct game frames: frame 0 is 3 game frames before the first one 5 brighter than the menu (7 route clips);
  * out[CHG_N + 2], out[CHG_N + 3] = frames -2 and -1 (Mario's position) */
+/* the profile's burst curve, scaled by the runner's own capture gain once their locked reads agree on one (setup_check.js) */
+function chgBrightUse() { const B = chgP().bright(); return typeof scBrightAdj === 'function' ? scBrightAdj(B, chgP().id) : B; }
 function chgGameFrames(ban) {     // ban: Set of j * 64 + n, assignments an earlier placement used for a skipped frame
   const F = CHG.frames, out = new Array(CHG_N + 4).fill(null), ti = CHG.trig.i, tT = F[ti].t, NN = CHG_N + 2;
   const diff = (a, b) => { let s = 0; for (let y = 40; y < 440; y += 8) for (let x = 24; x < 616; x += 8) s += Math.abs(a[y * 640 + x] - b[y * 640 + x]); return s / (50 * 74); };
@@ -433,7 +435,7 @@ function chgGameFrames(ban) {     // ban: Set of j * 64 + n, assignments an earl
   const J = []; for (let i = ti; i < F.length; i++) if (i === ti || fresh[i]) J.push(i);
   const vb = chgVbGrid(J.map(i => F[i].t)), NL = vb ? 2 : 1, VC = CHG_VB_COST;     // v88: in vblanks, with each picture's lateness
   if (window.__chgDebug) CHG.J0 = F.map((f, i) => [Math.round(f.t - F[ti].t), +f.m.toFixed(1), i >= 1 && f.Y && F[i - 1].Y ? +diff(f.Y, F[i - 1].Y).toFixed(2) : null]);
-  const base = CHG.trig.base, INF = 1e18, cost = [], from = [], BR = chgP().bright(), TOL = chgP().tol, W = NN + 3;
+  const base = CHG.trig.base, INF = 1e18, cost = [], from = [], BR = chgBrightUse(), TOL = chgP().tol, W = NN + 3;
   for (let j = 0; j < J.length; j++) { cost.push(new Float64Array(W * NL).fill(INF)); from.push(new Int16Array(W * NL)); }
   for (let L = 0; L < NL; L++) {
     if (chgP().trigN) { const d = F[ti].m - base; for (let n = 3; n <= 5; n++) cost[0][n * NL + L] = Math.min(25, ((d - BR[n - 3]) / TOL(BR[n - 3])) ** 2) + 3 * (n - 3) + L * VC.late; }
@@ -461,6 +463,7 @@ function chgGameFrames(ban) {     // ban: Set of j * 64 + n, assignments an earl
   // where this placement says a game frame had no picture of its own (or a picture was shown twice) inside the rays: the
   // assignments a retry bans so that the next-best placement puts it elsewhere (chgRetry)
   CHG.skips = []; for (let j = 1; j < J.length; j++) if (path[j] !== path[j - 1] + 1 && path[j] <= 36) CHG.skips.push(j * 64 + path[j]);
+  CHG.placeD = J.map((ji, j) => [path[j], F[ji].m - base]);     // setup check: the burst's levels as placed (scLearnLock)
   // the trigger picture's frame as placed: frame 3's time (the clock's anchor) follows from it
   const n0 = J.length ? path[0] : 3; CHG.trig.n = n0; CHG.trig.t = (CHG.trig.tRaw != null ? CHG.trig.tRaw : tT) - (n0 - 3) * FRAME;
   // before it the picture barely changes: by time
@@ -1278,6 +1281,7 @@ function chgDecide() {
   if (strong) CHG.info.strong = true;
   if (CHG.res.stream) CHG.info.best.stream = CHG.res.stream;
   chgRecAttempt(G, locked);
+  if (locked && typeof scLearnLock === 'function') try { scLearnLock(chgP() && chgP().id, CHG.placeD, !!(CHG.shNet || (CHG.ban && CHG.ban.size) || CHG.res.stream)); } catch (e) {}     // setup check: per-setup burst gain
   if (!locked) {
     // v118: the Final Bowser no-lock's best placement by ratio (fbWeakNote keeps it as a weak stream at the read's end)
     if (CHG.res.fb1 && chgP().id === 'fb1' && CHG.info.best && !CHG.res.stream && (!CHG.weakBest || CHG.info.best.ratio > CHG.weakBest.ratio)) CHG.weakBest = Object.assign({ alt: CHG.alt || 0 }, CHG.info.best);

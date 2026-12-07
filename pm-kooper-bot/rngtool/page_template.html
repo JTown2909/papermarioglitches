@@ -152,6 +152,7 @@ details[open] summary { margin-bottom: 10px; }
 
 <div class="layout">
 <main>
+<div id="sc-warn" hidden role="status" style="position:sticky; top:0; z-index:49; background:#b26a00; color:#fff; font-weight:600; padding:6px 14px; border-radius:6px"></div>
 <div id="cap-banner" hidden role="alert" style="position:sticky; top:0; z-index:50; background:#c62828; color:#fff; font-weight:700; padding:8px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:6px"><span id="cap-banner-msg">Not seeing the game – capture stopped (reload / restart capture).</span><button class="b" id="cap-restart" style="background:#fff; color:#c62828">Restart capture</button></div>
 <div id="coin-banner" hidden role="alert" style="position:sticky; top:0; z-index:49; background:#ef6c00; color:#fff; font-weight:700; padding:8px 14px; border-radius:6px; margin-top:4px"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
   <header>
@@ -354,6 +355,8 @@ details[open] summary { margin-bottom: 10px; }
           <button class="b" id="test-beep">Test beeps</button>
           <button class="b" id="save-standalone" hidden>Save for OBS mode</button>
         </div>
+        <div class="row"><button class="b" id="sc-run" title="Checks the capture: frame timing, dropped pictures, tab hidden, stalls, capture size, the coin box and the Charge brightness against what the page expects">Setup check</button><button class="b" id="sc-reset" title="Forget the Charge brightness this page learned from your locked reads">Reset brightness calibration</button></div>
+        <div class="note" id="sc-out" hidden></div>
         <label class="c" title="v231: as the page opens, ask Chrome for the camera and start watching the OBS Virtual Camera (or as soon as it is started in OBS)"><input type="checkbox" id="cam-auto" checked> Start watching the OBS Virtual Camera automatically</label>
         <p class="note" id="fight-help"></p>
         <p class="note" id="cam-msg">Reads the game from an OBS projector window (or the OBS Virtual Camera). This works when the page is opened from a file in Chrome or Edge; inside claude.ai it is blocked, so use Save for OBS mode first.</p>
@@ -2546,6 +2549,7 @@ function menuStartTick(t) {
 }
 function saveBoxes() { try { localStorage.setItem('tot-boxes', JSON.stringify(V.boxes)); } catch (e) {} storeTarget(); }
 /*@include shared/capture.js*/
+/*@include charge_live/setup_check.js*/
 /* A confirm the target screens missed. A fast confirm never shows the hand: Whacka's Bump with A on the item and A again
  * within ~8 frames shows no name box at all (emulator: the box only matches from 10 frames). But an action confirm starts
  * hiding the status bar a fixed number of frames later (emulator, every confirm of a Jr. Troopa run: Mario's actions 3,
