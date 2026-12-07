@@ -552,9 +552,17 @@ const FB14_AV = 48, FB14_BIN = [0.440, 0.371, 0.146, 0.036, 0.0061];
 // each split weighed by its prior and by its score: exp((score - best) / (FB14_SIG x best)). The true fit scores within a
 // few tenths of a percent of the best but not always inside 0.2% (render e2e 1234abcd: 7316 against 7354, the noise of
 // one frame's respawns is ~200), so the lock keeps every fit within FB14_TOL (0.8%) and lets the score weigh them.
+/* v258 (12-07 15:39 console, fp seed watch: the true split 21120000021010130110 and its sibling ...21111... - one aura draw a frame
+ * later - fit T1's rays to 33.4 apart in the sibling's favour, 1.3 FB14_SIG: x3.6 on top of the binomial's x2.14, 7.6 in all; the two
+ * differ only in the respawns of one residue class, and the sibling's window had no hole where the true one hit Mario at T4. The
+ * kept e2e truth locks (71, exact pictures) put the true split up to 23 below its fit's best split, the render 1234abcd 38): within a
+ * fit, a split's score against the fit's best split is the noise of a few respawns, not the seed-level evidence FB14_SIG is set for.
+ * The fit's own score still weighs it at FB14_SIG; its splits against the fit's best at FB14_SIG_ALT x that. */
+const FB14_SIG_ALT = 4;
 function fbAuraVariants(h, best) {
-  const sig = Math.max(1, FB14_SIG * best), L = (h.alts && h.alts.length ? h.alts.map((aura, i) => [aura, h.altSc[i]]) : [[h.aura, h.sc]])
-    .map(([aura, sc]) => ({ aura, w: aura.reduce((x, c) => x * (FB14_BIN[c] || 1e-4), 1) * Math.exp((sc - best) / sig) }));
+  const sig = Math.max(1, FB14_SIG * best), sa = sig * (window.__fb14SigAlt != null ? window.__fb14SigAlt : FB14_SIG_ALT),
+    L0 = (h.alts && h.alts.length ? h.alts.map((aura, i) => [aura, h.altSc[i]]) : [[h.aura, h.sc]]), top = Math.max(...L0.map(x => x[1])),
+    L = L0.map(([aura, sc]) => ({ aura, w: aura.reduce((x, c) => x * (FB14_BIN[c] || 1e-4), 1) * Math.exp((top - best) / sig + (sc - top) / sa) }));     // (__fb14SigAlt: tests; 1 = v257)
   L.sort((x, y) => y.w - x.w); return L.slice(0, fb14K('av', FB14_AV));
 }
 /* The coin before the Charge (Mario's menu): from a hypothesis' seed at the rays' frame 0 the earlier coin draws follow
