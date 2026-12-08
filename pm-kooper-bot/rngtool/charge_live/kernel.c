@@ -557,3 +557,94 @@ EXPORT("fb1cscore") float fb1cscore(uint32_t a, int p, int q, int br) {
     for (int n = 3; n < N; n++) { Bc += (n >= 4 ? pt[n] : 0) + (n == q) + (n == c2); int k = Bc + 16 * (n / 20) + P[n % 20] - P[2]; if (k < 0 || k > A_KM) return -1e30f; sc += AG[v][k][n]; }
     return sc;
 }
+
+/* ---- stage 2 with the background flowers (High Caps: Lakilester, battle 0x1905, stage flo_01; high_caps/laki_charge) ----
+ * The stage's EVS_RandomFlowers_Background spawns a flower every 20 + wait frames; each spawn draws rand_int(250) x,
+ * rand_int(40) z, rand_int(30) life, rand_int(20) wait from gRandSeed, first on its frame (before the rays' creation, the
+ * coin and the respawns; emulator: high_caps/laki_charge/lc_model.py matches 80 of 80 logged Super Charges to the draw).
+ * Hypothesis (f1, q): the first spawn on rays frame f1 (0..39; f1 = 0: its draws came before a, its wait is the state
+ * just before a) and the first coin frame q (0..47). Every later spawn follows from the stream's own wait draws, so a
+ * hypothesis fixes every extra draw: B's creation offset v = coin on 0..2 + 4 for a spawn on 1..3 (0, 1, 4, 5), and on
+ * frames 3..N-1 the respawns' score is again g_v[n][k] with k = the extra draws so far (as fb2full; LKK, own tables).
+ * lkfull: every (f1 in [f1lo, f1hi], q) into SC4[f1 * 48 + q], the best returned (LKB: its f1, q). */
+#define LKV 6
+#define LKK 16
+static float LG[LKV][LKK + 1][NMAX + 1]; static float LINIT[LKV]; static int LP0[LKV][NMAX + 1]; static int LOK[LKV];
+static uint32_t LYV[LKV][NMAX * 26 + LKK + 8]; static uint32_t LVA = 0xFFFFFFFFu;
+static float SC4[40 * 48]; static int LKB[2];
+static void lkvariant(uint32_t a, int v) {
+    int sp[2][10], ph[2][10]; uint32_t s = a;
+    for (int i = 0; i < 10; i++) { sp[0][i] = r10(&s); ph[0][i] = r10(&s); }
+    uint32_t sb = jump(a, 24 + v); s = sb; LINIT[v] = initscore(0, a) + initscore(1, sb);
+    for (int i = 0; i < 10; i++) { sp[1][i] = r10(&s); ph[1][i] = r10(&s); }
+    static Ev ev[NMAX][24]; int ne[NMAX]; for (int n = 0; n < N; n++) ne[n] = 0;
+    for (int e = 0; e < 2; e++) for (int i = 0; i < 10; i++) for (int n = (e ? 12 : 9) + ph[e][i]; n < (e ? 48 : 45) && n < N; n += 10)
+        ev[n][ne[n]++] = (Ev){e, n, sp[e][i] + 4, (float)(1.0 - ((i + 1) % 3) * 0.3), e ? 0.8f : 1.2f};
+    int P = 0; for (int n = 3; n <= N; n++) { LP0[v][n] = P; if (n < N) P += ne[n] + 1; }
+    uint32_t *Y = LYV[v]; int ny = P + LKK + 6; Y[0] = s; for (int i = 1; i < ny; i++) Y[i] = adv(Y[i - 1]);
+    for (int k = 0; k <= LKK; k++) { float acc = 0; LG[v][k][3] = 0;
+        for (int n = 3; n < N; n++) { float g = 0; int base = LP0[v][n] + k;
+            for (int j = 0; j < ne[n]; j++) { uint32_t y = Y[base + 1 + j]; uint32_t th = y / (0xFFFFFFFFu / 360); if (th > 359) th = 359; g += evscore(&ev[n][j], (int)th); }
+            acc += g; LG[v][k][n + 1] = acc; } }
+    LOK[v] = 1;
+}
+static inline int r20v(uint32_t st) { uint32_t v = st / (0xFFFFFFFFu / 21); return v > 20 ? 20 : (int)v; }
+static inline void lkget(uint32_t a, int v) { if (LVA != a) { for (int w = 0; w < LKV; w++) LOK[w] = 0; LVA = a; } if (!LOK[v]) lkvariant(a, v); }
+/* the frames 0..3 part of hypothesis (f1, q): B's offset v, the next spawn frame *nf and the coin after q (*c2: q + 24 / + 48) */
+static int lkpre(uint32_t a, int f1, int q, int *nf, int *c2) {
+    int idx = 20, v = 0; *c2 = -1;
+    if (f1 == 0) *nf = 20 + r20v((a - 1u) * 0x6A76AE6Du); else *nf = f1;
+    for (int m = 0; m <= 3; m++) {
+        if (m >= 1 && m == *nf) { int w = r20v(jump(a, idx + 4)); idx += 4; v += 4; *nf = m + 20 + w; }
+        if (m == 3) break;
+        if (m == q) { int cv = r100v(jump(a, idx + 1)); idx += 1; v += 1; *c2 = q + (cv >= 70 ? 48 : 24); }
+        idx += 1;
+    }
+    return v;
+}
+EXPORT("lkfull") float lkfull(uint32_t a, int f1lo, int f1hi) {
+    float best = -1e30f; int Bf = 0, Bq = 0; if (f1lo < 0) f1lo = 0; if (f1hi > 39) f1hi = 39;
+    for (int f1 = f1lo; f1 <= f1hi; f1++) for (int q = 0; q < 48; q++) {
+        int nf, c2, v = lkpre(a, f1, q, &nf, &c2); lkget(a, v);
+        const uint32_t *Y = LYV[v]; int nc = q >= 3 ? q : c2, k = 0, from = 3; float sc = LINIT[v];
+        for (int n = 3; n < N; n++) {
+            int add = 0;
+            if (n >= 4 && n == nf) { nf = n + 20 + r20v(Y[LP0[v][n] + k + 4]); add += 4; }
+            if (n == nc) { int cv = r100v(Y[LP0[v][n] + k + add + 1]); add += 1; nc = n + (cv >= 70 ? 48 : 24); }
+            if (add) { sc += LG[v][k][n] - LG[v][k][from]; k += add; if (k > LKK) k = LKK; from = n; }
+        }
+        sc += LG[v][k][N] - LG[v][k][from];
+        SC4[f1 * 48 + q] = sc; if (sc > best) { best = sc; Bf = f1; Bq = q; }
+    }
+    LKB[0] = Bf; LKB[1] = Bq; return best;
+}
+EXPORT("lkbp") int lkbp(int i) { return LKB[i]; }
+EXPORT("sc4Ptr") float *sc4Ptr(void) { return SC4; }
+/* the upper bound over every hypothesis (each frame's best k, the four offsets): candidates under thr skip lkfull (-1e30) */
+EXPORT("lkub") float lkub(uint32_t a) {
+    float ub2 = -1e30f; static const int VS[4] = {0, 1, 4, 5};
+    for (int i = 0; i < 4; i++) { int v = VS[i]; lkget(a, v); float u = LINIT[v];
+        for (int n = 3; n < N; n++) { float m = -1e30f; for (int k = 0; k <= LKK; k++) { float g = LG[v][k][n + 1] - LG[v][k][n]; if (g > m) m = g; } u += m; }
+        if (u > ub2) ub2 = u; }
+    return ub2;
+}
+EXPORT("lkcand") float lkcand(uint32_t a, float thr2, int f1lo, int f1hi) { if (lkub(a) <= thr2) return -1e30f; return lkfull(a, f1lo, f1hi); }
+/* the exact simulation of hypothesis (f1, q) from a to the start of frame `upto`: LEND[0] = gRandSeed, [1] = next coin frame,
+ * [2] = next flower frame (same numbering), [3] = the score (check against SC4) */
+static uint32_t LEND[4];
+EXPORT("lendPtr") uint32_t *lendPtr(void) { return LEND; }
+EXPORT("lkend") void lkend(uint32_t a, int f1, int q, int upto) {
+    uint32_t s = (a - 1u) * 0x6A76AE6Du; Eff A, B; A.alive = B.alive = 0; int coin_next = q, nf; float sc = 0;
+    if (f1 == 0) nf = 20 + r20v(s); else nf = f1;
+    for (int n = 0; n < upto; n++) {
+        if (n == nf && n > 0) { { uint32_t d = RI(&s, 250); (void)d; } { uint32_t d = RI(&s, 40); (void)d; } { uint32_t d = RI(&s, 30); (void)d; } nf = n + 20 + (int)RI(&s, 20); }
+        if (n == 0) eff_init(&A, &s, 1.2f);
+        if (n == 3) eff_init(&B, &s, 0.8f);
+        if (n == coin_next) { int v = r100(&s); coin_next = n + (v >= 70 ? 48 : 24); }
+        if (A.alive) eff_update(&A, &s);
+        if (n >= 3 && B.alive) eff_update(&B, &s);
+        r1(&s);
+        if (n < N) sc += eff_score(&A, n) + (n >= 3 ? eff_score(&B, n) : 0);
+    }
+    LEND[0] = s; LEND[1] = (uint32_t)coin_next; LEND[2] = (uint32_t)nf; union { float f; uint32_t u; } c; c.f = sc; LEND[3] = c.u;
+}
