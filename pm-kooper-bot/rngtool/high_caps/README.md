@@ -559,3 +559,36 @@ step (1 a frame) and the coin, so the stream is fully modelled once the coin pha
 - **A reader would need:** a star tracker (bright yellow star sprite plus streak, 20 tracks starting 41 + 5k frames after
   the target A), a fit of screen position to world x/z for each arena's camera (the item uses the enemy-view camera), and
   a search over seed x coin phase scoring the five draws per star (like `laki_search.js`). Not built.
+
+## Strat flows still missing: Lakilester T1 Charge read, phase 2 T2 Charge-badge flow (12-08, findings only)
+
+**Lakilester T1 Charge read: not built; it needs the kernel to model the background flowers.** The flower spawner keeps drawing
+during Mario's Charge rays: each spawn draws 4 (x, z, life, wait) and the next comes 20 + rand_int(20) = 20–40 frames later
+(`laki_model.js`). So every read has at least one spawn inside the rays (the stage-2 frames run ~46 frames, longer than the longest
+gap), and in about 73% of reads one falls inside stage 1's frames 0–21 (P(no spawn in a 22-frame window) = E[max(G−22, 0)] / E[G]
+= 8.1 / 30 for G uniform on 20–40). Each spawn shifts the rays' later particles by 4 draws, so the Duplighosts / Blooper reader
+(which assumes nothing else draws, `hc_blcharge.js`) cannot be reused as is. What a `laki` profile would need: the spawn schedule's
+phase (from the flowers the page already tracks on the menu before the Charge, or a scanned 0–40-frame phase, a ~41× stage-1 cost)
+and the 4 spawn draws inserted at their frames in both kernel stages, like the aura profile's periodic draws but timed by the seed's
+own wait draws. Until then the strat works on the turn-2 menu: the flower read (console-confirmed 16:15) finds the seed after
+Lakilester's turn and plans the bounce; T1's Charge only sets first-hit damage 3 (Normal Boots + 2).
+
+**Phase 2 strat (T1 Peach Beam, T2 Charge badge, T3 Bounce): not built.** What it needs, in order:
+1. Read the Charge badge in this arena. The rays are the same effects as the Super Charge (confirm + 13 / + 16), but the burst is
+   dimmer (half height at Blooper in the emulator; the Super Charge matched the Duplighosts' curve on console), so the `fb2` profile
+   (tuned on Super Charges) needs a Charge-badge curve and trigger cuts measured in the emulator from
+   `states/boss_2304_nbg_t2menu.st` (Peach Beam done, Normal Boots, Goombario out) with badge 0x10C swapped for 0x10A
+   (same Jump-submenu slot: wheel up 2, submenu down 2, as `fb2_route/nbg_e2e.py` selects the Super Charge). After the Peach Beam
+   the Star Rod aura is gone (`hc_core.js` re-reads a no-lock with the aura only as a diagnosis), so no aura model is needed there.
+2. Carry through Bowser's turn 2 to the turn 3 menu. Mario is charged afterwards, and his charge aura draws every frame, so the
+   coin + lightning read (`hc_fb2.js`, uncharged Mario only) cannot re-lock; the engine's fb2 tracker (as in the Charge Timer's
+   Normal Boots Goombario route, which already reads T2's Super Charge with Goombario out) carries states through the partner's turn
+   and Bowser's attack. Its Bowser AI uses the route's turn-6 variables; turn 2's would have to be supplied, or the attack it chose
+   read from the screen (fire / claw / slam differ in their draws).
+3. Plan turn 3's Power Bounce from the carried states with the boots rhythm (`hc_boots.js`) on the target screen.
+
+**Boots first-hit frame at Blooper and phase 2: not measured.** A probe from `boss_2304_nbg_t2menu.st` (wheel up 2 to Jump,
+submenu down 1, as `fb2_route/nbg_pb_log.py`) reached the target screen and played the move, but Bowser's HP never dropped in
+400 frames with action commands written on, so no hit frames were logged (unresolved; `nbg_pb_log.py` writes Mario's jump charge
+and Bowser's HP before the move, which the probe did not). The models keep the Lakilester measurement: first hit unchanged, period
+26 / 39 / 27.
