@@ -47,6 +47,7 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
   const r = await pg.evaluate(async () => {
     const $ = id => document.getElementById(id), set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); }, btn = K => document.querySelector('#hc-caps button[data-cap="' + K + '"]');
     const o = {}; await new Promise(r => setTimeout(r, 1200));
+    o.defBoss = $('hc-boss').value; set('hc-boss', 'fb2c'); await new Promise(r => setTimeout(r, 1200));     // Blooper is the first (default) boss; check phase 2 by choosing it
     o.fb2Btns = document.querySelectorAll('#hc-caps button[data-cap]').length; o.hp0 = $('hc-hp').value; o.dmg = $('hc-dmg0').value; o.fb2Facts = /038c7d04/.test($('hc-caps').innerHTML);
     set('hc-boss', 'blooper'); await new Promise(r => setTimeout(r, 1200)); o.blDmg = $('hc-dmg0').value;
     o.blBtns = [...document.querySelectorAll('#hc-caps button[data-cap]')].map(b => +b.dataset.cap); o.b19 = btn(19) && btn(19).innerText.replace(/\s+/g, ' ');
@@ -61,7 +62,7 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
     o.maxText = /Aiming at the soonest frame with 13\+/.test($('hc-max-out').textContent);
     btn(13).click(); o.unpick = window.hcCapPick; return o; });
   console.log('   page: ' + JSON.stringify(r));
-  ok(r.fb2Btns === 11 && r.hp0 === '0' && r.dmg === '3' && r.fb2Facts, '4. before any lock: phase 2 shows 11 cap buttons (3-13) and its facts; HP 0 (no limit), first hit 3');
+  ok(r.defBoss === 'blooper' && r.fb2Btns === 11 && r.hp0 === '0' && r.dmg === '3' && r.fb2Facts, '4. before any lock: Blooper is the default boss; phase 2 shows 11 cap buttons (3-13) and its facts; HP 0 (no limit), first hit 3');
   ok(r.blDmg === '1' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 30 && /19\+/.test(r.b19) && /wait 23 s/.test(r.b19), '4. Blooper: first hit 1, buttons 8-30, 19+ shows its wait: ' + r.b19);
   ok(r.target === '19', '4. Route test: clicking 19+ sets Bounces needed to 19');
   ok(r.dis21 && r.en20, '4. Enemy HP 20 (first hit 1): 21+ is disabled (past the kill), 20+ stays');
