@@ -20,7 +20,10 @@ int main(int argc, char **argv) {
   N = hdr[0]; ND = hdr[1]; if (fread(S, 4, sz, f) != sz || fread(C, 4, sz, f) != sz) return 1; fclose(f);
   int Kk = argc > 2 ? atoi(argv[2]) : 16384; uint32_t truth = argc > 3 ? strtoul(argv[3], 0, 16) : 0; int M2 = argc > 4 ? atoi(argv[4]) : 300;
   int f1lo = argc > 5 ? atoi(argv[5]) : 0, f1hi = argc > 6 ? atoi(argv[6]) : 39;
-  double t0 = now(); prepare(N, ND); setK(Kk); double t1 = now(); long nb[2] = {0, 0};
+  if (getenv("HOLD")) setHold(atoi(getenv("HOLD")));     /* the stage-1 tables with the held master alpha weighted HOLD (kernel.c setHold) */
+  double t0 = now(); prepare(N, ND); setK(Kk);
+  if (truth && getenv("SCORE")) { float bb = -1e30f; int bo = 0; for (int o = 0; o < 4; o++) { float x = s1score(1, fwd(truth, OFFS[o] + 1)); if (x > bb) { bb = x; bo = OFFS[o]; } }
+    printf("truth %08x: A initial %.0f, B initial %.0f (offset %d), stage 2 %.0f (f1 %d q %d)\n", truth, s1score(0, adv(truth)), bb, bo, lkfull(adv(truth), 0, 39), lkbp(0), lkbp(1)); } double t1 = now(); long nb[2] = {0, 0};
   for (int e = 0; e < 2; e++) { int ord[361]; for (int b = 0; b < 361; b++) ord[b] = b;
     for (int i = 0; i < 361; i++) for (int j = i + 1; j < 361; j++) if (UB[e][ord[j]] > UB[e][ord[i]]) { int t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
     for (int i = 0; i < 361; i++) { int b = ord[i]; if (UB[e][b] <= thr(e)) break; nb[e]++; stage1g(e, b, (uint32_t)b * D360, D360, -1e30f); } }
@@ -38,7 +41,8 @@ int main(int argc, char **argv) {
   double t3 = now(); qsort(J, u, sizeof(Rr), cmp);
   printf("prep %.2fs stage1 %.2fs (bases %ld+%ld) stage2 %.2fs (%d scored) | joint rank %d | ", t1 - t0, t2 - t1, nb[0], nb[1], t3 - t2, scored, rt);
   for (int i = 0; i < 2; i++) printf("%08x f1 %d q%d %.0f%s ", J[i].s, J[i].f1, J[i].q, J[i].sc, J[i].s == truth ? "*" : "");
-  printf("ratio %.2f", J[0].sc / J[1].sc);
+  int far = 1; for (; far < u; far++) { uint32_t x = J[0].s, y = J[0].s; int nr = 0; for (int k = 0; k <= 64; k++) { if (x == J[far].s || y == J[far].s) { nr = 1; break; } x = adv(x); y = back1(y, 1); } if (!nr) break; }
+  printf("ratio %.2f far %.2f", J[0].sc / J[1].sc, far < u ? J[0].sc / J[far].sc : 0.0);     /* far: the best seed off the winner's stream (+-64 steps), as the page's chgRunnerUp */
   lkend(adv(J[0].s), J[0].f1, J[0].q, 48); { union { uint32_t u; float f; } c; c.u = LEND[3]; printf(" | end48 %08x coin %u flower %u (sc %.0f)\n", LEND[0], LEND[1], LEND[2], c.f); }
   return 0;
 }

@@ -57,9 +57,9 @@ async function feed(b, dir, nf, boss, init) {
   }
   // 2. Lakilester: flowers on real footage, no Charge trigger
   if (!fs.existsSync(LK)) { console.log('skip Lakilester (capture not on this machine)'); skipped++; } else {
-    const n = frames(LK, TMP), r = await feed(b, TMP, n, 'laki', {});
+    const n = frames(LK, TMP), r = await feed(b, TMP, n, 'laki', { 'hc-lk-mode': 'flowers' });     // (the Super Charge read, laki_charge.js, arms the reader on purpose)
     ok(r.flowers >= 10, 'Lakilester: the tracker reports ' + r.flowers + ' flowers over the capture (v258: 1)');
-    ok(r.triggers === 0, 'Lakilester: the Charge reader stays off (' + r.triggers + ' triggers)');
+    ok(r.triggers === 0, 'Lakilester, Flowers only: the Charge reader stays off (' + r.triggers + ' triggers)');
     ok(!r.errs.length, 'no page errors ' + r.errs.slice(0, 2).join(' | '));
   }
   // 3. phase 2 Super Charge read: no Do Nothing beep

@@ -562,7 +562,7 @@ step (1 a frame) and the coin, so the stream is fully modelled once the coin pha
 
 ## Strat flows still missing: Lakilester T1 Charge read, phase 2 T2 Charge-badge flow (12-08, findings only)
 
-**Lakilester T1 Charge read: not built; it needs the kernel to model the background flowers.** The flower spawner keeps drawing
+**Lakilester T1 Charge read: not built; it needs the kernel to model the background flowers.** (Built since, for the Super Charge: see "Lakilester Super Charge read" below.) The flower spawner keeps drawing
 during Mario's Charge rays: each spawn draws 4 (x, z, life, wait) and the next comes 20 + rand_int(20) = 20–40 frames later
 (`laki_model.js`). So every read has at least one spawn inside the rays (the stage-2 frames run ~46 frames, longer than the longest
 gap), and in about 73% of reads one falls inside stage 1's frames 0–21 (P(no spawn in a 22-frame window) = E[max(G−22, 0)] / E[G]
@@ -592,3 +592,63 @@ submenu down 1, as `fb2_route/nbg_pb_log.py`) reached the target screen and play
 400 frames with action commands written on, so no hit frames were logged (unresolved; `nbg_pb_log.py` writes Mario's jump charge
 and Bowser's HP before the move, which the probe did not). The models keep the Lakilester measurement: first hit unchanged, period
 26 / 39 / 27.
+
+## Lakilester Super Charge read (High Caps: Lakilester read = "Super Charge read (T1, fast)", the default)
+
+The runner's strat: T1 Mario's **Super Charge** (badge 0x10C, 4 FP, +3) and the partner's Do Nothing, T2 Power Bounce, Normal Boots
+(first hit 4). Emulator (JP; DIAGNOSTIC setup: `laki_charge/lc_make_state.py` with `PARTNER=7` (Sushie, the runner's), Super Charge
+and Power Bounce equipped, FP/BP 10, action commands on; gRandSeed written at the state load as the stand-in for an unknown run).
+Scripts in `laki_charge/` (run from bot1 with `M64P_R4300=0`, `M64P_DBG=1` for the logs).
+
+**The rays and the flowers.** The Super Charge makes the two `energy_in_out(6)` rays at confirm + 13 / + 16 (every logged run). The
+stage's flowers keep spawning through them: each spawn draws its 4 (x, z, life, wait) first on its frame — before the rays' creation,
+the coin and the respawns — and the next spawn is 20 + wait frames on. Nothing else draws. `lc_model.py` (the rays + flowers + coin +
+step) matches **80 of 80** logged Super Charges to the draw over 60 frames, spawns on every frame 0..47 among them (`lc_log.py`).
+The camera and the rays' centre are the Hallway route's (`charge_cams_mario_route.json`, max abs difference 0; centre −85, 18, 0).
+
+**The search (`charge_live/kernel.c` lkfull / lkub / lkend, profile `lk` in `hc_lkcharge.js`).** Stage 1 is unchanged: an effect's
+initial rays depend only on its own creation draws. B's base draw is 24 / 25 / 28 / 29 steps after A's (a coin on frames 0–2, a spawn
+on frames 1–3). Stage 2 scores every hypothesis (first spawn frame f1 = 0..39, first coin q = 0..47) per candidate: given f1 every
+later spawn follows from the stream's own wait draws, so a hypothesis fixes every extra draw, and the respawns' score is the FB2
+lightning stage's sum of g_v[n][k] with k = the extra draws so far (own tables, k up to 16). f1 = 0 is a spawn before A's base draw
+(its wait is the state just before). Checked: lkend's end state equals the emulator's on all 80 logs, and lkfull's score of the true
+(f1, q) equals lkend's exact simulation (max difference 2e-4). Candidates go to stage 2 in decreasing bound order (lkub: each frame's
+best k) until the next bound is under 1/1.8 of the best, as FB2's. The page's Charge Timer profiles are untouched (the kernel
+additions are new functions; `charge_live.js` takes the new path only for a profile with `flowers`, `P.k` / `P.m2` / `P.min` only
+where a profile sets them).
+
+**Reader data (emulator renders, Sushie out).** Mario's patch (`charge_mario_ref_lk.json`): his idle bob changes the frame −1 pose
+between seeds, so the reference is a standing frame: NCC 0.87–0.88 at worst over 6 renders with the page's best of frames −2..1.
+The burst over this bright arena is ~0.42× the Hallway's (peak +24 vs +58; 6 renders agree within 0.6 a frame); from frame ~34 the
+camera pulls back (−14). The ratio to the Hallway is steady (0.40–0.45 on frames 3–30), so the page curve `CHG_BRIGHT_LK` is the Hallway
+capture curve × that ratio frame by frame (+ the difference from frame 31; `charge_lk_reader.json`): an additive curve as Blooper's
+put the rise ~2 frames late against the capture simulation and no placement locked. Trigger 2.5 over the base, cuts 4.3 / 7.0, `min` 1200 (the reader's 2000 is
+above what this dim burst scores through the capture simulation), K 65536 per effect, 3000 joint candidates to stage 2.
+
+**Lock rate, native** (`lc_e2e.py`: renders → the page's maps → `charge_live/tools/harness_laki.c`, blur 1.3 + noise 4, ALL=1 for an
+honest runner-up): **14 of 15 renders lock the true seed** (score 3600–5900, 2.7–4.0× the best seed off its stream), stage 1
+1.8–6.7 s single-threaded on a loaded machine, stage 2 ~0.5 ms a candidate's bound. The miss (076ce2ef): its true seed scores 5458 in
+stage 2 but its initial rays are weak (A 342, B 219: under every stage-1 cut, also with the held-alpha tables), a stage-1 limit
+(the Duplighosts / Final Bowser reads have the same failure mode). With K 16384 a second render missed (A's rays past 16384 under the
+noise), hence K 65536.
+
+**The carry to turn 2 (`laki_charge.js`).** Logged over 16 turns (`lc_turn.py`: popup A or none, partner Strategies → Do Nothing,
+guard or not): the flowers, the coin and the step run all through; Lakilester's turn adds 31–38 draws (an effect at partner confirm
++ 47, the hit's shards) by + 102; Mario's T2 menu opens at + 147. The coin keeps one residue mod 24 the whole way (16 of 16). Turn 2's
+first tracked spawn (rays frame F, from the page clock) starts n steps after the rays' end state (frame 48) with n − (F − 48) = 74–96
+(~35 + (F − 48) / 6). So with a Super Charge lock the page searches n over that band ± 26 (and down to the no-attack-yet place, for
+flowers read before Lakilester's turn) × the coin phases on the rays' residue (± 1), with laki_search.js's check (x ± 8, frames ± 4,
+the shines), from **3 flowers** (~3 s on the menu) instead of the flowers-only 8: on the 16 turns with ±2 frames / ±5 x of reading
+noise the true seed alone, 1–3 states left by coin phase (test_high_caps_lkcharge.js). The lock is then the flowers-only lock
+(`hcxSetLock('laki')`): pruning by later flowers and shines, the plan, beeps and route mode as before. With 7 flowers and nothing found
+it falls back to the flowers alone. Hooks: `hc_live.js` maybeSearch asks `__hcLk.need()` / `__hcLk.search()`.
+
+**The bounce.** Super Charge + Power Bounce on Normal Boots (`lc_pb.py`, 14 runs, Lakilester at 127 HP): hits do **4, 3, 2, 1, 1, …**
+every 26 frames from d + 44, and `laki_model.bounces` with first-hit damage 4 matched **14 of 14** bounce counts (`lc_pbcheck.js`) —
+so the 4- and 3-damage shard counts (8) are confirmed here too.
+
+**Limits.** Emulator only: the burst curve, trigger cuts, `min` and Mario's patch are from renders, not a console capture (the runner's
+15:30 Lakilester capture holds a Super Charge; `test_high_caps_console.js` now reads it in Flowers-only mode for its "reader off"
+check). The partner was Sushie; another partner beside Mario changes the patch and covers different rays. Lakilester's turn was
+modelled only as a band (Mario at 6 HP and above: no Close Call draw; a different attack or a Close Call adds a few draws, inside
+the band). The Charge badge (+2) has no curve here (its burst is dimmer still; not measured).

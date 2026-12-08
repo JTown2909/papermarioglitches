@@ -1050,7 +1050,7 @@ function chgSearch(maps, opts) {
       if (finishing) return; finishing = true; times.stage1 = Math.round(performance.now() - tS);
       const t2 = performance.now();
       const hs = await Promise.all(W.map(w => call(w, { type: 'heaps', h2: fuse }, 'heaps')));
-      const K1 = P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : CHG_K;
+      const K1 = P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K;
       const R1 = await rank(hs, K1, opts.wide ? CHG_M2_WIDE : P.bolts ? chgM2fb2() : P.m2 || CHG_M2, opts.holdOnly ? CHG_HOLD_OWN_A : window.__chgOwnA != null ? window.__chgOwnA : CHG_M2_OWN_A, opts.holdOnly ? 0 : CHG_M2_OWN, 'truth');     // (__chgOwnA: tests)
       times.joint = Math.round(performance.now() - t2);
       // v247: the aura profile's second pass, on stage-1 tables that score the frames where the game holds A's master alpha (kernel.c
@@ -1145,7 +1145,7 @@ function chgSearch(maps, opts) {
           if (++ready === nw) deal();
         } else if (m.type === 'done') { busy--; stats.tasks += m.n; stats.skipped += m.skipped; gthr[0] = Math.max(gthr[0], m.thr[0]); gthr[1] = Math.max(gthr[1], m.thr[1]); if (!busy) finish(); }
       };
-      w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : CHG_K, hold: opts.holdOnly ? chgHoldW(P) : 0, hold2: fuse ? chgHoldW(P) : 0, K2: CHG_K_HOLD, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
+      w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K, hold: opts.holdOnly ? chgHoldW(P) : 0, hold2: fuse ? chgHoldW(P) : 0, K2: CHG_K_HOLD, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
     }
   });
 }
@@ -1263,6 +1263,7 @@ function chgRetryStop(why) {
 /* lock: the best seed's score must be clearly above the rest (true seeds 2900-8300 at 2.1-5.4x the runner-up on the
  * route clips, live under load included; no-lock bests 750-1500 at 1.0-1.2x) */
 const CHG_MIN = 2000, CHG_RATIO = 1.8, CHG_LONE_FB1 = 4500;
+const chgMinOf = () => (CHG.prof && CHG.prof.min) || CHG_MIN;     // (High Caps' Lakilester profile: its dim burst over a bright arena scores lower)
 /* v246 (the same 8 T1 reads: two had their true seed best at 4194 / 4743, 1.76x a runner-up at the noise level, on every re-read): a
  * Final Bowser phase 2 full search whose best clears CHG_FB1_STRONG locks at CHG_FB1_STRONG_Q. Over the 404 kept fb1 reads no wrong
  * seed's best reached 3600 (the noise's best 3546 at 1.02x), and the 25 bests of 4000+ under 1.8x were each that read's true seed */
@@ -1290,7 +1291,7 @@ function chgRunnerUp(T) {
 function chgLockOk(r, plain) {
   const T = r && r.top, a = T && T[0]; if (!a) return false;
   const b = !plain && r.fb2 ? (T.slice(1).find(x => x.sc > -1e29) || { sc: a.sc / (CHG_RATIO * 1.0001) }) : plain ? (r.fb1 ? chgFb1Rival(T) : (T[1] || { sc: 1 })) : chgRunnerUp(T);
-  return !!r.stream || (a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO) || (plain && chgFb1Strong(r, a, b));
+  return !!r.stream || (a.sc >= chgMinOf() && a.sc / b.sc >= CHG_RATIO) || (plain && chgFb1Strong(r, a, b));
 }
 function chgDecide() {
   const T = CHG.res.top, a = T[0], fb2 = !!CHG.res.fb2;
@@ -1301,8 +1302,8 @@ function chgDecide() {
   if (CHG.res.stats && CHG.res.stats.truth) CHG.info.truth = CHG.res.stats.truth;     // (diagnostic: window.__chgTrue)
   if (CHG.res.fb1 && CHG.res.fb1.times) CHG.info.stage = CHG.res.fb1.times;
   const G = CHG.G; CHG.G = null;
-  const strong = !CHG.res.stream && !!a && !(a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO) && chgFb1Strong(CHG.res, a, b);     // v246
-  const locked = CHG.res.stream ? true : (!!a && a.sc >= CHG_MIN && a.sc / b.sc >= CHG_RATIO) || strong;   // v89: a stream lock passed its own threshold (chgSolve)
+  const strong = !CHG.res.stream && !!a && !(a.sc >= chgMinOf() && a.sc / b.sc >= CHG_RATIO) && chgFb1Strong(CHG.res, a, b);     // v246
+  const locked = CHG.res.stream ? true : (!!a && a.sc >= chgMinOf() && a.sc / b.sc >= CHG_RATIO) || strong;   // v89: a stream lock passed its own threshold (chgSolve)
   if (strong) CHG.info.strong = true;
   if (CHG.res.stream) CHG.info.best.stream = CHG.res.stream;
   chgRecAttempt(G, locked);

@@ -20,14 +20,15 @@ def raster(i):
     if blur: Y = cv2.GaussianBlur(Y, (0, 0), blur)
     if noise: Y = Y + rng.normal(0, noise, Y.shape).astype(np.float32)
     return np.clip(np.round(Y), 0, 255).astype(np.uint8)
-G = np.stack([raster(c + n + 1) for n in range(50)] + [raster(c - 1), raster(c)])
+OFF = int(os.environ.get('OFF', '0'))     # (diagnostic: the pictures placed OFF game frames late)
+G = np.stack([raster(c + n + 1 + OFF) for n in range(50)] + [raster(c - 1), raster(c)])
 os.makedirs('/dev/shm/lc', exist_ok=True)
 u8 = '/dev/shm/lc/e2e_%d.u8' % os.getpid(); mb = u8 + '.bin'; G.tofile(u8)
 env = dict(os.environ, CAMS=os.environ.get('CAMS', 'charge_cams_mario_route.json'), MARIO=os.environ.get('MARIO', os.path.join(RT, 'readouts', 'data', 'charge_mario_ref_lk.json')))
 r1 = subprocess.run(['node', os.path.join(RT, 'jr_charge', 'jc_jsmaps.js'), u8, mb], capture_output=True, text=True, env=env); print(r1.stdout.strip(), r1.stderr.strip()[:300])
 adv = lambda s: (s * 0x5D588B65 + 1) & 0xFFFFFFFF
 s0 = S[c]; s4 = adv(adv(adv(adv(s0))))
-r2 = subprocess.run([harness, mb, '16384', '%08x' % s0, os.environ.get('M2', '300')], capture_output=True, text=True); out = r2.stdout.strip()
+r2 = subprocess.run([harness, mb, os.environ.get('K', '16384'), os.environ.get('TRUE4') and '%08x' % s4 or '%08x' % s0, os.environ.get('M2', '300')], capture_output=True, text=True); out = r2.stdout.strip()
 m = re.search(r'\| ([0-9a-f]{8}) f1 (\d+) q(\d+)', out); e48 = re.search(r'end48 ([0-9a-f]{8})', out)
 found = int(m.group(1), 16) if m else None
 ok = found in (s0, s4) and e48 and int(e48.group(1), 16) == S[c + 48]
