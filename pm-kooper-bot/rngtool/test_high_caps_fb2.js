@@ -46,7 +46,7 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
         const o = { title: document.title, on: window.__hc.on, panel: !g('hc-panel').hidden, h1: document.querySelector('h1').textContent, targets: g('hc-target').options.length }; o.fb2 = pick('fb2'); o.blooper = pick('blooper'); o.laki = pick('laki'); pick('fb2'); return o; });
       Object.assign(r, r2); }
     ok(r.title === 'High Caps' && r.on === true && r.panel && /High\s*Caps/.test(r.h1) && r.targets >= 20, '1. the High Caps page: title, panel, targets ' + JSON.stringify({ title: r.title, on: r.on, panel: r.panel, h1: r.h1.slice(0, 20), targets: r.targets }));
-    ok(/Final Bowser phase 2/.test(r.fb2) && /not in High Caps yet/.test(r.blooper) && /not in High Caps yet/.test(r.laki), '1. Blooper / Lakilester say they are not supported yet: ' + JSON.stringify({ b: r.blooper.slice(0, 60), l: r.laki.slice(0, 60) }));
+    ok(/Final Bowser phase 2/.test(r.fb2) && /coin/.test(r.blooper) && /flowers/.test(r.laki), '1. Blooper / Lakilester say what to do (the coin / the flowers): ' + JSON.stringify({ b: r.blooper.slice(0, 60), l: r.laki.slice(0, 60) }));
     await p.close();
     if (fs.existsSync(PAGE)) { const q = await open(PAGE); const t = await q.evaluate(() => ({ title: document.title, on: window.__hc && window.__hc.on, panel: !document.getElementById('hc-panel').hidden }));
       ok(t.title === 'ChargeTime' && t.on === false && !t.panel, '1. the timer page keeps High Caps off ' + JSON.stringify(t)); await q.close(); } }

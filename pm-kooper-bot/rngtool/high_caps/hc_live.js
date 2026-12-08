@@ -1,0 +1,199 @@
+/* High Caps live glue for Lakilester and Blooper (loaded by the High Caps page only, after laki_model.js, laki_flowers.js,
+ * laki_search.js, powerbounce/blmodel.js and hc_ext.js; build_page.py appends them). The page calls:
+ *   window.hcxFrame(t, present)  every capture frame (Lakilester: the game picture goes to the flower tracker)
+ *   window.hcxShine(t)           every coin shine onset the page reads (Blooper: the coin lock; Lakilester: coin phases)
+ *   window.hcxCoinBack(ms)       the coin came back after being hidden (an action: every read starts over)
+ *   window.hcxStatus()           the status line's HTML
+ * Lakilester: the background flowers (4 draws per spawn) -> lakiFastSearch in workers -> hcxSetLock('laki'). Blooper: the
+ * coin's shine pattern (as the High Power Bounce Manipulator) -> PMRNG.searchShineStart in workers -> hcxSetLock('blooper').
+ * Either lock is planned by hcxPlan (the target cap or Auto at Best chance, the learned press spread, the look-ahead) on the
+ * Plan & beep button / Space, or by itself while the page sees the target screen. Pure parts (hcxPlanRows, hcxBlooperLock,
+ * hcxLakiObs) take their inputs as arguments so node tests can run them. */
+(function (G) {
+  'use strict';
+  const LS = (k, v) => { try { if (v === undefined) return JSON.parse(G.localStorage.getItem('hc-' + k) || 'null'); G.localStorage.setItem('hc-' + k, JSON.stringify(v)); } catch (e) { return null; } };
+  const P = () => G.__hcPage || null, HC = () => G.__hc || null;
+  const slog = (e, d) => { const p = P(); if (p) p.slog(e, d); };
+  const FRAME = () => (P() ? P().FRAME : 1000 / 30);
+  const num = k => (P() ? P().num(k) : 0);
+  const BITS_S = -Math.log2(310 / 1010), BITS_N = -Math.log2(700 / 1010);
+  const X = G.HCXL = { T0: null, fLast: -1, tracker: null, coins: [], taps: [], searching: false, searchedAt: -1, lakiMsg: '', blMsg: '', plan: null, workers: [] };
+
+  /* ---------- settings ---------- */
+  const CFG_IDS = { r: 'hc-fr', rg: 'hc-frg', b: 'hc-fb', min: 'hc-fmin', n: 'hc-fn' };
+  function cfg() { const o = { r: 200, rg: 40, b: 140, min: 6, n: 5 }; if (typeof document === 'undefined') return o;
+    for (const k in CFG_IDS) { const e = document.getElementById(CFG_IDS[k]); if (e && e.value !== '') o[k] = +e.value; } return o; }
+  function boss() { const h = HC(); return h ? h.hcBoss() : 'fb2'; }
+
+  /* ---------- the plan: every state's bounce count on frames from-2 .. from+W+2, then the frame for the cap ---------- */
+  function hcxPlanRows(B, S, from, W) { return S.map(o => { const r = new Int16Array(W + 5); for (let k = 0; k < W + 5; k++) r[k] = B.bounces(o, from - 2 + k); return r; }); }
+  /* rows from hcxPlanRows; PD the press spread [[e, q]]; G the cap or 'auto' (edge = Best chance). -> { d, g, p, pp, dist } */
+  function hcxPlanPick(S, rows, from, W, PD, G, edge) {
+    const tot = S.reduce((a, o) => a + (o.w || 1), 0);
+    const pAt = (k, g) => { let s = 0, sp = 0; rows.forEach((r, i) => { const w = (S[i].w || 1); if (r[k + 2] >= g) sp += w; for (const [e, q] of PD) if (r[k + 2 + e] >= g) s += w * q; }); return [s / tot, sp / tot]; };
+    let mx = 2; for (const r of rows) for (const v of r) if (v > mx) mx = v;
+    const best = g => { let b = null; for (let k = 0; k <= W; k++) { const [p, pp] = pAt(k, g); if (!b || p > b.p + 1e-9) b = { k, p, pp }; } return b; };
+    let g = G, b;
+    if (G === 'auto') { g = 2; b = best(2); for (let h = mx; h > 2; h--) { const c = best(h); if (c.p >= edge) { g = h; b = c; break; } } }
+    else b = best(g);
+    const dist = {}; for (let K = 2; K <= mx; K++) dist[K] = +pAt(b.k, K)[0].toFixed(3);
+    return { d: from + b.k, g, p: b.p, pp: b.pp, dist, hi: mx };
+  }
+  function hcxPlan(why) {
+    const h = HC(), p = P(), id = boss(); if (!h || !p || (id !== 'laki' && id !== 'blooper')) return null;
+    const B = h.HC_BOSSES[id], S = B.states(); if (!S || !S.length) { X.plan = { none: 'no seed yet' }; h.hcShow(); return null; }
+    const now = performance.now(), lead = Math.max(0.6, num('lead') || 1) * 1000, rate = G.HCX[id].rate;
+    const from = Math.ceil(B.frameNow(now + lead)) + 1, W = Math.round(h.hcWin() * 1000 / rate);
+    const rows = hcxPlanRows(B, S, from, W), edge = num('zwedge') || 0.4;
+    const pk = hcxPlanPick(S, rows, from, W, p.hcPD(), h.hcTarget(), edge);
+    const tPress = B.pressT(pk.d - 0.5 + (num('off') || 0));
+    p.cancelBeeps({ force: true });
+    const ok = p.playBeeps(tPress);
+    X.plan = Object.assign({ id, tPress, beeped: ok, made: now, why, states: S.length }, pk);
+    slog('hcxPlan', { id, why, d: pk.d, g: pk.g, p: +pk.p.toFixed(3), pp: +pk.pp.toFixed(3), hi: pk.hi, states: S.length, firstIn: Math.round(tPress - now), beeped: ok });
+    h.hcShow(); return X.plan;
+  }
+
+  /* ---------- Lakilester: flowers -> seed ---------- */
+  function resetLaki(why) { X.T0 = null; X.fLast = -1; X.tracker = null; X.coins = []; X.searching = false; X.searchedAt = -1; G.hcxSetLock('laki', null); X.lakiMsg = why || ''; stopWorkers(); }
+  /* the observations for the search: the tracked flowers (frames in the tracker's numbering), the last cfg().n .. 6 */
+  function hcxLakiObs(fl, n) { const f = fl.filter(o => o.x >= 0 && o.x <= 250); return f.length >= n ? f.slice(-Math.min(6, f.length)).map(o => ({ f: o.f, x: o.x, z: o.zSure === false ? null : o.z })) : null; }
+  function lakiFrame(t) {
+    const p = P(), c = cfg();
+    if (X.T0 == null) { X.T0 = t; X.tracker = G.lakiFlowerTracker(c); X.fLast = -1; }
+    const f = Math.round((t - X.T0) / FRAME()); if (f <= X.fLast) return; X.fLast = f;
+    const px = p.sample(p.gameBox(), 160, 120), n0 = X.tracker.done.length;
+    X.tracker.feed(px, 160, 120, f);
+    if (X.tracker.done.length > n0) { const o = X.tracker.done[X.tracker.done.length - 1]; slog('hcxFlower', { f: o.f, x: o.x, z: o.z, seen: o.lifeSeen, n: X.tracker.done.length }); maybeSearch(); }
+    if (G.HCX.laki) prune();
+  }
+  function maybeSearch() {
+    const fl = X.tracker.flowers(), obs = hcxLakiObs(fl, cfg().n);
+    if (!obs || X.searching || G.HCX.laki) return;
+    if (obs[obs.length - 1].f === X.searchedAt) return;
+    X.searching = true; X.searchedAt = obs[obs.length - 1].f;
+    const coins = X.coins.slice(), t0 = performance.now();
+    runSearch(obs, coins).then(res => {
+      X.searching = false; const C = res.cands;
+      slog('hcxLakiSearch', { obs: obs.length, cands: C.length, ms: Math.round(performance.now() - t0), coins: coins.length });
+      if (!C.length) { X.lakiMsg = 'The flowers fit no seed (a misread flower?): reading on.'; if (X.tracker.done.length > 7) X.tracker.done.shift(); setTimeout(maybeSearch, 0); return; }
+      if (C.length > 64) { X.lakiMsg = C.length + ' seeds still fit: waiting for another flower.'; setTimeout(maybeSearch, 0); return; }
+      const fps = FRAME();
+      G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: fps, cands: C.map(o => Object.assign({ w: 1 }, o)) });
+      X.lakiMsg = 'Locked from ' + obs.length + ' flowers (' + C.length + ' state' + (C.length > 1 ? 's' : '') + ').';
+      const h = HC(); if (h) h.hcShow();
+    });
+  }
+  /* a later flower that a locked state does not predict rules that state out */
+  function prune() {
+    const L = G.HCX.laki, fl = X.tracker.flowers(); if (!L || !fl.length) return;
+    const last = fl[fl.length - 1]; if (L.checked === last.f) return; L.checked = last.f;
+    const keep = L.cands.filter(o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= last.f + 1; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - last.f) <= 1) return Math.abs(x.x - last.x) <= 8; } return false; });
+    if (keep.length !== L.cands.length) slog('hcxLakiPrune', { from: L.cands.length, to: keep.length });
+    if (!keep.length) { resetLaki('A new flower fit none of the locked states: reading again.'); return; }
+    L.cands = keep;
+  }
+  function stopWorkers() { X.workers.forEach(w => { try { w.terminate(); } catch (e) {} }); X.workers = []; }
+  function runSearch(obs, coins) {
+    const src = G.HCX_WORKER_SRC;
+    if (!src || typeof Worker === 'undefined') return Promise.resolve(G.lakiFastSearch(obs, { coins }));
+    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)), url = URL.createObjectURL(new Blob([src + '\nself.onmessage = e => { self.postMessage(self.lakiFastSearch(e.data.obs, e.data.opts)); };'], { type: 'text/javascript' }));
+    stopWorkers();
+    return new Promise(res => { const out = []; let left = n;
+      for (let i = 0; i < n; i++) { const w = new Worker(url); X.workers.push(w);
+        w.onmessage = e => { out.push(...e.data.cands); if (--left === 0) { stopWorkers(); URL.revokeObjectURL(url); res({ cands: out }); } };
+        w.onerror = () => { if (--left === 0) { stopWorkers(); URL.revokeObjectURL(url); res({ cands: out }); } };
+        w.postMessage({ obs, opts: { coins, part: [i, n] } }); } });
+  }
+
+  /* ---------- Blooper: the coin's shines -> seed (the High Power Bounce Manipulator's lock) ---------- */
+  function resetBlooper(why) { X.taps = []; G.hcxSetLock('blooper', null); X.blMsg = why || ''; stopWorkers(); X.searching = false; }
+  /* taps (ms) and the found seeds -> the lock: frame 0 = the last tapped shine's draw frame; each seed's state at its start, coin due */
+  function hcxBlooperLock(R, taps, seeds, fms, vlag) {
+    const pt = R.patternFromTaps(taps); if (pt.error) return null; const p = pt.pattern;
+    const fr = []; let t = 0; for (const c of p) { if (c === 'S') fr.push(t); t += c === 'S' ? 48 : 24; }
+    let sum = 0; for (let i = 0; i < taps.length; i++) sum += taps[i] - fr[i] * fms;
+    const t0 = sum / taps.length - 6 * fms - (vlag || 0), fLast = fr[fr.length - 1];
+    const cands = seeds.map(seed => ({ w: 1, s: R.seedBeforeLastDraw(seed >>> 0, p), nc: 0, f0: 0 }));
+    return { t0: t0 + fLast * fms, rate: fms, cands, pattern: p };
+  }
+  function blShine(t) {
+    const fms = FRAME();
+    if (X.taps.length) { const g = (t - X.taps[X.taps.length - 1]) / fms, k = Math.round((g - 48) / 24);
+      if (k < 0 || Math.abs(g - (48 + 24 * k)) > Math.max(3, 0.01 * g)) { slog('hcxBlReject', { at: Math.round(t) }); return; } }
+    X.taps.push(t);
+    const R = P().R, L = G.HCX.blooper;
+    if (L) { const lk = hcxBlooperLock(R, X.taps, L.seeds, fms, num('vlag')); const keep = []; L.seeds.forEach((s, i) => { if (R.matches(s, lk.pattern)) keep.push(i); });
+      if (!keep.length) { resetBlooper('A new shine fit none of the locked seeds: reading again.'); X.taps = [t]; return; }
+      const seeds = keep.map(i => L.seeds[i]), nl = hcxBlooperLock(R, X.taps, seeds, fms, num('vlag')); nl.seeds = seeds; G.hcxSetLock('blooper', nl); return; }
+    const p = R.patternFromTaps(X.taps).pattern; let b = 0; for (const c of p) b += c === 'S' ? BITS_S : BITS_N;
+    X.blMsg = 'Coin: ' + X.taps.length + ' shines, ' + b.toFixed(0) + ' of ~36 bits.';
+    if (b < 36 || X.searching) return;
+    X.searching = true; const taps = X.taps.slice(), key = taps[0], t1 = performance.now();
+    blSearch(p).then(seeds => {
+      X.searching = false; if (X.taps[0] !== key) return;
+      slog('hcxBlSearch', { pattern: p, seeds: seeds.length, ms: Math.round(performance.now() - t1) });
+      if (!seeds.length) { X.blMsg = 'The shines fit no seed (a missed or extra shine?): reading again.'; X.taps = []; return; }
+      if (seeds.length > 16) { X.blMsg = seeds.length + ' seeds fit: waiting for more shines.'; return; }
+      const lk = hcxBlooperLock(R, X.taps, seeds, fms, num('vlag')); lk.seeds = seeds; G.hcxSetLock('blooper', lk);
+      X.blMsg = 'Locked from ' + X.taps.length + ' shines (' + seeds.length + ' seed' + (seeds.length > 1 ? 's' : '') + ').'; const h = HC(); if (h) h.hcShow();
+    });
+  }
+  function blSearch(pattern) {
+    const p = P(), R = p.R;
+    if (typeof Worker === 'undefined') return Promise.resolve(R.searchShineStart(pattern, R.SHINE_MIN, 4294967296, 64));
+    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)), lo = R.SHINE_MIN, span = Math.ceil((4294967296 - lo) / n);
+    const url = URL.createObjectURL(new Blob([p.coreText + '\nself.onmessage = e => { self.postMessage(self.PMRNG.searchShineStart(e.data.p, e.data.lo, e.data.hi, 64)); };'], { type: 'text/javascript' }));
+    stopWorkers();
+    return new Promise(res => { const out = []; let left = n;
+      for (let i = 0; i < n; i++) { const w = new Worker(url); X.workers.push(w);
+        w.onmessage = e => { out.push(...e.data); if (--left === 0) { stopWorkers(); URL.revokeObjectURL(url); res(out); } };
+        w.postMessage({ p: pattern, lo: lo + i * span, hi: Math.min(4294967296, lo + (i + 1) * span) }); } });
+  }
+
+  /* ---------- page hooks ---------- */
+  G.hcxFrame = function (t) {
+    const id = boss(); if (id === 'laki') lakiFrame(t);
+    // while the target screen shows, plan by itself once a lock is there (the button replans any time)
+    if ((id === 'laki' || id === 'blooper') && G.HCX[id] && P().onTarget()) { const now = performance.now(); if (!X.plan || X.plan.id !== id || (X.plan.tPress && now > X.plan.tPress + 1500) || X.plan.none) hcxPlan('target'); }
+  };
+  G.hcxShine = function (t) {
+    const id = boss();
+    if (id === 'blooper') blShine(t);
+    else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / FRAME()) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); }
+  };
+  G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) }); resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
+  G.hcxStatus = function () {
+    const id = boss(), h = HC(), L = G.HCX[id], pc = x => Math.round(100 * x) + '%';
+    const tg = h && h.hcTarget() === 'auto' ? 'Auto' : h ? h.hcTarget() + '+' : '', hp = h && h.hcHp() !== Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit';
+    let s = '<b>' + (id === 'laki' ? 'Lakilester' : 'Blooper') + '</b> · target ' + tg + ' · ' + hp + ', first hit ' + (h ? h.hcDmg0() : 1) + '.<br>';
+    if (id === 'laki') {
+      const n = X.tracker ? X.tracker.done.length : 0;
+      s += !L ? 'Open Mario\'s battle menu and stay on it (or on the Power Bounce target screen) with the whole battle in view: the page reads the pink flowers rising in the background. Flowers read: ' + n + ' (needs ' + cfg().n + '; one every 1-2 s).' + (X.searching ? ' Searching…' : '') + (X.lakiMsg ? ' ' + X.lakiMsg : '')
+        : X.lakiMsg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep.';
+    } else {
+      s += !L ? 'Stay on Mario\'s battle menu or the Power Bounce target screen with the coin in view: the page reads the coin\'s shines (about 30-60 s).' + (X.blMsg ? ' ' + X.blMsg : '') + (X.searching ? ' Searching…' : '')
+        : X.blMsg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep.';
+    }
+    const Pl = X.plan;
+    if (Pl && Pl.id === id && !Pl.none) { const ds = Object.keys(Pl.dist).map(Number).filter(k => k >= Pl.g - 1 && k <= Pl.g + 2).map(k => k + '+ ' + pc(Pl.dist[k])).join(' · ');
+      s += '<br>Plan: target A on frame ' + Pl.d + ' for ' + Pl.g + '+ bounces: ' + pc(Pl.p) + ' with your press spread (perfect press ' + pc(Pl.pp) + '). ' + ds + '. Highest in view ' + Pl.hi + '.' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)'); }
+    else if (Pl && Pl.none) s += '<br>No plan: ' + Pl.none + '.';
+    return s;
+  };
+  if (typeof document !== 'undefined') setTimeout(function wire() {
+    if (!G.__hc || !G.__hcPage) return setTimeout(wire, 200);
+    const $ = id => document.getElementById(id);
+    if ($('hc-plan')) $('hc-plan').addEventListener('click', () => hcxPlan('button'));
+    if ($('hc-reset')) $('hc-reset').addEventListener('click', () => { resetLaki('Reset.'); resetBlooper('Reset.'); X.plan = null; G.__hc.hcShow(); });
+    document.addEventListener('keydown', e => { if (e.code === 'Space' && (boss() === 'laki' || boss() === 'blooper') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); hcxPlan('space'); } });
+    const dm = $('hc-dm'); if (dm) { const v = LS('dm'); dm.checked = !!v; G.hcxDM = dm.checked; dm.addEventListener('change', () => { G.hcxDM = dm.checked; LS('dm', dm.checked); }); }
+    for (const k in CFG_IDS) { const e = $(CFG_IDS[k]); if (!e) continue; const v = LS('f-' + k); if (v != null) e.value = v; e.addEventListener('change', () => { LS('f-' + k, e.value); resetLaki('Detection settings changed.'); }); }
+    // per-boss defaults when the boss changes: HP 50 (Lakilester) / 30 (Blooper), first hit 1 if it still holds phase 2's 15
+    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { const hp = $('hc-hp'), dg = $('hc-dmg0');
+      if (bs.value === 'laki' || bs.value === 'blooper') { if (hp && (+hp.value === 0 || +hp.value === 30 || +hp.value === 50)) hp.value = bs.value === 'laki' ? 50 : 30; if (dg && +dg.value === 15) dg.value = 1; hp && hp.dispatchEvent(new Event('change')); }
+      resetLaki(''); resetBlooper(''); X.plan = null; });
+  }, 0);
+  const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan };
+  if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);
+})(typeof window !== 'undefined' ? window : globalThis);

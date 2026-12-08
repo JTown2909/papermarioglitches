@@ -56,3 +56,29 @@ High Caps reuses that model: `hc_ext.js` registers `blooper` with `blBounces`. N
 **Not done:** the tracker is checked on emulator pictures only, not on a console capture; it is not yet wired to the page's capture
 loop (the lock pipeline that feeds `hcxSetLock('laki', ...)`), and the search takes 40–55 s in plain JS (a wasm or worker version
 like the Charge kernel would cut that).
+
+## In the High Caps page (live)
+
+The High Caps page (`build_page.py` -> `high_caps*.html`) now runs Lakilester and Blooper end to end. Only the High Caps
+build carries these files (an extra `<script id="hc-extra">`); the Time Out Timer is unchanged.
+
+- **Lakilester:** every capture frame the full game picture (the purple frame's 320x240 raster, sampled at 160x120) goes
+  to `lakiFlowerTracker`. A tracked flower's spawn frame is the track's first frame when it starts at the spawn height
+  (the rise alone cannot separate the spawn frame from z); x comes from all its points at z 20 (within +-3); z is too rough
+  at this size and is not used by the search. After 5 flowers (setting) `lakiFastSearch` (`laki_search.js`) runs in
+  workers: x and the next spawn's wait (+-1 frame) pick contiguous seed ranges, a 2^16 sorted table of A^3 * lo turns the
+  wait constraint into one binary search per 65536 seeds, every later flower's x and wait is chained through affine
+  jumps (0-2 coins between), and the few survivors are checked exactly over the coin phases (from the shines when seen).
+  Synthetic frames: the true state is found every time, 2-18 states, 3-6 s single-threaded on a loaded machine (split
+  over up to 4 workers in the page). A later flower prunes the locked states. Coin hidden (an action) -> read again.
+- **Blooper:** the page's coin shines go to the High Power Bounce Manipulator's lock (the core's `searchShineStart` in
+  workers once ~36 bits are seen; frame 0 = the last shine's draw frame, coin due). In the page test: 34 shines -> the
+  true seed in 11 s.
+- **Plan:** Plan & beep (or Space), or by itself while the target screen shows: every state's bounce count on the
+  frames from now + lead over the look-ahead, the target cap (or Auto = highest at Best chance) with the learned press
+  spread, three beeps on the chosen frame. Enemy HP / first hit default to 50 / 1 (Lakilester) and 30 / 1 (Blooper).
+- **Not verified on console:** no console footage of the Lakilester fight exists yet. The flower colour thresholds,
+  smallest size and flowers-before-search are settings (Flower detection), every tracked flower is logged
+  (`hcxFlower`), and searches (`hcxLakiSearch`) and plans (`hcxPlan`) too, for tuning on the first real capture.
+- Tests: `test_high_caps_live.js` (synthetic Lakilester capture -> lock -> plan, 3 seeds; Blooper shines -> lock -> Auto
+  plan; both pipelines inside the built page).

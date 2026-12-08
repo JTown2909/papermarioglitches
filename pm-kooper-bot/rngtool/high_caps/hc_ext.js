@@ -8,15 +8,17 @@
 (function (G) {
   const HCX = G.HCX = G.HCX || { laki: null, blooper: null };
   G.hcxSetLock = (id, lock) => { HCX[id] = lock; };
-  const dmg0 = () => (typeof hcDmg0 === 'function' ? hcDmg0() : 1), hp = () => (typeof hcHp === 'function' ? hcHp() : Infinity);
+  const H = () => (typeof hcDmg0 === 'function' ? { hcDmg0, hcHp } : (G.__hc || {}));
+  const dmg0 = () => (H().hcDmg0 ? H().hcDmg0() : 1), hp = () => (H().hcHp ? H().hcHp() : Infinity);
   const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + d * HCX[id].rate : 0) });
-  const laki = Object.assign({ name: 'Lakilester', supported: true,
+  const laki = Object.assign({ name: 'Lakilester', supported: true, live: true,
     states: () => (HCX.laki ? HCX.laki.cands : []),
     bounces: (o, d) => G.LAKI_MODEL.bounces({ s: o.s, nf: o.nf, nc: o.nc }, o.f0, d, dmg0(), hp()) }, clock('laki'));
-  const blooper = Object.assign({ name: 'Blooper', supported: true,
+  const blooper = Object.assign({ name: 'Blooper', supported: true, live: true,
     states: () => (HCX.blooper ? HCX.blooper.cands : []),
     bounces: (o, d) => { const kill = (() => { let n = 0, s = 0; const h = hp(), d0 = dmg0(); while (s < h && n < 200) { s += Math.max(1, d0 - n); n++; } return n; })();
-      return G.blBounces(o.s, d, { coinNext: o.nc, dm: !!o.dm, dmg0: dmg0(), kmax: Math.max(1, kill - 2) }); } }, clock('blooper'));
-  if (typeof HC_BOSSES !== 'undefined') { HC_BOSSES.laki = Object.assign(HC_BOSSES.laki || {}, laki); HC_BOSSES.blooper = Object.assign(HC_BOSSES.blooper || {}, blooper); }
+      return G.blBounces(o.s, d, { coinNext: o.nc, dm: !!(o.dm || G.hcxDM), dmg0: dmg0(), kmax: Math.max(1, kill - 2) }); } }, clock('blooper'));
+  const HB = typeof HC_BOSSES !== 'undefined' ? HC_BOSSES : (G.__hc && G.__hc.HC_BOSSES);
+  if (HB) { HB.laki = Object.assign(HB.laki || {}, laki); HB.blooper = Object.assign(HB.blooper || {}, blooper); }
   G.HCX_BOSSES = { laki, blooper };
 })(typeof window !== 'undefined' ? window : globalThis);

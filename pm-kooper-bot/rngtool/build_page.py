@@ -24,6 +24,17 @@ print('standalone', len(standalone), 'artifact', len(art))
 # High Caps (charge_live/high_caps.js): the same page with HC_PAGE true and its own title, its Save for OBS file its own
 assert standalone.count('const HC_PAGE = /*HC*/false;') == 1
 hc = standalone.replace('const HC_PAGE = /*HC*/false;', 'const HC_PAGE = /*HC*/true;', 1).replace('<title>ChargeTime</title>', '<title>High Caps</title>', 1)
+# Lakilester / Blooper (high_caps/): the flower read, the fast search (also as the worker's source), Blooper's model, the glue
+import json
+def _rd(*p): return open(os.path.join(H, *p)).read()
+_lm, _ls = _rd('high_caps', 'laki_model.js'), _rd('high_caps', 'laki_search.js')
+_extra = ('window.HCX_WORKER_SRC = ' + json.dumps(_lm + '\n' + _ls) + ';\n' + _lm + '\n' + _rd('high_caps', 'laki_flowers.js') + '\n' + _ls + '\n'
+          + '(function () { ' + _rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
+          + _rd('high_caps', 'hc_ext.js') + '\n' + _rd('high_caps', 'hc_live.js'))
+assert '</script' not in _extra
+hc = hc.rstrip()
+assert hc.endswith('</script>')
+hc = hc + '\n<script id="hc-extra">\n' + _extra + '\n</script>\n'
 open(os.path.join(D, 'high_caps_standalone.html'), 'w').write(hc)
 hb = base64.b64encode(gzip.compress(hc.encode(), 9, mtime=0)).decode()
 open(os.path.join(D, 'high_caps.html'), 'w').write(hc.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + hb + '</script>\n<script id="core-src">', 1))

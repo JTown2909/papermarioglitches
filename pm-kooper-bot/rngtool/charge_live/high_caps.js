@@ -63,6 +63,8 @@ function hcPlanGeneric(B, now, W, G) {
 function hcShow() {
   const el = hcEl('hc-status'); if (!el) return;
   const B = HC_BOSSES[hcBoss()] || HC_BOSSES.fb2;
+  { const lr = hcEl('hc-live-row'); if (lr) lr.hidden = !B.live; }
+  if (B.live && typeof window.hcxStatus === 'function') { el.innerHTML = window.hcxStatus(); return; }
   if (!B.supported) { el.innerHTML = '<b>' + B.name + ':</b> ' + B.why; return; }
   const pc = x => Math.round(100 * x) + '%', T = typeof FB2 !== 'undefined' && FB2.on ? FB2.t7 : null, P = T && T.plan;
   const tg = hcTarget() === 'auto' ? 'Auto (now ' + hcGoal() + ')' : String(hcTarget()), hp = hcHp() === Infinity ? 'no HP limit' : 'kill at ' + hcHp() + ' HP';
@@ -91,3 +93,7 @@ function hcInit() {
 }
 if (HC_PAGE) setTimeout(hcInit, 0);
 if (typeof window !== 'undefined') window.__hc = { HC_BOSSES, hcBoss, hcTarget, hcHp, hcDmg0, hcGoal, hcAutoG, hcDist, hcWin, hcPlanGeneric, hcShow, on: HC_PAGE };
+/* the full 320x240 game raster in 0..1 capture units (chgMap), for the flower tracker */
+function hcGameBox() { const [SX, OX, SY, OY] = chgMap(); return { x: OX / 1280, y: OY / 720, w: 320 * SX / 1280, h: 240 * SY / 720 }; }
+if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => sample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => playBeeps(t, n, g), cancelBeeps: o => cancelBeeps(o),
+  slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn };

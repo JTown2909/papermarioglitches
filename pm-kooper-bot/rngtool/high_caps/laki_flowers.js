@@ -14,21 +14,23 @@
   /* the screen point (fractions) of a flower with draws x, z, t frames after its spawn */
   function lakiFlowerXY(x, z, t) { const X = x - 125 - 0.0005 * t * t, Y = 10 + VY * t, Z = z - 100;
     return [(PX[0] + PX[1] * X + PX[2] * Y + PX[3] * Z) / W0, (PY[0] + PY[2] * Y + PY[3] * Z) / H0]; }
-  function lakiFlowerTracker() {
-    const T = { tracks: [], done: [], f: -1, bg: null, frames: 0 };
-    const pink = (r, g, b) => r > 200 && r - g > 40 && b > 140;
+  function lakiFlowerTracker(cfg) {
+    const C = Object.assign({ r: 200, rg: 40, b: 140, min: 6, dv: 60 }, cfg || {});   // thresholds (the page's Flower detection settings)
+    const T = { tracks: [], done: [], f: -1, bg: null, frames: 0, cfg: C, blobs: 0 };
+    const pink = (r, g, b) => r > C.r && r - g > C.rg && b > C.b;
     T.feed = function (rgba, w, h, f) {
       T.f = f; const N = w * h;
       if (!T.bg) { T.bg = new Float32Array(N * 3); for (let i = 0; i < N; i++) { T.bg[3 * i] = rgba[4 * i]; T.bg[3 * i + 1] = rgba[4 * i + 1]; T.bg[3 * i + 2] = rgba[4 * i + 2]; } }
       const y0 = Math.floor(0.09 * h), y1 = Math.floor(0.69 * h), seen = new Uint8Array(N), blobs = [];
       for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) { const i = y * w + x, r = rgba[4 * i], g = rgba[4 * i + 1], b = rgba[4 * i + 2];
         const dv = Math.abs(r - T.bg[3 * i]) + Math.abs(g - T.bg[3 * i + 1]) + Math.abs(b - T.bg[3 * i + 2]);
-        if (pink(r, g, b) && dv > 60) seen[i] = 1; }
+        if (pink(r, g, b) && dv > C.dv) seen[i] = 1; }
       for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!seen[i]) continue;
         let n = 0, sx = 0, sy = 0; const st = [i]; seen[i] = 0;
         while (st.length) { const j = st.pop(), jx = j % w, jy = (j / w) | 0; n++; sx += jx; sy += jy;
           for (const k of [j - 1, j + 1, j - w, j + w, j - w - 1, j - w + 1, j + w - 1, j + w + 1]) if (k >= 0 && k < N && seen[k]) { seen[k] = 0; st.push(k); } }
-        if (n >= 6 * (w * h) / (640 * 480)) blobs.push({ x: sx / n / w, y: sy / n / h, n }); }
+        if (n >= C.min * (w * h) / (640 * 480)) blobs.push({ x: sx / n / w, y: sy / n / h, n }); }
+      T.blobs = blobs.length;
       // slow background update where nothing pink is
       if ((T.frames++ & 7) === 0) for (let i = 0; i < N; i++) { const a = 0.05; T.bg[3 * i] += a * (rgba[4 * i] - T.bg[3 * i]); T.bg[3 * i + 1] += a * (rgba[4 * i + 1] - T.bg[3 * i + 1]); T.bg[3 * i + 2] += a * (rgba[4 * i + 2] - T.bg[3 * i + 2]); }
       // match blobs to tracks: a flower rises VY * 1.567 px (at 480) per frame
@@ -46,17 +48,21 @@
     return T;
   }
   /* least squares over a track: spawn frame (from the rise), x, z (from position); life from the last seen point */
+  /* a track -> the spawn. The rise alone cannot tell the spawn frame from z (z moves the picture by ~3 frames of rise), so the
+   * spawn frame is the track's first frame when that point sits at the spawn height (t ~ 0 for some z in 0..40: the flower is
+   * seen as it leaves the bed), else the rise fit at z 20. x from every point at z 20 (z's share of x is within +-3). z is
+   * reported but rough (zSure false at low resolution): the search should take it with a wide tolerance or not at all. */
   function fitTrack(tr) {
-    const P = tr.pts; let best = null;
-    for (let z = 0; z <= 40; z += 2) { // sy = (321.4 - 1.567 (10 + 1.4 t) + 0.166 (z - 100)) / 480 -> t from sy
-      let e = 0; const ts = [];
-      for (const p of P) { const Y = (PY[0] + PY[3] * (z - 100) - p.y * H0) / 1.567; const t = (Y - 10) / VY; ts.push(p.f - t); }
-      const f0 = ts.reduce((a, b) => a + b, 0) / ts.length; for (const t of ts) e += (t - f0) * (t - f0);
-      let sxs = 0; for (const p of P) { const t = p.f - f0, Y = 10 + VY * t; sxs += ((p.x * W0 - PX[0] - PX[2] * Y - PX[3] * (z - 100)) / PX[1]) + 125 + 0.0005 * t * t; }
-      const x = sxs / P.length; if (!best || e < best.e) best = { e, f: Math.round(f0), x: Math.round(x), z, last: P[P.length - 1].f };
-    }
-    if (!best || best.x < -10 || best.x > 260) return null;
-    return { f: best.f, x: Math.max(0, Math.min(250, best.x)), z: best.z, lifeSeen: best.last - best.f };
+    const P = tr.pts, p0 = P[0], tAt = (p, z) => ((PY[0] + PY[3] * (z - 100) - p.y * H0) / 1.567 - 10) / VY;
+    let f0;
+    const tLo = Math.min(tAt(p0, 0), tAt(p0, 40)), tHi = Math.max(tAt(p0, 0), tAt(p0, 40));
+    if (tLo <= 1.5 && tHi >= -1.5) f0 = p0.f;
+    else { let s = 0; for (const p of P) s += p.f - tAt(p, 20); f0 = Math.round(s / P.length); }
+    let sx = 0; for (const p of P) { const t = p.f - f0, Y = 10 + VY * t; sx += ((p.x * W0 - PX[0] - PX[2] * Y - PX[3] * (20 - 100)) / PX[1]) + 125 + 0.0005 * t * t; }
+    const x = Math.round(sx / P.length); if (x < -10 || x > 260) return null;
+    // z from the points' height at their t (least squares over z)
+    let zb = 20, eb = 1e9; for (let z = 0; z <= 40; z++) { let e = 0; for (const p of P) { const d = tAt(p, z) - (p.f - f0); e += d * d; } if (e < eb) { eb = e; zb = z; } }
+    return { f: f0, x: Math.max(0, Math.min(250, x)), z: zb, zSure: false, lifeSeen: P[P.length - 1].f - f0, pts: P.length };
   }
   /* obs: [{ f, x, z, life? }] with exact relative spawn frames (wait_k = f_{k+1} - f_k - 20). opts: { TX, TZ, TL, coins: [frames] or null,
    * cap } -> [{ s (seed before the first spawn's draws), nc (next coin frame then), f0 }] */
