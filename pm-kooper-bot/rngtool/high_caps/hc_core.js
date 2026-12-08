@@ -97,7 +97,7 @@ function hcShow() {
 const HC_AURA = { msg: '', t: 0 };
 function hcOnReadKept(cap) {
   try {
-    if (!HC_PAGE || hcBoss() !== 'fb2' || !cap || cap.prof !== 'fb2' || !cap.result || cap.result.outcome !== 'nolock') return;
+    if (!HC_PAGE || (hcBoss() !== 'fb2' && !(window.__hcSc && window.__hcSc.on())) || !cap || cap.prof !== 'fb2' || !cap.result || cap.result.outcome !== 'nolock') return;
     HC_AURA.msg = 'The Super Charge did not lock; checking for Bowser\'s Star Rod aura...'; hcShow();
     setTimeout(async () => {
       if (['capture', 'maps', 'search'].includes(CHG.state) || CHG.replay) { HC_AURA.msg = ''; hcShow(); return; }

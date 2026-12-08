@@ -18,7 +18,8 @@
   G.HC_STRATS = STRATS;
   const stratKey = b => (b === 'fb2c' || b === 'fb2' ? 'fb2' : b);
   /* the strat's first-hit damage: boots + Super Charge (+3; Blooper's 'Charge used' may say the Charge badge, +2) */
-  G.hcStratDmg0 = b => { const blC = stratKey(b) === 'blooper' && G.BLX && G.BLX.chg === 'charge'; return BASE[G.hcBoots()] + (blC ? 2 : 3); };
+  /* Final Bowser phase 2 has defence 2 (emulator, high_caps/fb2sc/sc_t3_log.py: Normal Boots + Super Charge hits 2, 1, 1, ...) */
+  G.hcStratDmg0 = b => { const blC = stratKey(b) === 'blooper' && G.BLX && G.BLX.chg === 'charge'; return Math.max(1, BASE[G.hcBoots()] + (blC ? 2 : 3) - (stratKey(b) === 'fb2' ? 2 : 0)); };
   /* which strat turn the page is on: the bounce turn once the boss's state is locked (the Charge read, the turn-2 re-find, flowers or
    * coin + lightning), else the Charge turn (phase 2: T1 until a Charge is seen, then T2) */
   G.hcStratTurn = b => {

@@ -3,7 +3,7 @@
  *   cc -O3 -march=native -DNATIVE -o harness_laki harness_laki.c -lm
  *   harness_laki MAPS.bin [K=16384] [TRUESEED|0] [M2=300] [F1LO=0] [F1HI=39]
  * Prints the stage times, the true seed's joint rank, the two best seeds (f1, q, score), the ratio, and the best's end state
- * after 48 frames (lkend: seed, next coin frame, next flower frame). */
+ * after 48 frames (lkend: seed, next coin frame, next flower frame). ALL=1: every candidate scored (an honest runner-up). */
 #include "../kernel.c"
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,7 +33,8 @@ int main(int argc, char **argv) {
   int rt = -1; for (int i = 0; i < u; i++) if (J[i].s == truth) rt = i;
   for (int i = 0; i < u; i++) J[i].ub = lkub(adv(J[i].s));
   qsort(J, u, sizeof(Rr), cmpu); float best = -1e30f; int scored = 0;
-  for (int i = 0; i < u; i++) { if (J[i].ub <= best / 1.25f) { J[i].sc = -1e30f; continue; } float sc = lkfull(adv(J[i].s), f1lo, f1hi); scored++; J[i].sc = sc; J[i].f1 = lkbp(0); J[i].q = lkbp(1); if (sc > best) best = sc; }
+  const int all = getenv("ALL") != NULL;
+  for (int i = 0; i < u; i++) { if (!all && J[i].ub <= best / 1.25f) { J[i].sc = -1e30f; continue; } float sc = lkfull(adv(J[i].s), f1lo, f1hi); scored++; J[i].sc = sc; J[i].f1 = lkbp(0); J[i].q = lkbp(1); if (sc > best) best = sc; }
   double t3 = now(); qsort(J, u, sizeof(Rr), cmp);
   printf("prep %.2fs stage1 %.2fs (bases %ld+%ld) stage2 %.2fs (%d scored) | joint rank %d | ", t1 - t0, t2 - t1, nb[0], nb[1], t3 - t2, scored, rt);
   for (int i = 0; i < 2; i++) printf("%08x f1 %d q%d %.0f%s ", J[i].s, J[i].f1, J[i].q, J[i].sc, J[i].s == truth ? "*" : "");

@@ -15,7 +15,7 @@
   'use strict';
   const NODE = typeof module !== 'undefined' && module.exports;
   const NBG = () => (NODE ? require('../charge_live/nbg_model.js') : G.NBG);
-  const Rc = () => (NODE ? require('../pmrng_core.js') : (G.PMRNG || G.R));
+  const Rc = () => (NODE ? require('../pmrng_core.js') : (G.PMRNG || (typeof R !== 'undefined' ? R : null)));
   const MUL = 0x5D588B65, adv = s => (Math.imul(s, MUL) + 1) >>> 0;
   function randInt(st, mx) { const m = mx === 100 ? 1009 : mx, dv = Math.floor(0xFFFFFFFF / (m + 1)); let v; do { st.s = adv(st.s); v = Math.floor(st.s / dv); } while (v > m); return mx === 100 ? Math.floor(v / 10) : v; }
   const A130 = [78, 83, 113, 118], A220 = [18, 78, 88, 178];
@@ -64,6 +64,79 @@
     }
     return out;
   }
-  const API = { lightAt, idle, bounces, carry, vars2, dmg0Of, killHits, FLAGS, randInt, adv };
+  /* ---------- the tracker: the lock's states through the partner's Do Nothing (frame G unknown) and Bowser's turn to the T3 menu ----------
+   * The Do Nothing is not seen on the page (the Strategies list's close needs the target screen saved, which High Caps keeps for the Power
+   * Bounce; the status bar stays up through Bowser's turn), so every frame G from GMIN on is a hypothesis: each lock state runs idle
+   * (lightning, coin, step) and on each frame G spawns the turn (Bowser's AI on G + 13, the Close Call roll in Danger, the attack to the
+   * T3 menu: carry()). The coin stays in view through the partner's menu, Bowser's turn and the T3 menu (emulator renders), so every coin
+   * draw of a hypothesis is checked against the shines seen: a predicted shine with a tap near it (tap's draw frame - draw in TOL) x
+   * (1 - PMISS), without one x PMISS; a predicted plain draw with a tap near it x PFALSE, else x (1 - PFALSE). Hypotheses that reach the
+   * same seed and coin at the same frame are one from there (most G inside one coin interval do: the same extra draws), so they merge.
+   * Mario's HP before Bowser's turn: Danger (Close Call roll; a hit is a KO and the Life Shroom) or 6+ (no roll; a guarded hit leaves 3),
+   * half each unless set. */
+  const TOL = [-2.5, 5.5], PMISS = 0.08, PFALSE = 0.04, GMIN = 100, KEEP = 1e-6, HMAX = 24, PMAX = 20000;
+  function Tracker(hyps, o) {
+    o = o || {}; const T = { idle: [], kids: [], gNext: GMIN, fObs: 61, hp: o.hp || [[2, 0.5], [10, 0.5]], gd: o.gd != null ? o.gd : 0.7, boots: o.boots, charge: o.charge != null ? o.charge : 3, spawned: 0, merged: 0 };
+    const tot = hyps.reduce((a, h) => a + h.w, 0);
+    let H = hyps.map(h => ({ S: { s: h.s >>> 0, nc: h.nc }, f: h.f0 || 61, ph: h.ph, lw: Math.log(h.w / tot), pend: [] }));
+    if (H.length > HMAX) { H.sort((a, b) => b.lw - a.lw); H = H.slice(0, HMAX); }
+    T.idle = H; return T;
+  }
+  const lse = a => { const m = Math.max(...a); return m + Math.log(a.reduce((s, x) => s + Math.exp(x - m), 0)); };
+  /* evidence on a particle's pending coin draws up to frame fObs: obs = { near(f) -> a tap's draw frame within TOL of f, vis(f) -> the
+   * coin in view for a draw on f } */
+  function judge(p, fObs, obs) {
+    let k = 0; for (; k < p.pend.length && p.pend[k][0] <= fObs; k++) { const [f, sh] = p.pend[k]; if (!obs.vis(f)) continue; const n = obs.near(f); p.lw += Math.log(sh ? (n ? 1 - PMISS : PMISS) : (n ? PFALSE : 1 - PFALSE)); }
+    if (k) p.pend = p.pend.slice(k);
+  }
+  /* one idle frame of a particle, its coin draw queued */
+  function step1(p) { const c = idle(p.S, p.f, p.ph); if (c !== null) p.pend.push([p.f, c]); p.f++; }
+  /* spawn the turn for Do Nothing on frame G from idle particle p (at the start of G). The Body Slam / Claw flags (T1's attack unknown)
+   * change Bowser's turn only when his AI draws take another branch: flags whose AI gives the same attack and seed run once */
+  function spawn(T, p, G0) {
+    const N = NBG(), C = Rc(), lp = Math.log(1 / 600), dnAI = N.K.dnAI;
+    const Sa = { s: p.S.s, nc: p.S.nc }, pre = []; for (let f = G0; f < G0 + dnAI; f++) { const c = idle(Sa, f, p.ph); if (c !== null) pre.push([f, c]); }
+    const grp = new Map(); for (const [so, co, wf] of FLAGS) { const v = vars2(so, co), A = C.fbnbAi(Sa.s, v), k = A.atk + ':' + A.s; const g = grp.get(k); if (g) g.w += wf; else grp.set(k, { v, w: wf }); }
+    for (const { v, w: wf } of grp.values()) for (const [hp, wh] of T.hp) {
+      const r = N.turn({ s: p.S.s, nc: p.S.nc, inst: [] }, G0, { move: 'donothing', G: G0, vars: v, ph: p.ph, danger: hp <= 5 });
+      if (!r.S) continue;
+      const hit = !!N.HIT.g[r.atk] && !(r.cc != null && r.cc < 30), koSame = hit && hp - N.DMG.u[r.atk] <= 0 && hp - N.DMG.g[r.atk] <= 0 && r.atk !== 'claw';
+      for (const [gd, wg] of hit && !koSame ? [[true, T.gd], [false, 1 - T.gd]] : [[true, 1]]) {
+        const c = N.after(r.S, r.f, { atk: r.atk, aiAt: r.aiAt, cc: r.cc, hp, gd, ph: p.ph }); if (!c) continue;
+        const coins = p.pend.concat((r.coins || []).map(x => [x[0], x[1]]), (c.coins || []).map(x => [x[0], x[1]]));
+        T.kids.push({ S: { s: c.S.s >>> 0, nc: c.S.nc }, f: c.f, ph: p.ph, lw: p.lw + lp + Math.log(wf * wh * wg), pend: coins, G: G0, atk: r.atk, cc: r.cc, ko: c.ko, hpAfter: c.hp });
+        T.spawned++;
+      }
+    }
+  }
+  /* process to frame fNow (the page's frame now; G up to fNow) with the evidence up to fObs */
+  function advance(T, fNow, fObs, obs) {
+    for (const p of T.idle) {
+      while (p.f <= fNow) { if (p.f >= T.gNext) spawn(T, p, p.f); step1(p); }
+      judge(p, fObs, obs);
+    }
+    T.gNext = Math.max(T.gNext, Math.floor(fNow) + 1);
+    const m = new Map(), keep = [];
+    for (const k of T.kids) {
+      if (k.f <= fNow) while (k.f < Math.floor(fNow)) step1(k);
+      judge(k, fObs, obs);
+      if (k.f <= fNow) { const key = k.S.s + ':' + k.S.nc + ':' + k.f + ':' + k.ph[0] + ':' + k.ph[1] + ':' + k.pend.join(';'), j = m.get(key);
+        if (j) { j.lw = lse([j.lw, k.lw]); j.n = (j.n || 1) + 1; T.merged++; continue; } m.set(key, k); }
+      keep.push(k);
+    }
+    const all = keep.map(k => k.lw).concat(T.idle.map(p => p.lw)), mx = all.length ? Math.max(...all) : 0;
+    T.kids = keep.filter(k => k.lw > mx + Math.log(KEEP)); T.idle = T.idle.filter(p => p.lw > mx + Math.log(KEEP));
+    if (T.kids.length > PMAX) { T.kids.sort((a, b) => b.lw - a.lw); T.kids = T.kids.slice(0, PMAX); }
+    T.fObs = fObs; return T;
+  }
+  /* the turn-3 states: the turn hypotheses whose menu has come by fNow, weights normalised among them; pIdle = the share of the
+   * hypotheses where the Do Nothing has not come (or Bowser's turn is still on) */
+  function states(T, fNow) {
+    const done = T.kids.filter(k => k.f <= fNow), rest = T.kids.filter(k => k.f > fNow).map(k => k.lw).concat(T.idle.map(p => p.lw));
+    if (!done.length) return { S: [], pDone: 0 };
+    const all = done.map(k => k.lw).concat(rest), Z = lse(all), zd = lse(done.map(k => k.lw));
+    return { S: done.map(k => ({ w: Math.exp(k.lw - zd), s: k.S.s, nc: k.S.nc, f0: k.f, ph: k.ph, G: k.G, atk: k.atk, ko: k.ko })), pDone: Math.exp(zd - Z) };
+  }
+  const API = { lightAt, idle, bounces, carry, vars2, dmg0Of, killHits, FLAGS, randInt, adv, Tracker, advance, states, TOL, GMIN };
   if (NODE) module.exports = API; else G.HCFB2SC = API;
 })(typeof window !== 'undefined' ? window : globalThis);
