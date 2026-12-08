@@ -81,6 +81,7 @@ function hcShow() {
   let h = '<b>Final Bowser phase 2</b> · ' + (hcMode() === 'max' ? 'Max mode (the panel below plans; the route plan stands down)' : 'needs ' + tg + ' bounces') + ' · ' + hp + ', first hit ' + hcDmg0() + '.';
   // 12-08 console (15:35, 15:36): the lock came at once and the page beeped Lakilester's Do Nothing (the Charge Timer's T6 Close Call),
   // which High Caps does not want: no beep before the Power Bounce; the partner's turn is read, not timed
+  if ((!FB2 || !FB2.on) && HC_AURA.msg) h += '<br><b>' + HC_AURA.msg + '</b>';
   if (!FB2 || !FB2.on) h += '<br>To lock: use Super Charge with <b>Lakilester</b> out (its rays lock the seed). Then do Lakilester\'s Do Nothing whenever you like (no beep: the page reads it) and let Bowser act. Then go to the Power Bounce target screen: the plan and its beeps come there. With Goombario (or another partner) out, use "coin + lightning" instead, with Mario not charged.';
   else if (!P || (P.none === 'outside')) h += '<br>Locked. Do Lakilester\'s Do Nothing when you are ready (no beep) and let Bowser act; then go to the Power Bounce target screen: the plan comes there.';
   else if (P.none) h += '<br>No beep yet (' + P.none + ').';
@@ -88,10 +89,35 @@ function hcShow() {
     h += '<br>Target A on +' + P.d + ': ' + K + '+ bounces ' + row(K) + (P.capDist.p[K + 1] ? ' · ' + (K + 1) + '+ ' + row(K + 1) : '') + (P.capDist.p[K + 2] ? ' · ' + (K + 2) + '+ ' + row(K + 2) : '') + (K > 2 && P.capDist.p[K - 1] != null ? ' · ' + (K - 1) + '+ ' + row(K - 1) : '') + '. Mean ' + P.capDist.mean + ', highest on this frame ' + P.capDist.hi + '.'; }
   el.innerHTML = h;
 }
+/* 12-08 15:34 / 17:05 console (Super Charge read, no lock, best at noise 1340 / 1789): Bowser's blue Star Rod aura was up (it stays until
+ * the Peach Beam) and draws 16 rand_int(359) per 20 frames among the rays, which the fb2 profile (no aura) cannot fit. Replayed with the
+ * aura profile (fb1) both lock: 3abeef22 5167 at 2.16x, 6fbbab0c 6133 at 2.41x (15:35's aura-free read locks its same seed with either).
+ * High Caps' bounce models (fb2model / fb2PB) have no aura, so with the aura up the page says so instead of planning on a wrong state.
+ * Hooked from the engine where a read is kept (build_hc.py). */
+const HC_AURA = { msg: '', t: 0 };
+function hcOnReadKept(cap) {
+  try {
+    if (!HC_PAGE || hcBoss() !== 'fb2' || !cap || cap.prof !== 'fb2' || !cap.result || cap.result.outcome !== 'nolock') return;
+    HC_AURA.msg = 'The Super Charge did not lock; checking for Bowser\'s Star Rod aura...'; hcShow();
+    setTimeout(async () => {
+      if (['capture', 'maps', 'search'].includes(CHG.state) || CHG.replay) { HC_AURA.msg = ''; hcShow(); return; }
+      let r; try { r = await chgReplay(Object.assign({}, cap, { prof: 'fb1' }), { maxAlts: 0 }); } catch (e) { r = { state: 'error' }; }
+      const b = r.best || {};
+      slog('hcAuraRead', { state: r.state, seed: b.seed || null, score: b.score || null, ratio: b.ratio || null, ms: r.ms || null });
+      HC_AURA.t = performance.now();
+      HC_AURA.msg = r.state === 'locked'
+        ? 'Bowser\'s blue Star Rod aura is up: it uses random numbers every frame, so this Super Charge only reads with the aura counted (seed ' + b.seed + '), and High Caps cannot plan a bounce with the aura up. Remove it first (Peach Beam), then Charge again, or use "coin + lightning" after the Peach Beam.'
+        : 'The Super Charge did not lock (not the aura either). Try again, or use "coin + lightning" with Mario not charged.';
+      hcShow();
+    }, 300);
+  } catch (e) {}
+}
+window.__hcAura = { onKept: c => hcOnReadKept(c), st: HC_AURA };     // tests
 function hcLoad() { try { return JSON.parse(localStorage.getItem(HC_KEY) || '{}') || {}; } catch (e) { return {}; } }
 function hcSave() { try { localStorage.setItem(HC_KEY, JSON.stringify({ boss: hcBoss(), target: hcEl('hc-target').value, hp: hcEl('hc-hp').value, dmg0: hcEl('hc-dmg0').value, win: hcEl('hc-win').value, mode: hcMode(), turnS: (hcEl('hc-turn-s') || {}).value })); } catch (e) {} }
 function hcInit() {
   if (!HC_PAGE) return;
+  if (typeof chgCapKeep === 'function' && !chgCapKeep.hc) { const k0 = chgCapKeep; chgCapKeep = function (cap) { const r = k0.apply(this, arguments); hcOnReadKept(cap); return r; }; chgCapKeep.hc = true; }     // the aura re-read (HC_AURA)
   document.title = 'High Caps';
   { const a = document.querySelector('h1 .ct-charge'), b = document.querySelector('h1 .ct-time'); if (a) a.textContent = 'High '; if (b) b.textContent = 'Caps'; }
   { const c = document.querySelector('.cat-row'); if (c) c.hidden = true; }
