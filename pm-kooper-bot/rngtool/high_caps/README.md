@@ -462,3 +462,18 @@ frames of a low flower) and each petal often became 2-3 flowers 3-6 frames apart
   and search locks the true stream from 10 flowers with frame 0 within 1 of the coin's.
 - The 15:30 Lakilester capture has no run of 8 consecutive spawns (a menu at frames ~250-340), so it does not lock; stay ~10 s on
   the menu without opening other menus.
+
+## The plan on the timeline strip (12-08 console: "nothing visible on the timeline, only beeps")
+
+High Caps' own plans (Route test / Plan & beep for Lakilester, Blooper and phase 2's coin + lightning lock; Max mode for every
+boss) schedule their beeps themselves and never set the page's `st.plan`, so the strip stayed on "waiting". `high_caps/hc_strip.js`
+adds two hooks that only the High Caps build inserts (`build_hc.py`; the timer's page is unchanged):
+- `hcxStripData()` at the start of `stripData()`: the plan's cells (green where the plan's cap is likely: the states' weighted
+  chance of the cap, its shading; Max mode: the scanned cap reaches the aimed cap), the gold window bars over the run holding
+  the aim, and the clock that puts the aimed frame's centre on the now-line at its beep (`pressT(d - 0.5)`, without the press
+  offset).
+- `hcxStripOverlay()` after `drawStrip()`: each cell's bounce count (likeliest state; Max: the scanned cap), the aim marker with
+  "K+ in N s", and past the right edge a gold arrow with "window in N s" (as the timer's T7 strip, v258).
+Phase 2's Super Charge read outside Max mode still plans through the page's own T7 planner (`st.plan`) and its strip.
+Test: `test_high_caps_strip.js` (synthetic Blooper and Lakilester locks: the plan on the strip, the arrow while far, the marker on
+its cell in range; Max mode aiming at a 19+ frame tens of seconds away: the arrow).

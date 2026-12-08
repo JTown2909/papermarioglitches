@@ -181,7 +181,7 @@
     try {
       if (!c.on || !HC()) { show(null, c); return; }
       const b = bossNow(); if (!b) { if (MX.key) reset('The lock was lost: reading again, the scan restarts once it is back.'); show(null, c); return; }
-      sync(b, c); fill(18); rank(b, c); beepTick(b); show(b, c);
+      MX.b = b; sync(b, c); fill(18); rank(b, c); beepTick(b); show(b, c);
     } catch (e) { slog('hcMaxError', { msg: String(e && e.message || e).slice(0, 160) }); }
   }
   if (typeof document !== 'undefined') setTimeout(function wire() {

@@ -28,6 +28,8 @@ ins('function addShine(t, auto) {\n', "  if (auto && HC_PAGE && typeof window.hc
 ins('  if (typeof fbp1Frame === \'function\') fbp1Frame(t, present);     // v132: Final Bowser Phase 1 to its T2 Power Bounce (fbp1_live.js)\n',
     "  if (HC_PAGE && typeof window.hcxFrame === 'function') window.hcxFrame(t, present);     // High Caps: flowers, coin, lightning (high_caps/hc_live.js, hc_fb2.js)\n")
 ins('function coinBack(hiddenMs) {\n', "  if (HC_PAGE && typeof window.hcxCoinBack === 'function') window.hcxCoinBack(hiddenMs);\n")
+ins('function stripData() {\n', "  if (HC_PAGE && typeof window.hcxStripData === 'function') { const o = window.hcxStripData(); if (o) return o; }     // High Caps: its plan on the strip (high_caps/hc_strip.js)\n")
+ins('function loop() { drawStrip();', " if (HC_PAGE && typeof window.hcxStripOverlay === 'function') window.hcxStripOverlay();")
 assert t.count('<title>ChargeTime</title>') == 1
 t = t.replace('<title>ChargeTime</title>', '<title>High Caps</title>', 1)
 t = inline(t)
@@ -47,6 +49,7 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          + '(function () { ' + rd('powerbounce', 'fb2model.js').replace("'use strict';", '') + '\nwindow.fb2mBounces = fb2Bounces; window.fb2mLightAt = lightAt; })();\n'
          + rd('high_caps', 'hc_ext.js') + '\n' + rd('high_caps', 'hc_live.js') + '\n' + rd('high_caps', 'laki_route.js') + '\n'
          + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
+         + '\n' + rd('high_caps', 'hc_strip.js')
          + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
 assert '</script' not in extra
 hc = hc.rstrip(); assert hc.endswith('</script>')
