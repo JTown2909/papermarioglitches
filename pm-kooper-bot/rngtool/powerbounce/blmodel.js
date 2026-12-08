@@ -13,13 +13,16 @@ function randInt(st, mx) {
 function chances(value, n = 60) { const t = []; let c = 200; for (let i = 0; i < n; i++) { c = Math.floor(c * value / 100); t.push(c); } return t; }
 const TH90 = chances(90), TH97 = chances(97);
 const nstars = dmg => dmg >= 9 ? 11 : dmg >= 5 ? 10 : dmg >= 3 ? 8 : 6;
-// bounces (2 + rolls passed) for confirm frame d; o = {coinNext, dm (Dodge Master), dmg0 (1), kmax (60)}
+// Boots set the bounce period (12-08 emulator, Lakilester, same seed and confirm frame): Normal Boots a hit every 26 frames, Super Boots 39,
+// Ultra Boots 27; the first hit and its roll offset (roll k one frame before hit k+1) do not change. Blooper was measured with Normal Boots.
+const pbPer = o => (o && o.per) || (typeof window !== 'undefined' && typeof window.hcBootsPer === 'function' ? window.hcBootsPer() : 26);
+// bounces (2 + rolls passed) for confirm frame d; o = {coinNext, dm (Dodge Master), dmg0 (1), kmax (60), per (26: Normal Boots)}
 function blBounces(seed, d, o) {
-  const st = { s: seed >>> 0 }, TH = o.dm ? TH97 : TH90, dmg0 = o.dmg0 || 1, kmax = o.kmax || 60;
+  const st = { s: seed >>> 0 }, TH = o.dm ? TH97 : TH90, dmg0 = o.dmg0 || 1, kmax = o.kmax || 60, P = pbPer(o);
   let nc = o.coinNext, k = 0, hit = 0;
-  for (let f = 0; f < d + 76 + 26 * kmax; f++) {
-    if (f === d + 51 + 26 * hit && hit === k) { for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; }
-    if (f === d + 76 + 26 * k) { if (randInt(st, 100) > TH[k]) return k + 2; k++; if (k >= kmax) return k + 2; }
+  for (let f = 0; f < d + 51 + P * (kmax + 1); f++) {
+    if (f === d + 51 + P * hit && hit === k) { for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; }
+    if (f === d + 50 + P * (k + 1)) { if (randInt(st, 100) > TH[k]) return k + 2; k++; if (k >= kmax) return k + 2; }
     if (f === nc) nc += randInt(st, 100) >= 70 ? 48 : 24;
     st.s = adv(st.s);
   }

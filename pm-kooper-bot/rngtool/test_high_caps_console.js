@@ -23,7 +23,7 @@ async function feed(b, dir, nf, boss, init) {
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.route('http://hc.test/**', r => { const u = new URL(r.request().url()), f = u.pathname === '/page.html' ? PAGE : path.join(dir, path.basename(u.pathname));
     r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: f.endsWith('.html') ? 'text/html' : 'image/jpeg' }); });
-  await p.addInitScript(i => { localStorage.clear(); localStorage.setItem('tot-boxes', JSON.stringify({ coin: { x: 0.8399, y: 0.0657, w: 0.0412, h: 0.0732 }, target: { x: 0.55, y: 0.12, w: 0.2, h: 0.08 } }));
+  await p.addInitScript(i => { localStorage.clear(); localStorage.setItem('hc-bl-chg2', 'super');     /* these captures used Super Charge */ localStorage.setItem('tot-boxes', JSON.stringify({ coin: { x: 0.8399, y: 0.0657, w: 0.0412, h: 0.0732 }, target: { x: 0.55, y: 0.12, w: 0.2, h: 0.08 } }));
     for (const k in i) localStorage.setItem(k, i[k]); }, init || {});
   await p.goto('http://hc.test/page.html');
   const out = await p.evaluate(async ({ nf, boss }) => {

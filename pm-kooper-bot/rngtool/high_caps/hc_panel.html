@@ -6,12 +6,14 @@
     </div>
     <p class="note" style="margin:0 0 8px">Pick the boss. Route test plans the soonest frame that gets the bounces this turn needs; Max waits as long as it takes for the highest bounce.</p>
     <p class="note" style="margin:0 0 8px">High Caps is its own page: it keeps its own saved settings and never changes ChargeTime's. The status below says what to do for the boss you pick.</p>
+    <div id="hc-strat" class="note" style="margin:0 0 8px; padding:6px 10px; border-left:3px solid var(--gold)"></div>
     <div class="row" style="gap:12px; flex-wrap:wrap">
-      <label class="f">Boss<select id="hc-boss"><option value="blooper">Blooper</option><option value="laki">Lakilester</option><option value="fb2c">Final Bowser phase 2: coin + lightning (no Charge)</option><option value="fb2">Final Bowser phase 2: Super Charge read (Lakilester out)</option></select></label>
+      <label class="f">Boots<select id="hc-boots"><option value="normal" selected>Normal Boots (a hit every 26 frames)</option><option value="super">Super Boots (39)</option><option value="ultra">Ultra Boots (27)</option></select><small>Sets the bounce rhythm, so which frames give the caps, and the damage.</small></label>
+      <label class="f">Boss<select id="hc-boss"><option value="blooper">Blooper</option><option value="laki">Lakilester</option><option value="fb2c">Final Bowser phase 2</option><option value="fb2">Final Bowser phase 2: Super Charge read (Lakilester out)</option></select></label>
       <label class="f hc-only-route">Bounces needed<select id="hc-target"><option value="route">From Enemy HP / the route</option><option value="auto">Highest at Best chance</option></select><small>Normal Boots: 1 damage a bounce.</small></label>
       <label class="f hc-only-route">Extra turn costs (s)<input id="hc-turn-s" type="number" min="1" max="120" step="1" value="15"><small>The enemy's and partner's turn: what a miss costs.</small></label>
       <label class="f">Enemy HP left (0 = no limit)<input id="hc-hp" type="number" min="0" step="1" value="0"><small>Optional: in a real fight the chain stops at the kill (unless the enemy's HP is raised, e.g. with cheats).</small></label>
-      <label class="f">First-hit damage<input id="hc-dmg0" type="number" min="1" step="1" value="3"><small>Power Bounce first hit: Normal Boots 1, Super 2, Ultra 3; +2 a Charge, +3 a Super Charge (then -1 a hit, at least 1).</small></label>
+      <label class="f">First-hit damage<input id="hc-dmg0" type="number" min="1" step="1" value="3"><small>Set from the Boots and the strat's Charge (+2; Super Charge +3), then -1 a hit (at least 1).</small></label>
       <label class="f hc-only-route">Look ahead (s)<input id="hc-win" type="number" min="1" max="60" step="1" value="10"><small>How far to look for a frame at Best chance before trading off (up to 60 s).</small></label>
     </div>
     <div class="row" id="hc-live-row" style="gap:12px; flex-wrap:wrap; margin-top:8px" hidden>

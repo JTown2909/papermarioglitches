@@ -66,14 +66,14 @@ function menu(seed0, p130, p220, c0, N, tapsTo = N) {
   else {
     const { chromium } = require('playwright'), b = await chromium.launch(), errs = [];
     const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
-    await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('tot-settings', JSON.stringify({ zwedge: '0.4', lead: '1', vlag: '0' })); } catch (e) {} });
+    await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('hc-boots-v1', 'ultra'); localStorage.setItem('tot-settings', JSON.stringify({ zwedge: '0.4', lead: '1', vlag: '0' })); } catch (e) {} });
     await p.goto('file://' + HC); await p.waitForTimeout(500);
     { const rt = await p.evaluate(() => { const r = window.__hcPage && window.__hcPage.consoleRate ? +window.__hcPage.consoleRate() : 0; return r > 30 && r < 36 ? r : window.__hcPage.FRAME; }); FRAME = rt; }     // the page's frame clock
     const seed0 = 0x5eed1234, p220 = 101, p130 = 101 % 5 + 5 * 7, c0 = 9;
     const M = menu(seed0, p130, p220, c0, 4000, 1600); M.bolts = M.bolts.filter(x => x < 1600 * FRAME); const M2 = M, pat = R.patternFromTaps(M.taps).pattern, fFirst = M.draws[0].f, T = M.draws[0].before, t = (Math.imul(T, 0x5D588B65) + 1) >>> 0;
     const ph = { p130: (p130 + fFirst) % 130, p220: (p220 + fFirst) % 220 }, z = F.frame0(R, T, pat, ph);
     const r = await p.evaluate(async ({ taps, bolts, lo, hi }) => {
-      const g = id => document.getElementById(id); g('hc-boss').value = 'fb2c'; g('hc-boss').dispatchEvent(new Event('change'));
+      const g = id => document.getElementById(id); g('hc-boss').value = 'fb2c'; g('hc-boss').dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 100));     // (hc_boots.js sets the strat's damage just after a boss change)
       g('hc-dmg0').value = '3'; g('hc-hp').value = '0'; g('hc-dmg0').dispatchEvent(new Event('change'));
       window.__hcFb2Range = [lo, hi];
       const now = performance.now(), base = now - taps[taps.length - 1] - 400;
@@ -82,13 +82,13 @@ function menu(seed0, p130, p220, c0, N, tapsTo = N) {
       for (let i = 0; i < 200 && !(window.HCX && window.HCX.fb2c); i++) await new Promise(r => setTimeout(r, 100));
       const L = window.HCX.fb2c; if (!L) return { none: true, msg: window.HCFB2X.msg, status: g('hc-status').textContent };
       const pl = window.hcxPlan('test');
-      return { cands: L.cands.map(o => ({ s: o.s >>> 0, f0: o.f0, nc: o.nc, p130: o.p130, p220: o.p220 })), t0: L.t0 - base, rate: L.rate, plan: pl && { d: pl.d, g: pl.g, p: pl.p, pp: pl.pp }, status: g('hc-status').textContent.slice(0, 140) };
+      return { per: window.hcBootsPer && window.hcBootsPer(), cands: L.cands.map(o => ({ s: o.s >>> 0, f0: o.f0, nc: o.nc, p130: o.p130, p220: o.p220 })), t0: L.t0 - base, rate: L.rate, plan: pl && { d: pl.d, g: pl.g, p: pl.p, pp: pl.pp }, status: g('hc-status').textContent.slice(0, 140) };
     }, { taps: M.taps, bolts: M.bolts, lo: Math.max(0, t - 2000000), hi: Math.min(4294967296, t + 2000000) });
     const c = r.cands && r.cands.find(o => o.s === (z.s >>> 0) && o.f0 === z.fLast && o.p130 === ph.p130 && o.p220 === ph.p220);
     ok(!!c, '2. the page locks the true state (coin + lightning, no route) ' + JSON.stringify({ n: r.cands && r.cands.length, none: r.none, msg: r.msg }));
     if (c && r.plan) { const dAbs = fFirst + r.plan.d, A = M.at[dAbs];
       const truth = A ? FM.fb2Bounces(A.s, 0, { p130: (p130 + dAbs) % 130, p220: (p220 + dAbs) % 220, coinNext: A.nc - dAbs, dmg0: 3 }) : null;
-      ok(truth != null && truth >= r.plan.g && r.plan.pp >= 0.99, '2. the plan\'s frame gives its cap on the true state ' + JSON.stringify({ plan: r.plan, truth })); }
+      ok(truth != null && truth >= r.plan.g && r.plan.pp >= 0.99, '2. the plan\'s frame gives its cap on the true state ' + JSON.stringify({ plan: r.plan, truth, per: r.per })); }
     else ok(false, '2. a plan after the lock ' + JSON.stringify(r).slice(0, 300));
     ok(/coin \+ lightning/.test(r.status || ''), '2. the status says which read: ' + (r.status || '').slice(0, 80));
     if (fs.existsSync(PAGE)) { const q = await b.newPage(); q.on('pageerror', e => errs.push(String(e))); await q.goto('file://' + PAGE); await q.waitForTimeout(300);

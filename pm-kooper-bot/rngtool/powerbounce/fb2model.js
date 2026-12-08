@@ -19,14 +19,16 @@ function lightAt(f, p130, p220) {
   const a = (f + p130) % 130, b = (f + p220) % 220;
   return A130.filter(x => x === a).length + A220.filter(x => x === b).length;
 }
-// bounces (2 + rolls passed) for confirm frame d; o = {p130, p220, coinNext, dmg0 (13), fx}
+// bounces (2 + rolls passed) for confirm frame d; o = {p130, p220, coinNext, dmg0 (13), fx, per}. per = frames between hits: measured
+// 27 here with the route's Ultra Boots; boots set it (12-08 emulator, Lakilester: Normal 26, Super 39, Ultra 27, first hit and the roll
+// one frame before the next hit unchanged), so High Caps passes its Boots setting (window.hcBootsPer); default 27.
 function fb2Bounces(seed, d, o) {
-  const st = { s: seed >>> 0 }, dmg0 = o.dmg0 || 13, fx = o.fx;
+  const st = { s: seed >>> 0 }, dmg0 = o.dmg0 || 13, fx = o.fx, P = o.per || (typeof window !== 'undefined' && typeof window.hcBootsPer === 'function' ? window.hcBootsPer() : 27);
   let nc = o.coinNext, k = 0, hit = 0;
-  for (let f = 0; f < d + 71 + 27 * 30; f++) {
+  for (let f = 0; f < d + 45 + P * 31; f++) {
     for (let i = lightAt(f, o.p130, o.p220); i > 0; i--) randInt(st, 359);
-    if (f === d + 71 + 27 * k && k === hit - 1) { if (randInt(st, 100) > TH[k]) return k + 2; k++; }
-    if (f === d + 45 + 27 * hit) { for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; }
+    if (f === d + 44 + P * (k + 1) && k === hit - 1) { if (randInt(st, 100) > TH[k]) return k + 2; k++; }
+    if (f === d + 45 + P * hit) { for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; }
     if (fx) for (let i = fx.counts[(f + fx.phase) % fx.period]; i > 0; i--) randInt(st, 359);
     if (f === nc) nc += randInt(st, 100) >= 70 ? 48 : 24;
     st.s = adv(st.s);

@@ -20,7 +20,7 @@ def ins(anchor, text, before=False):
     global t
     assert t.count(anchor) == 1, 'anchor not unique: ' + anchor[:60]
     t = t.replace(anchor, (text + anchor) if before else (anchor + text), 1)
-ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidden] { display: none !important; }\n#route, .cat-row, #cat-none { display: none !important; }\n')
+ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidden] { display: none !important; }\n#route, .cat-row, #cat-none, #side { display: none !important; }\n.layout { grid-template-columns: minmax(0, 1040px) !important; }\n')
 ins('  <section class="panel cat-none" id="cat-none">', rd('high_caps', 'hc_panel.html'), before=True)
 ins('const coreText = document.getElementById(\'core-src\').textContent;', rd('high_caps', 'hc_storage.js'), before=True)
 ins('/*@include charge_live/fbbolt_live.js*/\n', '/*@include high_caps/hc_core.js*/\n/*@include high_caps/hc_blcharge.js*/\n')
@@ -47,7 +47,7 @@ lm, ls = rd('high_caps', 'laki_model.js'), rd('high_caps', 'laki_search.js')
 extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + '\n' + rd('high_caps', 'laki_flowers.js') + '\n' + ls + '\n'
          + '(function () { ' + rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
          + '(function () { ' + rd('powerbounce', 'fb2model.js').replace("'use strict';", '') + '\nwindow.fb2mBounces = fb2Bounces; window.fb2mLightAt = lightAt; })();\n'
-         + rd('high_caps', 'hc_ext.js') + '\n' + rd('high_caps', 'hc_live.js') + '\n' + rd('high_caps', 'laki_route.js') + '\n'
+         + rd('high_caps', 'hc_boots.js') + '\n' + rd('high_caps', 'hc_ext.js') + '\n' + rd('high_caps', 'hc_live.js') + '\n' + rd('high_caps', 'laki_route.js') + '\n'
          + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
          + '\n' + rd('high_caps', 'hc_strip.js')
          + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))

@@ -24,10 +24,10 @@
    * start of d (blBounces(seed, d, o) gives the same from frame 0) */
   function blIdle(st, f) { if (f === st.nc) st.nc += randInt(st, 100) >= 70 ? 48 : 24; st.s = adv(st.s); }
   function blFrom(st0, d, o) {
-    const st = { s: st0.s }, T = o.dm ? TH97 : TH90, dmg0 = o.dmg0 || 1, kmax = o.kmax || 60; let nc = st0.nc, k = 0, hit = 0;
-    for (let f = d; f < d + 76 + 26 * kmax; f++) {
-      if (f === d + 51 + 26 * hit && hit === k) { for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; }
-      if (f === d + 76 + 26 * k) { if (randInt(st, 100) > T[k]) return k + 2; k++; if (k >= kmax) return k + 2; }
+    const st = { s: st0.s }, T = o.dm ? TH97 : TH90, dmg0 = o.dmg0 || 1, kmax = o.kmax || 60, P = o.per || (typeof G.hcBootsPer === 'function' ? G.hcBootsPer() : 26); let nc = st0.nc, k = 0, hit = 0;
+    for (let f = d; f < d + 51 + P * (kmax + 1); f++) {     // P: frames between hits by boots (Normal 26, Super 39, Ultra 27; blmodel.js)
+      if (f === d + 51 + P * hit && hit === k) { for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; }
+      if (f === d + 50 + P * (k + 1)) { if (randInt(st, 100) > T[k]) return k + 2; k++; if (k >= kmax) return k + 2; }
       if (f === nc) nc += randInt(st, 100) >= 70 ? 48 : 24;
       st.s = adv(st.s);
     }

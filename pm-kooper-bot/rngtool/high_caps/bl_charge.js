@@ -13,7 +13,7 @@
   const BL_SUPER_PLUS = 3;             // Super Charge (4 FP): +3 - what the runner used on console (12-08 15:29: FP 10 -> 6, 'ジャンプのこうげき力が 3アップ')
   const BL_WIN = [95, 205];            // turn 2's first shine's draw: F + 95 .. F + 205 steps after the rays' frame 0
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('hc-bl-' + k); localStorage.setItem('hc-bl-' + k, v); } catch (e) { return null; } };
-  const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg') || 'super', ch: null, taps: [], seeds: null, msg: '' };
+  const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg2') || 'charge', ch: null, taps: [], seeds: null, msg: '' };
   const el = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
   const bossNow = () => { const e = el('hc-boss'); return e ? e.value : ''; };
   const chargeMode = () => bossNow() === 'blooper' && BLX.mode === 'charge';
@@ -51,7 +51,7 @@
     wants: () => chargeMode() && !BLX.ch,
     onLock(seed, qs, t0, rate) {
       BLX.ch = { seed, qs, t0, rate, at: performance.now() }; BLX.taps = []; BLX.seeds = null; G.hcxSetLock('blooper', null);
-      const d = el('hc-dmg0'); if (d && +d.value === 1) { d.value = 1 + (BLX.chg === 'charge' ? BL_CHG_PLUS : BL_SUPER_PLUS); d.dispatchEvent(new Event('change')); }
+      const d = el('hc-dmg0'); if (d) { const v = G.hcStratDmg0 ? G.hcStratDmg0('blooper') : 1 + (BLX.chg === 'charge' ? BL_CHG_PLUS : BL_SUPER_PLUS); if (+d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); } }
       BLX.msg = 'Charge read: seed ' + seed.toString(16).padStart(8, '0') + '.'; log('blChargeLock', { seed: seed.toString(16), qs }); show();
     }
   };
@@ -99,7 +99,7 @@
     if (!BLX.ch) m = 'Charge read: on turn 1 use Mario\'s Charge (Jump, then Charge, hand on Mario) with the battle in view; the page reads its rays (a few seconds after them); turn 2\'s coin then finds the seed again (Blooper read: Coin only reads the coin alone, ~40 s). '
       + (C && C.prof && C.prof.id === 'bl' && C.state !== 'idle' ? 'Reader: ' + C.state + '. ' : '') + (BLX.msg || '');
     else if (!G.HCX.blooper) m = BLX.msg + ' Do the partner\'s turn and let Blooper act; on turn 2 stay on Mario\'s menu with the coin in view: 2-6 shines find the seed again. Set Enemy HP left to Blooper\'s HP now (30 minus your partner\'s damage).';
-    else m = BLX.msg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep. First-hit damage ' + (el('hc-dmg0') ? el('hc-dmg0').value : 3) + (BLX.chg === 'charge' ? ' (Normal Boots 1 + Charge 2).' : ' (Normal Boots 1 + Super Charge 3).');
+    else m = BLX.msg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep. First-hit damage ' + (el('hc-dmg0') ? el('hc-dmg0').value : 3) + ' (' + (G.hcBoots ? G.hcBoots() : 'normal') + ' Boots + ' + (BLX.chg === 'charge' ? 'Charge 2' : 'Super Charge 3') + ').';
     return head + '<br>' + m + (rest ? '<br>' + rest : '');
   };
   if (typeof document !== 'undefined') setTimeout(function wire() {
@@ -114,9 +114,9 @@
     if (!el('hc-blchg')) {     // which Charge the runner uses on turn 1: its burst and its damage bonus differ
       const lab = document.createElement('label'); lab.className = 'f'; lab.appendChild(document.createTextNode('Charge used'));
       const sel = document.createElement('select'); sel.id = 'hc-blchg';
-      for (const [v, txt] of [['super', 'Super Charge (4 FP, +3)'], ['charge', 'Charge (1 FP, +2)']]) { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); }
+      for (const [v, txt] of [['charge', 'Charge (1 FP, +2)'], ['super', 'Super Charge (4 FP, +3)']]) { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); }
       sel.value = BLX.chg; lab.appendChild(sel); dm.parentNode.parentNode.insertBefore(lab, dm.parentNode);
-      sel.addEventListener('change', () => { BLX.chg = sel.value; LS('chg', sel.value); resetCh(''); G.hcxSetLock('blooper', null); show(); });
+      sel.addEventListener('change', () => { BLX.chg = sel.value; LS('chg2', sel.value); if (G.__hcStratSetDmg) G.__hcStratSetDmg(); resetCh(''); G.hcxSetLock('blooper', null); show(); });
     }
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => resetCh('Reset.'));
     const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => resetCh(''));

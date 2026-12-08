@@ -49,7 +49,7 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
     const o = {}; await new Promise(r => setTimeout(r, 1200));
     o.defBoss = $('hc-boss').value; set('hc-boss', 'fb2c'); await new Promise(r => setTimeout(r, 1200));     // Blooper is the first (default) boss; check phase 2 by choosing it
     o.fb2Btns = document.querySelectorAll('#hc-caps button[data-cap]').length; o.hp0 = $('hc-hp').value; o.dmg = $('hc-dmg0').value; o.fb2Facts = /038c7d04/.test($('hc-caps').innerHTML);
-    set('hc-boss', 'blooper'); await new Promise(r => setTimeout(r, 1200)); o.blDmg = $('hc-dmg0').value;
+    set('hc-boss', 'blooper'); await new Promise(r => setTimeout(r, 1200)); o.blDmg = $('hc-dmg0').value; set('hc-dmg0', '1');     // (the checks below are for first hit 1)
     o.blBtns = [...document.querySelectorAll('#hc-caps button[data-cap]')].map(b => +b.dataset.cap); o.b19 = btn(19) && btn(19).innerText.replace(/\s+/g, ' ');
     btn(19).click(); o.target = $('hc-target').value;
     set('hc-hp', '20'); await new Promise(r => setTimeout(r, 1200)); o.dis21 = btn(21).disabled; o.en20 = !btn(20).disabled; set('hc-hp', '0');
@@ -63,7 +63,7 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
     btn(13).click(); o.unpick = window.hcCapPick; return o; });
   console.log('   page: ' + JSON.stringify(r));
   ok(r.defBoss === 'blooper' && r.fb2Btns === 11 && r.hp0 === '0' && r.dmg === '3' && r.fb2Facts, '4. before any lock: Blooper is the default boss; phase 2 shows 11 cap buttons (3-13) and its facts; HP 0 (no limit), first hit 3');
-  ok(r.blDmg === '1' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 30 && /19\+/.test(r.b19) && /wait 23 s/.test(r.b19), '4. Blooper: first hit 1, buttons 8-30, 19+ shows its wait: ' + r.b19);
+  ok(r.blDmg === '3' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 30 && /19\+/.test(r.b19) && /wait 23 s/.test(r.b19), '4. Blooper: first hit 3 (Normal Boots + Charge), buttons 8-30, 19+ shows its wait: ' + r.b19);
   ok(r.target === '19', '4. Route test: clicking 19+ sets Bounces needed to 19');
   ok(r.dis21 && r.en20, '4. Enemy HP 20 (first hit 1): 21+ is disabled (past the kill), 20+ stays');
   ok(r.pick === 13 && r.tgt && r.tgt.picked && r.tgt.K >= 13 && BL.blBounces(0x1c08132d, r.tgt.d, { coinNext: 5, dmg0: 1 }) >= 13 && r.maxText, '4. Max: clicking 13+ aims at a 13+ frame: ' + JSON.stringify(r.tgt) + ', blBounces ' + (r.tgt ? BL.blBounces(0x1c08132d, r.tgt.d, { coinNext: 5, dmg0: 1 }) : '-'));

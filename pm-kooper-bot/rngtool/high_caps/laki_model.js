@@ -25,19 +25,22 @@
     return fl;
   }
   /* bounces for state S0 (at the start of frame f0 <= d), target-screen A on frame d; dmg0 = the first hit's damage, hp = HP left */
-  function bounces(S0, f0, d, dmg0, hp) {
+  /* per: frames between hits by boots (12-08 emulator, this fight, same seed and confirm frame: Normal 26, Super 39, Ultra 27; the
+   * first hit stays on d + 44 and roll k stays one frame before hit k + 1); default the page's Boots setting (window.hcBootsPer), else 26 */
+  function bounces(S0, f0, d, dmg0, hp, per) {
     const S = { s: S0.s, nf: S0.nf, nc: S0.nc }; for (let f = f0; f < d; f++) idle(S, f);
     dmg0 = dmg0 || 1; hp = hp || Infinity;
+    const P = per || (typeof G.hcBootsPer === 'function' ? G.hcBootsPer() : 26);
     let k = 0, hit = 0, dmg = 0;
-    for (let f = d; f < d + 70 + 26 * 64; f++) {
+    for (let f = d; f < d + 44 + P * 65; f++) {
       if (f === S.nf) { let r = rint(S.s, 250); r = rint(r[0], 40); r = rint(r[0], 30); r = rint(r[0], 20); S.s = r[0]; S.nf = f + 20 + r[1]; }
-      if (f === d + 69 + 26 * k && k === hit - 1) { const r = rint(S.s, 100); S.s = r[0]; if (r[1] > TH[k]) return k + 2; k++; }
-      if (f === d + 44 + 26 * hit) { const dm = Math.max(1, dmg0 - hit); for (let i = shards(dm); i; i--) S.s = rint(S.s, 359)[0]; hit++; dmg += dm; if (dmg >= hp) return hit; }
+      if (f === d + 43 + P * (k + 1) && k === hit - 1) { const r = rint(S.s, 100); S.s = r[0]; if (r[1] > TH[k]) return k + 2; k++; }
+      if (f === d + 44 + P * hit) { const dm = Math.max(1, dmg0 - hit); for (let i = shards(dm); i; i--) S.s = rint(S.s, 359)[0]; hit++; dmg += dm; if (dmg >= hp) return hit; }
       if (f === S.nc) { const r = rint(S.s, 100); S.s = r[0]; S.nc += r[1] >= 70 ? 48 : 24; }
       S.s = rint(S.s, 1)[0];
     }
     return k + 2;
   }
-  const API = { adv, rint, TH, idle, bounces, FIRST_HIT: 44, PERIOD: 26, ROLL: 69, PRESS_OFF: 43 };
+  const API = { adv, rint, TH, idle, bounces, FIRST_HIT: 44, PERIOD: 26, PERIODS: { normal: 26, super: 39, ultra: 27 }, ROLL: 69, PRESS_OFF: 43 };
   if (typeof module !== 'undefined') module.exports = API; else G.LAKI_MODEL = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -112,9 +112,8 @@
   if (typeof document !== 'undefined') setTimeout(function wire() {
     if (!G.__hc || !G.__hcPage || !$('hc-caps')) return setTimeout(wire, 200);
     $('hc-caps').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-cap]'); if (b && !b.disabled) click(+b.dataset.cap); });
-    // per-boss first-hit damage defaults: Blooper / Lakilester 1 (Normal Boots), phase 2 3 (Ultra Boots), if it still holds another boss's default
-    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { const dg = $('hc-dmg0'); if (!dg) return; const d = bs.value === 'fb2' || bs.value === 'fb2c' ? 3 : 1;
-      if ([1, 3, 15].includes(+dg.value) && +dg.value !== d) { dg.value = d; dg.dispatchEvent(new Event('change')); } lastHtml = ''; });
+    // first-hit damage follows the Boots and the strat's Charge (high_caps/hc_boots.js sets it on a boss / boots change)
+    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { lastHtml = ''; });
     render(); setInterval(render, 1000);
   }, 0);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -27,11 +27,11 @@
   const killHits = (hp, dmg0) => { if (!(hp < Infinity)) return 200; let n = 0, s = 0; while (s < hp && n < 200) { s += Math.max(1, dmg0 - n); n++; } return n; };
   /* the bounces with the target A on frame d, from st = the state at the start of d (fb2model.js's fb2Bounces, the kill applied) */
   function bouncesFrom(st0, d, p130, p220, dmg0, hp) {
-    const st = { s: st0.s >>> 0 }, kill = killHits(hp, dmg0); let nc = st0.nc, k = 0, hit = 0;
-    for (let f = d; f < d + 71 + 27 * 62; f++) {
+    const st = { s: st0.s >>> 0 }, kill = killHits(hp, dmg0), P = typeof G.hcBootsPer === 'function' ? G.hcBootsPer() : 27; let nc = st0.nc, k = 0, hit = 0;
+    for (let f = d; f < d + 45 + P * 63; f++) {     // P: frames between hits by boots (Normal 26, Super 39, Ultra 27; fb2model.js)
       for (let i = lightAt(f, p130, p220); i > 0; i--) randInt(st, 359);
-      if (f === d + 71 + 27 * k && k === hit - 1) { if (randInt(st, 100) > TH[k]) return k + 2; k++; }
-      if (f === d + 45 + 27 * hit) { if (hit >= kill) return hit; for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; if (hit >= kill) return hit; }
+      if (f === d + 44 + P * (k + 1) && k === hit - 1) { if (randInt(st, 100) > TH[k]) return k + 2; k++; }
+      if (f === d + 45 + P * hit) { if (hit >= kill) return hit; for (let i = nstars(Math.max(1, dmg0 - hit)); i > 0; i--) randInt(st, 359); hit++; if (hit >= kill) return hit; }
       if (f === nc) nc += randInt(st, 100) >= 70 ? 48 : 24;
       st.s = adv(st.s);
     }
