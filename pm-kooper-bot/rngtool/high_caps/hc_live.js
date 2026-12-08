@@ -57,16 +57,17 @@
     const h = HC(), p = P(), id = boss(); if (!h || !p || (id !== 'laki' && id !== 'blooper')) return null;
     const B = h.HC_BOSSES[id], S = B.states(); if (!S || !S.length) { X.plan = { none: 'no seed yet' }; h.hcShow(); return null; }
     const now = performance.now(), lead = Math.max(0.6, num('lead') || 1) * 1000, rate = G.HCX[id].rate;
-    const from = Math.ceil(B.frameNow(now + lead)) + 1, W = Math.round(h.hcWin() * 1000 / rate);
-    const rows = hcxPlanRows(B, S, from, W), edge = num('zwedge') || 0.4;
-    const rg = id === 'laki' && typeof G.lakiRouteGoalNow === 'function' ? G.lakiRouteGoalNow() : null;
-    const pk = hcxPlanPick(S, rows, from, W, p.hcPD(), rg != null ? rg : h.hcTarget(), edge);
-    if (rg != null && typeof document !== 'undefined') { const gi = document.getElementById('hc-lr-got'); if (gi) { const top = S.reduce((a, o, i) => ((o.w || 1) > (S[a].w || 1) ? i : a), 0); gi.value = rows[top][pk.d - from + 2]; } }
+    if (h.hcMode && h.hcMode() === 'max') { X.plan = { none: 'Max mode plans in the panel below' }; h.hcShow(); return null; }
+    let pk;
+    if (h.hcTarget() !== 'auto' && typeof G.hcRoutePlan === 'function') pk = G.hcRoutePlan(id, B, S, now, rate);     // Route test (hc_route.js)
+    else { const from = Math.ceil(B.frameNow(now + lead)) + 1, W = Math.round(h.hcWin() * 1000 / rate);
+      pk = hcxPlanPick(S, hcxPlanRows(B, S, from, W), from, W, p.hcPD(), h.hcTarget(), num('zwedge') || 0.4); }
+    if (id === 'laki' && G.LAKIR && G.LAKIR.on && typeof document !== 'undefined') { const gi = document.getElementById('hc-lr-got'); if (gi) { const top = S.reduce((a, o, i) => ((o.w || 1) > (S[a].w || 1) ? i : a), 0); gi.value = B.bounces(S[top], pk.d); } }
     const tPress = B.pressT(pk.d - 0.5 + (num('off') || 0));
     p.cancelBeeps({ force: true });
     const ok = p.playBeeps(tPress);
     X.plan = Object.assign({ id, tPress, beeped: ok, made: now, why, states: S.length }, pk);
-    slog('hcxPlan', { id, why, goal: pk.goal, mean: pk.mean, d: pk.d, g: pk.g, p: +pk.p.toFixed(3), pp: +pk.pp.toFixed(3), hi: pk.hi, states: S.length, firstIn: Math.round(tPress - now), beeped: ok });
+    slog('hcxPlan', { id, why, goal: pk.goal, how: pk.how, wait: pk.wait != null ? +pk.wait.toFixed(2) : undefined, mean: pk.mean, d: pk.d, g: pk.g, p: +pk.p.toFixed(3), pp: +pk.pp.toFixed(3), hi: pk.hi, states: S.length, firstIn: Math.round(tPress - now), beeped: ok });
     h.hcShow(); return X.plan;
   }
 
@@ -184,8 +185,9 @@
   G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) }); resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
   G.hcxStatus = function () {
     const id = boss(), h = HC(), L = G.HCX[id], pc = x => Math.round(100 * x) + '%';
-    const tg = h && h.hcTarget() === 'auto' ? 'Auto' : h ? h.hcTarget() + '+' : '', hp = h && h.hcHp() !== Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit';
-    let s = '<b>' + (id === 'laki' ? 'Lakilester' : 'Blooper') + '</b> · target ' + tg + ' · ' + hp + ', first hit ' + (h ? h.hcDmg0() : 1) + '.<br>';
+    const mode = h && h.hcMode ? h.hcMode() : 'route', nd = mode === 'route' && h && h.hcTarget() !== 'auto' && typeof G.hcRouteNeed === 'function' ? G.hcRouteNeed(id) : null;
+    const tg = h && h.hcTarget() === 'auto' ? 'Auto (highest at Best chance)' : nd ? nd.K + '+ (' + ({ set: 'set', kill: 'the kill', route: 'the route plan', default: 'default' })[nd.why] + ')' : '', hp = h && h.hcHp() !== Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit';
+    let s = '<b>' + (id === 'laki' ? 'Lakilester' : 'Blooper') + '</b> · ' + (mode === 'max' ? 'Max mode' : 'needs ' + tg) + ' · ' + hp + ', first hit ' + (h ? h.hcDmg0() : 1) + '.<br>';
     if (id === 'laki') {
       const n = X.tracker ? X.tracker.done.length : 0;
       s += !L ? 'Open Mario\'s battle menu and stay on it (or on the Power Bounce target screen) with the whole battle in view: the page reads the pink flowers rising in the background. Flowers read: ' + n + ' (needs ' + cfg().n + '; one every 1-2 s).' + (X.searching ? ' Searching…' : '') + (X.lakiMsg ? ' ' + X.lakiMsg : '')
@@ -195,10 +197,11 @@
         : X.blMsg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep.';
     }
     const Pl = X.plan;
-    if (Pl && Pl.id === id && !Pl.none) { const ds = Object.keys(Pl.dist).map(Number).filter(k => k >= Pl.g - 1 && k <= Pl.g + 2).map(k => k + '+ ' + pc(Pl.dist[k])).join(' · ');
+    if (Pl && Pl.id === id && !Pl.none && Pl.route) s += '<br><b>Needs ' + Pl.g + ' bounces this turn — ' + (Pl.how === 'soon' ? 'soonest good frame' : 'no frame reaches Best chance soon; best trade-off') + ' in ' + Pl.wait.toFixed(1) + ' s (' + pc(Pl.p) + ' with your spread, perfect ' + pc(Pl.pp) + ').</b>' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)');
+    else if (Pl && Pl.id === id && !Pl.none) { const ds = Object.keys(Pl.dist).map(Number).filter(k => k >= Pl.g - 1 && k <= Pl.g + 2).map(k => k + '+ ' + pc(Pl.dist[k])).join(' · ');
       s += '<br>Plan: target A on frame ' + Pl.d + ' for ' + Pl.g + '+ bounces: ' + pc(Pl.p) + ' with your press spread (perfect press ' + pc(Pl.pp) + '). ' + ds + '. Highest in view ' + Pl.hi + '.' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)'); }
     else if (Pl && Pl.none) s += '<br>No plan: ' + Pl.none + '.';
-    if (Pl && Pl.id === id && Pl.goal === 'mean') s += ' (Route mode: the most bounces on average, ' + Pl.mean + ' expected.)';
+    if (Pl && Pl.id === id && Pl.goal === 'mean') s += ' (the most bounces on average, ' + Pl.mean + ' expected.)';
     if (id === 'laki' && typeof G.lakiRouteStatus === 'function') s += G.lakiRouteStatus();
     return s;
   };

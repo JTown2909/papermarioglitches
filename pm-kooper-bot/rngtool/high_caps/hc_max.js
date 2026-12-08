@@ -67,7 +67,8 @@
   const $ = id => document.getElementById(id), P = () => G.__hcPage, HC = () => G.__hc;
   const slog = (e, d) => { const p = P(); if (p) p.slog(e, d); };
   const num = k => (P() ? P().num(k) : 0);
-  function cfg() { return { on: !!($('hc-max') && $('hc-max').checked), min: Math.min(60, Math.max(1, +(($('hc-max-min') || {}).value) || 15)), mode: (($('hc-max-mode') || {}).value) || 'spread' }; }
+  /* Max mode is on when the page's mode switch says 'max' (hc-mode); 'with spread' uses Best chance, 'exact frame' is the pure highest */
+  function cfg() { const m = $('hc-mode'); return { on: !!(m ? m.value === 'max' : ($('hc-max') && $('hc-max').checked)), min: Math.min(60, Math.max(1, +(($('hc-max-min') || {}).value) || 60)), mode: (($('hc-max-mode') || {}).value) || 'spread' }; }
   function PD() { const p = P(); return p ? p.hcPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]]; }
   /* the boss's states, clock and scanner kind now */
   function bossNow() {
@@ -150,12 +151,14 @@
     if (!c.on) { el.hidden = true; return; } el.hidden = false;
     const pc = x => Math.round(100 * x) + '%';
     let h = '<b>Max mode</b> (' + (c.mode === 'perfect' ? 'best possible on the exact frame' : 'best with your press spread') + ', ' + c.min + ' min ahead). ';
+    if (b) { const kh = killHits(b.ctx.hp, b.ctx.dmg0); h += kh < 200 ? 'Ceiling: the kill at ' + kh + ' bounces (Enemy HP left ' + b.ctx.hp + ', first hit ' + b.ctx.dmg0 + '). ' : 'No HP ceiling set. '; }
     if (!b) h += MX.msg || 'Waiting for a lock: do the boss\'s read first (the status above says how).';
     else {
       const sc = MX.H ? Math.min(1, MX.filled / (MX.H + 3)) : 0;
       h += 'Worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' (' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + '). Sit on the Power Bounce target screen without pressing anything until the beeps.';
       if (b.id === 'fb2' && b.ctx.dmg0 > 3) h += '<br><b>Phase 2 note:</b> with first-hit damage ' + b.ctx.dmg0 + ' the kill ends the chain early (80 HP: about 7 bounces at 15). A high cap needs a low first hit (set First-hit damage, and Enemy HP left).';
-      const T = MX.target;
+      const T = MX.target, hiC = MX.cand.length ? MX.cand[0] : null;
+      if (hiC) h += '<br><b>Highest cap within the horizon: ' + hiC.K + ' (' + pc(hiC.pSK) + ' with your spread, ' + pc(hiC.pPK) + ' perfect) in ' + mmss(hiC.eta) + '.</b>';
       if (T) h += '<br><b>Target: ' + T.K + '+ bounces in ' + mmss(T.eta) + '</b> (frame ' + T.d + '): ' + pc(T.pSK) + ' with your spread, ' + pc(T.pPK) + ' perfect press.' + (MX.beeped === T.d ? ' <b>Beeping: press A on the last beep.</b>' : '');
       if (MX.cand.length) h += '<table style="margin-top:4px;border-collapse:collapse"><tr><th align=left>cap</th><th align=left>in</th><th align=left>with spread</th><th align=left>perfect</th></tr>' +
         MX.cand.map(x => '<tr data-d="' + x.d + '" style="cursor:pointer' + (T && x.d === T.d ? ';font-weight:bold' : '') + '"><td>' + x.K + '+</td><td>' + mmss(x.eta) + '</td><td>' + pc(x.pSK) + '</td><td>' + pc(x.pPK) + '</td></tr>').join('') + '</table><small>Click a row to aim at it instead.</small>';
@@ -171,10 +174,10 @@
     } catch (e) { slog('hcMaxError', { msg: String(e && e.message || e).slice(0, 160) }); }
   }
   if (typeof document !== 'undefined') setTimeout(function wire() {
-    if (!G.__hc || !G.__hcPage || !$('hc-max')) return setTimeout(wire, 200);
+    if (!G.__hc || !G.__hcPage || !$('hc-max-min')) return setTimeout(wire, 200);
     const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('hc-' + k) || 'null'); localStorage.setItem('hc-' + k, JSON.stringify(v)); } catch (e) { return null; } };
-    const s = LS('max') || {}; if (s.on != null) $('hc-max').checked = !!s.on; if (s.min) $('hc-max-min').value = s.min; if (s.mode) $('hc-max-mode').value = s.mode;
-    for (const id of ['hc-max', 'hc-max-min', 'hc-max-mode']) $(id).addEventListener('change', () => { LS('max', { on: $('hc-max').checked, min: $('hc-max-min').value, mode: $('hc-max-mode').value }); MX.target = null; MX.skipFrom = null; MX.beeped = null; MX.key = null; });
+    const s = LS('max2') || {}; if (s.min) $('hc-max-min').value = s.min; if (s.mode) $('hc-max-mode').value = s.mode;
+    for (const id of ['hc-mode', 'hc-max-min', 'hc-max-mode'].filter($)) $(id).addEventListener('change', () => { LS('max2', { min: $('hc-max-min').value, mode: $('hc-max-mode').value }); MX.target = null; MX.skipFrom = null; MX.beeped = null; MX.key = null; });
     $('hc-max-skip').addEventListener('click', () => { if (MX.target) { slog('hcMaxSkip', { d: MX.target.d, K: MX.target.K }); MX.skipFrom = MX.target.d - (MX.base - 2) + 1; P().cancelBeeps({ force: true }); } MX.target = null; MX.beeped = null; });
     $('hc-max-out').addEventListener('click', e => { const tr = e.target.closest && e.target.closest('tr[data-d]'); if (!tr) return; const d = +tr.dataset.d, x = MX.cand.find(q => q.d === d); if (x) { MX.target = Object.assign({ auto: false }, x); MX.beeped = null; P().cancelBeeps({ force: true }); } });
     setInterval(tick, 250);

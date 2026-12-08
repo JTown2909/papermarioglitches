@@ -77,7 +77,7 @@ let rs = 12345; const rnd = () => (rs = (Math.imul(rs, 1103515245) + 12345) >>> 
   const r = await pg.evaluate(async () => {
     const $ = id => document.getElementById(id);
     $('hc-boss').value = 'blooper'; $('hc-boss').dispatchEvent(new Event('change')); $('hc-hp').value = 30; $('hc-hp').dispatchEvent(new Event('change')); $('hc-dmg0').value = 1; $('hc-dmg0').dispatchEvent(new Event('change'));
-    $('hc-max-min').value = 2; $('hc-max-min').dispatchEvent(new Event('change')); $('hc-max').checked = true; $('hc-max').dispatchEvent(new Event('change'));
+    $('hc-max-min').value = 2; $('hc-max-min').dispatchEvent(new Event('change')); $('hc-mode').value = 'max'; $('hc-mode').dispatchEvent(new Event('change'));
     const calls = []; const pb = window.__hcPage.playBeeps; window.__hcPage.playBeeps = (t, n, g) => { calls.push(t - performance.now()); return true; };
     window.hcxSetLock('blooper', { t0: performance.now() - 3000, rate: 33.427, cands: [{ w: 1, s: 0x1c08132d, nc: 5, f0: 0 }] });
     await new Promise(r => setTimeout(r, 6000));

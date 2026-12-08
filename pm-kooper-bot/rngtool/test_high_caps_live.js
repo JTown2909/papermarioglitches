@@ -80,8 +80,8 @@ function render(seed, nc0, NF) {     // frames of the battle menu with the flowe
   if (lock) for (const [s, nc, f0] of lock.c) { const T = { s: seed, nf: 5, nc: nc0 }; for (let f = 0; f < f0; f++) L.idle(T, f); if (T.s === s && T.nc === nc) trueIn = true; }
   ok(!!lock && trueIn, '3. in the page: flowers -> worker search -> lock (' + (lock ? lock.n + ' states, true ' + (trueIn ? 'in' : 'MISSING') : 'no lock in 30 s') + ')');
   const pl = await p.evaluate(() => { const r = window.hcxPlan('test'); return r && { d: r.d, g: r.g, p: r.p, beeped: r.beeped, s: document.getElementById('hc-status').textContent.slice(0, 400) }; });
-  ok(!!pl && pl.g >= 2 && /Plan: target A on frame/.test(pl.s), '3. Plan & beep in the page: ' + JSON.stringify(pl));
-  // Lakilester route mode in the page: turn 1 at 50 HP plans 'mean'; the last bounce turn plans exactly what the kill needs
+  ok(!!pl && pl.g >= 2 && /Plan: target A on frame|Needs \d+ bounces this turn/.test(pl.s), '3. Plan & beep in the page: ' + JSON.stringify(pl));
+  // Lakilester route in Route test mode: turn 1 at 50 HP plans the time-optimal plan's K (hc_route.js); the last bounce turn plans exactly what the kill needs
   { const rm = await p.evaluate(() => { const on = document.getElementById('hc-lr-on'), tx = document.getElementById('hc-lr-text'), tn = document.getElementById('hc-lr-turn');
       if (!on) return null; on.checked = true; on.dispatchEvent(new Event('change')); tx.value = 'B+BF, B+BF, B+BF, W+SQ, B+SQ'; tx.dispatchEvent(new Event('change'));
       tn.value = 1; tn.dispatchEvent(new Event('change')); const hp = document.getElementById('hc-hp'); hp.value = 50; hp.dispatchEvent(new Event('change'));
@@ -89,8 +89,8 @@ function render(seed, nc0, NF) {     // frames of the battle menu with the flowe
       tn.value = 5; tn.dispatchEvent(new Event('change')); hp.value = 12; hp.dispatchEvent(new Event('change'));
       const b = window.hcxPlan('route5'); const s5 = document.getElementById('hc-status').textContent;
       on.checked = false; on.dispatchEvent(new Event('change')); hp.value = 50; hp.dispatchEvent(new Event('change'));
-      return { a: a && { goal: a.goal, mean: a.mean }, b: b && { goal: b.goal, g: b.g }, got: document.getElementById('hc-lr-got').value, s1: s1.slice(s1.indexOf('Route turn'), s1.indexOf('Route turn') + 160), s5: /last bounce turn: plan exactly 7\+/.test(s5) }; });
-    ok(!!rm && rm.a && rm.a.goal === 'mean' && rm.b && rm.b.goal === 7 && rm.b.g === 7 && rm.s5 && rm.got !== '', '3. Lakilester route mode in the page: ' + JSON.stringify(rm)); }
+      return { a: a && { goal: a.goal, g: a.g, why: a.need && a.need.why }, b: b && { goal: b.goal, g: b.g }, got: document.getElementById('hc-lr-got').value, s1: s1.slice(s1.indexOf('Route turn'), s1.indexOf('Route turn') + 160), s5: /needs 7 bounces this turn/.test(s5) }; });
+    ok(!!rm && rm.a && rm.a.goal === 'route' && rm.a.why === 'route' && rm.a.g >= 5 && rm.a.g <= 10 && rm.b && rm.b.goal === 'route' && rm.b.g === 7 && rm.s5 && rm.got !== '', '3. Lakilester route (Route test mode) in the page: ' + JSON.stringify(rm)); }
   // Blooper in the page: shine taps of a known seed -> hcxShine -> the workers' shine search over all seeds -> lock
   { const seed = 0x13579bdf, fms2 = fms; let s = seed, nc = 0; const taps = [], coinF = [];
     for (let f = 0; taps.length < 34; f++) { if (f === nc) { s = R.adv(s); const sh = s >= R.SHINE_MIN; if (sh) { taps.push(200000 + f * fms2 + 6 * fms2); coinF.push(f); } nc += sh ? 48 : 24; } s = R.adv(s); }

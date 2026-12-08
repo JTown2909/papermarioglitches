@@ -19,14 +19,22 @@ const HC_BOSSES = {
   blooper: { name: 'Blooper', supported: false, why: 'Blooper is not in High Caps yet: its seed comes from the coin alone (no Super Charge). Until it lands here, use the older High Power Bounce Manipulator page for Blooper (coin lock on the Power Bounce target screen, verified in the emulator up to a 20 cap): high_power_bounce_manipulator.html, built by powerbounce/build_hpbm.py in the same tools folder.' },
   laki: { name: 'Lakilester', supported: false, why: 'Lakilester is not in High Caps yet: the Flower Fields fight\'s seed read (the background flowers) and his Power Bounce model are being worked out.' }
 };
-const HC_KEY = 'settings-v1'     /* (stored as hc-settings-v1: the page's storage adds 'hc-') */, HC_TARGETS = ['auto'].concat(Array.from({ length: 26 }, (_, i) => String(i + 5)));
+const HC_KEY = 'settings-v1'     /* (stored as hc-settings-v1: the page's storage adds 'hc-') */, HC_TARGETS = ['route', 'auto'].concat(Array.from({ length: 26 }, (_, i) => String(i + 5)));
+/* the two modes: 'route' (Route test: the shortest time that still gets the bounces the route needs, high_caps/hc_route.js) and 'max'
+ * (Max: the highest bounce, however long the wait, high_caps/hc_max.js) */
+const HC_MODES = { route: 'Route test: the soonest frame that gets the bounces this turn needs (Bounces needed), at Best chance with your press spread.',
+  max: 'Max: the highest bounce the page can find, however long you wait (up to the horizon); speed does not matter.' };
+function hcMode() { const e = hcEl('hc-mode'); return e && e.value === 'max' ? 'max' : 'route'; }
 const hcEl = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
 function hcBoss() { const e = hcEl('hc-boss'); return e ? e.value : 'fb2'; }
-function hcTarget() { const e = hcEl('hc-target'); return e && e.value !== 'auto' ? Math.max(2, parseInt(e.value, 10) || 7) : 'auto'; }
+/* 'route' (from the HP / the route: hcRouteNeed), 'auto' (the highest cap at Best chance) or a number */
+function hcTarget() { const e = hcEl('hc-target'); if (!e) return 'route'; if (e.value === 'auto' || e.value === 'route') return e.value; return Math.max(2, parseInt(e.value, 10) || 7); }
+/* phase 2's need in Route mode: the kill (Enemy HP left, first-hit damage) or the route's 6+ */
+function hcFb2Need() { const hp = hcHp(); if (hp === Infinity) return 6; let n = 0, t = 0; const d0 = hcDmg0(); while (t < hp && n < 200) { t += Math.max(1, d0 - n); n++; } return Math.max(2, n); }
 function hcHp() { const e = hcEl('hc-hp'), v = e ? parseInt(e.value, 10) : 0; return v > 0 ? v : Infinity; }
 function hcDmg0() { const e = hcEl('hc-dmg0'), v = e ? parseInt(e.value, 10) : 15; return v > 0 ? v : 15; }
 function hcWin() { const e = hcEl('hc-win'), v = e ? parseFloat(e.value) : 10; return v >= 1 ? Math.min(60, v) : 10; }
-function hcGoal() { const t = hcTarget(); return t === 'auto' ? ((typeof FB2 !== 'undefined' && FB2.hcG) || 7) : t; }
+function hcGoal() { const t = hcTarget(); return t === 'auto' ? ((typeof FB2 !== 'undefined' && FB2.hcG) || 7) : t === 'route' ? hcFb2Need() : t; }
 /* the press spread as fb2PlanT7 uses it: the learned one (press_spread.js), kept to +-2 frames */
 function hcPD() { const P0 = typeof psPD === 'function' ? psPD() : PRESS_ERR, P1 = P0.filter(([d]) => Math.abs(d) <= 2), z = P1.reduce((a, [, q]) => a + q, 0); return P1.map(([d, q]) => [d, q / z]); }
 /* Auto: the highest cap G whose best frame in [from, from + W] reaches Best chance with the spread, over states whose rows are already
@@ -64,11 +72,13 @@ function hcShow() {
   const el = hcEl('hc-status'); if (!el) return;
   const B = HC_BOSSES[hcBoss()] || HC_BOSSES.fb2;
   { const lr = hcEl('hc-live-row'); if (lr) lr.hidden = !B.live; }
+  { const m = hcMode(), md = hcEl('hc-mode-desc'); if (md) md.innerHTML = '<b>' + (m === 'max' ? 'Max mode' : 'Route test mode') + '</b>: ' + HC_MODES[m].replace(/^[^:]*: /, '');
+    for (const e of document.querySelectorAll('.hc-only-route')) e.hidden = m !== 'route'; for (const e of document.querySelectorAll('.hc-only-max')) e.hidden = m !== 'max'; }
   if (B.live && typeof window.hcxStatus === 'function') { el.innerHTML = window.hcxStatus(); return; }
   if (!B.supported) { el.innerHTML = '<b>' + B.name + ':</b> ' + B.why; return; }
   const pc = x => Math.round(100 * x) + '%', T = typeof FB2 !== 'undefined' && FB2.on ? FB2.t7 : null, P = T && T.plan;
-  const tg = hcTarget() === 'auto' ? 'Auto (now ' + hcGoal() + ')' : String(hcTarget()), hp = hcHp() === Infinity ? 'no HP limit' : 'kill at ' + hcHp() + ' HP';
-  let h = '<b>Final Bowser phase 2</b> · target cap ' + tg + ' · ' + hp + ', first hit ' + hcDmg0() + '.';
+  const tg = hcTarget() === 'auto' ? 'Auto (now ' + hcGoal() + ')' : hcTarget() === 'route' ? hcGoal() + ' (' + (hcHp() === Infinity ? 'the route\'s 6+' : 'the kill') + ')' : String(hcTarget()), hp = hcHp() === Infinity ? 'no HP limit' : 'kill at ' + hcHp() + ' HP';
+  let h = '<b>Final Bowser phase 2</b> · ' + (hcMode() === 'max' ? 'Max mode (the panel below plans; the route plan stands down)' : 'needs ' + tg + ' bounces') + ' · ' + hp + ', first hit ' + hcDmg0() + '.';
   if (!FB2 || !FB2.on) h += '<br>Do the turn before the Power Bounce as the route\'s T6: Super Charge (its rays lock the seed), Lakilester\'s Do Nothing on the beep (Close Call). Then go to the Power Bounce target screen and wait for the beeps.';
   else if (!P) h += '<br>Locked. The Power Bounce plan comes on its target screen.';
   else if (P.none) h += '<br>No beep yet (' + P.none + ').';
@@ -77,22 +87,23 @@ function hcShow() {
   el.innerHTML = h;
 }
 function hcLoad() { try { return JSON.parse(localStorage.getItem(HC_KEY) || '{}') || {}; } catch (e) { return {}; } }
-function hcSave() { try { localStorage.setItem(HC_KEY, JSON.stringify({ boss: hcBoss(), target: hcEl('hc-target').value, hp: hcEl('hc-hp').value, dmg0: hcEl('hc-dmg0').value, win: hcEl('hc-win').value })); } catch (e) {} }
+function hcSave() { try { localStorage.setItem(HC_KEY, JSON.stringify({ boss: hcBoss(), target: hcEl('hc-target').value, hp: hcEl('hc-hp').value, dmg0: hcEl('hc-dmg0').value, win: hcEl('hc-win').value, mode: hcMode(), turnS: (hcEl('hc-turn-s') || {}).value })); } catch (e) {} }
 function hcInit() {
   if (!HC_PAGE) return;
   document.title = 'High Caps';
   { const a = document.querySelector('h1 .ct-charge'), b = document.querySelector('h1 .ct-time'); if (a) a.textContent = 'High '; if (b) b.textContent = 'Caps'; }
   { const c = document.querySelector('.cat-row'); if (c) c.hidden = true; }
   const P = hcEl('hc-panel'); if (P) P.hidden = false;
-  const ts = hcEl('hc-target'); if (ts && ts.options.length < 2) for (const v of HC_TARGETS.slice(1)) { const o = document.createElement('option'); o.value = v; o.textContent = v + '+'; ts.appendChild(o); }
+  const ts = hcEl('hc-target'); if (ts && ts.options.length < 3) for (const v of HC_TARGETS.slice(2)) { const o = document.createElement('option'); o.value = v; o.textContent = v + '+'; ts.appendChild(o); }
   const S = hcLoad(); if (S.boss && HC_BOSSES[S.boss]) hcEl('hc-boss').value = S.boss; if (S.target && HC_TARGETS.includes(S.target)) ts.value = S.target; if (S.hp != null) hcEl('hc-hp').value = S.hp; if (S.dmg0 != null) hcEl('hc-dmg0').value = S.dmg0; if (S.win != null) hcEl('hc-win').value = S.win;
-  for (const id of ['hc-boss', 'hc-target', 'hc-hp', 'hc-dmg0', 'hc-win']) hcEl(id).addEventListener('change', () => { hcSave(); if (typeof FB2 !== 'undefined') FB2.hcG = null; hcShow(); if (typeof fb2PlanT7 === 'function' && FB2.on && FB2.t7) fb2PlanT7(); });
+  if (S.mode && hcEl('hc-mode')) hcEl('hc-mode').value = S.mode; if (S.turnS != null && hcEl('hc-turn-s')) hcEl('hc-turn-s').value = S.turnS;
+  for (const id of ['hc-boss', 'hc-target', 'hc-hp', 'hc-dmg0', 'hc-win', 'hc-mode', 'hc-turn-s'].filter(hcEl)) hcEl(id).addEventListener('change', () => { hcSave(); if (typeof FB2 !== 'undefined') FB2.hcG = null; hcShow(); if (typeof fb2PlanT7 === 'function' && FB2.on && FB2.t7) fb2PlanT7(); });
   // the route: phase 2's T6 turn (the Super Charge that locks, then the Do Nothing), then the Power Bounce
   try { const R0 = RT(), i = R0.findIndex(s => s.turn === 'fb2_k' && !s.nb && !s.b7 && !s.backup); if (i >= 0 && typeof setStep === 'function') setStep(i); } catch (e) { slog('hcInitError', { msg: String(e && e.message || e).slice(0, 120) }); }
   hcShow(); setInterval(hcShow, 1000);
 }
 if (HC_PAGE) setTimeout(hcInit, 0);
-if (typeof window !== 'undefined') window.__hc = { HC_BOSSES, hcBoss, hcTarget, hcHp, hcDmg0, hcGoal, hcAutoG, hcDist, hcWin, hcPlanGeneric, hcShow, on: HC_PAGE };
+if (typeof window !== 'undefined') window.__hc = { HC_BOSSES, HC_MODES, hcMode, hcFb2Need, hcBoss, hcTarget, hcHp, hcDmg0, hcGoal, hcAutoG, hcDist, hcWin, hcPlanGeneric, hcShow, on: HC_PAGE };
 /* the full 320x240 game raster in 0..1 capture units (chgMap), for the flower tracker */
 function hcGameBox() { const [SX, OX, SY, OY] = chgMap(); return { x: OX / 1280, y: OY / 720, w: 320 * SX / 1280, h: 240 * SY / 720 }; }
 if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => sample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => playBeeps(t, n, g), cancelBeeps: o => cancelBeeps(o),

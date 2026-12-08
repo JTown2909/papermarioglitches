@@ -69,6 +69,13 @@
       const route = lakiParseRoute(R.text), g = lakiRouteGoal(route, R.turn, hp()), win = G.__hc ? G.__hc.hcWin() : 5;
       const t = route[R.turn - 1], pk = lakiRoutePKill(route, R.turn, hp(), Math.min(win, 10));
       if (!t) return '<br><b>Route:</b> past the last turn (' + route.length + '). Lakilester HP ' + hp() + '.';
+      // Route test mode (hc_route.js): this turn's need from the time-optimal plan, P(down by the last turn) and the expected time
+      if (G.HCROUTE && G.__hc && G.__hc.hcMode && G.__hc.hcMode() === 'route' && G.__hc.hcTarget() === 'route') {
+        const ts = parseFloat((document.getElementById('hc-turn-s') || {}).value) || 15, edge = (G.__hcPage ? G.__hcPage.num('zwedge') : 0.4) || 0.4;
+        const dp = G.HCROUTE.lakiRouteDP(route, R.turn, hp(), edge, ts);
+        return '<br><b>Route turn ' + R.turn + ' of ' + route.length + '</b> · Lakilester HP ' + hp() + ' · ' + (t.m === 'B' ? 'needs ' + dp.K + ' bounces this turn (fastest plan: ' + dp.plan.map(k => (k == null ? '-' : k)).join(' / ') + ')' : 'no Power Bounce this turn (' + (t.p ? 'Sushie ' + t.p : 'nothing') + ')')
+          + ' · P(down by turn ' + route.length + ') about ' + Math.round(100 * dp.pWin) + '% · expected time to the kill about ' + Math.round(dp.exp) + ' s (extra turn ' + ts + ' s).';
+      }
       let s = '<br><b>Route turn ' + R.turn + ' of ' + route.length + '</b> · Lakilester HP ' + hp() + ' · ';
       s += t.m === 'B' ? (g.mode === 'cap' ? 'last bounce turn: plan exactly ' + g.K + '+ (the kill needs ' + g.need + ' after Sushie\'s ' + route.slice(R.turn - 1).reduce((a, x) => a + x.p, 0) + ')' : 'plan the most bounces on average (' + g.bounceTurns + ' bounce turns left, ' + g.need + ' bounce damage needed)')
         : 'no Power Bounce this turn (' + (t.p ? 'Sushie ' + t.p : 'nothing') + ')';

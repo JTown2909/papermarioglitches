@@ -213,3 +213,28 @@ Expected best caps (simulated, random states; "spread" = the highest K with P >=
 
 Not verified: on console (no Max-mode run yet); phase 2's numbers use powerbounce/fb2model.js rules without the route state's
 20-frame effect cycle.
+
+## Route test and Max modes
+
+The panel's **Mode** switch picks one of two goals (saved with the High Caps settings; Route test by default):
+
+- **Route test** (`high_caps/hc_route.js`): the shortest time that still gets the bounces the turn needs. The need comes
+  from *Bounces needed*: a number, or "From Enemy HP / the route" (default): phase 2 takes the kill from Enemy HP left and
+  first-hit damage (6+ with no HP set, as the route), Blooper the kill, Lakilester the route plan below (or the kill).
+  The plan is the **soonest** frame (from now + the reaction lead) whose chance of K+ with the learned press spread reaches
+  Best chance, looking up to *Look ahead*; if none, the frame with the least `wait + (1 - P) x Extra turn` within 60 s
+  (*Extra turn costs*, default 15 s: the enemy's and partner's turn a miss adds). The status says
+  "Needs K bounces this turn — soonest good frame in N s (P%)". Phase 2 keeps the timer's T7 planner, aimed at that need.
+- **Lakilester route** (laki_route.js's route text, Route test mode): `lakiRouteDP` chooses each bounce turn's K for the
+  least expected time to the kill: for each K the mean wait to a Best-chance frame and the bounce counts that come with it
+  (`LAKI_WAIT`: 600 random laki_model states, the fitted spread 7/23/38/27/5%, Best chance 0.3-0.8), an extra turn for every
+  turn that runs, and extra turns after the route's end if he still stands. It shows this turn's need, the plan for the rest,
+  P(down by the last turn) and the expected time. Default route at 50 HP, Best chance 0.5: needs 7 on turn 1 (plan
+  7/8/8/-/8), P(down by turn 5) about 19%, about 88 s; the last bounce turn at 12 HP (a Squirt 5 after) needs exactly 7.
+- **Max** (`high_caps/hc_max.js`): the highest bounce, whatever the wait: the horizon defaults to 60 minutes; "Best with your
+  press spread" takes the highest cap at Best chance over d-2..d+2, "Best possible (exact frame)" the pure highest. The kill
+  is the ceiling (shown: "Ceiling: the kill at N bounces"); the line "Highest cap within the horizon: K (P% with spread) in
+  mm:ss" sums it up. In Max mode the Lakilester / Blooper Plan button and phase 2's T7 plan stand down; only Max beeps.
+
+Tests: `test_high_caps_modes.js` (routePick, Route test on synthetic Blooper / Lakilester locks against blmodel / laki_model,
+lakiRouteDP, the page's switch, phase 2's need, Max's ceiling line).
