@@ -238,3 +238,136 @@ The panel's **Mode** switch picks one of two goals (saved with the High Caps set
 
 Tests: `test_high_caps_modes.js` (routePick, Route test on synthetic Blooper / Lakilester locks against blmodel / laki_model,
 lakiRouteDP, the page's switch, phase 2's need, Max's ceiling line).
+
+## Caps panel
+
+`hc_caps.js` (High Caps only; `build_page.py` adds it with `window.HC_CAPS_TABLES` from `caps_tables.json`). One button per cap K for the
+boss picked, shown before any lock and kept after:
+
+- **Per frame:** P(>= K) on one exact target-A frame. These are the pure roll odds: roll k is `rand_int(100)`, uniform on 0..100
+  (101 values), and passes while it is <= c_k, with c_0 = 200 v / 100 and c_{k+1} = floor(c_k v / 100); bounces = rolls passed + 2.
+  So P(>= K) = prod over k = 0..K-3 of min(1, (c_k + 1) / 101). v is the enemy's Power Bounce chance: Blooper 90 (97 with Dodge
+  Master), Lakilester 75, Final Bowser 60. It matches the bosses' models frame by frame (`test_high_caps_caps.js` 1) and does not
+  depend on damage: damage only changes how many star draws each hit takes, so it moves which frames are good, not how many.
+- **Wait:** median and 90th percentile from a lock to the first frame with >= K.
+  - Blooper and phase 2: `powerbounce/ladder_tables.txt` (ladder.c, 2000 states, 2 h each).
+  - Lakilester: `caps_laki_sim.js` (4 x 150 states, 10 min each), pooled by `caps_gen.js`.
+  - Beyond the measured caps: the geometric wait times the last measured ratio (good frames come in small clusters, so waits run a
+    little longer than one try per frame).
+- **With spread:** P(>= K) aiming at that soonest frame with the learned press spread. On time it is a sure K; one or two frames off
+  counts the measured chance that those neighbours also give K (`n1`, `n2`). The frame before the soonest one is below K by
+  construction, so high caps sit near the on-time share (about 38% with the runner's fitted spread).
+- **Kill:** with Enemy HP left set (0 = no limit, the default), caps past the kill are disabled.
+- **Clicking:** Route test sets Bounces needed to K. Max aims at the soonest frame whose cap (for its aim) reaches K; click again or
+  "Highest" to go back to the highest cap.
+- **Facts box:** the guaranteed caps, per-frame odds and waits, the all-seed search results, and the in-fight HP ceilings.
+
+Defaults: Enemy HP 0 (no limit) for every boss. First-hit damage 1 for Blooper and Lakilester (Normal Boots), 3 for phase 2 (Ultra
+Boots); +2 a Charge, +3 a Super Charge.
+
+### Corrected phase 2 facts (value 60)
+
+- Per frame (one exact frame, any seed state): 10+ is 1 in 334,000 (median wait 2 h), 11+ 1 in 17 million (about 4 days),
+  **12+ 1 in 1.7 billion (about 14 months)**, 13+ 1 in 170 billion (about 120 years).
+  The older step-up table's 12 at 2.3e-9 (about 4 months) came from one hit in 4.3e8 scanned frames; the exact product is 5.9e-10.
+- Per seed: the all-seed searches (4.3 billion seeds × confirm delays 0-127, `powerbounce/pb12.c`) found 12 (192a7c5a, delay 3) and
+  13 (038c7d04, delay 119), both emulator-verified. That matches the odds: about 2.5 of the 4.3 billion seeds reach 12 at a given
+  delay, and a 13 turns up about once in 40 delays. These are seeds you would have to be on; waiting does not reach them.
+- In a real fight Bowser starts phase 2 with 99 HP and the chain stops at the kill:
+
+  | First-hit damage | Kill on bounce |
+  |---|---|
+  | 3 (Ultra Boots, no Charge) | 96 |
+  | 6 | 84 |
+  | 9 | 63 |
+  | 15 (four Super Charges) | 9 |
+
+  Each Charge or Super Charge lowers that ceiling.
+
+### Tables (spread column with the runner's fitted spread −2 7%, −1 23%, 0 38%, +1 27%, +2 5%)
+
+**Blooper (value 90)**
+
+| K | per frame | wait median | wait 90% | with spread* | source |
+|---|---|---|---|---|---|
+| 8+ | every frame | at once | at once | 98% | measured |
+| 9+ | 94% | at once | at once | 93% | measured |
+| 10+ | 79% | at once | at once | 81% | measured |
+| 11+ | 60% | at once | at once | 67% | measured |
+| 12+ | 40% | at once | at once | 56% | measured |
+| 13+ | 24% | at once | at once | 48% | measured |
+| 14+ | 13% | at once | at once | 43% | measured |
+| 15+ | 6% | at once | 1 s | 40% | measured |
+| 16+ | 3% | at once | 3 s | 39% | measured |
+| 17+ | 1% | 2 s | 9 s | 39% | measured |
+| 18+ | 1 in 268 | 7 s | 24 s | 38% | measured |
+| 19+ | 1 in 873 | 23 s | 77 s | 38% | measured |
+| 20+ | 1 in 3,151 | 73 s | 4 min | 38% | measured |
+| 21+ | 1 in 13k | 5 min | 17 min | 38% | measured |
+| 22+ | 1 in 58k | 22 min | 72 min | 38% | measured |
+| 23+ | 1 in 311k | 2.0 h | 6.3 h | 38% | measured median |
+| 24+ | 1 in 1.8 million | 12 h | 38 h | 38% | from the odds |
+| 25+ | 1 in 12 million | 3 days | 11 days | 38% | from the odds |
+| 26+ | 1 in 97 million | 26 days | 3 months | 38% | from the odds |
+| 27+ | 1 in 886 million | 8 months | 2.1 years | 38% | from the odds |
+| 28+ | 1 in 9 billion | 6.5 years | 21 years | 38% | from the odds |
+| 29+ | 1 in 100 billion | 73 years | 234 years | 38% | from the odds |
+| 30+ | 1 in 1,268 billion | 920 years | 2,952 years | 38% | from the odds |
+
+**Blooper, Dodge Master (97)**
+
+| K | per frame | wait median | wait 90% | with spread* | source |
+|---|---|---|---|---|---|
+| 22+ | every frame | at once | at once | 98% | measured |
+| 23+ | 97% | at once | at once | 95% | measured |
+| 24+ | 91% | at once | at once | 90% | measured |
+| 25+ | 83% | at once | at once | 84% | measured |
+| 26+ | 73% | at once | at once | 77% | measured |
+| 27+ | 62% | at once | at once | 69% | measured |
+| 28+ | 51% | at once | at once | 63% | measured |
+| 29+ | 41% | at once | at once | 56% | measured |
+| 30+ | 31% | at once | at once | 51% | measured |
+| 31+ | 23% | at once | at once | 48% | measured |
+| 32+ | 16% | at once | at once | 45% | measured |
+| 33+ | 11% | at once | at once | 43% | measured |
+| 34+ | 7% | at once | 1 s | 41% | measured |
+| 35+ | 4% | at once | 2 s | 40% | measured |
+| 36+ | 3% | at once | 3 s | 39% | measured |
+| 37+ | 2% | 2 s | 6 s | 39% | measured |
+| 38+ | 1 in 117 | 3 s | 11 s | 38% | measured |
+| 39+ | 1 in 214 | 5 s | 20 s | 38% | measured |
+| 40+ | 1 in 408 | 11 s | 37 s | 38% | measured |
+
+**Lakilester (75)**
+
+| K | per frame | wait median | wait 90% | with spread* | source |
+|---|---|---|---|---|---|
+| 4+ | every frame | at once | at once | 98% | from the odds |
+| 5+ | 84% | at once | at once | 90% | measured |
+| 6+ | 53% | at once | at once | 71% | measured |
+| 7+ | 25% | at once | at once | 54% | measured |
+| 8+ | 9% | at once | at once | 41% | measured |
+| 9+ | 2% | at once | 4 s | 39% | measured |
+| 10+ | 1 in 209 | 5 s | 17 s | 38% | measured |
+| 11+ | 1 in 1,408 | 34 s | 2 min | 38% | measured |
+| 12+ | 1 in 13k | 5 min | 17 min | 38% | measured median |
+| 13+ | 1 in 163k | 63 min | 3.5 h | 38% | from the odds |
+| 14+ | 1 in 2.7 million | 18 h | 2 days | 38% | from the odds |
+| 15+ | 1 in 69 million | 18 days | 2 months | 38% | from the odds |
+| 16+ | 1 in 2.3 billion | 20 months | 5.7 years | 38% | from the odds |
+
+**Final Bowser phase 2 (60)**
+
+| K | per frame | wait median | wait 90% | with spread* | source |
+|---|---|---|---|---|---|
+| 3+ | every frame | at once | at once | 98% | measured |
+| 4+ | 72% | at once | at once | 76% | measured |
+| 5+ | 31% | at once | at once | 51% | measured |
+| 6+ | 8% | at once | at once | 41% | measured |
+| 7+ | 1% | 2 s | 7 s | 39% | measured |
+| 8+ | 1 in 787 | 18 s | 64 s | 38% | measured |
+| 9+ | 1 in 13k | 6 min | 17 min | 38% | measured |
+| 10+ | 1 in 334k | 2.0 h | 7.4 h | 38% | measured median |
+| 11+ | 1 in 17 million | 4 days | 15 days | 38% | from the odds |
+| 12+ | 1 in 1.7 billion | 14 months | 4.3 years | 38% | from the odds |
+| 13+ | 1 in 172 billion | 117 years | 433 years | 38% | from the odds |

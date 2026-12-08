@@ -175,8 +175,8 @@ details[open] summary { margin-bottom: 10px; }
       <label class="f">Boss<select id="hc-boss"><option value="fb2">Final Bowser phase 2</option><option value="blooper">Blooper</option><option value="laki">Lakilester</option></select></label>
       <label class="f hc-only-route">Bounces needed<select id="hc-target"><option value="route">From Enemy HP / the route</option><option value="auto">Highest at Best chance</option></select><small>Normal Boots: 1 damage a bounce.</small></label>
       <label class="f hc-only-route">Extra turn costs (s)<input id="hc-turn-s" type="number" min="1" max="120" step="1" value="15"><small>The enemy's and partner's turn: what a miss costs.</small></label>
-      <label class="f">Enemy HP left (0 = ignore)<input id="hc-hp" type="number" min="0" step="1" value="0"><small>The bounce that kills ends the try.</small></label>
-      <label class="f">First-hit damage<input id="hc-dmg0" type="number" min="1" step="1" value="15"><small>Final Bowser after four Super Charges: 15.</small></label>
+      <label class="f">Enemy HP left (0 = no limit)<input id="hc-hp" type="number" min="0" step="1" value="0"><small>Optional: in a real fight the chain stops at the kill (unless the enemy's HP is raised, e.g. with cheats).</small></label>
+      <label class="f">First-hit damage<input id="hc-dmg0" type="number" min="1" step="1" value="3"><small>Power Bounce first hit: Normal Boots 1, Super 2, Ultra 3; +2 a Charge, +3 a Super Charge (then -1 a hit, at least 1).</small></label>
       <label class="f hc-only-route">Look ahead (s)<input id="hc-win" type="number" min="1" max="60" step="1" value="10"><small>How far to look for a frame at Best chance before trading off (up to 60 s).</small></label>
     </div>
     <div class="row" id="hc-live-row" style="gap:12px; flex-wrap:wrap; margin-top:8px" hidden>
@@ -196,6 +196,7 @@ details[open] summary { margin-bottom: 10px; }
       <label class="f">Aim for<select id="hc-max-mode"><option value="spread">Best with your press spread</option><option value="perfect">Best possible (exact frame)</option></select></label>
       <button type="button" id="hc-max-skip">Skip to the next candidate</button>
     </div>
+    <div id="hc-caps" class="note" style="margin-top:8px"></div>
     <div id="hc-max-out" class="note" style="margin-top:6px" hidden></div>
     <div id="hc-status" class="note" style="margin-top:8px" role="status" aria-live="polite"></div>
   </section>

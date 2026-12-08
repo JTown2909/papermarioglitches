@@ -213,10 +213,8 @@
     document.addEventListener('keydown', e => { if (e.code === 'Space' && (boss() === 'laki' || boss() === 'blooper') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); hcxPlan('space'); } });
     const dm = $('hc-dm'); if (dm) { const v = LS('dm'); dm.checked = !!v; G.hcxDM = dm.checked; dm.addEventListener('change', () => { G.hcxDM = dm.checked; LS('dm', dm.checked); }); }
     for (const k in CFG_IDS) { const e = $(CFG_IDS[k]); if (!e) continue; const v = LS('f-' + k); if (v != null) e.value = v; e.addEventListener('change', () => { LS('f-' + k, e.value); resetLaki('Detection settings changed.'); }); }
-    // per-boss defaults when the boss changes: HP 50 (Lakilester) / 30 (Blooper), first hit 1 if it still holds phase 2's 15
-    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { const hp = $('hc-hp'), dg = $('hc-dmg0');
-      if (bs.value === 'laki' || bs.value === 'blooper') { if (hp && (+hp.value === 0 || +hp.value === 30 || +hp.value === 50)) hp.value = bs.value === 'laki' ? 50 : 30; if (dg && +dg.value === 15) dg.value = 1; hp && hp.dispatchEvent(new Event('change')); }
-      resetLaki(''); resetBlooper(''); X.plan = null; });
+    // Enemy HP stays as set (0 = no limit: High Caps is about the pure caps); the first-hit damage default follows the boss (hc_caps.js)
+    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { resetLaki(''); resetBlooper(''); X.plan = null; });
   }, 0);
   const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);

@@ -135,8 +135,15 @@
     const caps = c.mode === 'perfect' ? MX.capP : MX.capS;
     MX.cand = soonest(caps, iFrom, n).slice(0, 10).map(x => { const d = MX.base - 2 + x.k, r = capsAt(MX.rows, MX.w, x.k, pd, edge);
       return { d, K: x.K, eta: (b.pressT(d) - now) / 1000, pS: r.pS, pSK: c.mode === 'perfect' ? r.pPs : r.pS, pPK: c.mode === 'perfect' ? r.pP : r.pSp }; });
+    const pick = G.hcCapPick;
+    if (pick) { // the Caps panel's pick: the soonest frame whose cap (this aim) reaches it
+      let k = -1; for (let i = iFrom; i < n; i++) if (caps[i] >= pick) { k = i; break; }
+      if (k < 0) { MX.target = null; MX.msg = 'No ' + pick + '+ frame in what is worked out yet.'; return; }
+      const d = MX.base - 2 + k, r = capsAt(MX.rows, MX.w, k, pd, edge);
+      MX.target = { auto: false, picked: true, d, K: caps[k], eta: (b.pressT(d) - now) / 1000, pS: r.pS, pSK: c.mode === 'perfect' ? r.pPs : r.pS, pPK: c.mode === 'perfect' ? r.pP : r.pSp };
+      if (!MX.cand.some(x => x.d === d)) MX.cand.push(Object.assign({}, MX.target)); return; }
     const keep = MX.target && MX.cand.find(x => x.d === MX.target.d);
-    if (!keep || MX.target.auto) MX.target = MX.cand.length ? Object.assign({ auto: true }, MX.cand[0]) : null;
+    if (!keep || MX.target.auto || MX.target.picked) MX.target = MX.cand.length ? Object.assign({ auto: true }, MX.cand[0]) : null;
     else Object.assign(MX.target, keep);
   }
   function beepTick(b) {
@@ -156,7 +163,9 @@
     else {
       const sc = MX.H ? Math.min(1, MX.filled / (MX.H + 3)) : 0;
       h += 'Worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' (' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + '). Sit on the Power Bounce target screen without pressing anything until the beeps.';
-      if (b.id === 'fb2' && b.ctx.dmg0 > 3) h += '<br><b>Phase 2 note:</b> with first-hit damage ' + b.ctx.dmg0 + ' the kill ends the chain early (80 HP: about 7 bounces at 15). A high cap needs a low first hit (set First-hit damage, and Enemy HP left).';
+      if (b.id === 'fb2' && b.ctx.dmg0 > 3 && b.ctx.hp < Infinity) h += '<br><b>Phase 2 note:</b> with first-hit damage ' + b.ctx.dmg0 + ' and ' + b.ctx.hp + ' HP the kill ends the chain at bounce ' + killHits(b.ctx.hp, b.ctx.dmg0) + '.';
+      if (G.hcCapPick) h += '<br><b>Aiming at the soonest frame with ' + G.hcCapPick + '+ (picked on the Caps panel; click it again or Highest to go back to the highest cap).</b>';
+      if (G.hcCapPick && !MX.target && MX.msg) h += ' ' + MX.msg;
       const T = MX.target, hiC = MX.cand.length ? MX.cand[0] : null;
       if (hiC) h += '<br><b>Highest cap within the horizon: ' + hiC.K + ' (' + pc(hiC.pSK) + ' with your spread, ' + pc(hiC.pPK) + ' perfect) in ' + mmss(hiC.eta) + '.</b>';
       if (T) h += '<br><b>Target: ' + T.K + '+ bounces in ' + mmss(T.eta) + '</b> (frame ' + T.d + '): ' + pc(T.pSK) + ' with your spread, ' + pc(T.pPK) + ' perfect press.' + (MX.beeped === T.d ? ' <b>Beeping: press A on the last beep.</b>' : '');

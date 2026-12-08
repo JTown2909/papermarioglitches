@@ -32,7 +32,7 @@ function hcTarget() { const e = hcEl('hc-target'); if (!e) return 'route'; if (e
 /* phase 2's need in Route mode: the kill (Enemy HP left, first-hit damage) or the route's 6+ */
 function hcFb2Need() { const hp = hcHp(); if (hp === Infinity) return 6; let n = 0, t = 0; const d0 = hcDmg0(); while (t < hp && n < 200) { t += Math.max(1, d0 - n); n++; } return Math.max(2, n); }
 function hcHp() { const e = hcEl('hc-hp'), v = e ? parseInt(e.value, 10) : 0; return v > 0 ? v : Infinity; }
-function hcDmg0() { const e = hcEl('hc-dmg0'), v = e ? parseInt(e.value, 10) : 15; return v > 0 ? v : 15; }
+function hcDmg0() { const e = hcEl('hc-dmg0'), v = e ? parseInt(e.value, 10) : 3; return v > 0 ? v : 3; }
 function hcWin() { const e = hcEl('hc-win'), v = e ? parseFloat(e.value) : 10; return v >= 1 ? Math.min(60, v) : 10; }
 function hcGoal() { const t = hcTarget(); return t === 'auto' ? ((typeof FB2 !== 'undefined' && FB2.hcG) || 7) : t === 'route' ? hcFb2Need() : t; }
 /* the press spread as fb2PlanT7 uses it: the learned one (press_spread.js), kept to +-2 frames */
@@ -77,9 +77,9 @@ function hcShow() {
   if (B.live && typeof window.hcxStatus === 'function') { el.innerHTML = window.hcxStatus(); return; }
   if (!B.supported) { el.innerHTML = '<b>' + B.name + ':</b> ' + B.why; return; }
   const pc = x => Math.round(100 * x) + '%', T = typeof FB2 !== 'undefined' && FB2.on ? FB2.t7 : null, P = T && T.plan;
-  const tg = hcTarget() === 'auto' ? 'Auto (now ' + hcGoal() + ')' : hcTarget() === 'route' ? hcGoal() + ' (' + (hcHp() === Infinity ? 'the route\'s 6+' : 'the kill') + ')' : String(hcTarget()), hp = hcHp() === Infinity ? 'no HP limit' : 'kill at ' + hcHp() + ' HP';
+  const tg = hcTarget() === 'auto' ? 'Auto (now ' + hcGoal() + ')' : hcTarget() === 'route' ? hcGoal() + ' (' + (hcHp() === Infinity ? '6+ with no HP set' : 'the kill') + ')' : String(hcTarget()), hp = hcHp() === Infinity ? 'no HP limit' : 'kill at ' + hcHp() + ' HP';
   let h = '<b>Final Bowser phase 2</b> · ' + (hcMode() === 'max' ? 'Max mode (the panel below plans; the route plan stands down)' : 'needs ' + tg + ' bounces') + ' · ' + hp + ', first hit ' + hcDmg0() + '.';
-  if (!FB2 || !FB2.on) h += '<br>Do the turn before the Power Bounce as the route\'s T6: Super Charge (its rays lock the seed), Lakilester\'s Do Nothing on the beep (Close Call). Then go to the Power Bounce target screen and wait for the beeps.';
+  if (!FB2 || !FB2.on) h += '<br>To lock: use Super Charge (its rays lock the seed), then a turn with Lakilester\'s Do Nothing on the beep (Bowser\'s attack misses: a Close Call). Then go to the Power Bounce target screen and wait for the beeps.';
   else if (!P) h += '<br>Locked. The Power Bounce plan comes on its target screen.';
   else if (P.none) h += '<br>No beep yet (' + P.none + ').';
   else if (P.hc) { const K = P.g, row = k => (P.hc.p[k] != null ? pc(P.hc.p[k]) : '0%') + ' (perfect ' + (P.hc.pp[k] != null ? pc(P.hc.pp[k]) : '0%') + ')';

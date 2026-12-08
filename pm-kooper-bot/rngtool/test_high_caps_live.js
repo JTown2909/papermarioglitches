@@ -68,7 +68,7 @@ function render(seed, nc0, NF) {     // frames of the battle menu with the flowe
   await p.goto('file://' + HC); await p.waitForTimeout(500);
   const st = await p.evaluate(() => { const g = id => document.getElementById(id), pick = v => { g('hc-boss').value = v; g('hc-boss').dispatchEvent(new Event('change')); window.__hc.hcShow(); return { s: g('hc-status').textContent, row: !g('hc-live-row').hidden, hp: g('hc-hp').value, d: g('hc-dmg0').value }; };
     return { laki: pick('laki'), bl: pick('blooper'), fb2: pick('fb2'), lakiBack: pick('laki') }; });
-  ok(/flowers/.test(st.laki.s) && st.laki.row && st.laki.hp === '50' && /coin/.test(st.bl.s) && st.bl.row && !st.fb2.row, '3. the page: Lakilester / Blooper instructions and live row, HP defaults ' + JSON.stringify({ l: st.laki.s.slice(0, 70), b: st.bl.s.slice(0, 60), hp: st.laki.hp, d: st.laki.d }));
+  ok(/flowers/.test(st.laki.s) && st.laki.row && st.laki.hp === '0' && /coin/.test(st.bl.s) && st.bl.row && !st.fb2.row, '3. the page: Lakilester / Blooper instructions and live row, HP stays 0 (no limit) ' + JSON.stringify({ l: st.laki.s.slice(0, 70), b: st.bl.s.slice(0, 60), hp: st.laki.hp, d: st.laki.d }));
   // the pipeline on synthetic frames
   const seed = 0x51ed270b, nc0 = 13, R0 = render(seed, nc0, 330);
   await p.evaluate(fr => { window.__frames = fr.map(a => Uint8ClampedArray.from(a)); window.__fi = 0; window.__hcPage.sample = () => window.__frames[Math.min(window.__fi, window.__frames.length - 1)]; window.__hcPage.onTarget = () => false; }, R0.frames.map(a => Array.from(a)));
