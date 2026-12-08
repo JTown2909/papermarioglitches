@@ -109,16 +109,29 @@
     });
   }
   /* a later flower that a locked state does not predict rules that state out */
+  /* 12-08 console 16:57 ("never locked and kept resetting"): the lock's one state matched 12 coin shines in a row, then a single
+   * flower ruled it out and the read started over - 6 times. Those flowers were mostly short tracks (seen 16-41 frames: rise not
+   * fully seen, so the spawn frame and x are off) or a flower finishing late. A flower is now evidence: only tracks seen >= 30
+   * frames count, each state keeps a miss count (a hit clears it), and a state goes only after LAKI_MISS misses in a row (one more
+   * once coin shines confirm the lock); the lock is never thrown away while a state is left */
+  const LAKI_MISS = 3, LAKI_SEEN = 30;
   function prune() {
     const L = G.HCX.laki, fl = X.tracker.flowers(); if (!L || !fl.length) return;
-    const last = fl[fl.length - 1]; if (L.checked === last.f) return; L.checked = last.f;
+    L.done = L.done || new Set(); const fresh = fl.filter(o => !L.done.has(o.f + ':' + o.x)); if (!fresh.length) return;
+    for (const o of fresh) { L.done.add(o.f + ':' + o.x); if ((o.lifeSeen || 0) >= LAKI_SEEN) prune1(L, o); }
+  }
+  function prune1(L, last) {
     // the flower's frame on the lock's clock (re-fitted to the flowers seen: the console's real frame time over a long wait). 12-08
     // console: the tracker's spawn is +-2 frames and x +-6 off, so +-1.5 / 8 pruned the true state (16:16 log: 'from 1 to 0')
     const tObs = X.T0 + last.f * X.rate - (num('vlag') || 0), fm = (tObs - L.t0) / L.rate; let fmHit = null;
-    const keep = L.cands.filter(o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 2; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= 3.5) { const ok = Math.abs(x.x - last.x) <= 10; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; });
+    if (fm < Math.min(...L.cands.map(o => o.f0 || 0)) - 2) return;     // a flower from before the lock's first frame says nothing
+    const hit = o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 2; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= 3.5) { const ok = Math.abs(x.x - last.x) <= 10; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; };
+    for (const o of L.cands) { if (hit(o)) o.miss = 0; else o.miss = (o.miss || 0) + 1; }
     if (fmHit != null && L.anch && !(L.canch && L.canch.length)) { L.anch.push({ fm: fmHit, t: tObs }); if (L.anch.length > 200) L.anch.shift(); const k = hcxFitClock(L.anch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; } }
+    const lim = LAKI_MISS + ((L.canch && L.canch.length >= 3) ? 1 : 0), keep = L.cands.filter(o => (o.miss || 0) < lim);
+    slog('hcxLakiFlowerCheck', { f: last.f, x: last.x, seen: last.lifeSeen, misses: L.cands.map(o => o.miss || 0), lim });
     if (keep.length !== L.cands.length) slog('hcxLakiPrune', { from: L.cands.length, to: keep.length });
-    if (!keep.length) { resetLaki('A new flower fit none of the locked states: reading again.'); return; }
+    if (!keep.length) { resetLaki('Several new flowers in a row fit none of the locked states: reading again.'); return; }
     L.cands = keep;
   }
   /* 12-08 console 16:15 (true seed known): the tracker's spawns sit ~1-2.5 frames early, so a clock fitted to the flowers beeps
@@ -244,6 +257,6 @@
     // Enemy HP stays as set (0 = no limit: High Caps is about the pure caps); the first-hit damage default follows the boss (hc_caps.js)
     const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { resetLaki(''); resetBlooper(''); if (G.HCFB2X && G.HCFB2X.reset) G.HCFB2X.reset(''); X.plan = null; });
   }, 0);
-  const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock, lakiShines };
+  const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock, lakiShines, hcxLakiPrune1: (L, o, T0, rate) => { X.T0 = T0; X.rate = rate; prune1(L, o); return L; } };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,7 +10,26 @@
   G.hcxSetLock = (id, lock) => { HCX[id] = lock; };
   const H = () => (typeof hcDmg0 === 'function' ? { hcDmg0, hcHp } : (G.__hc || {}));
   const dmg0 = () => (H().hcDmg0 ? H().hcDmg0() : 1), hp = () => (H().hcHp ? H().hcHp() : Infinity);
-  const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + d * HCX[id].rate : 0) });
+  /* Press offset learned from the runner's own presses (12-08 console: Blooper 16:13 planned 164, pressed 165; 16:56 planned 170,
+   * pressed 172 - both found from the bounce count on the true seed, about 1.75 frames late). After each beeped plan the target-A
+   * bar hide is read (V.hudGone); it comes HC_PRESS_LAT ms after the beep's target time on an on-time press (fitted on those two:
+   * 297 / 306 ms at +1.4 / +1.7 frames). The mean of the last 8 errors (each clipped to +-3) moves the beeps earlier. */
+  const HC_PRESS_LAT = 250, PB_KEY = 'hc-pressbias-v1', PB_SEED = [1.4, 1.7];
+  const pbLoad = () => { try { const a = JSON.parse(localStorage.getItem(PB_KEY) || 'null'); return Array.isArray(a) ? a : PB_SEED.slice(); } catch (e) { return PB_SEED.slice(); } };
+  const pbBias = () => { if (G.__hcNoPressBias) return 0; const a = pbLoad().slice(-8); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; };
+  G.hcPressBias = pbBias;
+  G.hcPressErr = (hideT, tBeep, rate) => ((hideT - tBeep) - HC_PRESS_LAT) / (rate || 33.43);
+  G.hcPressLearn = err => { const a = pbLoad(); a.push(Math.max(-3, Math.min(3, err))); try { localStorage.setItem(PB_KEY, JSON.stringify(a.slice(-8))); } catch (e) {} return pbBias(); };
+  const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - pbBias()) * HCX[id].rate : 0) });
+  // watch the beeps and the following bar hide (page only)
+  if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__hcPbWatch) {
+    window.__hcPbWatch = true; let last = null, hide0 = 0;
+    const wrap = () => { const P = window.__hcPage; if (!P || P.__pbWrapped || typeof P.playBeeps !== 'function') return; const pb0 = P.playBeeps; P.__pbWrapped = true; window.__hcPbWrapped = true;     // (High Caps' beeps all go through __hcPage)
+      P.playBeeps = function (t) { const r = pb0.apply(this, arguments); if (r !== false && typeof t === 'number') last = { t, rate: (HCX.blooper || HCX.laki || {}).rate || 33.43 }; return r; }; };
+    setInterval(() => { try { wrap(); if (typeof V === 'undefined' || !V.hudGone || V.hudGone === hide0) return; hide0 = V.hudGone; if (!last || !(V.hudWasUp > 600)) return;
+      const dt = V.hudGone - last.t; if (dt < -400 || dt > 1500) return; const err = G.hcPressErr(V.hudGone, last.t, last.rate), b0 = pbBias(), b1 = G.hcPressLearn(err); last = null;
+      if (typeof slog === 'function') slog('hcPress', { err: +err.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2) }); } catch (e) {} }, 50);
+  }
   const laki = Object.assign({ name: 'Lakilester', supported: true, live: true,
     states: () => (HCX.laki ? HCX.laki.cands : []),
     bounces: (o, d) => G.LAKI_MODEL.bounces({ s: o.s, nf: o.nf, nc: o.nc }, o.f0, d, dmg0(), hp()) }, clock('laki'));
