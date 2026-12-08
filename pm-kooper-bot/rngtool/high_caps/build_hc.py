@@ -23,7 +23,7 @@ def ins(anchor, text, before=False):
 ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidden] { display: none !important; }\n#route, .cat-row, #cat-none, #side { display: none !important; }\n.layout { grid-template-columns: minmax(0, 1040px) !important; }\n')
 ins('  <section class="panel cat-none" id="cat-none">', rd('high_caps', 'hc_panel.html'), before=True)
 ins('const coreText = document.getElementById(\'core-src\').textContent;', rd('high_caps', 'hc_storage.js'), before=True)
-ins('/*@include charge_live/fbbolt_live.js*/\n', '/*@include high_caps/hc_core.js*/\n/*@include high_caps/hc_blcharge.js*/\n/*@include high_caps/hc_fb2sc_core.js*/\n')
+ins('/*@include charge_live/fbbolt_live.js*/\n', '/*@include high_caps/hc_core.js*/\n/*@include high_caps/hc_blcharge.js*/\n/*@include high_caps/hc_lkcharge.js*/\n/*@include high_caps/hc_fb2sc_core.js*/\n')
 ins('function addShine(t, auto) {\n', "  if (auto && HC_PAGE && typeof window.hcxShine === 'function') window.hcxShine(t);     // High Caps: the coin (high_caps/hc_live.js, hc_fb2.js)\n")
 ins('  if (typeof fbp1Frame === \'function\') fbp1Frame(t, present);     // v132: Final Bowser Phase 1 to its T2 Power Bounce (fbp1_live.js)\n',
     "  if (HC_PAGE && typeof window.hcxFrame === 'function') window.hcxFrame(t, present);     // High Caps: flowers, coin, lightning (high_caps/hc_live.js, hc_fb2.js)\n")
@@ -36,7 +36,7 @@ t = inline(t)
 for k, f in [('/*CHG_CAMS*/null', ('readouts', 'data', 'charge_cams_mario_route.json')), ('/*CHG_MARIO*/null', ('charge_live', 'mario_ref.json')),
              ('/*CHG_CAMS_GCH*/null', ('readouts', 'data', 'charge_cams_goombario.json')), ('/*CHG_CAMS_FB2*/null', ('readouts', 'data', 'charge_cams_mario_fb2.json')),
              ('/*CHG_MARIO_FB2*/null', ('charge_live', 'mario_ref_fb2.json')), ('/*BL_CAMS*/null', ('readouts', 'data', 'charge_cams_mario_bl.json')),
-             ('/*BL_MARIO*/null', ('readouts', 'data', 'charge_mario_ref_bl.json'))]:
+             ('/*BL_MARIO*/null', ('readouts', 'data', 'charge_mario_ref_bl.json')), ('/*LK_MARIO*/null', ('readouts', 'data', 'charge_mario_ref_lk.json'))]:
     assert t.count(k) == 1, k
     t = t.replace(k, rd(*f).strip(), 1)
 t = t.replace('/*CHG_WASM*/', rd('charge_live', 'kernel.wasm.b64').strip(), 1)
@@ -48,7 +48,7 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          + '(function () { ' + rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
          + '(function () { ' + rd('powerbounce', 'fb2model.js').replace("'use strict';", '') + '\nwindow.fb2mBounces = fb2Bounces; window.fb2mLightAt = lightAt; })();\n'
          + rd('high_caps', 'hc_boots.js') + '\n' + rd('high_caps', 'hc_ext.js') + '\n' + rd('high_caps', 'hc_live.js') + '\n' + rd('high_caps', 'laki_route.js') + '\n'
-         + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_fb2sc.js') + '\n' + rd('high_caps', 'hc_fb2sc_page.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
+         + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'laki_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_fb2sc.js') + '\n' + rd('high_caps', 'hc_fb2sc_page.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
          + '\n' + rd('high_caps', 'hc_strip.js')
          + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
 assert '</script' not in extra
