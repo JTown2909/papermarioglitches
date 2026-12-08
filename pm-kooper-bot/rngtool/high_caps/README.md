@@ -121,3 +121,52 @@ shows P(down by the last turn). "Turn done" takes the bounces typed (pre-filled 
 likeliest state) plus Sushie's damage off the HP and moves to the next turn. The HP is not read from the screen.
 Files: `laki_route.js` (+ the 'mean' plan in `hc_live.js`), `test_laki_route.js`, `test_high_caps_live.js` check 3 (route mode).
 Not measured: how long each turn takes on console (an extra turn is an enemy Spiny Toss plus a Mario and a Sushie turn).
+
+## Blooper Charge read (High Caps: Blooper read = "Charge read (fast)")
+
+The user's plan: turn 1 Mario's **Charge** (the Charge badge, 0x10A: Jump menu, 1 FP, jump attack +2), turn 2 **Power Bounce**,
+Normal Boots. Emulator (JP, debug core; DIAGNOSTIC setup only: state `bl_make_state.py` with `CHGB=10a`, Power Bounce, FP 10,
+Goombario out; gRandSeed written at the state load as the stand-in for an unknown run).
+
+**The read.** The Charge makes the same two `energy_in_out(6)` effects as the Super Charge (confirm + 13 / + 16; checked:
+creation − confirm = 13 in both probe runs). Nothing else draws in this arena while the rays run (2 seeds logged: only the effect,
+the coin and the per-frame step). The battle camera is the Hallway's (`charge_cams_mario_route.json`, max abs difference 0), but
+Mario's home is 6 units to the right (centre x −79, not −85) — `readouts/data/charge_cams_mario_bl.json`. Mario patch
+(`charge_mario_ref_bl.json`, emulator render): NCC 0.91 between seeds; the Hallway capture patch fits here at dx 16 px (0.83).
+The burst is about half the Hallway's in this dark arena (max 36.5 levels less; `charge_bl_reader.json` has both curves and the
+suggested page curve, `CHG_BRIGHT_BL`: the Hallway capture curve + (emulator Blooper − emulator Hallway), unverified on a capture).
+The page profile `bl` (`charge_live/hc_blcharge.js`, High Caps only) is the Duplighosts' reader with this arena's centre, patch and
+curve, trigger cuts for this curve (frames 3–5: 8.6 / 13.8 / 17.1) and a wider shape tolerance.
+- **Native search** (`jr_charge/jc_e2e.py` with `CAMS=charge_cams_mario_bl.json MARIO=…/charge_mario_ref_bl.json`, blur 1.3 +
+  noise 4, the page's maps and kernel, one thread): **14 of 14 renders locked the true seed** (score 6500–8550, 3.0–4.6× the
+  runner-up; stage 1 4.5–11.4 s single-threaded), plus 2 of 2 with Mario shifted 12 px (2.7×, 3.7×).
+- **Through the page** (`test_high_caps_blcharge.js` with `CAP=`): full renders (menu, Charge, rays) through the capture simulation
+  (`jr_charge/jc_capsim.py`: S-Video, the route clips' OBS layout, 60 fps, a dropped logic frame now and then), fed to the High
+  Caps page in real time on Blooper + Charge read: **2 of 2 locked the true seed** with the `bl` profile (1 trigger, no false
+  trigger), first-hit damage set to 3.
+
+**The carry to turn 2.** The Charge ends Mario's turn, so the partner and Blooper act before the bounce. Logged over 10 turns
+(`bl_turn.py`: partner Headbonk or nothing, Mario guarding or not): the status-bar coin keeps drawing on its 24 / 48 schedule all
+the way through (also while the HUD is hidden), the per-frame step runs, and the other draws from the rays' frame 0 to turn 2's
+menu are the rays' 114 plus 10–20 from the partner's / Blooper's turn (Blooper's attack: `0xe00861ec` stars and one
+`0x802d46e0` draw). A turn-2 coin draw sat F + 136..148 steps after frame 0 (F = its frame). So the page does not model the
+enemy turn: it searches turn 2's first tapped shine along the stream at F + 95..F + 205 (`PMRNG.resync`, ~110 places), drops
+places whose earlier draws since the coin came back would have shone, and those whose coin would have shone in the silence since
+the last shine, and with one place left hands it to the coin-only lock (`hc_live.js hcxBlooperLock`), so the plan, beeps and
+later pruning are the coin-only mode's. On 5 logged turn 2 menus (fixture `fixtures/bl_charge_turns.json`): **5 of 5 found the
+true seed**, from 3–6 shines, i.e. **about 4–16 s on turn 2's menu (median ~10 s)**, against ~40 s for the coin alone.
+
+**The bounce.** Charge + Power Bounce on Normal Boots (`bl_pb.py`, 3 runs): hits do **3, 2, 1, 1, …**; the star counts (8 for 3
+damage, 6 below) and every roll value matched `blmodel.js` with first-hit damage 3 — with blmodel's d = the logged A frame + 2,
+the convention it was verified with (the coin-only lock and its plans already use it). Blooper has 30 HP, so with 3 + 2 + 1… a
+full-HP Blooper dies on bounce 27; set Enemy HP left to Blooper's HP after the partner's turn (Goombario's Headbonk took 1).
+
+**Limits.** Emulator only: the brightness curve, trigger cuts and Mario patch are from renders, not a console capture (the setup
+check's learned gain corrects a constant scale per profile after 5 agreeing locks). Turn 2 needs the coin in view from the menu
+on; a missed or extra shine restarts the re-find. The enemy turn is not modelled, only bounded (F + 95..F + 205): a turn with many
+more draws (e.g. Close Call, a badge that adds effects) would need a wider window.
+
+Files (`blooper_charge/`): `bl_make_state.py` (state), `bl_fastprobe.py` / `bl_render_full.py` (renders), `bl_reader_data.py`
+(the three `readouts/data/*bl*` files), `bl_turn.py` (Charge → partner → Blooper → turn 2 logs), `bl_pb.py` + `bl_pbcheck.js`
+(Charge → Power Bounce vs blmodel), `bl_fixture.py` (the test fixture); page: `charge_live/hc_blcharge.js` (profile, in the page's
+scope), `high_caps/bl_charge.js` (glue, mode select, re-find, status); test `test_high_caps_blcharge.js`.
