@@ -96,4 +96,4 @@ if (typeof window !== 'undefined') window.__hc = { HC_BOSSES, hcBoss, hcTarget, 
 /* the full 320x240 game raster in 0..1 capture units (chgMap), for the flower tracker */
 function hcGameBox() { const [SX, OX, SY, OY] = chgMap(); return { x: OX / 1280, y: OY / 720, w: 320 * SX / 1280, h: 240 * SY / 720 }; }
 if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => sample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => playBeeps(t, n, g), cancelBeeps: o => cancelBeeps(o),
-  slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn };
+  slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn, consoleRate: () => consoleRate() };

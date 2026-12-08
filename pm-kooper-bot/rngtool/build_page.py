@@ -36,7 +36,7 @@ _extra = ('window.HCX_WORKER_SRC = ' + json.dumps(_lm + '\n' + _ls) + ';\n' + _l
 assert hc.count('/*BL_CAMS*/null') == 1 and hc.count('/*BL_MARIO*/null') == 1
 hc = (hc.replace('/*BL_CAMS*/null', _rd('readouts', 'data', 'charge_cams_mario_bl.json').strip(), 1)
       .replace('/*BL_MARIO*/null', _rd('readouts', 'data', 'charge_mario_ref_bl.json').strip(), 1))
-_extra += '\n' + _rd('high_caps', 'bl_charge.js')
+_extra += '\n' + _rd('high_caps', 'bl_charge.js') + '\n' + _rd('high_caps', 'hc_max.js')
 assert '</script' not in _extra
 hc = hc.rstrip()
 assert hc.endswith('</script>')

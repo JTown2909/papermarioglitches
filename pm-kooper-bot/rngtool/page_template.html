@@ -185,6 +185,13 @@ details[open] summary { margin-bottom: 10px; }
         <label class="f">Flowers before the search<input id="hc-fn" type="number" min="3" max="8" step="1" value="5"></label>
       </details>
     </div>
+    <div class="row" style="gap:12px; flex-wrap:wrap; margin-top:8px; align-items:flex-end">
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hc-max"> Max mode: wait for the highest bounce</label>
+      <label class="f">Look up to (minutes)<input id="hc-max-min" type="number" min="1" max="60" step="1" value="15"></label>
+      <label class="f">Aim for<select id="hc-max-mode"><option value="spread">Best with your press spread</option><option value="perfect">Best possible (exact frame)</option></select></label>
+      <button type="button" id="hc-max-skip">Skip to the next candidate</button>
+    </div>
+    <div id="hc-max-out" class="note" style="margin-top:6px" hidden></div>
     <div id="hc-status" class="note" style="margin-top:8px" role="status" aria-live="polite"></div>
   </section>
   <section class="panel cat-none" id="cat-none"><h2 style="margin:0 0 6px">No fights for <span class="cat-name">this category</span> yet</h2>

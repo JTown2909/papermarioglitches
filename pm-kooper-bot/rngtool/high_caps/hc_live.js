@@ -15,6 +15,16 @@
   const P = () => G.__hcPage || null, HC = () => G.__hc || null;
   const slog = (e, d) => { const p = P(); if (p) p.slog(e, d); };
   const FRAME = () => (P() ? P().FRAME : 1000 / 30);
+  /* the console's frame time (the page's consoleRate, measured from the session's coin shines; a real N64's 33.427 ms until then):
+   * the frame clock of a long wait (Max mode) must run at the console's rate, not the 59.94 Hz field pair's 33.367 */
+  const RATE = () => { const p = P(); const r = p && typeof p.consoleRate === 'function' ? p.consoleRate() : 0; return r > 30 && r < 36 ? r : FRAME(); };
+  /* clock fit: the lock's game frames fm seen at page times t -> t0 + rate * fm (least squares once they span 600+ frames, the rate
+   * kept within 0.5% of the start rate; else the start rate and the mean offset) */
+  function hcxFitClock(pts, rate0) {
+    const n = pts.length; if (!n) return null; let mf = 0, mt = 0; for (const p of pts) { mf += p.fm; mt += p.t; } mf /= n; mt /= n;
+    let rate = rate0; if (n >= 4 && pts[n - 1].fm - pts[0].fm >= 600) { let sff = 0, sft = 0; for (const p of pts) { sff += (p.fm - mf) ** 2; sft += (p.fm - mf) * (p.t - mt); } const k = sft / sff; if (Math.abs(k / rate0 - 1) < 0.005) rate = k; }
+    return { t0: mt - rate * mf, rate };
+  }
   const num = k => (P() ? P().num(k) : 0);
   const BITS_S = -Math.log2(310 / 1010), BITS_N = -Math.log2(700 / 1010);
   const X = G.HCXL = { T0: null, fLast: -1, tracker: null, coins: [], taps: [], searching: false, searchedAt: -1, lakiMsg: '', blMsg: '', plan: null, workers: [] };
@@ -66,8 +76,8 @@
   function hcxLakiObs(fl, n) { const f = fl.filter(o => o.x >= 0 && o.x <= 250); return f.length >= n ? f.slice(-Math.min(6, f.length)).map(o => ({ f: o.f, x: o.x, z: o.zSure === false ? null : o.z })) : null; }
   function lakiFrame(t) {
     const p = P(), c = cfg();
-    if (X.T0 == null) { X.T0 = t; X.tracker = G.lakiFlowerTracker(c); X.fLast = -1; }
-    const f = Math.round((t - X.T0) / FRAME()); if (f <= X.fLast) return; X.fLast = f;
+    if (X.T0 == null) { X.T0 = t; X.rate = RATE(); X.tracker = G.lakiFlowerTracker(c); X.fLast = -1; }
+    const f = Math.round((t - X.T0) / X.rate); if (f <= X.fLast) return; X.fLast = f;
     const px = p.sample(p.gameBox(), 160, 120), n0 = X.tracker.done.length;
     X.tracker.feed(px, 160, 120, f);
     if (X.tracker.done.length > n0) { const o = X.tracker.done[X.tracker.done.length - 1]; slog('hcxFlower', { f: o.f, x: o.x, z: o.z, seen: o.lifeSeen, n: X.tracker.done.length }); maybeSearch(); }
@@ -84,8 +94,7 @@
       slog('hcxLakiSearch', { obs: obs.length, cands: C.length, ms: Math.round(performance.now() - t0), coins: coins.length });
       if (!C.length) { X.lakiMsg = 'The flowers fit no seed (a misread flower?): reading on.'; if (X.tracker.done.length > 7) X.tracker.done.shift(); setTimeout(maybeSearch, 0); return; }
       if (C.length > 64) { X.lakiMsg = C.length + ' seeds still fit: waiting for another flower.'; setTimeout(maybeSearch, 0); return; }
-      const fps = FRAME();
-      G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: fps, cands: C.map(o => Object.assign({ w: 1 }, o)) });
+      G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: X.rate, rate0: X.rate, anch: [], cands: C.map(o => Object.assign({ w: 1 }, o)) });
       X.lakiMsg = 'Locked from ' + obs.length + ' flowers (' + C.length + ' state' + (C.length > 1 ? 's' : '') + ').';
       const h = HC(); if (h) h.hcShow();
     });
@@ -94,7 +103,10 @@
   function prune() {
     const L = G.HCX.laki, fl = X.tracker.flowers(); if (!L || !fl.length) return;
     const last = fl[fl.length - 1]; if (L.checked === last.f) return; L.checked = last.f;
-    const keep = L.cands.filter(o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= last.f + 1; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - last.f) <= 1) return Math.abs(x.x - last.x) <= 8; } return false; });
+    // the flower's frame on the lock's clock (re-fitted to the flowers seen: the console's real frame time over a long wait)
+    const tObs = X.T0 + last.f * X.rate - (num('vlag') || 0), fm = (tObs - L.t0) / L.rate; let fmHit = null;
+    const keep = L.cands.filter(o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 2; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= 1.5) { const ok = Math.abs(x.x - last.x) <= 8; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; });
+    if (fmHit != null && L.anch) { L.anch.push({ fm: fmHit, t: tObs }); if (L.anch.length > 200) L.anch.shift(); const k = hcxFitClock(L.anch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; } }
     if (keep.length !== L.cands.length) slog('hcxLakiPrune', { from: L.cands.length, to: keep.length });
     if (!keep.length) { resetLaki('A new flower fit none of the locked states: reading again.'); return; }
     L.cands = keep;
@@ -118,13 +130,14 @@
   function hcxBlooperLock(R, taps, seeds, fms, vlag) {
     const pt = R.patternFromTaps(taps); if (pt.error) return null; const p = pt.pattern;
     const fr = []; let t = 0; for (const c of p) { if (c === 'S') fr.push(t); t += c === 'S' ? 48 : 24; }
-    let sum = 0; for (let i = 0; i < taps.length; i++) sum += taps[i] - fr[i] * fms;
-    const t0 = sum / taps.length - 6 * fms - (vlag || 0), fLast = fr[fr.length - 1];
+    // every shine on one clock: least squares over a long run (the console's frame time), else fms and the mean offset
+    const k = hcxFitClock(taps.map((x, i) => ({ fm: fr[i], t: x })), fms), rate = k.rate;
+    const t0 = k.t0 - 6 * rate - (vlag || 0), fLast = fr[fr.length - 1];
     const cands = seeds.map(seed => ({ w: 1, s: R.seedBeforeLastDraw(seed >>> 0, p), nc: 0, f0: 0 }));
-    return { t0: t0 + fLast * fms, rate: fms, cands, pattern: p };
+    return { t0: t0 + fLast * rate, rate, cands, pattern: p };
   }
   function blShine(t) {
-    const fms = FRAME();
+    const fms = RATE();
     if (X.taps.length) { const g = (t - X.taps[X.taps.length - 1]) / fms, k = Math.round((g - 48) / 24);
       if (k < 0 || Math.abs(g - (48 + 24 * k)) > Math.max(3, 0.01 * g)) { slog('hcxBlReject', { at: Math.round(t) }); return; } }
     X.taps.push(t);
@@ -161,12 +174,12 @@
   G.hcxFrame = function (t) {
     const id = boss(); if (id === 'laki') lakiFrame(t);
     // while the target screen shows, plan by itself once a lock is there (the button replans any time)
-    if ((id === 'laki' || id === 'blooper') && G.HCX[id] && P().onTarget()) { const now = performance.now(); if (!X.plan || X.plan.id !== id || (X.plan.tPress && now > X.plan.tPress + 1500) || X.plan.none) hcxPlan('target'); }
+    if ((id === 'laki' || id === 'blooper') && G.HCX[id] && P().onTarget() && !(G.HCMAX && G.HCMAX.on)) { const now = performance.now(); if (!X.plan || X.plan.id !== id || (X.plan.tPress && now > X.plan.tPress + 1500) || X.plan.none) hcxPlan('target'); }
   };
   G.hcxShine = function (t) {
     const id = boss();
     if (id === 'blooper') blShine(t);
-    else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / FRAME()) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); }
+    else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / (X.rate || FRAME())) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); }
   };
   G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) }); resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
   G.hcxStatus = function () {
@@ -202,6 +215,6 @@
       if (bs.value === 'laki' || bs.value === 'blooper') { if (hp && (+hp.value === 0 || +hp.value === 30 || +hp.value === 50)) hp.value = bs.value === 'laki' ? 50 : 30; if (dg && +dg.value === 15) dg.value = 1; hp && hp.dispatchEvent(new Event('change')); }
       resetLaki(''); resetBlooper(''); X.plan = null; });
   }, 0);
-  const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan };
+  const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);
 })(typeof window !== 'undefined' ? window : globalThis);

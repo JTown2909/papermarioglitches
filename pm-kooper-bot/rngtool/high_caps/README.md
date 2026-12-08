@@ -170,3 +170,46 @@ Files (`blooper_charge/`): `bl_make_state.py` (state), `bl_fastprobe.py` / `bl_r
 (the three `readouts/data/*bl*` files), `bl_turn.py` (Charge → partner → Blooper → turn 2 logs), `bl_pb.py` + `bl_pbcheck.js`
 (Charge → Power Bounce vs blmodel), `bl_fixture.py` (the test fixture); page: `charge_live/hc_blcharge.js` (profile, in the page's
 scope), `high_caps/bl_charge.js` (glue, mode select, re-find, status); test `test_high_caps_blcharge.js`.
+
+## Max mode (wait any time for the highest bounce)
+
+`high_caps/hc_max.js`, loaded on the High Caps page after `hc_live.js`; test `test_high_caps_max.js`.
+
+- **What it does:** once a boss holds a lock, every state's bounce count is worked out for every target-A frame from now up to a
+  horizon (Settings: 1-60 minutes, default 15), each state walked forward once by an incremental scanner (Blooper `blFrom` from the
+  state at the start of the frame, Lakilester `LAKI_MODEL.idle/bounces`, phase 2 `fb2Frame1/fb2PB` on up to 32 of `fb2Prune`'s
+  heaviest states). One hour of Blooper frames takes about 0.35 s per state, Lakilester about 0.65 s; the page fills in 18 ms
+  slices so the capture keeps running.
+- **Two aims:** "Best possible (exact frame)": the highest count half the states reach on the frame (one state: its own count).
+  "Best with your press spread": the highest K whose chance over frames d-2..d+2 under the learned spread reaches Best chance.
+- **Candidates:** the soonest frame for every cap from now, shown by cap with the ETA and P(>= K) with the spread and perfect. The
+  target is the highest cap in the horizon; click a row to aim at another, "Skip to the next candidate" takes the highest cap after
+  the current target (also done by itself when a target passes). The beeps play once the target is about 4 s away.
+- **Kill caps:** each count stops at the kill (Enemy HP left, first-hit damage). Phase 2 note on the page: with four Super Charges
+  (first hit 15) Bowser dies on bounce 7 at 80 HP, so a high cap there needs a low first hit.
+- **Waiting:** sit on the Power Bounce target screen without inputs. Blooper's menu and target screen draw only the coin and the
+  step (powerbounce/README.md); Lakilester's draw the flowers, the coin and the step (all modelled); phase 2's the lightning, the
+  coin and the step (fb2Frame1). The phase 2 timer plan (fb2PlanT7) stands down while Max mode is on; Max mode beeps.
+- **Clock over a long wait:** the High Caps locks now run on the console's frame time (`consoleRate`, measured from the session's
+  shines; 33.427 ms until then) instead of the 33.367 ms field pair, which drifts about 1.8 frames a minute. Blooper's lock fits
+  every shine's time against its frame (least squares once they span 600+ frames, the rate within 0.5%); Lakilester's re-fits its
+  clock to every flower the locked states predict (`hcxFitClock`). In the test, 30 minutes of shines on a 33.427 ms console seen
+  with the 33.367 ms start rate give rate 33.4270 and frame 0 on the last shine within 0.01 frame. Blooper's frame 0 moves to the
+  last shine on every lock update; Max mode keeps the first lock's numbering and matches the scanned states to the new seeds.
+- **Lost lock:** the scan restarts once the boss's read locks again.
+
+Expected best caps (simulated, random states; "spread" = the highest K with P >= 50% under the fitted spread -2..+2 frames
+7/23/38/27/5%; medians, 10-90% in brackets; 24 states each, phase 2 16):
+
+| Boss | 1 min | 5 min | 15 min | 60 min |
+|---|---|---|---|---|
+| Blooper, first hit 1, 30 HP: perfect | 20 (19-21) | 21 (20-22) | 21 (21-22) | 22 (21-23) |
+| Blooper, first hit 1: with spread | 17 (16-18) | 18 (17-19) | 18 (17-19) | 19 (18-20) |
+| Blooper, Charge (3), 30 HP: perfect / spread | 20 / 17 | 21 / 17 | 21 / 18 | 22 / 19 |
+| Lakilester, 1 per hit, 50 HP: perfect | 11 (10-11) | 11 (11-12) | 12 (11-13) | 13 (12-13) |
+| Lakilester: with spread | 9 (9-10) | 10 (9-10) | 10 (9-10) | 10 (10-11) |
+| Phase 2, first hit 15, 80 HP: perfect / spread | 7 / 6 | 7 / 7 | 7 / 7 | 7 / 7 |
+| Phase 2, first hit 1, 80 HP: perfect / spread | 8 / 6 | 9 / 7 | 9 / 7 | 9 / 7 |
+
+Not verified: on console (no Max-mode run yet); phase 2's numbers use powerbounce/fb2model.js rules without the route state's
+20-frame effect cycle.
