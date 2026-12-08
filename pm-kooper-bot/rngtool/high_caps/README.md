@@ -477,3 +477,85 @@ adds two hooks that only the High Caps build inserts (`build_hc.py`; the timer's
 Phase 2's Super Charge read outside Max mode still plans through the page's own T7 planner (`st.plan`) and its strip.
 Test: `test_high_caps_strip.js` (synthetic Blooper and Lakilester locks: the plan on the strip, the arrow while far, the marker on
 its cell in range; Max mode aiming at a 19+ frame tens of seconds away: the arrow).
+
+## Boots, strats and the side panel (12-08)
+
+**Boots change the Power Bounce rhythm** (the runner: "the boots bounce at different rates of speed ... the timing does"). Emulator,
+Lakilester battle 0x1905, seed 12345678, the same target-A frame, boots written before the battle (the battle copies them at its
+start; writing them on the target screen changes nothing), `scratchpad/boots/bt.py` + `lbs.py`:
+
+| Boots | hits (frames after the target A) | between hits | cap rolls | damage |
+|---|---|---|---|---|
+| Normal | 44, 70, 96, 122, 148, 174, 200 | 26 | 69, 95, 121 | 1, 1, 1, ... |
+| Super | 44, 83, 122, 161, 200, 239, 278 | 39 | 82, 121, 160 | 2, 1, 1, ... |
+| Ultra | 44, 71, 98, 125, 152, 179, 206 | 27 | 70, 97, 124 | 3, 2, 1, ... |
+
+The first hit stays put and each cap roll stays one frame before the next hit; only the period changes. So the cap odds per frame are
+the same, but which frames give a cap move with the boots. The old models were right for the boots they were measured with: Blooper
+(Normal Boots, 26) and phase 2 (the route's Ultra Boots, 27); Lakilester 26 (Normal). Phase 2 with Normal Boots was therefore planned
+on the wrong rhythm before this.
+
+- **Boots** setting (default Normal Boots): `hc_boots.js` gives `window.hcBootsPer()`; `blmodel.js`, `laki_model.js`, `fb2model.js` and
+  the scanners in `hc_max.js` / `hc_fb2.js` take it (hits on first + per·k, roll k on first + per·(k+1) − 1). Without it (the older
+  High Power Bounce Manipulator, node tests) they keep their measured defaults (26 / 26 / 27).
+- Not measured: the first-hit frame with other boots in the Blooper and phase 2 battles (taken unchanged, as in Lakilester).
+- `test_high_caps_boots.js`: the measured frames against the formulas, Blooper's default against the old model (300/300), and the page.
+
+**Strats** (the runner's): Blooper and Lakilester "T1: Charge; Do Nothing / T2: Bounce"; phase 2 "T1: Peach Beam; Do Nothing / T2:
+Charge; Do Nothing / T3: Bounce". A Strat box shows them with the current turn highlighted (the Bounce turn once the boss is locked).
+First-hit damage follows Boots + the Charge (+2; Blooper's "Charge used" can say Super Charge, +3), so Normal Boots: 3. Blooper's
+"Charge used" now defaults to the Charge badge. The timer's endgame route side panel is hidden on this page.
+
+Not done in this pass: a Lakilester Charge-ray read (the flowers read the seed on the T2 menu instead, about 6–8 s of flowers + the
+search), and phase 2's Charge-badge flow (T2 Charge read, then the charged Mario's aura carried through Bowser's T2 attack to the T3
+menu): coin + lightning assumes Mario is not charged, so with this strat phase 2 has no working read yet.
+
+## Press offset and Lakilester lock keeping (12-08 console 16:13-17:13)
+
+- **Blooper presses landed late.** Both Max-mode Blooper attempts were re-found on the true seed from the recorded coin shines:
+  16:13 planned 164 (20) and got 9 = frame 165; 16:56 planned 170 (19) and got 11 = frame 172 (169 / 171 give 8 / 13; the bar
+  hide puts the press at 171.5). Bar hide minus the beep's target time was 297 / 306 ms, i.e. about +1.4 / +1.7 frames after a
+  250 ms on-time latency. `hc_ext.js` now learns this offset: after each High Caps beep the target-A bar hide gives the press
+  error (`hcPress` log line), the mean of the last 8 (each clipped to +-3, store `hc-pressbias-v1`, seeded with these two) moves
+  every beep earlier (Blooper and Lakilester clocks). `window.__hcNoPressBias = true` turns it off.
+- **Lakilester locks were thrown out by single flowers.** In the 17:00 and 17:13 logs the lock's state matched up to 16 coin shines
+  in a row and was then dropped by one flower, 9 times; 4 of those flowers were short tracks (seen < 30 frames, rise not fully
+  seen). `hc_live.js` now ignores short tracks, checks every new flower (not just the last), keeps a miss count per state (a hit
+  clears it) and drops a state only after 3 misses in a row (4 once 3 coin shines confirm the lock). Tests:
+  `test_high_caps_pressbias.js`, `test_high_caps_lakiprune.js`.
+
+## Do Fire Flower or Shooting Star give the seed away? (item reads, emulator)
+
+Scripts in `item_reads/` (run from bot1 with `M64P_DBG=1 M64P_R4300=0`; DIAGNOSTIC setup writes only):
+`make_blooper_items.py` (Blooper battle state with Fire Flower 0x80 / Shooting Star 0x83 in the bag; the items must be
+in the bag before the battle, the menu is built at its start), `nav_probe.py` (menu path: stick left once = Items, A, A
+= first item, A = target), `item_log.py` (every rand_int call per frame from the target confirm to the next menu),
+`ss_render.py` (screenshots + each star's draws). Video: `videos/shooting_star_3seeds.mp4` (the same Shooting Star use at
+seeds 12345678 / 9abcdef0 / 0badc0de, side by side, half speed).
+
+**Fire Flower: no.** From the target confirm through Blooper's turn the global seed moved only by the per-frame step
+(`0x800269ac`, 1 a frame) and the HUD coin (`0x80146d54`); the fire effect's own randomness (`effect_rand_int` in
+`effects/fire_flower.c`) never touched gRandSeed (0 unexplained steps over 1501 frames). Nothing to read.
+
+**Shooting Star: yes, a strong read.** `battle/move/item/shooting_star.c` `SpawnShootingStarFX` draws, per star, from the
+global RNG: start x = 100 + rand_int(200), z = rand_int(40), then the fall target x - (rand_int(100) + 200),
+z + 50 - rand_int(100), and the fall time rand_int(10) + 7 frames. Logged: **20 stars, one every 5 frames, the first 41
+frames after the target confirm** (frames 41, 46, … 136), each exactly those 5 draws (100 star draws), plus 10 x
+rand_int(359) and a few small effect draws for the damage stars afterwards. Between stars the seed moves only by the
+step (1 a frame) and the coin, so the stream is fully modelled once the coin phase is known (as for Lakilester's flowers).
+- **What shows:** each star's start x, its fall direction and its fall time are plainly different between seeds (video);
+  depth (z) shows only as small changes in height/size.
+- **Seed information (estimate, not a brute-force count):** reading a star's start x to about ±3 units (4.8 bits), its
+  fall direction to about ±5 (3.2 bits), fall time ±1 (1.7 bits) and depth roughly (about 1-2 bits) gives about 10-12
+  bits a star. The unknowns are the 32-bit seed plus the coin phase (about 5-6 bits when no shine is seen), about 38
+  bits, so **about 4 stars (the first ~0.6 s of the shower) should leave one seed**; from start x alone (4.8 bits a star)
+  about 8 stars (~1.2 s). The shower has 20. Compare: Charge rays, a full lock from one burst; coin, about 1 bit/s;
+  Lakilester's flowers, about 12 bits a flower.
+- **Side effects for the strats:** it uses Mario's turn and the item (one per read) and does **6 damage** (Fire Flower 3);
+  the enemy then takes its turn, so the bounce turn still needs the turn-2 re-find, exactly as after a Charge. Used
+  instead of the Charge it loses the Charge's damage bonus (first hit 1 instead of 3 on Normal Boots), which changes the
+  star counts per hit but not the bounce odds. Same code in every battle, so it works at Blooper, Lakilester and phase 2
+  (phase 2 adds its lightning draws, already modelled).
+- **A reader would need:** a star tracker (bright yellow star sprite plus streak, 20 tracks starting 41 + 5k frames after
+  the target A), a fit of screen position to world x/z for each arena's camera (the item uses the enemy-view camera), and
+  a search over seed x coin phase scoring the five draws per star (like `laki_search.js`). Not built.
