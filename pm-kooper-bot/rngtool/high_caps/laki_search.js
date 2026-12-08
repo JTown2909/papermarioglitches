@@ -94,6 +94,6 @@
   // laki_model.idle that also records the coin's shine draws (the frame replayed up to the coin draw to read its value)
   function idleC(S, f, sh) { const nc = S.nc, s = S.s, fl = L.idle(S, f); if (sh && f === nc && shineAt(s, fl)) sh.push(f); return fl; }
   function shineAt(s, fl) { if (fl) { let r = L.rint(s, 250); r = L.rint(r[0], 40); r = L.rint(r[0], 30); r = L.rint(r[0], 20); s = r[0]; } return L.rint(s, 100)[1] >= 70; }
-  const API = { lakiFastSearch, back };
+  const API = { lakiFastSearch, back, lakiCheck: check };     // (lakiCheck: laki_charge.js, the turn-2 re-find on the Super Charge's stream)
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);
 })(typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : globalThis);

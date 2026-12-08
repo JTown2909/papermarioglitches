@@ -92,12 +92,13 @@
     if (G.HCX.laki) prune();
   }
   function maybeSearch() {
-    const fl = X.tracker.flowers(), obs = hcxLakiObs(fl, cfg().n);
+    const lk = G.__hcLk && G.__hcLk.need ? G.__hcLk.need() : null;     // (laki_charge.js: after a Super Charge lock, turn 2 needs fewer flowers)
+    const fl = X.tracker.flowers(), obs = hcxLakiObs(fl, lk || cfg().n);
     if (!obs || X.searching || G.HCX.laki) return;
     if (obs[obs.length - 1].f === X.searchedAt) return;
     X.searching = true; X.searchedAt = obs[obs.length - 1].f;
     const coins = X.coins.slice(), t0 = performance.now();
-    runSearch(obs, coins).then(res => {
+    ((lk && G.__hcLk.search(obs, coins, X.T0, X.rate)) || runSearch(obs, coins)).then(res => {
       X.searching = false; const C = res.cands;
       slog('hcxLakiSearch', { obs: obs.length, cands: C.length, ms: Math.round(performance.now() - t0), coins: coins.length });
       if (!C.length) { X.lakiMsg = 'The flowers fit no seed (a misread flower?): reading on.'; if (X.tracker.done.length > 7) X.tracker.done.shift(); setTimeout(maybeSearch, 0); return; }
