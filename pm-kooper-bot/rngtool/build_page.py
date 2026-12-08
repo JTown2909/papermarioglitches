@@ -30,7 +30,7 @@ def _rd(*p): return open(os.path.join(H, *p)).read()
 _lm, _ls = _rd('high_caps', 'laki_model.js'), _rd('high_caps', 'laki_search.js')
 _extra = ('window.HCX_WORKER_SRC = ' + json.dumps(_lm + '\n' + _ls) + ';\n' + _lm + '\n' + _rd('high_caps', 'laki_flowers.js') + '\n' + _ls + '\n'
           + '(function () { ' + _rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
-          + _rd('high_caps', 'hc_ext.js') + '\n' + _rd('high_caps', 'hc_live.js'))
+          + _rd('high_caps', 'hc_ext.js') + '\n' + _rd('high_caps', 'hc_live.js') + '\n' + _rd('high_caps', 'laki_route.js'))
 assert '</script' not in _extra
 hc = hc.rstrip()
 assert hc.endswith('</script>')

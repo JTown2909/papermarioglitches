@@ -34,10 +34,14 @@
     let mx = 2; for (const r of rows) for (const v of r) if (v > mx) mx = v;
     const best = g => { let b = null; for (let k = 0; k <= W; k++) { const [p, pp] = pAt(k, g); if (!b || p > b.p + 1e-9) b = { k, p, pp }; } return b; };
     let g = G, b;
-    if (G === 'auto') { g = 2; b = best(2); for (let h = mx; h > 2; h--) { const c = best(h); if (c.p >= edge) { g = h; b = c; break; } } }
+    if (G === 'mean') { // the most bounces on average under the press spread (Lakilester route mode, bounce turns still to come)
+      const eAt = k => { let s = 0; rows.forEach((r, i) => { const w = (S[i].w || 1); for (const [e, q] of PD) s += w * q * r[k + 2 + e]; }); return s / tot; };
+      let bk = 0, be = -1; for (let k = 0; k <= W; k++) { const e = eAt(k); if (e > be + 1e-9) { be = e; bk = k; } }
+      g = Math.max(2, Math.floor(be)); const [p, pp] = pAt(bk, g); b = { k: bk, p, pp, mean: be };
+    } else if (G === 'auto') { g = 2; b = best(2); for (let h = mx; h > 2; h--) { const c = best(h); if (c.p >= edge) { g = h; b = c; break; } } }
     else b = best(g);
     const dist = {}; for (let K = 2; K <= mx; K++) dist[K] = +pAt(b.k, K)[0].toFixed(3);
-    return { d: from + b.k, g, p: b.p, pp: b.pp, dist, hi: mx };
+    return { d: from + b.k, g, p: b.p, pp: b.pp, dist, hi: mx, mean: b.mean != null ? +b.mean.toFixed(2) : undefined, goal: G };
   }
   function hcxPlan(why) {
     const h = HC(), p = P(), id = boss(); if (!h || !p || (id !== 'laki' && id !== 'blooper')) return null;
@@ -45,12 +49,14 @@
     const now = performance.now(), lead = Math.max(0.6, num('lead') || 1) * 1000, rate = G.HCX[id].rate;
     const from = Math.ceil(B.frameNow(now + lead)) + 1, W = Math.round(h.hcWin() * 1000 / rate);
     const rows = hcxPlanRows(B, S, from, W), edge = num('zwedge') || 0.4;
-    const pk = hcxPlanPick(S, rows, from, W, p.hcPD(), h.hcTarget(), edge);
+    const rg = id === 'laki' && typeof G.lakiRouteGoal === 'function' ? G.lakiRouteGoal() : null;
+    const pk = hcxPlanPick(S, rows, from, W, p.hcPD(), rg != null ? rg : h.hcTarget(), edge);
+    if (rg != null && typeof document !== 'undefined') { const gi = document.getElementById('hc-lr-got'); if (gi) { const top = S.reduce((a, o, i) => ((o.w || 1) > (S[a].w || 1) ? i : a), 0); gi.value = rows[top][pk.d - from + 2]; } }
     const tPress = B.pressT(pk.d - 0.5 + (num('off') || 0));
     p.cancelBeeps({ force: true });
     const ok = p.playBeeps(tPress);
     X.plan = Object.assign({ id, tPress, beeped: ok, made: now, why, states: S.length }, pk);
-    slog('hcxPlan', { id, why, d: pk.d, g: pk.g, p: +pk.p.toFixed(3), pp: +pk.pp.toFixed(3), hi: pk.hi, states: S.length, firstIn: Math.round(tPress - now), beeped: ok });
+    slog('hcxPlan', { id, why, goal: pk.goal, mean: pk.mean, d: pk.d, g: pk.g, p: +pk.p.toFixed(3), pp: +pk.pp.toFixed(3), hi: pk.hi, states: S.length, firstIn: Math.round(tPress - now), beeped: ok });
     h.hcShow(); return X.plan;
   }
 
@@ -179,6 +185,8 @@
     if (Pl && Pl.id === id && !Pl.none) { const ds = Object.keys(Pl.dist).map(Number).filter(k => k >= Pl.g - 1 && k <= Pl.g + 2).map(k => k + '+ ' + pc(Pl.dist[k])).join(' · ');
       s += '<br>Plan: target A on frame ' + Pl.d + ' for ' + Pl.g + '+ bounces: ' + pc(Pl.p) + ' with your press spread (perfect press ' + pc(Pl.pp) + '). ' + ds + '. Highest in view ' + Pl.hi + '.' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)'); }
     else if (Pl && Pl.none) s += '<br>No plan: ' + Pl.none + '.';
+    if (Pl && Pl.id === id && Pl.goal === 'mean') s += ' (Route mode: the most bounces on average, ' + Pl.mean + ' expected.)';
+    if (id === 'laki' && typeof G.lakiRouteStatus === 'function') s += G.lakiRouteStatus();
     return s;
   };
   if (typeof document !== 'undefined') setTimeout(function wire() {
