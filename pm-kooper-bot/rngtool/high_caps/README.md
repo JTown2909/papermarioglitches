@@ -82,3 +82,42 @@ build carries these files (an extra `<script id="hc-extra">`); the Time Out Time
   (`hcxFlower`), and searches (`hcxLakiSearch`) and plans (`hcxPlan`) too, for tuning on the first real capture.
 - Tests: `test_high_caps_live.js` (synthetic Lakilester capture -> lock -> plan, 3 seeds; Blooper shines -> lock -> Auto
   plan; both pipelines inside the built page).
+
+## Lakilester route mode (the runner's fight, Normal Boots)
+
+**The fight (decomp `battle/area/flo2/actor/spike.c`; "spike" / ジョナサン is Lakilester):** Lakilester alone, 50 HP, defence 0,
+`powerBounceChance` 75. His only attack is Spiny Toss, 4 damage (one less with a guard); his turn draws RNG (the miss roll and
+effects), so no seed carries from one Mario menu to the next. Every Mario menu re-reads the flowers (the coin hides during an
+action, which restarts the read): 5 flowers is about 3-7 s on the menu plus the search (3-6 s here), less with fewer flowers.
+
+**Damage on the runner's loadout (confirmed: Normal Boots, Power Bounce, Sushie normal rank):** every Power Bounce hit does 1
+(`power_bounce.c`: jump power 1, never below 1) and costs 3 FP. Belly Flop does 3 with the action command (1 without), 0 FP.
+Squirt (normal rank) does 3 / 4 / 5 by the mash (<= 40 / <= 75 / more), 3 FP. Whacka's Bump restores 25 HP and 25 FP.
+The runner's route `B+BF, B+BF, B+BF, W+SQ, B+SQ` (8/8/8 bounces, Whacka, 7) is exactly 50: Sushie 19, bounces 31.
+
+**What the bounces can be (`laki_model`, 800 random states, the learned press spread sd 0.96):**
+
+| Plan | Mean bounces | 8+ | 9+ | 10+ |
+|---|---|---|---|---|
+| no plan (any frame) | 5.7 | 9% | 2% | 0.4% |
+| best frame within 1 s | 7.0 | 36% | 14% | 3% |
+| within 2 s | 7.3 | 43% | 20% | 6% |
+| within 5 s | 7.6 | 54% | 28% | 10% |
+| within 10 s | 7.8 | 59% | 34% | 14% |
+
+With a perfect press the best frame in 5 s averages 9.5; the press spread, not the RNG, is what holds the caps down.
+
+**P(Lakilester down by the route's last turn), by bounce damage still needed over 4 bounce turns** (the route DP with these tables;
+no plan / 1 / 2 / 5 / 10 s look-ahead): 31 needed (the runner's route) 0 / 23 / 37 / 57 / 68%; 29 (one Belly Flop -> Squirt)
+2 / 49 / 64 / 81 / 88%; 27 (two) 8 / 77 / 86 / 95 / 98%; 25 (three) 26 / 93 / 97 / 100 / 100%.
+So the cheapest consistency is FP for Squirts (each Belly Flop -> Squirt is +2 damage for 3 FP), not longer waits. A four-turn
+route (one enemy turn less) needs 38 / 34 / 30 bounce damage with 0 / 2 / 4 Squirts: 1% / 17% / 65% at a 5 s look-ahead, and 4
+Power Bounces + 4 Squirts is 24 FP, so it is only possible with FP to match (the Whacka turn is also the heal before the 4th toss).
+
+**In the page:** Lakilester route mode (checkbox in the live row). Route text (Mario + Sushie per turn), turn, Lakilester HP (the
+HP field). On a bounce turn with more bounce turns to come it plans for the most bounces on average under the press spread; on the
+last bounce turn for exactly what the kill needs (HP minus the Sushie damage still to come; the kill ends the chain). The status
+shows P(down by the last turn). "Turn done" takes the bounces typed (pre-filled with the plan's count on the planned frame for the
+likeliest state) plus Sushie's damage off the HP and moves to the next turn. The HP is not read from the screen.
+Files: `laki_route.js` (+ the 'mean' plan in `hc_live.js`), `test_laki_route.js`, `test_high_caps_live.js` check 3 (route mode).
+Not measured: how long each turn takes on console (an extra turn is an enemy Spiny Toss plus a Mario and a Sushie turn).

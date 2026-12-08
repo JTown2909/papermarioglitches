@@ -31,6 +31,9 @@ _lm, _ls = _rd('high_caps', 'laki_model.js'), _rd('high_caps', 'laki_search.js')
 _extra = ('window.HCX_WORKER_SRC = ' + json.dumps(_lm + '\n' + _ls) + ';\n' + _lm + '\n' + _rd('high_caps', 'laki_flowers.js') + '\n' + _ls + '\n'
           + '(function () { ' + _rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
           + _rd('high_caps', 'hc_ext.js') + '\n' + _rd('high_caps', 'hc_live.js') + '\n' + _rd('high_caps', 'laki_route.js'))
+# Blooper's Charge read (high_caps/bl_charge.js): this arena's camera table and Mario patch (readouts/data/*_bl.json)
+_extra += '\n' + (_rd('high_caps', 'bl_charge.js').replace('/*BL_CAMS*/null', _rd('readouts', 'data', 'charge_cams_mario_bl.json').strip(), 1)
+                  .replace('/*BL_MARIO*/null', _rd('readouts', 'data', 'charge_mario_ref_bl.json').strip(), 1))
 assert '</script' not in _extra
 hc = hc.rstrip()
 assert hc.endswith('</script>')

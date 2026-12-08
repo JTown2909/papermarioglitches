@@ -49,7 +49,7 @@
     const now = performance.now(), lead = Math.max(0.6, num('lead') || 1) * 1000, rate = G.HCX[id].rate;
     const from = Math.ceil(B.frameNow(now + lead)) + 1, W = Math.round(h.hcWin() * 1000 / rate);
     const rows = hcxPlanRows(B, S, from, W), edge = num('zwedge') || 0.4;
-    const rg = id === 'laki' && typeof G.lakiRouteGoal === 'function' ? G.lakiRouteGoal() : null;
+    const rg = id === 'laki' && typeof G.lakiRouteGoalNow === 'function' ? G.lakiRouteGoalNow() : null;
     const pk = hcxPlanPick(S, rows, from, W, p.hcPD(), rg != null ? rg : h.hcTarget(), edge);
     if (rg != null && typeof document !== 'undefined') { const gi = document.getElementById('hc-lr-got'); if (gi) { const top = S.reduce((a, o, i) => ((o.w || 1) > (S[a].w || 1) ? i : a), 0); gi.value = rows[top][pk.d - from + 2]; } }
     const tPress = B.pressT(pk.d - 0.5 + (num('off') || 0));

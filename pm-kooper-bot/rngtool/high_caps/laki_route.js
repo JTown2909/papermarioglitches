@@ -59,7 +59,7 @@
     const $ = id => document.getElementById(id);
     const hpEl = () => $('hc-hp');
     const hp = () => { const e = hpEl(); const v = e ? parseInt(e.value, 10) : 50; return v > 0 ? v : 50; };
-    G.lakiRouteGoal = function () {
+    G.lakiRouteGoalNow = function () {
       if (!R.on || !G.__hc || G.__hc.hcBoss() !== 'laki') return null;
       const g = lakiRouteGoal(lakiParseRoute(R.text), R.turn, hp());
       return g.mode === 'cap' ? g.K : g.mode === 'mean' ? 'mean' : null;
