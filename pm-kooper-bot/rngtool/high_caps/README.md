@@ -436,3 +436,29 @@ Five attempts, all "no lock" or no bounce plan. What each showed and what change
   T7 plan); the status now says the Super Charge read needs Lakilester out and to use "coin + lightning" (Mario not charged) otherwise.
 
 Test: `test_high_caps_console.js` (the captures from the uploads; skipped where absent).
+
+## Console captures 12-08 16:13 (Blooper) and 16:15 (Lakilester)
+
+**Blooper, "9 capped": the page was right.** The Super Charge lock (`f7d13516`) and turn 2's coin re-find (321 steps on) are the only
+place on the stream within 2000 steps that fits all 9 shines the page saw. On that state the planned confirm frame (164 in the
+lock's numbering) gives 20 and the next frame gives 9, the count the runner got; the input display shows the A ~60 ms after the
+beep. Damage on the video is 4, 3, 2, 1, 1, ... (Normal Boots 1 + Super Charge 3), as planned. The plan was a single-frame 20
+(neighbours 10 and 9: 50% with the spread), so a press one frame off lands on an ordinary count. No code change.
+
+**Lakilester, "no beeps": the search could not find the seed.** The true stream (`e11298a0` at the flower of frame ~565 of the
+capture, coin phase 14) was found offline from 21 tracked flowers and confirmed by 10 coin shines whose gaps (144, 48, 48, 48, 120,
+72, 216, 48, 96, 48) match the page's logged shines exactly. Against it the page's tracker (its game box is the full 320x240
+raster, 1044x797 capture px, which already covers the console's overscan: x within +-4) put spawns +-2 frames off (z hides the first
+frames of a low flower) and each petal often became 2-3 flowers 3-6 frames apart. Fixes:
+- `laki_flowers.js`: one petal's tracks within 6 frames and 14 x are one flower (was 2 / 8); `LAKI_SCALE` for captures cropped to the
+  visible picture (1.09; the page uses 1).
+- `laki_search.js`: the chain follows the model's own gaps (20 + its wait draw) and compares each flower's frame, relative to the
+  first, within 4 frames (x within 8) instead of reading every gap +-1; the lock's frame 0 is fitted to the flowers and, when seen,
+  to the coin's shines (+-4). Eight flowers lock the true stream alone (six left ~200 states); ~9-15 s single-threaded.
+- `hc_live.js`: flowers before the search 8 (was 5), runs of spawns 16-44 frames apart, up to 10 used; a locked state is kept while
+  a new flower is within 3.5 frames / 10 x (was 1.5 / 8, which pruned the true state: 16:16 log 'from 1 to 0'); every coin shine
+  while locked anchors the clock on the nearest shine draw the top state predicts (the flowers' fit runs ~1-2 frames early).
+- `test_high_caps_0812.js` replays both: Blooper's lock and frames 163-165 (10 / 20 / 9); the Lakilester capture through the tracker
+  and search locks the true stream from 10 flowers with frame 0 within 1 of the coin's.
+- The 15:30 Lakilester capture has no run of 8 consecutive spawns (a menu at frames ~250-340), so it does not lock; stay ~10 s on
+  the menu without opening other menus.

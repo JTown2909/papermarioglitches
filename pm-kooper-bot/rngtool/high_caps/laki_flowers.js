@@ -11,12 +11,18 @@
 (function (G) {
   const L = typeof module !== 'undefined' ? require('./laki_model.js') : G.LAKI_MODEL;
   const PX = [331.1, 1.544, 0.067, 0.226], PY = [321.4, 0, -1.567, 0.166], W0 = 640, H0 = 480, VY = 1.4;
+  /* LAKI_SCALE.s: the picture's scale about its centre against the emulator fit. The page samples its game box (charge_live
+   * chgMap: the full 320x240 raster, 1044x797 capture px, larger than the 960x720 visible picture by the console's overscan),
+   * which matches the emulator's framing, so 1 is right for the page (12-08 console 16:15: x within +-4 of the true seed's).
+   * A capture cropped to the visible picture needs ~1.09. */
+  const LAKI_SCALE = G.LAKI_SCALE = G.LAKI_SCALE || { s: 1 };
+  const sc = v => 0.5 + LAKI_SCALE.s * (v - 0.5), usc = v => 0.5 + (v - 0.5) / LAKI_SCALE.s;
   /* the screen point (fractions) of a flower with draws x, z, t frames after its spawn */
   function lakiFlowerXY(x, z, t) { const X = x - 125 - 0.0005 * t * t, Y = 10 + VY * t, Z = z - 100;
-    return [(PX[0] + PX[1] * X + PX[2] * Y + PX[3] * Z) / W0, (PY[0] + PY[2] * Y + PY[3] * Z) / H0]; }
+    return [sc((PX[0] + PX[1] * X + PX[2] * Y + PX[3] * Z) / W0), sc((PY[0] + PY[2] * Y + PY[3] * Z) / H0)]; }
   function lakiFlowerTracker(cfg) {
     const C = Object.assign({ r: 200, rg: 40, b: 140, min: 6, dv: 60, ba: 0.15, cut: 40, rise: [0.5, 1.7] }, cfg || {});   // thresholds (the page's Flower detection settings)
-    const T = { tracks: [], done: [], f: -1, bg: null, frames: 0, cfg: C, blobs: 0 }, dy = VY * 1.567 / H0;
+    const T = { tracks: [], done: [], f: -1, bg: null, frames: 0, cfg: C, blobs: 0 }, dy = VY * 1.567 / H0 * LAKI_SCALE.s;
     const pink = (r, g, b) => r > C.r && r - g > C.rg && b > C.b;
     T.feed = function (rgba, w, h, f) {
       T.f = f; const N = w * h;
@@ -57,7 +63,9 @@
       return k >= C.rise[0] && k <= C.rise[1]; }
     T.flush = () => { for (const tr of T.tracks) if (tr.pts.length >= 12 && rises(tr)) { const o = fitTrack(tr); if (o) addDone(o); } T.tracks = []; };
     /* one flower can make two tracks (12-08 console: its head and its stem's top split at 160x120): same spawn (+-2) and x (+-8) is one */
-    function addDone(o) { const d = T.done.find(q => Math.abs(q.f - o.f) <= 2 && Math.abs(q.x - o.x) <= 8); if (!d) { T.done.push(o); return; } if ((o.pts || 0) > (d.pts || 0)) Object.assign(d, o); }   // (tests: end every open track)
+    /* 12-08 console 16:15: one petal gave 2-3 tracks (head, stem, a split while it crossed the bed) with spawns 3-6 frames apart
+     * and x within +-8, so +-2 kept them as separate flowers and broke every run of spawns: +-6 frames and +-14 x is one */
+    function addDone(o) { const d = T.done.find(q => Math.abs(q.f - o.f) <= 6 && Math.abs(q.x - o.x) <= 14); if (!d) { T.done.push(o); return; } if ((o.pts || 0) > (d.pts || 0)) Object.assign(d, o); }   // (tests: end every open track)
     T.flowers = () => T.done.slice().sort((a, b) => a.f - b.f);
     return T;
   }
@@ -67,7 +75,7 @@
    * seen as it leaves the bed), else the rise fit at z 20. x from every point at z 20 (z's share of x is within +-3). z is
    * reported but rough (zSure false at low resolution): the search should take it with a wide tolerance or not at all. */
   function fitTrack(tr) {
-    const P = tr.pts, p0 = P[0], tAt = (p, z) => ((PY[0] + PY[3] * (z - 100) - p.y * H0) / 1.567 - 10) / VY;
+    const P = tr.pts.map(p => ({ f: p.f, x: usc(p.x), y: usc(p.y) })), p0 = P[0], tAt = (p, z) => ((PY[0] + PY[3] * (z - 100) - p.y * H0) / 1.567 - 10) / VY;
     let f0;
     const tLo = Math.min(tAt(p0, 0), tAt(p0, 40)), tHi = Math.max(tAt(p0, 0), tAt(p0, 40));
     if (tLo <= 1.5 && tHi >= -1.5) f0 = p0.f;

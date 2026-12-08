@@ -31,7 +31,7 @@
 
   /* ---------- settings ---------- */
   const CFG_IDS = { r: 'hc-fr', rg: 'hc-frg', b: 'hc-fb', min: 'hc-fmin', n: 'hc-fn' };
-  function cfg() { const o = { r: 200, rg: 40, b: 140, min: 6, n: 5 }; if (typeof document === 'undefined') return o;
+  function cfg() { const o = { r: 200, rg: 40, b: 140, min: 6, n: 8 }; if (typeof document === 'undefined') return o;
     for (const k in CFG_IDS) { const e = document.getElementById(CFG_IDS[k]); if (e && e.value !== '') o[k] = +e.value; } return o; }
   function boss() { const h = HC(); return h ? h.hcBoss() : 'fb2'; }
 
@@ -77,9 +77,11 @@
   /* the observations for the search: the tracked flowers (frames in the tracker's numbering), the last cfg().n .. 6 */
   /* 12-08 console: a flower the tracker missed breaks the chain (the search walks every spawn), so only the latest run of
    * consecutive spawns (20-40 frames apart, +-1) counts */
+  /* 12-08 console 16:15 (true seed e11298a0 known): the tracker's spawns are +-2 frames off, so a gap reads 16-44; six flowers
+   * left ~200 states at the search's tolerances, eight left the true one alone (the flowers ~1 s apart: ~9 s on the menu) */
   function hcxLakiObs(fl, n) { const f = fl.filter(o => o.x >= 0 && o.x <= 250).sort((a, b) => a.f - b.f); let i = f.length - 1;
-    while (i > 0) { const g = f[i].f - f[i - 1].f; if (g < 19 || g > 41) break; i--; }
-    const run = f.slice(i); return run.length >= n ? run.slice(-Math.min(6, run.length)).map(o => ({ f: o.f, x: o.x, z: o.zSure === false ? null : o.z })) : null; }
+    while (i > 0) { const g = f[i].f - f[i - 1].f; if (g < 16 || g > 44) break; i--; }
+    const run = f.slice(i); return run.length >= n ? run.slice(-Math.max(n, Math.min(10, run.length))).map(o => ({ f: o.f, x: o.x, z: o.zSure === false ? null : o.z })) : null; }
   function lakiFrame(t) {
     const p = P(), c = cfg();
     if (X.T0 == null) { X.T0 = t; X.rate = RATE(); X.tracker = G.lakiFlowerTracker(c); X.fLast = -1; }
@@ -100,7 +102,8 @@
       slog('hcxLakiSearch', { obs: obs.length, cands: C.length, ms: Math.round(performance.now() - t0), coins: coins.length });
       if (!C.length) { X.lakiMsg = 'The flowers fit no seed (a misread flower?): reading on.'; if (X.tracker.done.length > 7) X.tracker.done.shift(); setTimeout(maybeSearch, 0); return; }
       if (C.length > 64) { X.lakiMsg = C.length + ' seeds still fit: waiting for another flower.'; setTimeout(maybeSearch, 0); return; }
-      G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: X.rate, rate0: X.rate, anch: [], cands: C.map(o => Object.assign({ w: 1 }, o)) });
+      G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: X.rate, rate0: X.rate, anch: [], canch: [], cands: C.map(o => Object.assign({ w: 1 }, o)) });
+      for (const fc of X.coins) lakiCoinAnchor(fc);
       X.lakiMsg = 'Locked from ' + obs.length + ' flowers (' + C.length + ' state' + (C.length > 1 ? 's' : '') + ').';
       const h = HC(); if (h) h.hcShow();
     });
@@ -109,13 +112,31 @@
   function prune() {
     const L = G.HCX.laki, fl = X.tracker.flowers(); if (!L || !fl.length) return;
     const last = fl[fl.length - 1]; if (L.checked === last.f) return; L.checked = last.f;
-    // the flower's frame on the lock's clock (re-fitted to the flowers seen: the console's real frame time over a long wait)
+    // the flower's frame on the lock's clock (re-fitted to the flowers seen: the console's real frame time over a long wait). 12-08
+    // console: the tracker's spawn is +-2 frames and x +-6 off, so +-1.5 / 8 pruned the true state (16:16 log: 'from 1 to 0')
     const tObs = X.T0 + last.f * X.rate - (num('vlag') || 0), fm = (tObs - L.t0) / L.rate; let fmHit = null;
-    const keep = L.cands.filter(o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 2; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= 1.5) { const ok = Math.abs(x.x - last.x) <= 8; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; });
-    if (fmHit != null && L.anch) { L.anch.push({ fm: fmHit, t: tObs }); if (L.anch.length > 200) L.anch.shift(); const k = hcxFitClock(L.anch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; } }
+    const keep = L.cands.filter(o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 2; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= 3.5) { const ok = Math.abs(x.x - last.x) <= 10; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; });
+    if (fmHit != null && L.anch && !(L.canch && L.canch.length)) { L.anch.push({ fm: fmHit, t: tObs }); if (L.anch.length > 200) L.anch.shift(); const k = hcxFitClock(L.anch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; } }
     if (keep.length !== L.cands.length) slog('hcxLakiPrune', { from: L.cands.length, to: keep.length });
     if (!keep.length) { resetLaki('A new flower fit none of the locked states: reading again.'); return; }
     L.cands = keep;
+  }
+  /* 12-08 console 16:15 (true seed known): the tracker's spawns sit ~1-2.5 frames early, so a clock fitted to the flowers beeps
+   * that early; the coin's shine (the page's draw frame, as the Blooper lock) is exact. Each shine seen while locked anchors the
+   * clock on the nearest shine draw the top state predicts (within 4 frames); once one has, the flowers no longer move it */
+  function lakiShines(c, f1) { const M = G.LAKI_MODEL, S = { s: c.s, nf: c.nf, nc: c.nc }, out = [];
+    for (let f = c.f0; f <= f1; f++) { const s = S.s, nc = S.nc, fl = M.idle(S, f);
+      if (f === nc) { let t = s; if (fl) { let r = M.rint(t, 250); r = M.rint(r[0], 40); r = M.rint(r[0], 30); r = M.rint(r[0], 20); t = r[0]; } if (M.rint(t, 100)[1] >= 70) out.push(f); } }
+    return out; }
+  function lakiCoinAnchor(fc) {
+    const L = G.HCX.laki; if (!L || X.T0 == null) return;
+    const t = X.T0 + fc * X.rate - (num('vlag') || 0), fm = (t - L.t0) / L.rate;
+    const c = L.cands.reduce((a, o) => ((o.w || 1) > (a.w || 1) ? o : a), L.cands[0]); if (!c) return;
+    const p = lakiShines(c, Math.ceil(fm) + 5).reduce((a, q) => (a == null || Math.abs(q - fm) < Math.abs(a - fm) ? q : a), null);
+    if (p == null || Math.abs(p - fm) > 4) return;
+    L.canch = L.canch || []; L.canch.push({ fm: p, t }); if (L.canch.length > 200) L.canch.shift();
+    const k = hcxFitClock(L.canch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; }
+    slog('hcxLakiCoin', { fm: +fm.toFixed(1), p, n: L.canch.length });
   }
   function stopWorkers() { X.workers.forEach(w => { try { w.terminate(); } catch (e) {} }); X.workers = []; }
   function runSearch(obs, coins) {
@@ -185,7 +206,7 @@
   G.hcxShine = function (t) {
     const id = boss();
     if (id === 'blooper') blShine(t);
-    else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / (X.rate || FRAME())) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); }
+    else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / (X.rate || FRAME())) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); if (G.HCX.laki) lakiCoinAnchor(f); }
   };
   // 12-08 console (Lakilester, 15:30): opening the partner's menu hid the coin for 2.7 s and reset the flower read mid-stretch; the
   // flowers keep spawning through menus (no draws but theirs, the coin's and the step), so only a long hide (an action) restarts it
@@ -223,6 +244,6 @@
     // Enemy HP stays as set (0 = no limit: High Caps is about the pure caps); the first-hit damage default follows the boss (hc_caps.js)
     const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { resetLaki(''); resetBlooper(''); if (G.HCFB2X && G.HCFB2X.reset) G.HCFB2X.reset(''); X.plan = null; });
   }, 0);
-  const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock };
+  const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock, lakiShines };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);
 })(typeof window !== 'undefined' ? window : globalThis);
