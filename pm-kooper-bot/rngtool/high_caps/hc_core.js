@@ -79,8 +79,10 @@ function hcShow() {
   const pc = x => Math.round(100 * x) + '%', T = typeof FB2 !== 'undefined' && FB2.on ? FB2.t7 : null, P = T && T.plan;
   const tg = hcTarget() === 'auto' ? 'Auto (now ' + hcGoal() + ')' : hcTarget() === 'route' ? hcGoal() + ' (' + (hcHp() === Infinity ? '6+ with no HP set' : 'the kill') + ')' : String(hcTarget()), hp = hcHp() === Infinity ? 'no HP limit' : 'kill at ' + hcHp() + ' HP';
   let h = '<b>Final Bowser phase 2</b> · ' + (hcMode() === 'max' ? 'Max mode (the panel below plans; the route plan stands down)' : 'needs ' + tg + ' bounces') + ' · ' + hp + ', first hit ' + hcDmg0() + '.';
-  if (!FB2 || !FB2.on) h += '<br>To lock: use Super Charge (its rays lock the seed), then a turn with Lakilester\'s Do Nothing on the beep (Bowser\'s attack misses: a Close Call). Then go to the Power Bounce target screen and wait for the beeps.';
-  else if (!P) h += '<br>Locked. The Power Bounce plan comes on its target screen.';
+  // 12-08 console (15:35, 15:36): the lock came at once and the page beeped Lakilester's Do Nothing (the Charge Timer's T6 Close Call),
+  // which High Caps does not want: no beep before the Power Bounce; the partner's turn is read, not timed
+  if (!FB2 || !FB2.on) h += '<br>To lock: use Super Charge with <b>Lakilester</b> out (its rays lock the seed). Then do Lakilester\'s Do Nothing whenever you like (no beep: the page reads it) and let Bowser act. Then go to the Power Bounce target screen: the plan and its beeps come there. With Goombario (or another partner) out, use "coin + lightning" instead, with Mario not charged.';
+  else if (!P || (P.none === 'outside')) h += '<br>Locked. Do Lakilester\'s Do Nothing when you are ready (no beep) and let Bowser act; then go to the Power Bounce target screen: the plan comes there.';
   else if (P.none) h += '<br>No beep yet (' + P.none + ').';
   else if (P.capDist) { const K = P.g, row = k => (P.capDist.p[k] != null ? pc(P.capDist.p[k]) : '0%') + ' (perfect ' + (P.capDist.pp[k] != null ? pc(P.capDist.pp[k]) : '0%') + ')';
     h += '<br>Target A on +' + P.d + ': ' + K + '+ bounces ' + row(K) + (P.capDist.p[K + 1] ? ' · ' + (K + 1) + '+ ' + row(K + 1) : '') + (P.capDist.p[K + 2] ? ' · ' + (K + 2) + '+ ' + row(K + 2) : '') + (K > 2 && P.capDist.p[K - 1] != null ? ' · ' + (K - 1) + '+ ' + row(K - 1) : '') + '. Mean ' + P.capDist.mean + ', highest on this frame ' + P.capDist.hi + '.'; }
@@ -108,10 +110,16 @@ if (HC_PAGE) setTimeout(hcInit, 0);
 if (typeof window !== 'undefined') window.__hc = { HC_BOSSES, HC_MODES, hcMode, hcFb2Need, hcBoss, hcTarget, hcHp, hcDmg0, hcGoal, hcAutoG, hcDist, hcWin, hcPlanGeneric, hcShow, on: HC_PAGE };
 /* the full 320x240 game raster in 0..1 capture units (chgMap), for the flower tracker */
 function hcGameBox() { const [SX, OX, SY, OY] = chgMap(); return { x: OX / 1280, y: OY / 720, w: 320 * SX / 1280, h: 240 * SY / 720 }; }
-if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => sample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => playBeeps(t, n, g), cancelBeeps: o => cancelBeeps(o),
+/* 12-08 console (Lakilester, 15:30): the page's sample() draws into V.small, a 32x32 canvas (the coin box and the Charge's 32x24), so
+ * the flower tracker's 160x120 picture was that canvas's top-left 32x32 corner and black elsewhere: no flower was ever seen (the
+ * synthetic tests fed the tracker directly). High Caps samples into its own canvas of the asked size */
+const HC_SCV = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+function hcSample(b, w, h) { if (!HC_SCV) return sample(b, w, h); if (HC_SCV.width !== w) HC_SCV.width = w; if (HC_SCV.height !== h) HC_SCV.height = h;
+  const c = HC_SCV.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, w, h); c.drawImage(V.src || V.video, ...region(b), 0, 0, w, h); return c.getImageData(0, 0, w, h).data; }
+if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => hcSample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => playBeeps(t, n, g), cancelBeeps: o => cancelBeeps(o),
   slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn, consoleRate: () => consoleRate(),
   boltOnset: (kind, F) => (typeof fbbOnset === 'function' ? fbbOnset(kind, F) : false) };
 /* the page engine's phase 2 T7 plan, overridden for High Caps' Super Charge read (charge_live/fb2_live.js: window.__fb2Override) */
 if (typeof window !== 'undefined' && HC_PAGE) window.__fb2Override = { dmg0: () => hcDmg0(), goal: () => hcGoal(), hp: () => hcHp(), win: () => hcWin(),
-  active: () => hcBoss() === 'fb2', standDown: () => !!(window.HCMAX && window.HCMAX.on), auto: (SP, from, W, force) => hcAutoG(SP, from, W, force),
+  active: () => hcBoss() === 'fb2', noDn: () => true, standDown: () => !!(window.HCMAX && window.HCMAX.on), auto: (SP, from, W, force) => hcAutoG(SP, from, W, force),
   dist: (SP, d, tot) => hcDist(SP, d, tot), shown: () => hcShow() };

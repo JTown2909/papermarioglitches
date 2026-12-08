@@ -655,6 +655,9 @@ function fb2TabRun(tab, first, k, w0) {
 }
 function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable frame were kAt, no beeps
   if (kAt == null && typeof seriesHold === 'function' && seriesHold('fb2')) return st.plan;      // v106: a begun series plays out
+  // an outside planner that only wants the Power Bounce (window.__fb2Override.noDn()) gets no Do Nothing beeps: the turn is
+  // still read (the confirm's frame carries the state through Bowser's attack), just not timed for the runner
+  { const O = fb2Ovr(); if (kAt == null && O && O.active() && O.noDn && O.noDn()) { if (!(FB2.plan && FB2.plan.none === 'outside')) { FB2.plan = { none: 'outside', lever: 'nothing' }; cancelBeeps(); if (st.plan && st.plan.prof === 'fb2') st.plan = null; slog('fb2DnOutside', {}); } return true; } }
   const t0 = performance.now(), H = fb2TopHyps(), b7 = fb2BackupOn(), F = fb2Flags(), now = performance.now(), bias = fb2Bias();
   // v156: Close Call only works with Mario in Danger: at 10 HP after T5 (Bowser's T5 attack missed, or a KO the Life Shroom revived)
   // no T6 Do Nothing frame can dodge: no beep, the backup ending to come

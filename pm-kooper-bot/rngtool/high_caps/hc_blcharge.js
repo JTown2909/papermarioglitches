@@ -12,12 +12,23 @@ if (HC_PAGE) {
     27.3, 24.4, 21.2, 18.4, 12.1, 7.3, 6.5, 2.2, -0.2, 1.5, 4.0, 1.8, 1.4, 0.0, 0.5, 0.4, 0.4, 0.3, 0.2, 0.0, 0.0, 0.1, 0.1];
   // the Duplighosts' reader (same rays, same camera) with this arena's centre, Mario patch and curve; trigger cuts for this curve's
   // frames 3-5 (8.6 / 13.8 / 17.1), a wider shape tolerance (the curve is from the emulator)
-  CHG_PROF.bl = Object.assign({}, CHG_PROF.dup, { id: 'bl', turn: null, cams: () => BL_CAMS || CHG_CAMS, mario: () => BL_MARIO || CHG_MARIO,
-    bright: () => CHG_BRIGHT_BL, trigLo: 4, trigHi: 45, trigCut: [11.2, 15.5], tol: tb => 2.5 + 0.12 * Math.abs(tb), baseMin: 20, altMs: 8000 });
+  // 12-08 console (15:29 capture, the runner's Super Charge, 4 FP, +3): the burst on console is the Duplighosts' / Hallway's curve to
+  // within ~1.5 levels on frames 3-27 (+7.0 / 12.5 / 20 / 29 / 36.6 / 42 / 48 ... peak ~+62 on frames 16-19), not the emulator Charge
+  // badge's half-height curve above: with that curve's cuts every picture past frame 5 sat 20-30 over its band (shapeBad 4, three
+  // false triggers, 'no burst'). The Super Charge (the default) reads with the Duplighosts' curve and trigger; the Charge badge
+  // (+2) keeps the emulator curve until a console capture of it exists
+  const SUPER = () => !(typeof window !== 'undefined' && window.BLX && window.BLX.chg === 'charge');
+  const BL_CHARGE = { bright: () => CHG_BRIGHT_BL, trigLo: 4, trigHi: 45, trigCut: [11.2, 15.5], tol: tb => 2.5 + 0.12 * Math.abs(tb) };
+  CHG_PROF.bl = Object.assign({}, CHG_PROF.dup, { id: 'bl', turn: null, cams: () => BL_CAMS || CHG_CAMS, mario: () => BL_MARIO || CHG_MARIO, baseMin: 20, altMs: 8000 });
+  for (const k of ['bright', 'trigLo', 'trigHi', 'trigCut', 'tol']) { const sup = CHG_PROF.dup[k];
+    Object.defineProperty(CHG_PROF.bl, k, { configurable: true, enumerable: true, get: () => (SUPER() ? sup : BL_CHARGE[k]) }); }
   // the glue (window.__hcBl, set by high_caps/bl_charge.js): wants() -> read with this profile; onLock(seed, qs, t0, rate)
   const HB = () => (typeof window !== 'undefined' ? window.__hcBl : null);
   const oProf = chgProfNow, oArena = chgArenaProf, oStart = chgStartTracker;
-  chgProfNow = function () { const h = HB(); if (h && h.wants()) return CHG_PROF.bl; return oProf.apply(this, arguments); };
+  // 12-08 console (15:30 Lakilester capture): with Lakilester (flowers) or the coin-only reads picked, the Charge reader still armed on
+  // the timer's route step and triggered on the Super Charge there (shapeBad, 'no burst'): only the Blooper Charge read and phase 2's
+  // Super Charge read use it on High Caps
+  chgProfNow = function () { const h = HB(); if (h && h.wants()) return CHG_PROF.bl; if (typeof hcBoss === 'function' && hcBoss() !== 'fb2') return null; return oProf.apply(this, arguments); };
   chgArenaProf = function (P0, real) { if (P0 && P0.id === 'bl') return P0; return oArena.apply(this, arguments); };
   chgStartTracker = function (seed, qs, qw) {
     const h = HB();

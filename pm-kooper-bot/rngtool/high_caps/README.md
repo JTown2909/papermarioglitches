@@ -404,3 +404,35 @@ the true seed with the true phase 6/6, bounces from the lock equal fb2model.js f
 the model frame by frame 350/350; in the built page the lock holds the true state and the plan's frame gives its cap on the truth;
 ChargeTime's page has none of it. Not done: console use (bolt detection was tuned for ChargeTime's camera boxes; a console run of
 this read is the first real test).
+
+## First console captures (12-08 15:29-15:36)
+
+Five attempts, all "no lock" or no bounce plan. What each showed and what changed:
+
+- **Blooper (15:29), Charge read.** The runner used **Super Charge** (4 FP, +3; twice), not the Charge badge. On console its burst is
+  the Duplighosts' / Hallway's curve to within ~1.5 levels (frames 3..19: +7.0, 12.5, 20, 29, 36.6, 42, 48 ... peak ~+62), not the
+  emulator Charge badge's half-height curve the Blooper profile used: every picture past frame 5 sat 20-30 over its band (shapeBad 4,
+  three false triggers, "no burst"). Now a **Charge used** select (Super Charge, the default / Charge): the Super Charge reads with
+  the Duplighosts' curve and trigger, first-hit damage 1 + 3. Replayed through the page, both Super Charges of the capture lock
+  (25c65d7a, 43e56ce2) and the second is exactly 472 steps on the first's stream. The coin-only read was fine: the runner never stayed
+  ~40 s in a menu (4 shines in 25 s of mostly actions).
+- **Lakilester (15:30).** The page's `sample()` draws into a 32x32 canvas (`V.small`), so the flower tracker's 160x120 picture was that
+  canvas's top-left corner and black elsewhere: no flower was ever seen (the synthetic tests fed the tracker directly). High Caps now
+  samples into its own canvas. The tracker's background was the first frame updated 5% every 8th frame: dozens of standing pink blobs
+  became fake flowers; now it follows every frame where nothing pink moves, restarts on a camera cut, a track must rise at the flower
+  rate (0.5-1.7x), and one flower's two tracks (head and stem) count once. On the capture: 13 flowers (v258: 1). A short coin hide
+  (opening the partner's menu, 2.7 s) no longer restarts the read (only > 4 s, an action), and only the latest run of consecutive
+  spawns (20-40 frames apart) goes to the search. Not enough for a lock here: the longest quiet stretch had 4-5 consecutive flowers,
+  and without z (too rough at 160x120) 5 flowers still leave ~15-120 seeds; stay ~8 s on the menu. **The flower projection (x) is
+  still the emulator's fit, unverified on console**: the 5-flower candidates did not match the two coin shines seen, so x may be off
+  on this capture; a menu stretch with the seed watch would calibrate it. The Charge reader no longer arms on High Caps unless the
+  Blooper Charge read or phase 2's Super Charge read wants it (it triggered on the Super Charge in the Lakilester fight).
+- **Phase 2 (15:34-15:36).** 15:34: the Super Charge read gave no lock, live and in replay (best 1340-1452, noise); no bolts were read
+  because the boss was the Super Charge read (bolts are read there only after a lock), not "coin + lightning". 15:35 / 15:36: the
+  Super Charge locked in 2-3 s, then the engine's T6 Close Call planner beeped Lakilester's Do Nothing (the Charge Timer's turn):
+  "locked too fast". Now `window.__fb2Override.noDn()` stands it down on High Caps: no beep before the Power Bounce; the partner's
+  Do Nothing is still read (its frame carries the state through Bowser's attack) and the plan comes on the target screen. In both
+  captures **Goombario** was the partner: the engine's turn model and confirm read are Lakilester's (no confirm was read at 15:36, so no
+  T7 plan); the status now says the Super Charge read needs Lakilester out and to use "coin + lightning" (Mario not charged) otherwise.
+
+Test: `test_high_caps_console.js` (the captures from the uploads; skipped where absent).

@@ -15,35 +15,49 @@
   function lakiFlowerXY(x, z, t) { const X = x - 125 - 0.0005 * t * t, Y = 10 + VY * t, Z = z - 100;
     return [(PX[0] + PX[1] * X + PX[2] * Y + PX[3] * Z) / W0, (PY[0] + PY[2] * Y + PY[3] * Z) / H0]; }
   function lakiFlowerTracker(cfg) {
-    const C = Object.assign({ r: 200, rg: 40, b: 140, min: 6, dv: 60 }, cfg || {});   // thresholds (the page's Flower detection settings)
-    const T = { tracks: [], done: [], f: -1, bg: null, frames: 0, cfg: C, blobs: 0 };
+    const C = Object.assign({ r: 200, rg: 40, b: 140, min: 6, dv: 60, ba: 0.15, cut: 40, rise: [0.5, 1.7] }, cfg || {});   // thresholds (the page's Flower detection settings)
+    const T = { tracks: [], done: [], f: -1, bg: null, frames: 0, cfg: C, blobs: 0 }, dy = VY * 1.567 / H0;
     const pink = (r, g, b) => r > C.r && r - g > C.rg && b > C.b;
     T.feed = function (rgba, w, h, f) {
       T.f = f; const N = w * h;
-      if (!T.bg) { T.bg = new Float32Array(N * 3); for (let i = 0; i < N; i++) { T.bg[3 * i] = rgba[4 * i]; T.bg[3 * i + 1] = rgba[4 * i + 1]; T.bg[3 * i + 2] = rgba[4 * i + 2]; } }
+      // 12-08 console (Lakilester capture, 15:30): the background was the first frame, updated 5% every 8th frame, so a scene seen
+      // at the read's start (a camera still moving, a menu) stayed 'different' for seconds: 30+ standing pink blobs a frame, each a
+      // standing track that ended as a flower (154 'flowers' in 22 s where ~25 spawned). Now: the background follows every frame
+      // where nothing pink and moving is (alpha C.ba), and a frame far from it (a camera cut) starts it again
+      let far = 0; if (T.bg) { for (let i = 0; i < N; i += 7) far += Math.abs(rgba[4 * i] - T.bg[3 * i]) + Math.abs(rgba[4 * i + 1] - T.bg[3 * i + 1]) + Math.abs(rgba[4 * i + 2] - T.bg[3 * i + 2]); far /= Math.ceil(N / 7); }
+      if (!T.bg || far > C.cut) { T.bg = new Float32Array(N * 3); for (let i = 0; i < N; i++) { T.bg[3 * i] = rgba[4 * i]; T.bg[3 * i + 1] = rgba[4 * i + 1]; T.bg[3 * i + 2] = rgba[4 * i + 2]; } if (far > C.cut) { T.tracks = []; T.cuts = (T.cuts || 0) + 1; } }
       const y0 = Math.floor(0.09 * h), y1 = Math.floor(0.69 * h), seen = new Uint8Array(N), blobs = [];
       for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) { const i = y * w + x, r = rgba[4 * i], g = rgba[4 * i + 1], b = rgba[4 * i + 2];
         const dv = Math.abs(r - T.bg[3 * i]) + Math.abs(g - T.bg[3 * i + 1]) + Math.abs(b - T.bg[3 * i + 2]);
         if (pink(r, g, b) && dv > C.dv) seen[i] = 1; }
+      const mov = seen.slice();
       for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!seen[i]) continue;
         let n = 0, sx = 0, sy = 0; const st = [i]; seen[i] = 0;
         while (st.length) { const j = st.pop(), jx = j % w, jy = (j / w) | 0; n++; sx += jx; sy += jy;
           for (const k of [j - 1, j + 1, j - w, j + w, j - w - 1, j - w + 1, j + w - 1, j + w + 1]) if (k >= 0 && k < N && seen[k]) { seen[k] = 0; st.push(k); } }
         if (n >= C.min * (w * h) / (640 * 480)) blobs.push({ x: sx / n / w, y: sy / n / h, n }); }
       T.blobs = blobs.length;
-      // slow background update where nothing pink is
-      if ((T.frames++ & 7) === 0) for (let i = 0; i < N; i++) { const a = 0.05; T.bg[3 * i] += a * (rgba[4 * i] - T.bg[3 * i]); T.bg[3 * i + 1] += a * (rgba[4 * i + 1] - T.bg[3 * i + 1]); T.bg[3 * i + 2] += a * (rgba[4 * i + 2] - T.bg[3 * i + 2]); }
+      // background update where nothing pink is moving (the blobs' pixels keep the old background)
+      T.frames++; { const a = C.ba; for (let i = 0; i < N; i++) { if (mov[i]) continue; T.bg[3 * i] += a * (rgba[4 * i] - T.bg[3 * i]); T.bg[3 * i + 1] += a * (rgba[4 * i + 1] - T.bg[3 * i + 1]); T.bg[3 * i + 2] += a * (rgba[4 * i + 2] - T.bg[3 * i + 2]); } }
       // match blobs to tracks: a flower rises VY * 1.567 px (at 480) per frame
-      const dy = VY * 1.567 / H0, used = new Set();
+      const used = new Set();
       for (const tr of T.tracks) { const p = tr.pts[tr.pts.length - 1]; let bj = -1, bd = 1e9;
         blobs.forEach((b, j) => { if (used.has(j)) return; const ex = b.x - p.x, ey = b.y - (p.y - dy * (f - p.f)); const d = ex * ex * 4 + ey * ey; if (d < bd) { bd = d; bj = j; } });
         if (bj >= 0 && bd < 0.0004) { used.add(bj); tr.pts.push({ f, x: blobs[bj].x, y: blobs[bj].y }); tr.miss = 0; } else tr.miss = (tr.miss || 0) + 1; }
       blobs.forEach((b, j) => { if (!used.has(j)) T.tracks.push({ pts: [{ f, x: b.x, y: b.y }], miss: 0 }); });
       const keep = [];
       for (const tr of T.tracks) { if (tr.miss <= 3) { keep.push(tr); continue; }
-        if (tr.pts.length >= 12) { const o = fitTrack(tr); if (o) T.done.push(o); } }
+        if (tr.pts.length >= 12 && rises(tr)) { const o = fitTrack(tr); if (o) addDone(o); } }
       T.tracks = keep;
     };
+    /* a flower rises VY * 1.567 / 480 of the picture per frame: a track that stands still (a bed flower, an icon) or moves
+     * another way is not one (least-squares slope of y over the frame, within C.rise of the rise) */
+    function rises(tr) { const P = tr.pts, n = P.length; let sf = 0, sy = 0, sff = 0, sfy = 0; for (const p of P) { sf += p.f; sy += p.y; sff += p.f * p.f; sfy += p.f * p.y; }
+      const den = n * sff - sf * sf; if (!den) return false; const k = -(n * sfy - sf * sy) / den / dy;
+      return k >= C.rise[0] && k <= C.rise[1]; }
+    T.flush = () => { for (const tr of T.tracks) if (tr.pts.length >= 12 && rises(tr)) { const o = fitTrack(tr); if (o) addDone(o); } T.tracks = []; };
+    /* one flower can make two tracks (12-08 console: its head and its stem's top split at 160x120): same spawn (+-2) and x (+-8) is one */
+    function addDone(o) { const d = T.done.find(q => Math.abs(q.f - o.f) <= 2 && Math.abs(q.x - o.x) <= 8); if (!d) { T.done.push(o); return; } if ((o.pts || 0) > (d.pts || 0)) Object.assign(d, o); }   // (tests: end every open track)
     T.flowers = () => T.done.slice().sort((a, b) => a.f - b.f);
     return T;
   }

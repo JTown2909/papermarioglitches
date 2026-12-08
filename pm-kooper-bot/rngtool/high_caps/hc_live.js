@@ -72,9 +72,14 @@
   }
 
   /* ---------- Lakilester: flowers -> seed ---------- */
+  const LAKI_ACTION_MS = 4000;     // a coin hide longer than this is an action (attack, enemy turn): the flower chain is broken
   function resetLaki(why) { X.T0 = null; X.fLast = -1; X.tracker = null; X.coins = []; X.searching = false; X.searchedAt = -1; G.hcxSetLock('laki', null); X.lakiMsg = why || ''; stopWorkers(); }
   /* the observations for the search: the tracked flowers (frames in the tracker's numbering), the last cfg().n .. 6 */
-  function hcxLakiObs(fl, n) { const f = fl.filter(o => o.x >= 0 && o.x <= 250); return f.length >= n ? f.slice(-Math.min(6, f.length)).map(o => ({ f: o.f, x: o.x, z: o.zSure === false ? null : o.z })) : null; }
+  /* 12-08 console: a flower the tracker missed breaks the chain (the search walks every spawn), so only the latest run of
+   * consecutive spawns (20-40 frames apart, +-1) counts */
+  function hcxLakiObs(fl, n) { const f = fl.filter(o => o.x >= 0 && o.x <= 250).sort((a, b) => a.f - b.f); let i = f.length - 1;
+    while (i > 0) { const g = f[i].f - f[i - 1].f; if (g < 19 || g > 41) break; i--; }
+    const run = f.slice(i); return run.length >= n ? run.slice(-Math.min(6, run.length)).map(o => ({ f: o.f, x: o.x, z: o.zSure === false ? null : o.z })) : null; }
   function lakiFrame(t) {
     const p = P(), c = cfg();
     if (X.T0 == null) { X.T0 = t; X.rate = RATE(); X.tracker = G.lakiFlowerTracker(c); X.fLast = -1; }
@@ -182,7 +187,9 @@
     if (id === 'blooper') blShine(t);
     else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / (X.rate || FRAME())) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); }
   };
-  G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) }); resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
+  // 12-08 console (Lakilester, 15:30): opening the partner's menu hid the coin for 2.7 s and reset the flower read mid-stretch; the
+  // flowers keep spawning through menus (no draws but theirs, the coin's and the step), so only a long hide (an action) restarts it
+  G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) }); if (ms == null || ms > LAKI_ACTION_MS) resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
   G.hcxStatus = function () {
     const id = boss(), h = HC(), L = G.HCX[id], pc = x => Math.round(100 * x) + '%';
     const mode = h && h.hcMode ? h.hcMode() : 'route', nd = mode === 'route' && h && h.hcTarget() !== 'auto' && typeof G.hcRouteNeed === 'function' ? G.hcRouteNeed(id) : null;
