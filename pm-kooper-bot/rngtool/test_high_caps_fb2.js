@@ -1,4 +1,4 @@
-/* High Caps (charge_live/high_caps.js, README High Caps): the page built with HC_PAGE true.
+/* High Caps (high_caps/hc_core.js, high_caps/README.md): its own page (high_caps/build_hc.py), apart from ChargeTime.
  * 1. The High Caps page: its title, panel and boss picker; Blooper / Lakilester say plainly they are not supported yet; the timer page
  *    keeps HC off (its title, no panel).
  * 2. The bounce count with no HP limit (High Caps): the page's fb2PB on the emulator state fb2_t7like_pb (lightning phases 90/90,
@@ -48,8 +48,8 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
     ok(r.title === 'High Caps' && r.on === true && r.panel && /High\s*Caps/.test(r.h1) && r.targets >= 20, '1. the High Caps page: title, panel, targets ' + JSON.stringify({ title: r.title, on: r.on, panel: r.panel, h1: r.h1.slice(0, 20), targets: r.targets }));
     ok(/Final Bowser phase 2/.test(r.fb2) && /coin/.test(r.blooper) && /flowers/.test(r.laki), '1. Blooper / Lakilester say what to do (the coin / the flowers): ' + JSON.stringify({ b: r.blooper.slice(0, 60), l: r.laki.slice(0, 60) }));
     await p.close();
-    if (fs.existsSync(PAGE)) { const q = await open(PAGE); const t = await q.evaluate(() => ({ title: document.title, on: window.__hc && window.__hc.on, panel: !document.getElementById('hc-panel').hidden }));
-      ok(t.title === 'ChargeTime' && t.on === false && !t.panel, '1. the timer page keeps High Caps off ' + JSON.stringify(t)); await q.close(); } }
+    if (fs.existsSync(PAGE)) { const q = await open(PAGE); const t = await q.evaluate(() => ({ title: document.title, on: !!window.__hc, panel: !!document.getElementById('hc-panel'), ovr: !!window.__fb2Override, src: /HC_PAGE|hcx|High Caps/.test(document.documentElement.innerHTML) }));
+      ok(t.title === 'ChargeTime' && !t.on && !t.panel && !t.ovr && !t.src, '1. ChargeTime has no High Caps at all (no panel, no hooks, no HC code) ' + JSON.stringify(t)); await q.close(); } }
   // ---- 2
   { const p = await open(HC);
     await p.evaluate(() => { const g = id => document.getElementById(id); g('hc-dmg0').value = '13'; g('hc-hp').value = '0'; g('hc-dmg0').dispatchEvent(new Event('change')); });
@@ -75,7 +75,7 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
       const TR = 169044, CREAD = 258.3, TPLAN = 196792, taps = E.filter(e => e.ev === 'shine' && e.at > TR && e.at < TPLAN).map(e => e.at), ON = E.filter(e => e.ev === 'boltOnset' && e.clk === 'fb2').map(e => [e.kind, e.F]);
       const one = async TG => { const p = await open(HC);
       const r = await p.evaluate(async ({ cap, TR, CREAD, TPLAN, taps, ON, TG }) => {
-        const g = id => document.getElementById(id); g('hc-target').value = TG; g('hc-hp').value = '0'; g('hc-dmg0').value = '15'; g('hc-target').dispatchEvent(new Event('change'));
+        const g = id => document.getElementById(id); g('hc-boss').value = 'fb2'; g('hc-boss').dispatchEvent(new Event('change')); g('hc-target').value = TG; g('hc-hp').value = '0'; g('hc-dmg0').value = '15'; g('hc-target').dispatchEvent(new Event('change'));
         const T = window.__tot, X = window.__fb2, FB2 = X.FB2;
         T.setStep(T.RT().findIndex(s => s.turn === 'fb2_k' && !s.nb && !s.b7));
         const t0 = performance.now() - 3000, rel = t => t0 + (t - TR);
@@ -85,13 +85,13 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
         const c = X.pic(rel(TPLAN) + 50);
         for (const [kind, F] of ON) if (F + 1 < c) window.__fbbV249.timing(kind, F + 1);
         window.__t7WaitTest = true; const pl = X.planT7At(c); window.__t7WaitTest = false;
-        return pl && { d: pl.d, g: pl.g, none: pl.none || null, p7: +(pl.p7 || 0).toFixed(3), pp7: +(pl.pp7 || 0).toFixed(3), hc: pl.hc };
+        return pl && { d: pl.d, g: pl.g, none: pl.none || null, p7: +(pl.p7 || 0).toFixed(3), pp7: +(pl.pp7 || 0).toFixed(3), capDist: pl.capDist };
       }, { cap, TR, CREAD, TPLAN, taps, ON, TG });
       await p.close(); return r; };
       const r = await one('8'), ra = await one('auto');
       console.log('   17:38 High Caps plan, target 8 ' + JSON.stringify(r)); console.log('   17:38 High Caps plan, Auto ' + JSON.stringify(ra));
-      ok(r && r.g === 8 && r.hc && r.hc.p && r.hc.pp && r.hc.hi >= 2 && r.hc.mean > 1 && Math.abs((r.hc.pp[8] || 0) - r.pp7) < 0.02, '3. the High Caps plan on the 17:38 T6 capture: target 8, the cap distribution on its frame (P(8+) perfect ' + (r && r.hc ? r.hc.pp[8] : '?') + ' = the plan\'s ' + (r && r.pp7) + ')');
-      ok(ra && ra.g >= 6 && !ra.none && ra.pp7 >= 0.4 && ra.hc && ra.hc.pp[ra.g] >= 0.4, '3. Auto on the same capture: the highest cap at Best chance (0.4) with a perfect press: ' + (ra && ra.g) + '+ at ' + (ra && ra.pp7) + ' on +' + (ra && ra.d));
+      ok(r && r.g === 8 && r.capDist && r.capDist.p && r.capDist.pp && r.capDist.hi >= 2 && r.capDist.mean > 1 && Math.abs((r.capDist.pp[8] || 0) - r.pp7) < 0.02, '3. the High Caps plan on the 17:38 T6 capture: target 8, the cap distribution on its frame (P(8+) perfect ' + (r && r.hc ? r.hc.pp[8] : '?') + ' = the plan\'s ' + (r && r.pp7) + ')');
+      ok(ra && ra.g >= 6 && !ra.none && ra.pp7 >= 0.4 && ra.capDist && ra.capDist.pp[ra.g] >= 0.4, '3. Auto on the same capture: the highest cap at Best chance (0.4) with a perfect press: ' + (ra && ra.g) + '+ at ' + (ra && ra.pp7) + ' on +' + (ra && ra.d));
     } }
   // ---- 4. storage: High Caps never writes the timer's keys (both pages opened from disk share one origin)
   { const ctx = await b.newContext(), p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e)));

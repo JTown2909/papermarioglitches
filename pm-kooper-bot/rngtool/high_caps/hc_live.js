@@ -54,7 +54,7 @@
     return { d: from + b.k, g, p: b.p, pp: b.pp, dist, hi: mx, mean: b.mean != null ? +b.mean.toFixed(2) : undefined, goal: G };
   }
   function hcxPlan(why) {
-    const h = HC(), p = P(), id = boss(); if (!h || !p || (id !== 'laki' && id !== 'blooper')) return null;
+    const h = HC(), p = P(), id = boss(); if (!h || !p || (id !== 'laki' && id !== 'blooper' && id !== 'fb2c')) return null;
     const B = h.HC_BOSSES[id], S = B.states(); if (!S || !S.length) { X.plan = { none: 'no seed yet' }; h.hcShow(); return null; }
     const now = performance.now(), lead = Math.max(0.6, num('lead') || 1) * 1000, rate = G.HCX[id].rate;
     if (h.hcMode && h.hcMode() === 'max') { X.plan = { none: 'Max mode plans in the panel below' }; h.hcShow(); return null; }
@@ -175,7 +175,7 @@
   G.hcxFrame = function (t) {
     const id = boss(); if (id === 'laki') lakiFrame(t);
     // while the target screen shows, plan by itself once a lock is there (the button replans any time)
-    if ((id === 'laki' || id === 'blooper') && G.HCX[id] && P().onTarget() && !(G.HCMAX && G.HCMAX.on)) { const now = performance.now(); if (!X.plan || X.plan.id !== id || (X.plan.tPress && now > X.plan.tPress + 1500) || X.plan.none) hcxPlan('target'); }
+    if ((id === 'laki' || id === 'blooper' || id === 'fb2c') && G.HCX[id] && P().onTarget() && !(G.HCMAX && G.HCMAX.on)) { const now = performance.now(); if (!X.plan || X.plan.id !== id || (X.plan.tPress && now > X.plan.tPress + 1500) || X.plan.none) hcxPlan('target'); }
   };
   G.hcxShine = function (t) {
     const id = boss();
@@ -209,12 +209,12 @@
     if (!G.__hc || !G.__hcPage) return setTimeout(wire, 200);
     const $ = id => document.getElementById(id);
     if ($('hc-plan')) $('hc-plan').addEventListener('click', () => hcxPlan('button'));
-    if ($('hc-reset')) $('hc-reset').addEventListener('click', () => { resetLaki('Reset.'); resetBlooper('Reset.'); X.plan = null; G.__hc.hcShow(); });
-    document.addEventListener('keydown', e => { if (e.code === 'Space' && (boss() === 'laki' || boss() === 'blooper') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); hcxPlan('space'); } });
+    if ($('hc-reset')) $('hc-reset').addEventListener('click', () => { resetLaki('Reset.'); resetBlooper('Reset.'); if (G.HCFB2X && G.HCFB2X.reset) G.HCFB2X.reset('Reset.'); X.plan = null; G.__hc.hcShow(); });
+    document.addEventListener('keydown', e => { if (e.code === 'Space' && (boss() === 'laki' || boss() === 'blooper' || boss() === 'fb2c') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); hcxPlan('space'); } });
     const dm = $('hc-dm'); if (dm) { const v = LS('dm'); dm.checked = !!v; G.hcxDM = dm.checked; dm.addEventListener('change', () => { G.hcxDM = dm.checked; LS('dm', dm.checked); }); }
     for (const k in CFG_IDS) { const e = $(CFG_IDS[k]); if (!e) continue; const v = LS('f-' + k); if (v != null) e.value = v; e.addEventListener('change', () => { LS('f-' + k, e.value); resetLaki('Detection settings changed.'); }); }
     // Enemy HP stays as set (0 = no limit: High Caps is about the pure caps); the first-hit damage default follows the boss (hc_caps.js)
-    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { resetLaki(''); resetBlooper(''); X.plan = null; });
+    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { resetLaki(''); resetBlooper(''); if (G.HCFB2X && G.HCFB2X.reset) G.HCFB2X.reset(''); X.plan = null; });
   }, 0);
   const API = { hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);

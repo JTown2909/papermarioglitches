@@ -21,29 +21,3 @@ b64 = base64.b64encode(gzip.compress(standalone.encode(), 9, mtime=0)).decode() 
 art = standalone.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + b64 + '</script>\n<script id="core-src">', 1)
 open(os.path.join(D, 'timeout_timer.html'), 'w').write(art)
 print('standalone', len(standalone), 'artifact', len(art))
-# High Caps (charge_live/high_caps.js): the same page with HC_PAGE true and its own title, its Save for OBS file its own
-assert standalone.count('const HC_PAGE = /*HC*/false;') == 1
-hc = standalone.replace('const HC_PAGE = /*HC*/false;', 'const HC_PAGE = /*HC*/true;', 1).replace('<title>ChargeTime</title>', '<title>High Caps</title>', 1)
-# Lakilester / Blooper (high_caps/): the flower read, the fast search (also as the worker's source), Blooper's model, the glue
-import json
-def _rd(*p): return open(os.path.join(H, *p)).read()
-_lm, _ls = _rd('high_caps', 'laki_model.js'), _rd('high_caps', 'laki_search.js')
-_extra = ('window.HCX_WORKER_SRC = ' + json.dumps(_lm + '\n' + _ls) + ';\n' + _lm + '\n' + _rd('high_caps', 'laki_flowers.js') + '\n' + _ls + '\n'
-          + '(function () { ' + _rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
-          + _rd('high_caps', 'hc_ext.js') + '\n' + _rd('high_caps', 'hc_live.js') + '\n' + _rd('high_caps', 'laki_route.js'))
-# Blooper's Charge read: the profile's camera table and Mario patch (readouts/data/*_bl.json) into charge_live/hc_blcharge.js (High
-# Caps only: the timer keeps the placeholders), the glue high_caps/bl_charge.js after hc_live.js
-assert hc.count('/*BL_CAMS*/null') == 1 and hc.count('/*BL_MARIO*/null') == 1
-hc = (hc.replace('/*BL_CAMS*/null', _rd('readouts', 'data', 'charge_cams_mario_bl.json').strip(), 1)
-      .replace('/*BL_MARIO*/null', _rd('readouts', 'data', 'charge_mario_ref_bl.json').strip(), 1))
-_extra += '\n' + _rd('high_caps', 'bl_charge.js') + '\n' + _rd('high_caps', 'hc_max.js') + '\n' + _rd('high_caps', 'hc_route.js')
-# the Caps panel: its measured tables (high_caps/caps_gen.js) and the panel
-_extra += '\nwindow.HC_CAPS_TABLES = ' + _rd('high_caps', 'caps_tables.json').strip() + ';\n' + _rd('high_caps', 'hc_caps.js')
-assert '</script' not in _extra
-hc = hc.rstrip()
-assert hc.endswith('</script>')
-hc = hc + '\n<script id="hc-extra">\n' + _extra + '\n</script>\n'
-open(os.path.join(D, 'high_caps_standalone.html'), 'w').write(hc)
-hb = base64.b64encode(gzip.compress(hc.encode(), 9, mtime=0)).decode()
-open(os.path.join(D, 'high_caps.html'), 'w').write(hc.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + hb + '</script>\n<script id="core-src">', 1))
-print('high caps', len(hc))

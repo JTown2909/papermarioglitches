@@ -59,7 +59,7 @@ like the Charge kernel would cut that).
 
 ## In the High Caps page (live)
 
-The High Caps page (`build_page.py` -> `high_caps*.html`) now runs Lakilester and Blooper end to end. Only the High Caps
+The High Caps page (`high_caps/build_hc.py` -> `high_caps*.html`) now runs Lakilester and Blooper end to end. Only the High Caps
 build carries these files (an extra `<script id="hc-extra">`); the Time Out Timer is unchanged.
 
 - **Lakilester:** every capture frame the full game picture (the purple frame's 320x240 raster, sampled at 160x120) goes
@@ -241,7 +241,7 @@ lakiRouteDP, the page's switch, phase 2's need, Max's ceiling line).
 
 ## Caps panel
 
-`hc_caps.js` (High Caps only; `build_page.py` adds it with `window.HC_CAPS_TABLES` from `caps_tables.json`). One button per cap K for the
+`hc_caps.js` (High Caps only; `high_caps/build_hc.py` adds it with `window.HC_CAPS_TABLES` from `caps_tables.json`). One button per cap K for the
 boss picked, shown before any lock and kept after:
 
 - **Per frame:** P(>= K) on one exact target-A frame. These are the pure roll odds: roll k is `rand_int(100)`, uniform on 0..100
@@ -371,3 +371,36 @@ Boots); +2 a Charge, +3 a Super Charge.
 | 11+ | 1 in 17 million | 4 days | 15 days | 38% | from the odds |
 | 12+ | 1 in 1.7 billion | 14 months | 4.3 years | 38% | from the odds |
 | 13+ | 1 in 172 billion | 117 years | 433 years | 38% | from the odds |
+
+## Its own page and build (apart from ChargeTime)
+The runner: "Don't mix ChargeTime and high cap together." High Caps is built on its own: `python3 high_caps/build_hc.py` (from
+`rngtool/`; `TOT_OUT` for another output folder) writes `high_caps.html` and `high_caps_standalone.html`. ChargeTime's
+`build_page.py` no longer touches High Caps, and `page_template.html` holds no High Caps code. The build takes the page engine
+from `page_template.html` (camera / capture, coin detector, Charge reader, lightning reader, press-spread learning, beeps) and
+inserts High Caps' own pieces at fixed anchors (each must occur once, or the build stops):
+- `hc_panel.html` (the panel), `hc_storage.js` (`HC_PAGE` and the `hc-` storage: High Caps never writes ChargeTime's saved data),
+- `hc_core.js` (the boss interface, the Super Charge read's plan through the engine's `window.__fb2Override`), `hc_blcharge.js`
+  (Blooper's Charge profile), the three hooks (coin shine, every capture frame, coin back after an action),
+- the extra modules (Lakilester's flowers, Blooper, phase 2's coin + lightning lock `hc_fb2.js`, Route test / Max / Caps), plus
+  `powerbounce/blmodel.js` and `powerbounce/fb2model.js`.
+The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
+
+## Final Bowser phase 2 without the route (`hc_fb2.js`, boss "coin + lightning (no Charge)", the default)
+Stand in any phase 2 menu (or on the Power Bounce target screen) without inputs, Mario not charged, with the coin box and the
+lightning box in view. In phase 2's menus only the stage lightning (130- and 220-frame cycles; the 220 one shows as purple bolts),
+the HUD coin and the per-frame step draw, so the coin's shine pattern with the bolts (2 or more: the 220 phase; the 130 phase on
+the same 5-frame grid, 26 values) identifies the seed: the High Power Bounce Manipulator's coin-chain search over the phase
+hypotheses (a trie of step counts), in workers over all 2^32. About 38 bits of coin plus ~5 for the 130 phase: roughly 40-45 s.
+Bolts come from the engine's onset detector (`fbbOnset('sky', F)`) on a frame clock of High Caps' own (no ChargeTime clock). The
+lock -> `hcxSetLock('fb2c', ...)`; Route test / Max / Caps then plan with fb2model.js (lightning, the roll or the stars, the
+coin, the step; emulator-matched 113/113), the kill from Enemy HP left (0 = no limit; Bowser starts phase 2 with 99). Every later
+shine re-checks the candidates; an action (the coin hidden) starts over. Max mode has a `fb2c` scanner.
+The other phase 2 choice, "Super Charge read, then Do Nothing", keeps the earlier path: a Super Charge's rays lock, then a turn with
+Lakilester's Do Nothing (Bowser's attack in between is modelled by the engine's phase 2 tracker), then the Power Bounce; the engine
+plans it with High Caps' goal through `window.__fb2Override`. It is started internally and shows no route; other turn sequences
+need the coin + lightning read. The coin + lightning model assumes no Charge aura (a charged Mario's aura draws are not in it).
+Checks (`test_high_caps_fb2c.js`): 6 synthetic menus: the bolts' hypotheses hold the true phases 6/6, the coin-chain search finds
+the true seed with the true phase 6/6, bounces from the lock equal fb2model.js from the true state 19/19, Max mode's scanner equals
+the model frame by frame 350/350; in the built page the lock holds the true state and the plan's frame gives its cap on the truth;
+ChargeTime's page has none of it. Not done: console use (bolt detection was tuned for ChargeTime's camera boxes; a console run of
+this read is the first real test).

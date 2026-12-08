@@ -43,6 +43,8 @@
       return { d: d0, next() { const b = L.bounces(S, this.d, this.d, ctx.dmg0, ctx.hp); L.idle(S, this.d); this.d++; return b; } }; }
     if (kind === 'fb2') { const F = ctx.FB2F, a = o.a, ph = o.h.ph, l = o.l || 0, S = { s: a.S.s, nc: a.S.nc }; F.idle(S, a.T + 1, d0 - l, ph);
       return { d: d0, next() { const m = this.d - l, b = F.pb(S, m, m, ph); F.frame1(S, m, ph); this.d++; return b; } }; }
+    if (kind === 'fb2c') { const F = ctx.FB2C || G.HCFB2, st = { s: o.s >>> 0, nc: o.nc }; for (let f = o.f0 || 0; f < d0; f++) F.idle(st, f, o.p130, o.p220);
+      return { d: d0, next() { const b = F.bouncesFrom(st, this.d, o.p130, o.p220, ctx.dmg0, ctx.hp); F.idle(st, this.d, o.p130, o.p220); this.d++; return b; } }; }     // high_caps/hc_fb2.js
     throw new Error('hc_max: no scanner for ' + kind);
   }
   /* the caps at index k of rows (Int8Array per state, rows[i][k] = bounces on frame base + k): capP / pP (perfect press, half the weight)
@@ -86,7 +88,7 @@
       return { id, kind: id, S: L.cands.map(o => ({ w: o.w, s: o.s, nc: o.nc + sh, f0: (o.f0 || 0) + sh })), ctx, frameNow: t => B.frameNow(t) + sh, pressT: d => B.pressT(d - sh), rate: L.rate }; }
     return { id, kind: id, S: L.cands, ctx, frameNow: t => B.frameNow(t), pressT: d => B.pressT(d), rate: L.rate };
   }
-  const stKey = (kind, o) => (kind === 'fb2' ? o : (o.s >>> 0) + ':' + o.f0 + ':' + o.nc + ':' + (o.nf == null ? '' : o.nf));
+  const stKey = (kind, o) => (kind === 'fb2' ? o : (o.s >>> 0) + ':' + o.f0 + ':' + o.nc + ':' + (o.nf == null ? '' : o.nf) + (o.p130 == null ? '' : ':' + o.p130 + ':' + o.p220));
   function reset(msg) { Object.assign(MX, { bl0: null, keys: null, key: null, rows: [], sc: [], st: [], w: [], filled: 0, capS: null, capP: null, cand: [], target: null, skipFrom: null, beeped: null, msg: msg || '' }); }
   /* (re)build when the boss, the settings or the lock's states change; states kept from the last build keep their rows */
   function sync(b, c) {

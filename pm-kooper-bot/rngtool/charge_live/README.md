@@ -7172,6 +7172,8 @@ The binomial prior is kept: the four true patterns known (emulator, 10:21, 15:39
 `window.__fb14SigAlt = 1` restores v257. Test: test_v256_t4wave.js (sibling / true under 3.5x).
 
 ## High Caps (page of its own, built from this one)
+*Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
+this page.*
 `build_page.py` now also writes `high_caps_standalone.html` and `high_caps.html` (same folder as the timer): this page with
 `HC_PAGE` true (`charge_live/high_caps.js`). Same capture, Charge reader, phase 2 tracker, beeps and settings; the Time Out
 Timer itself is unchanged (`HC_PAGE` false; `test_high_caps_fb2.js` 1 checks both).
@@ -7215,3 +7217,13 @@ the runner and the capture (press spread, capture brightness gain, calibration, 
 read from the timer's keys until High Caps has written its own copy; it never writes them. `test_high_caps_fb2.js` 4 checks it.
 The older High Power Bounce Manipulator (Blooper today) is `powerbounce/hpbm_template.html`, built by `powerbounce/build_hpbm.py`
 into `high_power_bounce_manipulator.html` / `_standalone.html`; the High Caps panel points to it for Blooper.
+
+## High Caps split off (ChargeTime has no High Caps code)
+The runner: "Don't mix ChargeTime and high cap together." ChargeTime's build (`build_page.py`) is timer-only again:
+`page_template.html` has no `HC_PAGE`, no High Caps panel, no High Caps includes and no High Caps hooks, and `build_page.py` writes
+only `timeout_timer*.html` (`test_high_caps_fb2.js` 1 checks the built page holds no `HC_PAGE`, `hcx` or "High Caps" at all).
+The one engine hook High Caps used in `fb2_live.js` is now a neutral override (`window.__fb2Override`: dmg0 / goal / hp / win /
+active / standDown / auto / dist / shown; the plan's distribution field is `capDist`); ChargeTime never sets it, so its T7 plan is
+unchanged. High Caps is built by `high_caps/build_hc.py` (see high_caps/README.md, "Its own page and build"), which reuses this
+template's engine and inserts High Caps' pieces at fixed anchors; `charge_live/high_caps.js` and `charge_live/hc_blcharge.js` moved
+to `high_caps/hc_core.js` and `high_caps/hc_blcharge.js`. `shared/inline.py` also resolves `high_caps/` includes.

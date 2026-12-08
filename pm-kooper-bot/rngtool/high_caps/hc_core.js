@@ -1,6 +1,5 @@
-//@ High Caps (charge_live/README.md, High Caps section). Inlined into page_template.html after fb2_live.js; //@ lines are dropped.
-//@ The page is the Time Out Timer built with HC_PAGE true (build_page.py: high_caps.html / high_caps_standalone.html): the same
-//@ capture, Charge reader, phase 2 tracker and beeps, with the Power Bounce aimed at the highest cap instead of the route's 6.
+//@ High Caps (high_caps/README.md). Inlined by high_caps/build_hc.py (not by the Time Out Timer's build_page.py, which has no High Caps
+//@ code) after fbbolt_live.js; //@ lines are dropped. High Caps reuses the page engine (capture, Charge reader, lightning reader, beeps).
 /* ---------- High Caps ----------
  * Final Bowser phase 2 (supported): the route's T6 turn as on the timer (Super Charge: its rays lock the seed; Lakilester's Do Nothing on
  * the beep -> Close Call), then on the Power Bounce target screen the page plans the target-A frame for the target cap (Settings:
@@ -15,7 +14,8 @@
  *   pressT(d)       -> ms             the page time to beep for frame d
  * hcPlanGeneric() plans any boss that fills it (the same Auto / spread / beep rules as phase 2). */
 const HC_BOSSES = {
-  fb2: { name: 'Final Bowser phase 2', supported: true },
+  fb2c: { name: 'Final Bowser phase 2 (coin + lightning)', supported: true },     /* high_caps/hc_fb2.js: no Charge, no route */
+  fb2: { name: 'Final Bowser phase 2 (Super Charge read)', supported: true },
   blooper: { name: 'Blooper', supported: false, why: 'Blooper is not in High Caps yet: its seed comes from the coin alone (no Super Charge). Until it lands here, use the older High Power Bounce Manipulator page for Blooper (coin lock on the Power Bounce target screen, verified in the emulator up to a 20 cap): high_power_bounce_manipulator.html, built by powerbounce/build_hpbm.py in the same tools folder.' },
   laki: { name: 'Lakilester', supported: false, why: 'Lakilester is not in High Caps yet: the Flower Fields fight\'s seed read (the background flowers) and his Power Bounce model are being worked out.' }
 };
@@ -26,7 +26,7 @@ const HC_MODES = { route: 'Route test: the soonest frame that gets the bounces t
   max: 'Max: the highest bounce the page can find, however long you wait (up to the horizon); speed does not matter.' };
 function hcMode() { const e = hcEl('hc-mode'); return e && e.value === 'max' ? 'max' : 'route'; }
 const hcEl = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
-function hcBoss() { const e = hcEl('hc-boss'); return e ? e.value : 'fb2'; }
+function hcBoss() { const e = hcEl('hc-boss'); return e ? e.value : 'fb2c'; }
 /* 'route' (from the HP / the route: hcRouteNeed), 'auto' (the highest cap at Best chance) or a number */
 function hcTarget() { const e = hcEl('hc-target'); if (!e) return 'route'; if (e.value === 'auto' || e.value === 'route') return e.value; return Math.max(2, parseInt(e.value, 10) || 7); }
 /* phase 2's need in Route mode: the kill (Enemy HP left, first-hit damage) or the route's 6+ */
@@ -82,8 +82,8 @@ function hcShow() {
   if (!FB2 || !FB2.on) h += '<br>To lock: use Super Charge (its rays lock the seed), then a turn with Lakilester\'s Do Nothing on the beep (Bowser\'s attack misses: a Close Call). Then go to the Power Bounce target screen and wait for the beeps.';
   else if (!P) h += '<br>Locked. The Power Bounce plan comes on its target screen.';
   else if (P.none) h += '<br>No beep yet (' + P.none + ').';
-  else if (P.hc) { const K = P.g, row = k => (P.hc.p[k] != null ? pc(P.hc.p[k]) : '0%') + ' (perfect ' + (P.hc.pp[k] != null ? pc(P.hc.pp[k]) : '0%') + ')';
-    h += '<br>Target A on +' + P.d + ': ' + K + '+ bounces ' + row(K) + (P.hc.p[K + 1] ? ' · ' + (K + 1) + '+ ' + row(K + 1) : '') + (P.hc.p[K + 2] ? ' · ' + (K + 2) + '+ ' + row(K + 2) : '') + (K > 2 && P.hc.p[K - 1] != null ? ' · ' + (K - 1) + '+ ' + row(K - 1) : '') + '. Mean ' + P.hc.mean + ', highest on this frame ' + P.hc.hi + '.'; }
+  else if (P.capDist) { const K = P.g, row = k => (P.capDist.p[k] != null ? pc(P.capDist.p[k]) : '0%') + ' (perfect ' + (P.capDist.pp[k] != null ? pc(P.capDist.pp[k]) : '0%') + ')';
+    h += '<br>Target A on +' + P.d + ': ' + K + '+ bounces ' + row(K) + (P.capDist.p[K + 1] ? ' · ' + (K + 1) + '+ ' + row(K + 1) : '') + (P.capDist.p[K + 2] ? ' · ' + (K + 2) + '+ ' + row(K + 2) : '') + (K > 2 && P.capDist.p[K - 1] != null ? ' · ' + (K - 1) + '+ ' + row(K - 1) : '') + '. Mean ' + P.capDist.mean + ', highest on this frame ' + P.capDist.hi + '.'; }
   el.innerHTML = h;
 }
 function hcLoad() { try { return JSON.parse(localStorage.getItem(HC_KEY) || '{}') || {}; } catch (e) { return {}; } }
@@ -98,8 +98,10 @@ function hcInit() {
   const S = hcLoad(); if (S.boss && HC_BOSSES[S.boss]) hcEl('hc-boss').value = S.boss; if (S.target && HC_TARGETS.includes(S.target)) ts.value = S.target; if (S.hp != null) hcEl('hc-hp').value = S.hp; if (S.dmg0 != null) hcEl('hc-dmg0').value = S.dmg0; if (S.win != null) hcEl('hc-win').value = S.win;
   if (S.mode && hcEl('hc-mode')) hcEl('hc-mode').value = S.mode; if (S.turnS != null && hcEl('hc-turn-s')) hcEl('hc-turn-s').value = S.turnS;
   for (const id of ['hc-boss', 'hc-target', 'hc-hp', 'hc-dmg0', 'hc-win', 'hc-mode', 'hc-turn-s'].filter(hcEl)) hcEl(id).addEventListener('change', () => { hcSave(); if (typeof FB2 !== 'undefined') FB2.hcG = null; hcShow(); if (typeof fb2PlanT7 === 'function' && FB2.on && FB2.t7) fb2PlanT7(); });
-  // the route: phase 2's T6 turn (the Super Charge that locks, then the Do Nothing), then the Power Bounce
-  try { const R0 = RT(), i = R0.findIndex(s => s.turn === 'fb2_k' && !s.nb && !s.b7 && !s.backup); if (i >= 0 && typeof setStep === 'function') setStep(i); } catch (e) { slog('hcInitError', { msg: String(e && e.message || e).slice(0, 120) }); }
+  // the Super Charge read (boss 'fb2'): the page engine's phase 2 tracker (a Super Charge whose rays lock, then a turn with Lakilester's
+  // Do Nothing, then the Power Bounce), started internally; High Caps shows no route
+  const fb2Engine = () => { if (hcBoss() !== 'fb2') return; try { const R0 = RT(), i = R0.findIndex(s => s.turn === 'fb2_k' && !s.nb && !s.b7 && !s.backup); if (i >= 0 && typeof setStep === 'function' && routeStep !== i) setStep(i); } catch (e) { slog('hcInitError', { msg: String(e && e.message || e).slice(0, 120) }); } };
+  fb2Engine(); hcEl('hc-boss').addEventListener('change', fb2Engine);
   hcShow(); setInterval(hcShow, 1000);
 }
 if (HC_PAGE) setTimeout(hcInit, 0);
@@ -107,4 +109,9 @@ if (typeof window !== 'undefined') window.__hc = { HC_BOSSES, HC_MODES, hcMode, 
 /* the full 320x240 game raster in 0..1 capture units (chgMap), for the flower tracker */
 function hcGameBox() { const [SX, OX, SY, OY] = chgMap(); return { x: OX / 1280, y: OY / 720, w: 320 * SX / 1280, h: 240 * SY / 720 }; }
 if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => sample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => playBeeps(t, n, g), cancelBeeps: o => cancelBeeps(o),
-  slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn, consoleRate: () => consoleRate() };
+  slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn, consoleRate: () => consoleRate(),
+  boltOnset: (kind, F) => (typeof fbbOnset === 'function' ? fbbOnset(kind, F) : false) };
+/* the page engine's phase 2 T7 plan, overridden for High Caps' Super Charge read (charge_live/fb2_live.js: window.__fb2Override) */
+if (typeof window !== 'undefined' && HC_PAGE) window.__fb2Override = { dmg0: () => hcDmg0(), goal: () => hcGoal(), hp: () => hcHp(), win: () => hcWin(),
+  active: () => hcBoss() === 'fb2', standDown: () => !!(window.HCMAX && window.HCMAX.on), auto: (SP, from, W, force) => hcAutoG(SP, from, W, force),
+  dist: (SP, d, tot) => hcDist(SP, d, tot), shown: () => hcShow() };

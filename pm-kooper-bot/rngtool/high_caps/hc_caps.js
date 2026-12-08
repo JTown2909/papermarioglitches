@@ -50,6 +50,7 @@
     return '1 in ' + (n < 1e4 ? Math.round(n).toLocaleString('en-US') : n < 1e6 ? Math.round(n / 1e3) + 'k' : n < 1e9 ? sig(n / 1e6) + ' million' : sig(n / 1e9) + ' billion'); }
   /* the facts box per boss (settings: hp, dmg0, dm) */
   function facts(boss, o) {
+    if (boss === 'fb2c') boss = 'fb2';     // the coin + lightning lock: the same Power Bounce odds
     const T = o.T, dm = !!o.dm, key = boss === 'blooper' && dm ? 'blooperDM' : boss, v = V[key], g = guaranteed(v), P = K => capP(v, K), W = K => { const r = table(key, T).find(x => x.K === K); return r ? fmtT(r.med) : fmtT(geomF(P(K)) / FPS); };
     const L = [];
     L.push('<b>' + g + ' bounces are guaranteed</b> (the first ' + (g - 2 === 1 ? 'roll cannot' : (g - 2) + ' rolls cannot') + ' fail: chance value ' + v + (dm ? ', Dodge Master' : '') + ').');
@@ -83,7 +84,7 @@
   let lastHtml = '';
   function render() {
     const el = $('hc-caps'), h = H(); if (!el || !h) return;
-    const boss = h.hcBoss(), dm = boss === 'blooper' && !!G.hcxDM, key = dm ? 'blooperDM' : boss, mode = h.hcMode(), hp = h.hcHp(), dmg0 = h.hcDmg0();
+    const boss = h.hcBoss() === 'fb2c' ? 'fb2' : h.hcBoss(), dm = boss === 'blooper' && !!G.hcxDM, key = dm ? 'blooperDM' : boss, mode = h.hcMode(), hp = h.hcHp(), dmg0 = h.hcDmg0();
     if (P() && P().consoleRate) { const r = +P().consoleRate(); if (r > 30 && r < 37) API.FPS = 1000 / r; }
     const rows = table(key, G.HC_CAPS_TABLES), pd = PD(), kill = killHits(hp, dmg0), tgt = h.hcTarget(), pick = G.hcCapPick;
     const sel = K => (mode === 'route' ? tgt === K : pick === K), pc = x => (x >= 0.995 ? '100%' : Math.round(100 * x) + '%');
@@ -112,7 +113,7 @@
     if (!G.__hc || !G.__hcPage || !$('hc-caps')) return setTimeout(wire, 200);
     $('hc-caps').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-cap]'); if (b && !b.disabled) click(+b.dataset.cap); });
     // per-boss first-hit damage defaults: Blooper / Lakilester 1 (Normal Boots), phase 2 3 (Ultra Boots), if it still holds another boss's default
-    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { const dg = $('hc-dmg0'); if (!dg) return; const d = bs.value === 'fb2' ? 3 : 1;
+    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { const dg = $('hc-dmg0'); if (!dg) return; const d = bs.value === 'fb2' || bs.value === 'fb2c' ? 3 : 1;
       if ([1, 3, 15].includes(+dg.value) && +dg.value !== d) { dg.value = d; dg.dispatchEvent(new Event('change')); } lastHtml = ''; });
     render(); setInterval(render, 1000);
   }, 0);

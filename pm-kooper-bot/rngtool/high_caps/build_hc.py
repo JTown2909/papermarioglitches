@@ -1,0 +1,58 @@
+"""Build the High Caps pages (high_caps.html for claude.ai, high_caps_standalone.html to open from disk) on their own, apart from
+the Time Out Timer (ChargeTime). High Caps reuses the page engine in ../page_template.html (camera / capture, coin detector, Charge
+reader, lightning reader, press-spread learning, beeps), with nothing of High Caps in that file: this script inserts High Caps'
+own pieces at fixed anchors (each anchor must occur once, or the build stops):
+  high_caps/hc_panel.html    the High Caps panel (boss, mode, caps, status)
+  high_caps/hc_storage.js    HC_PAGE and the 'hc-' storage (High Caps never writes the timer's saved data)
+  high_caps/hc_core.js, hc_blcharge.js   the boss interface, the phase 2 plan, Blooper's Charge profile (inside the page scope)
+  three hooks                the coin shine, every capture frame, the coin back after an action
+  high_caps/*.js (hc-extra)  Lakilester's flowers, Blooper, phase 2's coin + lightning lock, Route test / Max / Caps
+The timer's route list is hidden here: High Caps has no route. usage: python3 high_caps/build_hc.py (TOT_OUT: output folder)"""
+import base64, gzip, json, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); H = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(H, 'shared'))
+from inline import inline
+D = os.environ.get('TOT_OUT') or '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer'
+os.makedirs(D, exist_ok=True)
+def rd(*p): return open(os.path.join(H, *p)).read()
+t = rd('page_template.html')
+def ins(anchor, text, before=False):
+    global t
+    assert t.count(anchor) == 1, 'anchor not unique: ' + anchor[:60]
+    t = t.replace(anchor, (text + anchor) if before else (anchor + text), 1)
+ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidden] { display: none !important; }\n#route, .cat-row, #cat-none { display: none !important; }\n')
+ins('  <section class="panel cat-none" id="cat-none">', rd('high_caps', 'hc_panel.html'), before=True)
+ins('const coreText = document.getElementById(\'core-src\').textContent;', rd('high_caps', 'hc_storage.js'), before=True)
+ins('/*@include charge_live/fbbolt_live.js*/\n', '/*@include high_caps/hc_core.js*/\n/*@include high_caps/hc_blcharge.js*/\n')
+ins('function addShine(t, auto) {\n', "  if (auto && HC_PAGE && typeof window.hcxShine === 'function') window.hcxShine(t);     // High Caps: the coin (high_caps/hc_live.js, hc_fb2.js)\n")
+ins('  if (typeof fbp1Frame === \'function\') fbp1Frame(t, present);     // v132: Final Bowser Phase 1 to its T2 Power Bounce (fbp1_live.js)\n',
+    "  if (HC_PAGE && typeof window.hcxFrame === 'function') window.hcxFrame(t, present);     // High Caps: flowers, coin, lightning (high_caps/hc_live.js, hc_fb2.js)\n")
+ins('function coinBack(hiddenMs) {\n', "  if (HC_PAGE && typeof window.hcxCoinBack === 'function') window.hcxCoinBack(hiddenMs);\n")
+assert t.count('<title>ChargeTime</title>') == 1
+t = t.replace('<title>ChargeTime</title>', '<title>High Caps</title>', 1)
+t = inline(t)
+for k, f in [('/*CHG_CAMS*/null', ('readouts', 'data', 'charge_cams_mario_route.json')), ('/*CHG_MARIO*/null', ('charge_live', 'mario_ref.json')),
+             ('/*CHG_CAMS_GCH*/null', ('readouts', 'data', 'charge_cams_goombario.json')), ('/*CHG_CAMS_FB2*/null', ('readouts', 'data', 'charge_cams_mario_fb2.json')),
+             ('/*CHG_MARIO_FB2*/null', ('charge_live', 'mario_ref_fb2.json')), ('/*BL_CAMS*/null', ('readouts', 'data', 'charge_cams_mario_bl.json')),
+             ('/*BL_MARIO*/null', ('readouts', 'data', 'charge_mario_ref_bl.json'))]:
+    assert t.count(k) == 1, k
+    t = t.replace(k, rd(*f).strip(), 1)
+t = t.replace('/*CHG_WASM*/', rd('charge_live', 'kernel.wasm.b64').strip(), 1)
+core = rd('pmrng_core.js'); assert '</script' not in core
+hc = t.replace('/*CORE*/', core)
+# the extra modules (also the Lakilester worker's source)
+lm, ls = rd('high_caps', 'laki_model.js'), rd('high_caps', 'laki_search.js')
+extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + '\n' + rd('high_caps', 'laki_flowers.js') + '\n' + ls + '\n'
+         + '(function () { ' + rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
+         + '(function () { ' + rd('powerbounce', 'fb2model.js').replace("'use strict';", '') + '\nwindow.fb2mBounces = fb2Bounces; window.fb2mLightAt = lightAt; })();\n'
+         + rd('high_caps', 'hc_ext.js') + '\n' + rd('high_caps', 'hc_live.js') + '\n' + rd('high_caps', 'laki_route.js') + '\n'
+         + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
+         + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
+assert '</script' not in extra
+hc = hc.rstrip(); assert hc.endswith('</script>')
+hc = hc + '\n<script id="hc-extra">\n' + extra + '\n</script>\n'
+assert 'ChargeTime</title>' not in hc
+open(os.path.join(D, 'high_caps_standalone.html'), 'w').write(hc)
+hb = base64.b64encode(gzip.compress(hc.encode(), 9, mtime=0)).decode()
+open(os.path.join(D, 'high_caps.html'), 'w').write(hc.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + hb + '</script>\n<script id="core-src">', 1))
+print('high caps', len(hc))
