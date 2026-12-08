@@ -13,7 +13,7 @@
   const BL_SUPER_PLUS = 3;             // Super Charge (4 FP): +3 - what the runner used on console (12-08 15:29: FP 10 -> 6, 'ジャンプのこうげき力が 3アップ')
   const BL_WIN = [95, 205];            // turn 2's first shine's draw: F + 95 .. F + 205 steps after the rays' frame 0
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('hc-bl-' + k); localStorage.setItem('hc-bl-' + k, v); } catch (e) { return null; } };
-  const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg2') || 'charge', ch: null, taps: [], seeds: null, msg: '' };
+  const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg3') || 'super', ch: null, taps: [], seeds: null, msg: '' };
   const el = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
   const bossNow = () => { const e = el('hc-boss'); return e ? e.value : ''; };
   const chargeMode = () => bossNow() === 'blooper' && BLX.mode === 'charge';
@@ -114,9 +114,9 @@
     if (!el('hc-blchg')) {     // which Charge the runner uses on turn 1: its burst and its damage bonus differ
       const lab = document.createElement('label'); lab.className = 'f'; lab.appendChild(document.createTextNode('Charge used'));
       const sel = document.createElement('select'); sel.id = 'hc-blchg';
-      for (const [v, txt] of [['charge', 'Charge (1 FP, +2)'], ['super', 'Super Charge (4 FP, +3)']]) { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); }
+      for (const [v, txt] of [['super', 'Super Charge (4 FP, +3)'], ['charge', 'Charge (1 FP, +2)']]) { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); }
       sel.value = BLX.chg; lab.appendChild(sel); dm.parentNode.parentNode.insertBefore(lab, dm.parentNode);
-      sel.addEventListener('change', () => { BLX.chg = sel.value; LS('chg2', sel.value); if (G.__hcStratSetDmg) G.__hcStratSetDmg(); resetCh(''); G.hcxSetLock('blooper', null); show(); });
+      sel.addEventListener('change', () => { BLX.chg = sel.value; LS('chg3', sel.value); if (G.__hcStratSetDmg) G.__hcStratSetDmg(); resetCh(''); G.hcxSetLock('blooper', null); show(); });
     }
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => resetCh('Reset.'));
     const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => resetCh(''));

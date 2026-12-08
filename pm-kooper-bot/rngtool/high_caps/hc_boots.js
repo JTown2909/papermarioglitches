@@ -12,13 +12,13 @@
   G.hcBootsPer = () => PER[G.hcBoots()];
   /* the strats (the runner's, 12-08): only the Power Bounce turn gets a plan and beeps */
   const STRATS = {
-    blooper: [['T1', 'Charge; Do Nothing'], ['T2', 'Bounce']],
-    laki: [['T1', 'Charge; Do Nothing'], ['T2', 'Bounce']],
-    fb2: [['T1', 'Peach Beam; Do Nothing'], ['T2', 'Charge; Do Nothing'], ['T3', 'Bounce']] };
+    blooper: [['T1', 'Super Charge; Do Nothing'], ['T2', 'Bounce']],
+    laki: [['T1', 'Super Charge; Do Nothing'], ['T2', 'Bounce']],
+    fb2: [['T1', 'Peach Beam; Do Nothing'], ['T2', 'Super Charge; Do Nothing'], ['T3', 'Bounce']] };
   G.HC_STRATS = STRATS;
   const stratKey = b => (b === 'fb2c' || b === 'fb2' ? 'fb2' : b);
-  /* the strat's first-hit damage: boots + Charge (+2; Blooper's 'Charge used' may say Super Charge, +3) */
-  G.hcStratDmg0 = b => { const blS = stratKey(b) === 'blooper' && G.BLX && G.BLX.chg === 'super'; return BASE[G.hcBoots()] + (blS ? 3 : 2); };
+  /* the strat's first-hit damage: boots + Super Charge (+3; Blooper's 'Charge used' may say the Charge badge, +2) */
+  G.hcStratDmg0 = b => { const blC = stratKey(b) === 'blooper' && G.BLX && G.BLX.chg === 'charge'; return BASE[G.hcBoots()] + (blC ? 2 : 3); };
   /* which strat turn the page is on: the bounce turn once the boss's state is locked (the Charge read, the turn-2 re-find, flowers or
    * coin + lightning), else the Charge turn (phase 2: T1 until a Charge is seen, then T2) */
   G.hcStratTurn = b => {
