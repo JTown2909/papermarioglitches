@@ -37,9 +37,9 @@
     </div>
     <div id="hc-status" class="note" style="margin-top:8px" role="status" aria-live="polite"></div>
   </section>
-<!--hc:side: the Caps panel and Max mode's candidates in their own fixed-width column on the right (own scroll areas: their
-     updates never move the rest of the page); on narrow screens it stacks below the page at a fixed height -->
+<!--hc:side: the Caps column on the right (hc16): a short target / plan line (#hc-max-out, hc_max.js) and ONE table, a row per cap
+     (#hc-caps, hc_caps.js), fixed widths and row heights so its updates never move anything; on narrow screens it stacks below -->
   <aside class="panel" id="hc-side" aria-label="Caps">
+    <div id="hc-max-out" class="note" role="status" aria-live="polite"></div>
     <div id="hc-caps" class="note"></div>
-    <div id="hc-max-out" class="note" hidden></div>
   </aside>

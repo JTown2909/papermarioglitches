@@ -2,7 +2,7 @@
 the Time Out Timer (ChargeTime). High Caps reuses the page engine in ../page_template.html (camera / capture, coin detector, Charge
 reader, lightning reader, press-spread learning, beeps), with nothing of High Caps in that file: this script inserts High Caps'
 own pieces at fixed anchors (each anchor must occur once, or the build stops):
-  high_caps/hc_panel.html    three parts: hc:top (Reset the read, under the Hit Line, which moves to the top of the page), hc:main
+  high_caps/hc_panel.html    three parts: hc:top (the hidden read reset; the Hit Line goes right under the header), hc:main
                              (the High Caps panel: boss, mode, status) and hc:side (the Caps column on the right)
   high_caps/hc_storage.js    HC_PAGE, HC_VERSION (High Caps' own version: the header, the log's "page") and the 'hc-' storage
   high_caps/hc_core.js, hc_blcharge.js   the boss interface, the phase 2 plan, Blooper's Charge profile (inside the page scope)
@@ -32,12 +32,12 @@ ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidd
     '#hc-side table { width: 100%; }\n'
     '#hc-top { display: none !important; }\n'
     '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) !important; } #hc-side { position: static; max-height: none; } }\n')
-# High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "High Caps hcN"
+# High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "High Caps vN"
 assert t.count("const VERSION = 'v") == 1
 t = t.replace("const VERSION = 'v", "const VERSION = 'High Caps ' + HC_VERSION;   // High Caps (build_hc.py); the timer's own, unused here:\nconst TOT_VERSION = 'v", 1)
 assert t.count("{ const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }") == 1
 t = t.replace("{ const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }", "{ const e = document.getElementById('ver'); if (e) { e.textContent = HC_VERSION; e.title = 'High Caps version'; } }", 1)
-# the Hit Line (the timeline strip) at the very top (after the hidden alert banners), Reset the read directly under it, then the header
+# the Hit Line (the timeline strip) right under the header (hc16; hc14-hc15 put it above the header), then the High Caps panel
 hp = rd('high_caps', 'hc_panel.html'); a, b, c = hp.index('<!--hc:top'), hp.index('<!--hc:main'), hp.index('<!--hc:side')
 HL = '  <section class="panel">\n    <div class="row" style="justify-content:space-between; align-items:center">\n      <h2 style="margin:0">Hit Line</h2>'
 assert t.count(HL) == 1; i = t.index(HL); j = t.index('  </section>\n', i) + len('  </section>\n'); hit = t[i:j]; t = t[:i] + t[j:]
@@ -45,7 +45,8 @@ assert t.count(HL) == 1; i = t.index(HL); j = t.index('  </section>\n', i) + len
 SB = '      <div class="row" id="status-btns">'
 assert t.count(SB) == 1; i = t.index(SB); j = t.index('      </div>\n', i) + len('      </div>\n'); row = t[i:j]; t = t[:i] + t[j:]
 hit = hit[:hit.rindex('  </section>')] + row.replace('<div class="row" id="status-btns">', '<div class="row" id="status-btns" style="margin-top:10px">', 1) + '  </section>\n'
-ins('  <header>', hit + hp[a:b], before=True)
+# the runner (hc16): "high caps should be at the top of the page": the header (High Caps + version) first, then the Hit Line
+ins('  </header>\n', hit + hp[a:b])
 ins('  <section class="panel cat-none" id="cat-none">', hp[b:c], before=True)
 ins('<aside class="panel side" id="side"', hp[c:], before=True)
 ins('const coreText = document.getElementById(\'core-src\').textContent;', rd('high_caps', 'hc_storage.js'), before=True)

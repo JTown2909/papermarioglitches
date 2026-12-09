@@ -1,4 +1,4 @@
-/* High Caps "Caps" panel (high_caps/README.md, "Caps panel"): one button per cap K for the boss picked, shown before any lock, with
+/* High Caps "Caps" table (high_caps/README.md, "Caps panel", "The Caps table (v16)"): one row per cap K for the boss picked, shown before any lock, with
  *   per frame   P(>= K) on one exact target-A frame: the pure roll odds. Roll k (k = 0, 1, ...) is rand_int(100), uniform on 0..100
  *               (101 values), and passes while it is <= c_k, c_0 = 200 * v / 100, c_{k+1} = floor(c_k * v / 100) (v = the enemy's Power
  *               Bounce chance: Blooper 90, 97 with Dodge Master; Lakilester 75; Final Bowser 60); bounces = rolls passed + 2. So
@@ -72,48 +72,85 @@
     if (o.hp < Infinity) L.push('<b>Enemy HP left is set (' + o.hp + ', first hit ' + o.dmg0 + '): the kill comes on bounce ' + killHits(o.hp, o.dmg0) + ', so caps above it are impossible.</b> Set it to 0 to see the pure odds.');
     return L;
   }
-  const API = { capP, guaranteed, killHits, table, spreadP, fmtT, fmtOdds, facts, V, RANGE, FPS };
+  /* the rows the table shows: from the boss's first cap up to the highest whose median wait from a lock is a day or less (the
+   * runner: "a concise table ... instead of a bunch of blocks"); the far caps stay in the Facts */
+  const MAX_WAIT_S = 86400;
+  function shownRows(key, T) { const all = table(key, T); let last = 0; all.forEach((r, i) => { if (r.med <= MAX_WAIT_S) last = i; }); return all.slice(0, last + 1); }
+
+  const API = { capP, guaranteed, killHits, table, shownRows, MAX_WAIT_S, spreadP, fmtT, fmtOdds, facts, V, RANGE, FPS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCCAPS = API;
 
   /* ---------- the page ---------- */
+  /* hc16: ONE table in the right column (#hc-side): a row per cap, columns Cap | Per frame | Wait (median · 90%) | With spread | Next
+   * (Max mode with a lock: the soonest frame with that cap in what is worked out, its ETA and chance with your spread; Route test: -).
+   * The aimed row is highlighted; clicking a row aims (Route test: Bounces needed = K; Max: the soonest frame with K, click again for
+   * the highest). Fixed column widths, tabular numerals, one row height: the cells update in place (the table never changes size,
+   * and an opened Facts stays open). The short target / plan line above the table is #hc-max-out (hc_max.js). */
   const $ = id => document.getElementById(id), H = () => G.__hc, P = () => G.__hcPage;
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('hc-' + k) || 'null'); localStorage.setItem('hc-' + k, JSON.stringify(v)); } catch (e) { return null; } };
   G.hcCapPick = LS('cappick') || null;
   function PD() { const p = P(); return p ? p.hcPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]]; }
-  let lastHtml = '';
+  const mmss = s => { s = Math.max(0, Math.round(s)); return s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const pc = x => (x >= 0.995 ? '100%' : Math.round(100 * x) + '%');
+  const CSS = '#hc-caps .hc-ct{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}' +
+    '#hc-caps .hc-ct th,#hc-caps .hc-ct td{height:24px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;line-height:24px}' +
+    '#hc-caps .hc-ct th{font-weight:600;font-size:.85em;opacity:.8;border-bottom:1px solid currentColor}' +
+    '#hc-caps .hc-ct th:first-child,#hc-caps .hc-ct td:first-child{text-align:left}' +
+    '#hc-caps .hc-ct tbody tr{cursor:pointer}#hc-caps .hc-ct tbody tr:nth-child(even){background:rgba(127,127,127,.08)}' +
+    '#hc-caps .hc-ct tbody tr:hover{background:rgba(127,127,127,.2)}' +
+    '#hc-caps .hc-ct tr.sel{background:rgba(212,160,23,.28) !important;font-weight:700;box-shadow:inset 3px 0 0 var(--gold,#d4a017)}' +
+    '#hc-caps .hc-ct tr.no{opacity:.4;cursor:default}' +
+    '#hc-caps .hc-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;height:24px;white-space:nowrap;overflow:hidden}' +
+    '#hc-max-out{height:3.2em;overflow:hidden;line-height:1.6em;margin:0}#hc-max-out .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
+  let built = '';     // the skeleton's key: boss, mode, rows (rebuilt only when it changes)
+  function skeleton(el, rows, title, boss, o) {
+    el.innerHTML = '<style>' + CSS + '</style><div class="hc-head"><b>' + title + '</b><span><small id="hc-caps-hint"></small> <button type="button" data-cap="0" id="hc-caps-high" hidden>Highest</button></span></div>' +
+      '<table class="hc-ct"><colgroup><col style="width:10%"><col style="width:23%"><col style="width:27%"><col style="width:13%"><col style="width:27%"></colgroup>' +
+      '<thead><tr><th title="bounces (at least)">Cap</th><th title="P(at least this cap) on one exact target-A frame">Per frame</th><th title="from a lock to the first frame with the cap: median · 9 times in 10">Wait · 90%</th><th title="aiming at that frame with your learned press spread">Spread</th><th title="Max mode with a lock: the soonest frame with the cap in what is worked out, and its chance with your spread">Next</th></tr></thead><tbody>' +
+      rows.map(r => '<tr data-cap="' + r.K + '"><td>' + r.K + '+</td><td>' + fmtOdds(r.p).replace(/ million$/, 'M').replace(/ billion$/, 'B') + '</td><td>' + fmtT(r.med) + (r.p90 > r.med + 0.5 ? ' · ' + fmtT(r.p90) : '') + '</td><td></td><td></td></tr>').join('') + '</tbody></table>' +
+      '<details style="margin-top:6px"><summary>Facts</summary><ul style="margin:4px 0 0 18px;padding:0">' + facts(boss, o).map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+      '<p style="margin:4px 0 0"><small>Per frame = one exact target-A frame. Wait = from a lock to the first frame with that cap (median, and 9 times in 10). Spread = aiming at that frame with your learned press spread. Next (Max mode) = the soonest such frame in what is worked out, and its chance with your spread. Caps whose median wait is over a day are left out of the table.</small></p></details>';
+  }
   function render() {
     const el = $('hc-caps'), h = H(); if (!el || !h) return;
     const boss = h.hcBoss() === 'fb2c' ? 'fb2' : h.hcBoss(), dm = boss === 'blooper' && !!G.hcxDM, key = dm ? 'blooperDM' : boss, mode = h.hcMode(), hp = h.hcHp(), dmg0 = h.hcDmg0();
     if (P() && P().consoleRate) { const r = +P().consoleRate(); if (r > 30 && r < 37) API.FPS = 1000 / r; }
-    const rows = table(key, G.HC_CAPS_TABLES), pd = PD(), kill = killHits(hp, dmg0), tgt = h.hcTarget(), pick = G.hcCapPick;
-    const sel = K => (mode === 'route' ? tgt === K : pick === K), pc = x => (x >= 0.995 ? '100%' : Math.round(100 * x) + '%');
-    let s = '<b>Caps</b> · ' + ({ fb2: 'Final Bowser phase 2', blooper: 'Blooper' + (dm ? ' (Dodge Master)' : ''), laki: 'Lakilester' })[boss] + ' · ' +
-      (mode === 'route' ? 'click a cap to set Bounces needed' : 'click a cap to aim Max at the soonest frame with that cap' + (pick ? ' (now ' + pick + '+; <button type="button" data-cap="0">Highest</button>)' : ' (now: the highest)')) + '.';
-    s += '<div class="hc-caps-row" style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">';
-    for (const r of rows) {
-      const no = r.K > kill, sp = spreadP(r, pd);
-      s += '<button type="button" data-cap="' + r.K + '"' + (no ? ' disabled' : '') + ' title="' + r.K + '+ bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + '); ' + pc(sp) + ' with your press spread on that frame' + (no ? '; past the kill (' + kill + ')' : '') + '" style="text-align:left;line-height:1.2;padding:3px 6px' + (sel(r.K) ? ';outline:2px solid currentColor;font-weight:bold' : '') + (no ? ';opacity:.45' : '') + '">' +
-        '<b>' + r.K + '+</b><br><small>' + fmtOdds(r.p) + (r.p < 0.995 && r.p >= 0.01 ? ' a frame' : '') + '<br>wait ' + fmtT(r.med) + (r.p90 > r.med + 0.5 ? ' (90%: ' + fmtT(r.p90) + ')' : '') + '<br>' + (no ? 'past the kill' : pc(sp) + ' with spread') + '</small></button>';
+    const rows = shownRows(key, G.HC_CAPS_TABLES), pd = PD(), kill = killHits(hp, dmg0), tgt = h.hcTarget(), pick = G.hcCapPick;
+    const title = 'Caps · ' + ({ fb2: 'Final Bowser phase 2', blooper: 'Blooper' + (dm ? ' (Dodge Master)' : ''), laki: 'Lakilester' })[boss];
+    const bkey = [title, rows.map(r => r.K + ':' + r.med.toFixed(0)).join(','), hp, dmg0].join('|');
+    if (bkey !== built) { skeleton(el, rows, title, boss, { T: G.HC_CAPS_TABLES, dm, hp, dmg0 }); built = bkey; }
+    const MX = G.HCMAX, soon = mode === 'max' && MX && MX.soonK ? MX.soonK : null;
+    const hint = $('hc-caps-hint'); if (hint) hint.textContent = (mode === 'route' ? 'click a row: Bounces needed' : 'click a row: aim Max at it') + (kill < Infinity ? ' · kill at ' + kill : '');
+    const hi = $('hc-caps-high'); if (hi) hi.hidden = !(mode === 'max' && pick);
+    for (const tr of el.querySelectorAll('tbody tr[data-cap]')) {
+      const K = +tr.dataset.cap, r = rows.find(x => x.K === K); if (!r) continue;
+      const no = K > kill, T = mode === 'max' && MX ? MX.target : null, sel = mode === 'route' ? tgt === K : (pick ? pick === K : !!(T && T.K === K));
+      tr.classList.toggle('no', no); tr.classList.toggle('sel', !!sel); tr.setAttribute('aria-disabled', no ? 'true' : 'false');
+      tr.title = K + '+ bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + ')' + (no ? '; past the kill (' + kill + ')' : '');
+      const c = tr.cells, sp = no ? 'past kill' : pc(spreadP(r, pd));
+      let nx = mode === 'max' ? '…' : '–';
+      if (no) nx = '–'; else if (T && T.K === K) nx = mmss(T.eta) + ' · ' + pc(T.pSK);     // the aimed frame (also once it is inside the lead time)
+      else if (soon) { const x = soon[K]; nx = x ? mmss(x.eta) + ' · ' + pc(x.p) : (MX.done ? 'none in ' + mmss(MX.horizonS || 0) : '…'); }
+      if (c[3].textContent !== sp) c[3].textContent = sp;
+      if (c[4].textContent !== nx) c[4].textContent = nx;
     }
-    s += '</div><details><summary>Facts</summary><ul style="margin:4px 0 0 18px;padding:0">' + facts(boss, { T: G.HC_CAPS_TABLES, dm, hp, dmg0 }).map(x => '<li>' + x + '</li>').join('') + '</ul></details>';
-    s += '<small>Per frame = one exact target-A frame. Wait = from a lock to the first frame with that cap (median, and 9 times in 10). With spread = aiming at that frame with your learned press spread. A press a frame off lands on a fresh, usually lower count, so high caps stay near your on-time chance.</small>';
-    if (s !== lastHtml) { el.innerHTML = s; lastHtml = s; }
   }
   function click(K) {
     const h = H(); if (!h) return;
-    if (h.hcMode() === 'route') { const ts = $('hc-target'); if (!ts) return; const v = String(K);
+    if (h.hcMode() === 'route') { if (!K) return; const ts = $('hc-target'); if (!ts) return; const v = String(K);
       if (![...ts.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v + '+'; ts.appendChild(o); }
       ts.value = v; ts.dispatchEvent(new Event('change')); }
-    else { G.hcCapPick = K && G.hcCapPick !== K ? K : null; LS('cappick', G.hcCapPick); if (G.HCMAX) { G.HCMAX.target = null; G.HCMAX.beeped = null; G.HCMAX.skipFrom = null; } }
+    else { G.hcCapPick = K && G.hcCapPick !== K ? K : null; LS('cappick', G.hcCapPick); if (G.HCMAX) { G.HCMAX.target = null; G.HCMAX.beeped = null; G.HCMAX.skipFrom = null; if (P()) P().cancelBeeps({ force: true }); } }
     if (P()) P().slog('hcCapPick', { K, mode: h.hcMode(), boss: h.hcBoss() });
-    lastHtml = ''; render(); if (h.hcShow) h.hcShow();
+    render(); if (h.hcShow) h.hcShow();
   }
+  G.hcCapsRender = render;
   if (typeof document !== 'undefined') setTimeout(function wire() {
     if (!G.__hc || !G.__hcPage || !$('hc-caps')) return setTimeout(wire, 200);
-    $('hc-caps').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-cap]'); if (b && !b.disabled) click(+b.dataset.cap); });
+    $('hc-caps').addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cap]'); if (!b || b.disabled || b.classList.contains('no')) return; click(+b.dataset.cap); });
     // first-hit damage follows the Boots and the strat's Charge (high_caps/hc_boots.js sets it on a boss / boots change)
-    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { lastHtml = ''; });
-    render(); setInterval(render, 1000);
+    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { built = ''; });
+    render(); setInterval(render, 500);
   }, 0);
 })(typeof window !== 'undefined' ? window : globalThis);

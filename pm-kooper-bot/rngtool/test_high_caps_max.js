@@ -81,16 +81,17 @@ let rs = 12345; const rnd = () => (rs = (Math.imul(rs, 1103515245) + 12345) >>> 
     const calls = []; const pb = window.__hcPage.playBeeps; window.__hcPage.playBeeps = (t, n, g) => { calls.push(t - performance.now()); return true; };
     window.hcxSetLock('blooper', { t0: performance.now() - 3000, rate: 33.427, cands: [{ w: 1, s: 0x1c08132d, nc: 5, f0: 0 }] });
     await new Promise(r => setTimeout(r, 6000));
-    const M = window.HCMAX, T = M.target;
+    const M = window.HCMAX, T = M.target, B0 = M.beeped, C0 = M.cand.map(x => [x.K, Math.round(x.eta)]);     // (as they were before the click below)
     // aim at the soonest candidate and wait for its beeps
     const soon = M.cand.slice().sort((a, b) => a.eta - b.eta)[0];
-    if (soon) { const tr = document.querySelector('#hc-max-out tr[data-d="' + soon.d + '"]'); if (tr) tr.click(); }
+    if (soon) { const tr = document.querySelector('#hc-caps tr[data-cap="' + soon.K + '"]'); if (tr) tr.click(); }     // hc16: the cap's row in the one table aims at its soonest frame
     await new Promise(r => setTimeout(r, Math.min(9000, Math.max(0, (soon ? soon.eta : 0) * 1000 - 3000))));
-    const out = { filled: M.filled, H: M.H, cand: M.cand.map(x => [x.K, Math.round(x.eta)]), target: T && [T.K, T.d], soon: soon && [soon.K, soon.d, +soon.eta.toFixed(1)], calls: calls.slice(), html: $('hc-max-out').innerText.slice(0, 300) };
+    const out = { filled: M.filled, H: M.H, cand: M.cand.map(x => [x.K, Math.round(x.eta)]), target: T && [T.K, T.d], beeped: B0, cand0: C0, soon: soon && [soon.K, soon.d, +soon.eta.toFixed(1)], calls: calls.slice(), html: $('hc-max-out').innerText.slice(0, 300) };
     window.__hcPage.playBeeps = pb; return out;
   });
   // the true counts on the listed frames (frame d in the lock's numbering: the scan's base is frame 0 + now)
-  ok(r.filled > 0 && r.cand.length >= 2 && r.target && r.target[0] === r.cand[0][0], '7a. page: worked out ' + r.filled + ' of ' + r.H + ' frames, ' + r.cand.length + ' candidates ' + JSON.stringify(r.cand.slice(0, 6)) + ', target ' + JSON.stringify(r.target));
+  ok(r.filled > 0 && r.cand.length >= 2 && r.target && (r.target[0] === r.cand0[0][0] || r.beeped === r.target[1]),     // v16: a beeped target stays until it passes (it may already be inside the lead time, out of the list)
+   '7a. page: worked out ' + r.filled + ' of ' + r.H + ' frames, ' + r.cand.length + ' candidates ' + JSON.stringify(r.cand.slice(0, 6)) + ', target ' + JSON.stringify(r.target) + (r.beeped === (r.target && r.target[1]) ? ' (beeping: kept)' : ''));
   if (r.target) ok(BL.blBounces(0x1c08132d, r.target[1], { coinNext: 5, dmg0: 1, kmax: 28 }) >= r.target[0], '7b. target frame ' + r.target[1] + ': blBounces gives ' + BL.blBounces(0x1c08132d, r.target[1], { coinNext: 5, dmg0: 1, kmax: 28 }) + ' (aimed ' + r.target[0] + '+ with the spread)');
   ok(r.soon && r.calls.length >= 1, '7c. clicked the soonest (' + JSON.stringify(r.soon) + '): playBeeps called ' + r.calls.length + 'x, first ' + (r.calls[0] != null ? Math.round(r.calls[0]) + ' ms ahead' : '-'));
   ok(errs.length === 0, '7d. no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));

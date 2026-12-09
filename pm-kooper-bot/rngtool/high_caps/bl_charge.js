@@ -21,7 +21,7 @@
    * with the coin in view drew 24). BL_FAILS empty re-finds in a row, an anchor older than BL_STALE_F frames or turn 2 not found
    * within BL_T2_MAX_F frames of the Charge end the Charge read: the coin-only read takes the shines and the Charge reader watches
    * again (a new Charge starts a fresh read). */
-  const BL_NEXT = 300, BL_NEXT_HIDE = 700, BL_FAILS = 4, BL_STALE_F = 1800, BL_T2_MAX_F = 2700, BL_MIN_TAPS = 2;
+  const BL_NEXT = 300, BL_NEXT_HIDE = 700, BL_FAILS = 4, BL_STALE_F = 1800, BL_T2_MAX_F = 2700, BL_MIN_TAPS = 2, BL_CAP = 512;
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('hc-bl-' + k); localStorage.setItem('hc-bl-' + k, v); } catch (e) { return null; } };
   const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg3') || 'super', ch: null, taps: [], seeds: null, msg: '' };
   const el = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
@@ -33,7 +33,7 @@
   const show = () => { if (G.__hc && G.__hc.hcShow) G.__hc.hcShow(); };
   const core = () => G.__hcBlCore || null;
   function resetCh(why, keepReader) {
-    BLX.ch = null; BLX.lk = null; BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.anchor = null; BLX.fails = 0; BLX.ph = null; BLX.after = false; BLX.msg = why || '';
+    BLX.ch = null; BLX.lk = null; BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.anchor = null; BLX.fails = 0; BLX.ph = null; BLX.after = false; BLX.lkLo = null; BLX.lkTaps = 0; BLX.qOff = null; BLX.hid0 = null; BLX.msg = why || '';
     if (keepReader) return; const c = core(); if (c) { const C = c.CHG(); if (C.prof && C.prof.id === 'bl' && C.state !== 'idle') c.reset('blooper ' + (why || 'reset')); }
   }
   /* turn 2: shines (taps, ms) -> the seeds before the first tapped shine's draw that fit the pattern, on the stream from the rays */
@@ -46,12 +46,15 @@
   function blWindow(ch, F, anchor) {
     if (!anchor) return [Math.max(0, F + BL_WIN[0]), F + BL_WIN[1]];
     const Fd = Math.max(0, F - anchor.F), m = 6 + Math.ceil(Fd * 0.004);
-    return [Math.max(0, anchor.n + 1 + Fd + Math.floor(Fd / 48) - 1 - m), anchor.n + 1 + Fd + Math.ceil(Fd / 24) + m + (anchor.hide ? BL_NEXT_HIDE : BL_NEXT)];
+    const lo = Math.max(0, anchor.n + 1 + Fd + Math.floor(Fd / 48) - 1 - m);
+    // hc16: an anchor from a lock that no later shine confirmed (lost on its first new shine) may be a false place: the window also
+    // reaches back to where that lock's own window started (lo0)
+    return [anchor.lo0 != null ? Math.min(lo, anchor.lo0) : lo, anchor.n + 1 + Fd + Math.ceil(Fd / 24) + m + (anchor.hide ? BL_NEXT_HIDE : BL_NEXT)];
   }
   function blChargeResync(R, ch, taps, visFrom, anchor) {
     const pt = R.patternFromTaps(taps); if (pt.error) return { error: pt.error };
     const F = frameOf(ch, taps[0]), [lo, hi] = blWindow(ch, F, anchor);
-    let out = R.resync(ch.seed, pt.pattern, hi, 64, lo);
+    let out = R.resync(ch.seed, pt.pattern, hi, BL_CAP, lo);     // hc16: 512 (64 cut a one-shine window of 300-800 places short)
     const kq = visFrom != null ? Math.floor((F - ((visFrom - ch.t0) / ch.rate - 6) - 3) / 24) : 0;
     if (kq > 0) out = out.filter(o => { let s = o.seed >>> 0; for (let j = 0; j < kq; j++) { for (let i = 0; i < 25; i++) s = R.back(s); if (R.adv(s) >= R.SHINE_MIN) return false; } return true; });
     return { F, lo, hi, pattern: pt.pattern, seeds: out.map(o => o.seed >>> 0), ns: out.map(o => o.n), kq };
@@ -106,9 +109,11 @@
     if (BLX.seeds) {     // locked: keep the seeds the new shine still fits (as the coin-only lock does); the last fitting shine is the anchor
       const pat = R.patternFromTaps(BLX.taps).pattern, keep = BLX.seeds.filter(s => R.matches(s, pat));
       if (keep.length) { BLX.seeds = keep; const lk = G.hcxBlooperLock(R, BLX.taps, keep, fms, vlag()); lk.seeds = keep; G.hcxSetLock('blooper', lk); setAnchor(R); return; }
-      BLX.taps.pop(); setAnchor(R); BLX.seeds = null; BLX.lk = null; BLX.ph = 'next'; G.hcxSetLock('blooper', null);
+      const confirmed = BLX.taps.length - 1 > (BLX.lkTaps || 0);     // a shine after the lock's own had fit it
+      BLX.taps.pop(); setAnchor(R); if (!confirmed && BLX.anchor && BLX.lkLo != null) BLX.anchor.lo0 = BLX.lkLo;
+      BLX.seeds = null; BLX.lk = null; BLX.ph = 'next'; G.hcxSetLock('blooper', null);
       BLX.msg = 'A shine fit none of the locked seeds (Blooper acting with the coin in view, or a missed shine): finding the seed again from the last lock on.';
-      log('blChLost', { at: Math.round(t), anchor: BLX.anchor ? BLX.anchor.n : null }); restartTaps(t);
+      log('blChLost', { at: Math.round(t), anchor: BLX.anchor ? BLX.anchor.n : null, confirmed, lo0: BLX.anchor && BLX.anchor.lo0 != null ? BLX.anchor.lo0 : null }); restartTaps(t);
     }
     if (BLX.ph === 't2' && frameOf(BLX.ch, BLX.taps[0]) > BL_T2_MAX_F) return blChEnd('t2 late', 'Turn 2\'s coin was not found within ' + Math.round(BL_T2_MAX_F / 30) + ' s of the Charge: the Charge read is dropped.');
     if (BLX.anchor && frameOf(BLX.ch, BLX.taps[0]) - BLX.anchor.F > BL_STALE_F) return blChEnd('stale', 'No shine fit the Charge\'s stream for ' + Math.round(BL_STALE_F / 30) + '+ s since the last lock: the Charge read is dropped.');
@@ -126,7 +131,7 @@
   function blChLock(r) {
     const fms = FR(), R = Rr(); BLX.cands = null; BLX.fails = 0;
     const turn2 = BLX.ph === 't2';
-    BLX.seeds = r.seeds; BLX.lk = { n0: r.ns[0] }; BLX.ph = 'lock'; setAnchor(R);
+    BLX.seeds = r.seeds; BLX.lk = { n0: r.ns[0] }; BLX.ph = 'lock'; BLX.lkLo = r.lo; BLX.lkTaps = BLX.taps.length; setAnchor(R);
     const lk = G.hcxBlooperLock(R, BLX.taps, r.seeds, fms, vlag()); lk.seeds = r.seeds; G.hcxSetLock('blooper', lk);
     BLX.msg = 'Locked: ' + (turn2 ? 'turn 2\'s' : 'the') + ' coin found the seed ' + r.ns[0] + ' steps after the Charge (' + BLX.taps.length + ' shines).'; log('blChLock', { n: r.ns[0], taps: BLX.taps.length, turn2 });
     rearmReader('locked'); show();
@@ -134,6 +139,7 @@
   // ambiguous places: the coin's silence since the last shine rules some out (checked a few times a second)
   function blChQuiet(now) {
     const c = BLX.cands; if (!c || BLX.taps.length !== c.taps.length || BLX.taps[0] !== c.taps[0]) { BLX.cands = null; return; }
+    if (BLX.qOff != null && BLX.qOff === BLX.taps[BLX.taps.length - 1]) return;     // hc16: the coin was hidden since the last shine: its silence says nothing
     const R = Rr(), el2 = (now - c.taps[c.taps.length - 1]) / FR(), keep = [], ns = [];
     c.r.seeds.forEach((s, i) => { if (blQuietOk(R, s, c.r.pattern, el2)) { keep.push(s); ns.push(c.r.ns[i]); } });
     if (keep.length === c.r.seeds.length) return;
@@ -142,7 +148,15 @@
     if (keep.length === 1 && BLX.taps.length >= BL_MIN_TAPS) blChLock(c.r); else { BLX.msg = keep.length + ' place' + (keep.length > 1 ? 's' : '') + ' on the stream fit: waiting for more shines.'; show(); }
   }
   const oShine = G.hcxShine, oBack = G.hcxCoinBack, oStatus = G.hcxStatus, oFrame = G.hcxFrame;
-  if (oFrame) G.hcxFrame = function (t) {
+  /* hc16 (12-09 15:34 console): the silence check kept running while the coin was hidden for the bounce (13 s) and "locked" a place
+   * from that silence (1246), and Max mode beeped it: the coin hidden for 8+ frames since the last shine stops the silence check
+   * until the next shine (a coin back after an action starts the read over anyway) */
+  function coinSeen(t, present) {
+    if (present !== false) { BLX.hid0 = null; return; }
+    if (BLX.hid0 == null) BLX.hid0 = t; else if (t - BLX.hid0 > 8 * FR() && BLX.taps.length && BLX.qOff !== BLX.taps[BLX.taps.length - 1]) { BLX.qOff = BLX.taps[BLX.taps.length - 1]; log('blChQuietOff', { hidMs: Math.round(t - BLX.hid0) }); }
+  }
+  if (oFrame) G.hcxFrame = function (t, present) {
+    if (chargeMode() && BLX.ch) coinSeen(t, present);
     if (chargeMode() && BLX.cands && (!BLX.qt || t - BLX.qt > 250)) { BLX.qt = t; blChQuiet(t); }
     if (chargeMode() && BLX.ph === 't2' && BLX.ch && (!BLX.rq || t - BLX.rq > 1000)) { BLX.rq = t; if (nowMs() - BLX.ch.at > BL_T2_MAX_F * BLX.ch.rate) blChEnd('t2 late', 'Turn 2\'s coin was not found within ' + Math.round(BL_T2_MAX_F / 30) + ' s of the Charge: the Charge read is dropped.'); }
     if (chargeMode() && rearmOk() && (!BLX.ra || t - BLX.ra > 1000)) { BLX.ra = t; const c = core(), C = c ? c.CHG() : null; if (C && ['locked', 'nolock', 'failed'].includes(C.state) && (C.trig ? t - C.trig.t > 5000 : true)) rearmReader('watch'); }
@@ -194,5 +208,5 @@
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => resetCh('Reset.'));
     const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => resetCh(''));
   }, 0);
-  G.__blCharge = { blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
+  G.__blCharge = { BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
 })(typeof window !== 'undefined' ? window : globalThis);

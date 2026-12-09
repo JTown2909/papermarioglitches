@@ -45,27 +45,27 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
   await pg.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
   await pg.goto('file://' + page); await pg.waitForTimeout(1500);
   const r = await pg.evaluate(async () => {
-    const $ = id => document.getElementById(id), set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); }, btn = K => document.querySelector('#hc-caps button[data-cap="' + K + '"]');
+    const $ = id => document.getElementById(id), set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change')); }, btn = K => document.querySelector('#hc-caps tr[data-cap="' + K + '"]');     // hc16: one table, a row per cap
     const o = {}; await new Promise(r => setTimeout(r, 1200));
     o.defBoss = $('hc-boss').value; set('hc-boss', 'fb2c'); await new Promise(r => setTimeout(r, 1200));     // Blooper is the first (default) boss; check phase 2 by choosing it
-    o.fb2Btns = document.querySelectorAll('#hc-caps button[data-cap]').length; o.hp0 = $('hc-hp').value; o.dmg = $('hc-dmg0').value; o.fb2Facts = /038c7d04/.test($('hc-caps').innerHTML);
+    o.fb2Btns = document.querySelectorAll('#hc-caps tr[data-cap]').length; o.hp0 = $('hc-hp').value; o.dmg = $('hc-dmg0').value; o.fb2Facts = /038c7d04/.test($('hc-caps').innerHTML);
     set('hc-boss', 'blooper'); await new Promise(r => setTimeout(r, 1200)); o.blDmg = $('hc-dmg0').value; set('hc-dmg0', '1');     // (the checks below are for first hit 1)
-    o.blBtns = [...document.querySelectorAll('#hc-caps button[data-cap]')].map(b => +b.dataset.cap); o.b19 = btn(19) && btn(19).innerText.replace(/\s+/g, ' ');
+    o.blBtns = [...document.querySelectorAll('#hc-caps tr[data-cap]')].map(b => +b.dataset.cap); o.b19 = btn(19) && btn(19).innerText.replace(/\s+/g, ' ');
     btn(19).click(); o.target = $('hc-target').value;
-    set('hc-hp', '20'); await new Promise(r => setTimeout(r, 1200)); o.dis21 = btn(21).disabled; o.en20 = !btn(20).disabled; set('hc-hp', '0');
+    set('hc-hp', '20'); await new Promise(r => setTimeout(r, 1200)); o.dis21 = btn(21).classList.contains('no'); o.en20 = !btn(20).classList.contains('no'); set('hc-hp', '0');
     set('hc-max-min', '2'); set('hc-mode', 'max'); await new Promise(r => setTimeout(r, 1200));
     btn(13).click(); o.pick = window.hcCapPick;
     window.hcxSetLock('blooper', { t0: performance.now() - 3000, rate: 33.427, cands: [{ w: 1, s: 0x1c08132d, nc: 5, f0: 0 }] });
     await new Promise(r => setTimeout(r, 6000));
     const M = window.HCMAX; o.tgt = M.target && { K: M.target.K, d: M.target.d, picked: !!M.target.picked }; o.base = M.base;
     // no earlier frame from the scan's start has 13+ on the aim's caps (spread aim): the target is the soonest
-    o.maxText = /Aiming at the soonest frame with 13\+/.test($('hc-max-out').textContent);
+    o.maxText = /Aiming at 13\+/.test($('hc-max-out').textContent) && btn(13).classList.contains('sel');
     btn(13).click(); o.unpick = window.hcCapPick; return o; });
   console.log('   page: ' + JSON.stringify(r));
-  ok(r.defBoss === 'blooper' && r.fb2Btns === 11 && r.hp0 === '0' && r.dmg === '2' && r.fb2Facts, '4. before any lock: Blooper is the default boss; phase 2 shows 11 cap buttons (3-13) and its facts; HP 0 (no limit), first hit 2 (Normal Boots + Super Charge - Bowser\'s defence 2)');
-  ok(r.blDmg === '4' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 30 && /19\+/.test(r.b19) && /wait 23 s/.test(r.b19), '4. Blooper: first hit 4 (Normal Boots + Super Charge), buttons 8-30, 19+ shows its wait: ' + r.b19);
+  ok(r.defBoss === 'blooper' && r.fb2Btns === 8 && r.hp0 === '0' && r.dmg === '2' && r.fb2Facts, '4. before any lock: Blooper is the default boss; phase 2 shows 8 cap rows (3-10: median wait up to a day) and its facts; HP 0 (no limit), first hit 2 (Normal Boots + Super Charge - Bowser\'s defence 2)');
+  ok(r.blDmg === '4' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 24 && /19\+/.test(r.b19) && /23 s/.test(r.b19), '4. Blooper: first hit 4 (Normal Boots + Super Charge), rows 8-24, 19+ shows its wait: ' + r.b19);
   ok(r.target === '19', '4. Route test: clicking 19+ sets Bounces needed to 19');
-  ok(r.dis21 && r.en20, '4. Enemy HP 20 (first hit 1): 21+ is disabled (past the kill), 20+ stays');
+  ok(r.dis21 && r.en20, '4. Enemy HP 20 (first hit 1): 21+ is greyed out (past the kill), 20+ stays');
   ok(r.pick === 13 && r.tgt && r.tgt.picked && r.tgt.K >= 13 && BL.blBounces(0x1c08132d, r.tgt.d, { coinNext: 5, dmg0: 1 }) >= 13 && r.maxText, '4. Max: clicking 13+ aims at a 13+ frame: ' + JSON.stringify(r.tgt) + ', blBounces ' + (r.tgt ? BL.blBounces(0x1c08132d, r.tgt.d, { coinNext: 5, dmg0: 1 }) : '-'));
   ok(r.unpick === null, '4. clicking it again goes back to the highest cap');
   ok(!errs.length, '4. no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));

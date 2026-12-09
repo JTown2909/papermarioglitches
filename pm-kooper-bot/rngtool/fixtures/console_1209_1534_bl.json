@@ -1,0 +1,133 @@
+{
+"about": "High Caps hc15 console 12-09 15:34 (Blooper, Normal Boots, T1 Super Charge + Do Nothing, T2 Power Bounce, Max mode): the page events of the session log the runner sent (pm-rng-log-2026-12-09_15-34-17.json), shines / coin / Charge lock / locks / beeps / press only. The video (2026-12-09_15-33-31.mkv): the first two tapped shines (265084, 266634) came during Blooper's attack; the bounce gave 13 hits (4, 3, 2, then 1 x10).",
+"events": [
+{
+"t": 257727,
+"ev": "hcxCoinBack",
+"ms": 7683
+},
+{
+"t": 257828,
+"ev": "shine",
+"at": 257818
+},
+{
+"t": 258326,
+"ev": "barHide",
+"at": 258318,
+"upMs": 1617
+},
+{
+"t": 262148,
+"ev": "hcxCoinBack",
+"ms": 1759
+},
+{
+"t": 263196,
+"ev": "blChargeLock",
+"seed": "3280cfae",
+"qs": [
+17
+]
+},
+{
+"t": 265095,
+"ev": "shine",
+"at": 265084
+},
+{
+"t": 266644,
+"ev": "shine",
+"at": 266634
+},
+{
+"t": 268796,
+"ev": "blChLock",
+"n": 382,
+"taps": 2,
+"turn2": true
+},
+{
+"t": 269859,
+"ev": "blChLost",
+"at": 269851,
+"anchor": 431
+},
+{
+"t": 269860,
+"ev": "shine",
+"at": 269851
+},
+{
+"t": 278693,
+"ev": "shine",
+"at": 278684
+},
+{
+"t": 280675,
+"ev": "blChLock",
+"n": 812,
+"taps": 2,
+"turn2": false
+},
+{
+"t": 281568,
+"ev": "hcMaxBeep",
+"d": 229,
+"K": 20,
+"inMs": 4286
+},
+{
+"t": 283526,
+"ev": "blChLost",
+"at": 283518,
+"anchor": 1086
+},
+{
+"t": 283527,
+"ev": "shine",
+"at": 283518
+},
+{
+"t": 285111,
+"ev": "shine",
+"at": 285101
+},
+{
+"t": 286125,
+"ev": "barHide",
+"at": 286117,
+"upMs": 24990
+},
+{
+"t": 286133,
+"ev": "hcPress",
+"err": 0.5
+},
+{
+"t": 292792,
+"ev": "blChLock",
+"n": 1246,
+"taps": 2,
+"turn2": false
+},
+{
+"t": 299045,
+"ev": "hcMaxBeep",
+"d": 562,
+"K": 19,
+"inMs": 4363
+},
+{
+"t": 300009,
+"ev": "blChNext",
+"ms": 12867,
+"anchor": 1295
+},
+{
+"t": 300009,
+"ev": "hcxCoinBack",
+"ms": 12867
+}
+]
+}

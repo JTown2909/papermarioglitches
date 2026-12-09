@@ -63,7 +63,7 @@ const PD = [[-2, 0.07], [-1, 0.23], [0, 0.38], [1, 0.27], [2, 0.05]], RATE = 33.
   ok(r.mode1 === 'max' && r.maxRows && r.routeHidden && /Max mode/.test(r.desc1), '4. the Max switch shows Max\'s rows and hides Route test\'s');
   ok(r.maxPlan, '4. Blooper: Plan stands down in Max mode (the Max panel plans)');
   ok(r.routePlan && r.routePlan.g === 14 && r.routePlan.goal === 'route' && r.routeText, '4. Blooper Route test in the page: needs 14 ' + JSON.stringify(r.routePlan));
-  ok(/Ceiling: the kill at 30 bounces/.test(mx) && /Highest cap within the horizon/.test(mx), '4. Max mode shows the kill ceiling and the highest cap in the horizon');
+  ok(/kill at 30/.test(mx) && /Target \d+\+ in/.test(mx), '4. Max mode shows the kill ceiling and the target (the highest cap in the horizon)');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
   await b.close(); done();
 })();

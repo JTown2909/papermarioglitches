@@ -278,7 +278,7 @@ lakiRouteDP, the page's switch, phase 2's need, Max's ceiling line).
 
 ## Caps panel
 
-`hc_caps.js` (High Caps only; `high_caps/build_hc.py` adds it with `window.HC_CAPS_TABLES` from `caps_tables.json`). One button per cap K for the
+(v16: the buttons are now rows of one table, see "The Caps table (v16)" at the end.) `hc_caps.js` (High Caps only; `high_caps/build_hc.py` adds it with `window.HC_CAPS_TABLES` from `caps_tables.json`). One button per cap K for the
 boss picked, shown before any lock and kept after:
 
 - **Per frame:** P(>= K) on one exact target-A frame. These are the pure roll odds: roll k is `rand_int(100)`, uniform on 0..100
@@ -423,19 +423,18 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'hc14'`; the published High Caps page before it was 13). The header
-shows it (`#ver`) and the session log's `"page"` says `"High Caps hc14"`: `build_hc.py` makes the engine's `VERSION` read
-`'High Caps ' + HC_VERSION` in the High Caps build only (ChargeTime keeps its own `VERSION` in `page_template.html`). **Bump
-`HC_VERSION` with each High Caps release.**
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v16'`; hc14 and hc15 before it, the published page before those
+was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
+`"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
+build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
 
-### Layout (12-09, the runner: "put the hit line at the top of the page followed by the reset seed tab, then list the cap chances
-that keep moving the screen around to the right side")
-`build_hc.py` moves the engine's Hit Line panel (the timeline strip) to the top of the page (after the hidden alert banners), with
-**Reset the read** (`#hc-reset`, from `hc_panel.html`'s `hc:top` part) directly under it, then the header and the High Caps panel
-(mode, boss, strat, status), then the engine's panels and the camera. The Caps panel (`#hc-caps`) and Max mode's candidates
-(`#hc-max-out`) sit in their own column on the right (`hc_panel.html`'s `hc:side` part, `#hc-side`): fixed width (360 px; 300 px
-under 1400 px wide), sticky, the height of the window, each with its own scroll area, so their updates never move the rest of the
-page. Under 1100 px it stacks below the page at a fixed 640 px.
+### Layout (v16)
+`build_hc.py` puts the header (High Caps + version) first (the runner, v16: "high caps should be at the top of the page"), then the
+engine's Hit Line panel (the timeline strip) with the timer's Download session log / Reset seed / Erase log row under it (Reset seed
+also clicks the hidden `#hc-reset`, the High Caps read reset), then the High Caps panel (mode, boss, strat, status), the engine's
+panels and the camera. The right column (`#hc-side`, `clamp(420px, 38vw, 760px)` wide, sticky, the window's height, one scroll) holds
+a two-line target / plan line (`#hc-max-out`, `hc_max.js`) and ONE table (`#hc-caps`, `hc_caps.js`, see "The Caps table (v16)").
+Under 1100 px the column stacks below the page.
 
 ## Final Bowser phase 2 without the route (`hc_fb2.js`, boss "coin + lightning (no Charge)", the default)
 Stand in any phase 2 menu (or on the Power Bounce target screen) without inputs, Mario not charged, with the coin box and the
@@ -782,3 +781,44 @@ same seed on another 130 phase), and the bolt lag on console is not measured (hc
 Bowser's turn is not asked (Danger and 6+ both tried); the Star Rod / the wave on turn 2 are not modelled (turn 2's vars rule them out
 after T1's Peach Beam). A second Super Charge reads afresh 90 s after the lock (or Reset the read). The Charge badge (+2) variant was not
 built (the runner uses the Super Charge).
+
+## v16 (hc15 console 12-09 15:34, Blooper Max: "no visual on the page. the list that was there is now gone")
+Fixture `fixtures/console_1209_1534_bl.json` (the log's page events), test `test_high_caps_hc16.js`. Blooper, Normal Boots, T1 Super
+Charge + Do Nothing, T2 Power Bounce, Max mode; Super Charge read seed 3280cfae.
+
+**What disappeared and why.** Replayed in the hc15 page (the log's shines, coin hides and Charge lock at their times) the page did
+exactly what the log says: Max's candidate list and the strip's aim come only from a held lock, and every lock was lost again within
+1-3 s. The beep for 20+ (frame 229, from the lock at 812) was played at 281.6 s, the lock was lost at 283.5 s (a shine that fit none of
+the locked seeds): Max reset to "The lock was lost", the list and the strip's marker vanished, but the beeps already queued played on
+(285.9 s) and the runner pressed on them (+0.5 frame) with nothing on the page. Before that the scan, still filling, had already moved
+the target to 22+ minutes away while the 20+ beeps were queued, so even when locked the page showed a different frame from the one
+being beeped. After the press the Blooper silence check ran on through the 13 s bounce (coin hidden) and "locked" 1246 at 292.8 s, and
+Max beeped again (299.0 s) mid-animation.
+
+**The read.** The video: the first two tapped shines (265.1, 266.6 s) came during Blooper's attack (Mario hit for 2 at ~264.5 s; turn 2's
+menu from ~267.5 s), so Blooper's own draws came after them and the turn-2 lock 382 (2 shines + the silence) was false; the shine at
+269.9 s did not fit it: a real loss, not an anchor bug. The bug was in what came next: the re-find window started at the false lock's
+anchor (431 + the frames since), so it left out the true place. The shines from 269.9 s on (`S.........S....SS`) fit the Charge's stream
+at **457 only** (0..3000); hc15 locked 812 (false), lost it, then 1246 (false, from the hidden coin's silence). The bounce gave
+**13 hits** (4, 3, 2, then 1 x10 = 19 damage; video 31.4-41.8 s); the model on 457 gives 13 on 5 of the 10 frames around the press.
+
+**Fixes.**
+- `bl_charge.js`: a lock that is lost before any later shine confirmed it leaves an anchor that may be false: the re-find window also
+  reaches back to that lock's own window start (`anchor.lo0`); the resync cap is 512 (64 cut a one-shine window short); the silence
+  check stops once the coin has been hidden 8+ frames since the last shine (`blChQuietOff`). Replayed: 382 (lost), then **457**, kept
+  through the last two shines; no lock during the bounce; the coin back starts the next turn's re-find from 457's last shine (929).
+- `hc_max.js`: the lock lost while beeping cancels the beeps (`hcMaxLost`, the line says so); once the beeps are on, the target stays
+  on that frame until it passes (or a click / Skip / the lock lost); an automatic (highest) target beeps only once the whole horizon is
+  worked out (a picked cap beeps at once).
+
+### The Caps table (v16)
+The grid of differently sized buttons and the separate Max table are one table in `#hc-side`: a row per cap from the boss's first cap
+up to the highest whose median wait is a day or less (Blooper 8-24, Dodge Master 22-40, Lakilester 4-14, phase 2 3-10; the far caps are in
+Facts), columns **Cap | Per frame | Wait (median · 90%) | Spread | Next**. Next (Max mode with a lock) = the soonest frame with that cap in
+what is worked out, as `m:ss · chance with your spread` (the aimed row shows the target's own), "none in 10:00" when the scan has none,
+"…" while scanning. The aimed row is highlighted (Route test: Bounces needed; Max: the picked cap or the target's cap); clicking a row
+aims (Route test: Bounces needed = K; Max: the soonest frame with K, click again or Highest for the highest). Caps past the kill are
+greyed out and not clickable. Fixed column widths, tabular numerals, 24 px rows: the cells update in place, so the table never changes
+size and an opened Facts stays open. Above it, two fixed lines (`#hc-max-out`): the target (`Target 21+ in 0:33 · 42% spread · 100%
+perfect`, BEEPING when the beeps are on) and the aim / scan state (Route test: the plan, or what to do).
+

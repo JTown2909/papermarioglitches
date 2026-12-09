@@ -56,11 +56,13 @@
     const p = (v, K) => v.reduce((a, [b, x]) => a + (b >= K ? x : 0), 0);
     return { capP, pP: p(vp, capP), capS, pS: p(vs, capS), pPs: p(vs, capP), pSp: p(vp, capS) };
   }
+  /* P(>= K) on frame index k: the spread PD [[e, q]] (or [[0, 1]] for a perfect press) over the states' weights */
+  function pAtLeast(rows, w, k, K, PD) { let s = 0; for (let i = 0; i < rows.length; i++) for (const [e, q] of PD) { const v = rows[i][k + e]; if (v !== undefined && v >= K) s += w[i] * q; } return s; }
   /* the soonest frame for every cap from index i0 (cap = capS or capP per frame): [{ k, K }] by cap, highest first */
   function soonest(caps, i0, i1) { const best = new Map(); for (let k = i0; k < i1; k++) { const K = caps[k]; if (K > 0 && !best.has(K)) best.set(K, k); }
     let out = [...best].map(([K, k]) => ({ K, k })).sort((a, b) => b.K - a.K); const r = []; let lastK = Infinity;
     for (const c of out) if (c.K < lastK) { if (!r.length || c.k < r[r.length - 1].k) { r.push(c); lastK = c.K; } } return r; }
-  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits };
+  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits, pAtLeast };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCMAXCORE = API;
 
@@ -89,7 +91,7 @@
     return { id, kind: id, S: L.cands, ctx, frameNow: t => B.frameNow(t), pressT: d => B.pressT(d), rate: L.rate };
   }
   const stKey = (kind, o) => (kind === 'fb2' ? o : (o.s >>> 0) + ':' + o.f0 + ':' + o.nc + ':' + (o.nf == null ? '' : o.nf) + (o.p130 == null ? '' : ':' + o.p130 + ':' + o.p220));
-  function reset(msg) { Object.assign(MX, { bl0: null, keys: null, key: null, rows: [], sc: [], st: [], w: [], filled: 0, capS: null, capP: null, cand: [], target: null, skipFrom: null, beeped: null, msg: msg || '' }); }
+  function reset(msg) { Object.assign(MX, { bl0: null, keys: null, key: null, rows: [], sc: [], st: [], w: [], filled: 0, capS: null, capP: null, cand: [], soonK: null, done: false, target: null, skipFrom: null, beeped: null, msg: msg || '' }); }
   /* (re)build when the boss, the settings or the lock's states change; states kept from the last build keep their rows */
   function sync(b, c) {
     const key = [b.id, c.min, b.ctx.dmg0, b.ctx.hp, b.ctx.dm].join('|');
@@ -137,6 +139,14 @@
     const caps = c.mode === 'perfect' ? MX.capP : MX.capS;
     MX.cand = soonest(caps, iFrom, n).slice(0, 10).map(x => { const d = MX.base - 2 + x.k, r = capsAt(MX.rows, MX.w, x.k, pd, edge);
       return { d, K: x.K, eta: (b.pressT(d) - now) / 1000, pS: r.pS, pSK: c.mode === 'perfect' ? r.pPs : r.pS, pPK: c.mode === 'perfect' ? r.pP : r.pSp }; });
+    /* hc16: the soonest frame for every cap (the table's Next column) and its chance with the spread (perfect press in 'perfect') */
+    { const sk = {}; let top = 0; for (let i = iFrom; i < n; i++) { const cc = caps[i]; if (cc > top) { for (let K = top + 1; K <= cc; K++) sk[K] = i; top = cc; } }
+      MX.soonK = {}; for (const K in sk) { const i = sk[K], d = MX.base - 2 + i; MX.soonK[K] = { d, eta: (b.pressT(d) - now) / 1000, p: pAtLeast(MX.rows, MX.w, i, +K, c.mode === 'perfect' ? [[0, 1]] : pd) }; }
+      MX.done = MX.filled >= MX.H + 3; MX.horizonS = c.min * 60; }
+    /* hc16 (12-09 15:34 console): once the beeps are on, the aim stays on that frame until it passes (or a click / Skip / the lock
+     * lost): the scan kept going and moved the target to a higher cap minutes away while the beeps for the first one still played,
+     * so the strip and the list showed a different frame from the one being beeped */
+    if (MX.target && MX.beeped === MX.target.d) { MX.target.eta = (b.pressT(MX.target.d) - now) / 1000; return; }
     const pick = G.hcCapPick;
     if (pick) { // the Caps panel's pick: the soonest frame whose cap (this aim) reaches it
       let k = -1; for (let i = iFrom; i < n; i++) if (caps[i] >= pick) { k = i; break; }
@@ -152,35 +162,41 @@
     const T = MX.target; if (!T) return; const now = performance.now(), tP = b.pressT(T.d - 0.5 + (num('off') || 0));
     if (tP < now - 1500) { slog('hcMaxPassed', { d: T.d, K: T.K }); MX.skipFrom = T.d - (MX.base - 2) + 1; MX.target = null; MX.beeped = null; return; }
     if (MX.beeped === T.d) return;
+    if (T.auto && !MX.done) return;     // hc16: the highest cap is only known once the whole horizon is worked out (no early beep for a lower one)
     if (tP - now < 4500) { const p = P(); p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), inMs: Math.round(tP - now) }); } }
   }
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  /* hc16: the short target / plan line above the Caps table (#hc-max-out, two lines of fixed height); the table itself (one row per
+   * cap, with Max's soonest frame per cap in its Next column) is high_caps/hc_caps.js */
   function show(b, c) {
-    const el = $('hc-max-out'); if (!el) return;
-    if (!c.on) { el.hidden = true; return; } el.hidden = false;
-    const pc = x => Math.round(100 * x) + '%';
-    let h = '<b>Max mode</b> (' + (c.mode === 'perfect' ? 'best possible on the exact frame' : 'best with your press spread') + ', ' + c.min + ' min ahead). ';
-    if (b) { const kh = killHits(b.ctx.hp, b.ctx.dmg0); h += kh < 200 ? 'Ceiling: the kill at ' + kh + ' bounces (Enemy HP left ' + b.ctx.hp + ', first hit ' + b.ctx.dmg0 + '). ' : 'No HP ceiling set. '; }
-    if (!b) h += MX.msg || 'Waiting for a lock: do the boss\'s read first (the status above says how).';
+    const el = $('hc-max-out'); if (!el) return; el.hidden = false;
+    const pc = x => Math.round(100 * x) + '%', esc = x => String(x).replace(/</g, '&lt;');
+    let l1 = '', l2 = '';
+    if (!c.on) {     // Route test: the plan (Plan & beep / Space)
+      const pl = G.HCXL && G.HCXL.plan, now = performance.now();
+      if (pl && !pl.none && pl.g != null && pl.tPress > now - 1500) l1 = '<b>Plan: ' + pl.g + '+ in ' + Math.max(0, (pl.tPress - now) / 1000).toFixed(1) + ' s</b> (frame ' + pl.d + ')' + (pl.beeped ? ' · <b>press A on the last beep</b>' : '');
+      else l1 = '<b>Route test</b> · ' + (pl && pl.none ? esc(pl.none) : 'Plan &amp; beep (Space) on the target screen');
+      l2 = 'Click a row to set Bounces needed.';
+    } else if (!b) { l1 = '<b>Max</b> · ' + esc(MX.msg || 'Waiting for a lock: do the boss\'s read first (the status says how).'); l2 = c.min + ' min ahead, ' + (c.mode === 'perfect' ? 'best possible (exact frame)' : 'best with your press spread') + '.'; }
     else {
-      const sc = MX.H ? Math.min(1, MX.filled / (MX.H + 3)) : 0;
-      h += 'Worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' (' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + '). Sit on the Power Bounce target screen without pressing anything until the beeps.';
-      if (b.id === 'fb2' && b.ctx.dmg0 > 3 && b.ctx.hp < Infinity) h += '<br><b>Phase 2 note:</b> with first-hit damage ' + b.ctx.dmg0 + ' and ' + b.ctx.hp + ' HP the kill ends the chain at bounce ' + killHits(b.ctx.hp, b.ctx.dmg0) + '.';
-      if (G.hcCapPick) h += '<br><b>Aiming at the soonest frame with ' + G.hcCapPick + '+ (picked on the Caps panel; click it again or Highest to go back to the highest cap).</b>';
-      if (G.hcCapPick && !MX.target && MX.msg) h += ' ' + MX.msg;
-      const T = MX.target, hiC = MX.cand.length ? MX.cand[0] : null;
-      if (hiC) h += '<br><b>Highest cap within the horizon: ' + hiC.K + ' (' + pc(hiC.pSK) + ' with your spread, ' + pc(hiC.pPK) + ' perfect) in ' + mmss(hiC.eta) + '.</b>';
-      if (T) h += '<br><b>Target: ' + T.K + '+ bounces in ' + mmss(T.eta) + '</b> (frame ' + T.d + '): ' + pc(T.pSK) + ' with your spread, ' + pc(T.pPK) + ' perfect press.' + (MX.beeped === T.d ? ' <b>Beeping: press A on the last beep.</b>' : '');
-      if (MX.cand.length) h += '<table style="margin-top:4px;border-collapse:collapse"><tr><th align=left>cap</th><th align=left>in</th><th align=left>with spread</th><th align=left>perfect</th></tr>' +
-        MX.cand.map(x => '<tr data-d="' + x.d + '" style="cursor:pointer' + (T && x.d === T.d ? ';font-weight:bold' : '') + '"><td>' + x.K + '+</td><td>' + mmss(x.eta) + '</td><td>' + pc(x.pSK) + '</td><td>' + pc(x.pPK) + '</td></tr>').join('') + '</table><small>Click a row to aim at it instead.</small>';
+      const T = MX.target, sc = MX.H ? Math.min(1, MX.filled / (MX.H + 3)) : 0, kh = killHits(b.ctx.hp, b.ctx.dmg0);
+      const bp = !!(T && MX.beeped === T.d);
+      if (T) l1 = '<b>' + (bp ? 'BEEPING · ' : '') + 'Target ' + T.K + '+ in ' + mmss(T.eta) + '</b> · ' + pc(T.pSK) + ' spread · ' + pc(T.pPK) + ' perfect' + (!bp && T.auto && !MX.done ? ' · beeps once the scan is done' : '');
+      else l1 = '<b>Max</b> · ' + (G.hcCapPick && MX.msg ? esc(MX.msg) : 'no target yet');
+      l2 = (bp ? '<b>Press A on the last beep.</b> ' : '') + (G.hcCapPick ? 'Aiming at ' + G.hcCapPick + '+ (click it again or Highest for the highest)' : 'Aiming at the highest cap') + ' · worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' · ' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + (kh < 200 ? ' · kill at ' + kh : '');
     }
-    el.innerHTML = h;
+    const h = '<div class="l">' + l1 + '</div><div class="l"><small>' + l2 + '</small></div>';
+    if (el.innerHTML !== h) el.innerHTML = h;
   }
   function tick() {
     const c = cfg(); MX.on = c.on;
     try {
       if (!c.on || !HC()) { show(null, c); return; }
-      const b = bossNow(); if (!b) { if (MX.key) reset('The lock was lost: reading again, the scan restarts once it is back.'); show(null, c); return; }
+      const b = bossNow();
+      if (!b) { if (MX.key) { const beeping = MX.beeped != null && MX.target && MX.target.d === MX.beeped;
+          if (beeping) { P().cancelBeeps({ force: true }); slog('hcMaxLost', { d: MX.target.d, K: MX.target.K }); }     // hc16: a plan from a lost lock is not played on
+          reset(beeping ? 'The lock was lost: the beeps are cancelled. Reading again; the scan restarts once it is back.' : 'The lock was lost: reading again, the scan restarts once it is back.'); }
+        show(null, c); return; }
       MX.b = b; sync(b, c); fill(18); rank(b, c); beepTick(b); show(b, c);
     } catch (e) { slog('hcMaxError', { msg: String(e && e.message || e).slice(0, 160) }); }
   }
@@ -190,7 +206,6 @@
     const s = LS('max2') || {}; if (s.min) $('hc-max-min').value = s.min; if (s.mode) $('hc-max-mode').value = s.mode;
     for (const id of ['hc-mode', 'hc-max-min', 'hc-max-mode'].filter($)) $(id).addEventListener('change', () => { LS('max2', { min: $('hc-max-min').value, mode: $('hc-max-mode').value }); MX.target = null; MX.skipFrom = null; MX.beeped = null; MX.key = null; });
     $('hc-max-skip').addEventListener('click', () => { if (MX.target) { slog('hcMaxSkip', { d: MX.target.d, K: MX.target.K }); MX.skipFrom = MX.target.d - (MX.base - 2) + 1; P().cancelBeeps({ force: true }); } MX.target = null; MX.beeped = null; });
-    $('hc-max-out').addEventListener('click', e => { const tr = e.target.closest && e.target.closest('tr[data-d]'); if (!tr) return; const d = +tr.dataset.d, x = MX.cand.find(q => q.d === d); if (x) { MX.target = Object.assign({ auto: false }, x); MX.beeped = null; P().cancelBeeps({ force: true }); } });
     setInterval(tick, 250);
   }, 0);
 })(typeof window !== 'undefined' ? window : globalThis);
