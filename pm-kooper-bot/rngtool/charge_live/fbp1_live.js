@@ -25,7 +25,25 @@ function fbp1Reset() { Object.assign(FBP1, { t: null, seed: null, outcome: null,
 fbp1Reset();
 function fbp1T1I() { return RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'charge'); }
 const fbp1StepI = k => RT().findIndex(x => x[k]);
-function fbp1Hold(t) { const t0 = Math.max(FBP1.t || 0, FBP1.burstT || 0, FBP1.pbT || 0); return !!FBP1 && t0 > 0 && (t != null ? t : performance.now()) - t0 < FBP1_HOLD; }     // v174 (13:33: FBP1.t the last attempt's; the Power Bounce's close moved Phase 2 T1's step on to Cloud Nine's): from this attempt's burst / Power Bounce
+/* v263 (console 12-09 17:24, Ultra Boots: phase 1's Power Bounce missed its cap, the runner loaded a phase 2 save 59 s later, Super Charged T1
+ * and T2 and neither was read: the hold below ran 90 s from the Power Bounce and kept the reader disarmed on Phase 2 T1's step). The status
+ * bar's breaks (no bar for FBB_GAP_MS or more, then the bar back) are counted here for every route (FBBRK, from fbp1BarHide's top, the page's
+ * barHide): every console log has the phase change as one break of 81-190 s and no phase 1 gap after the Power Bounce over 6 s, so a break
+ * after the hold began is phase 2 (the phase change, or a save loaded) and ends the hold. window.__fbp1NoBrk restores the plain 90 s. */
+var FBB_GAP_MS = 20000, FBBRK = { last: null, at: [] };
+function fbBarBreak(t, upMs) {
+  const back = t - (upMs || 0);
+  if (FBBRK.last != null && back - FBBRK.last >= FBB_GAP_MS) { FBBRK.at.push(back); if (FBBRK.at.length > 50) FBBRK.at.shift(); slog('barBreak', { at: Math.round(back), gapMs: Math.round(back - FBBRK.last) }); }
+  FBBRK.last = t;
+}
+/* the breaks whose bar came back after t0 (and by t) */
+const fbBreaksSince = (t0, t) => FBBRK.at.filter(x => x > t0 && (t == null || x <= t)).length;
+function fbp1Hold(t) {
+  const t0 = Math.max(FBP1.t || 0, FBP1.burstT || 0, FBP1.pbT || 0), tt = t != null ? t : performance.now();
+  if (!(FBP1 && t0 > 0 && tt - t0 < FBP1_HOLD)) return false;
+  if (!window.__fbp1NoBrk && fbBreaksSince(t0, tt)) { if (FBP1.holdEndLog !== t0) { FBP1.holdEndLog = t0; slog('fbP1HoldEnd', { at: Math.round(tt), sinceMs: Math.round(tt - t0), brk: Math.round(FBBRK.at[FBBRK.at.length - 1]), why: 'a status-bar break since phase 1 (the phase change or a save loaded): phase 2 T1\'s Charge is read' }); } return false; }
+  return true;
+}     // v174 (13:33: FBP1.t the last attempt's; the Power Bounce's close moved Phase 2 T1's step on to Cloud Nine's): from this attempt's burst / Power Bounce
 const fbp1Pic = t => (t - FBP1.t0) / FBP1.rate;
 const fbp1PressT = d => FBP1.t0 + (d + 3 - 4.7 + num('off')) * FBP1.rate - num('vlag');     // (fb2PressT with t0 = the burst - 16 frames)
 /* v137 (console 17:28, log b87c9527: a retry with the route left on the Do Nothing step: the reader never armed (fbp1ArmOk held it for
@@ -290,6 +308,7 @@ function fbp1ArmOk(P, t) {
  * Bounce, Spiny Flip and Star Beam): on that step the bar's first hide after Mario's T2 menu (the action begins; the bar is up ~1.5 s on that menu,
  * Bowser's T1 turn runs with it hidden) moves the route to Phase 2's T1 Charge, as the target screen's close would */
 function fbp1BarHide(t, upMs) {
+  fbBarBreak(t, upMs);     // v263: the bar's breaks, every route
   // v173 (console 11-26 13:24: Lakilester's Spiny Flip began 3.3 s after the Charge, 3 s before its lock; FBP1.t was still the last attempt's):
   // timed from this attempt's Charge burst
   const s = isRoute() && RT()[routeStep], t0 = FBP1.burstT != null ? FBP1.burstT : FBP1.t; if (!s || t0 == null || t - t0 > 150000) return;

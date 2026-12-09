@@ -945,6 +945,8 @@ const FBNB_TURNS = { 1: ['T1: Charge; Do Nothing', 'T2: Bounce x3; Do Nothing', 
   2: ['T1: Peach Beam; Charge', 'T2: Charge; Charge', 'T3: Charge; Charge', 'T4: Charge; Headbonk', 'T5: Repel Gel; Do Nothing', 'T6: Jammin\' Jelly; Do Nothing', 'T7: Charge; Do Nothing', 'T8: Charge; Do Nothing', 'T9: Bounce x6'] };
 const fbnbS = () => (typeof isRoute === 'function' && isRoute() && RT()[routeStep]) || null;
 const fbnbHoldIdx = () => (typeof isRoute === 'function' && isRoute() ? RT().findIndex(x => x.fbnbP1) : -1);
+/* v263: the Normal Boots Goombario Final Bowser route is the one in use (Settings boots normal, Final Bowser route goomba) */
+const fbnbRouteOn = () => (typeof bootsNow !== 'function' || bootsNow() === 'normal') && (typeof fbnbRoute !== 'function' || fbnbRoute() === 'goomba');
 const fbnbOnStep = s => !!(s && (s.fbnbP1 || (s.nbg && s.nb)));
 /* the turn the page is on: { ph, n, tent } (ph 0: after a break, T1 of phase 1 or 2 not told yet) */
 function fbnbNow() {
@@ -983,6 +985,7 @@ function fbnbGo(j, why, t, keepRead) {
   st.msg = 'Re-synced to ' + fbnbTurnText(fbnbNow()) + ': ' + why + '.'; fbnbShow(); if (typeof render === 'function') render(); return true;
 }
 function fbnbBar(t, upMs) {
+  if (!fbnbRouteOn()) return;     // v263: only on the Normal Boots Goombario route (12-09 17:24 / 17:25 Ultra Boots logs: fbnbBreak / fbnbTurn on the Ultra Boots route, harmless there but noise)
   const from = t - (upMs || 0); let brk = false;
   const gapMs = FBNB.last != null ? from - FBNB.last : 0;
   if (FBNB.last != null && gapMs >= FBNB_GAP_MS) { FBNB.hides = 0; FBNB.gapAt = from; brk = true; slog('fbnbBreak', { at: Math.round(from), gapMs: Math.round(gapMs) }); }
@@ -1047,7 +1050,7 @@ function fbnbTrack(t, upMs, brk, gapMs) {
 }
 /* v262: a Super Charge burst counts only right after a bar hide (Mario's menu); false: not a Super Charge (no read started) */
 function fbnbTrigOk(t) {
-  const s = fbnbS(); if (!fbnbOnStep(s) || window.__fbnbNoGate) return true;
+  const s = fbnbS(); if (!fbnbRouteOn() || !fbnbOnStep(s) || window.__fbnbNoGate) return true;
   if (FBNB.last == null || t - FBNB.last <= FBNB_SC_MS) return true;
   if (fbnbTrigOk.lastLog == null || t - fbnbTrigOk.lastLog > 1000) { fbnbTrigOk.lastLog = t; slog('fbnbNotSC', { at: Math.round(t), afterHideMs: Math.round(t - FBNB.last), step: routeStep }); }
   return false;

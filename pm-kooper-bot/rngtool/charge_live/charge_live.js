@@ -832,7 +832,12 @@ if (window.__chgDebug) {
      * Twink fought the history window stays first (its hits 2.3-9.2 s; the full search first cost 3-6 s on two of three such reads) */
     if (SW && SW.how === 'p1' && !SW.histOnly && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {
       const R = CHG.replay, hs = R ? R.histSec : SW.tt != null && CHG.trig ? (CHG.trig.t - SW.tt) / 1000 : null;
-      if (!(R && R.histFirst) && (hs == null || hs < FBH_TWINK_S)) { if (!R) slog('fbStreamSkipped', { hi: SW.hi, sec: hs != null ? +hs.toFixed(1) : null, why: 'Phase 1 to Phase 2 in under ' + FBH_TWINK_S + ' s (Twink skipped?): the full search first (the history window, then the whole window, after it if it does not lock)' }); SWlate = SW; SW = null; }
+      // v263 (console 12-09 17:25: Phase 1's lock 183 s back with two saves loaded since, two status-bar breaks; the history window - Phase 1 ->
+      // Phase 2 gaps with Twink fought - missed in 4.7 s, the full search locked 5.0 s after it, 11.5 s after the Charge, past Cloud Nine's skip
+      // window): a real phase change is one break (every console log); two or more since Phase 1's lock are saves loaded, the gap no Phase 1 ->
+      // Phase 2 one, so the full search goes first as with Twink skipped (window.__fbsNoBrk: the v262 order)
+      const nb = R ? (R.brks || 0) : SW.tt != null && CHG.trig && typeof fbBreaksSince === 'function' && !window.__fbsNoBrk ? fbBreaksSince(SW.tt, CHG.trig.t) : 0;
+      if (!(R && R.histFirst) && (hs == null || hs < FBH_TWINK_S || nb >= 2)) { if (!R) slog('fbStreamSkipped', { hi: SW.hi, sec: hs != null ? +hs.toFixed(1) : null, brks: nb, why: nb >= 2 ? nb + ' status-bar breaks since Phase 1\'s lock (saves loaded): the full search first (the history window, then the whole window, after it if it does not lock)' : 'Phase 1 to Phase 2 in under ' + FBH_TWINK_S + ' s (Twink skipped?): the full search first (the history window, then the whole window, after it if it does not lock)' }); SWlate = SW; SW = null; }
       else { SWlate = SW; SW = Object.assign({}, SW, { histOnly: true }); } }
     if (SW && SW.how !== 'p1' && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {     /* v187: Phase 1's stream goes first on Phase 2 T1 (11-29 14:39: the full search failed, the window locks in ~3 s) */ slog('fbStreamSkipped', { hi: SW.hi, why: 'past the in-fight window: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
     // v153 (console 11-25 17:14 T4 after T3's hit: the stream from T2's lock took 7.3 s, the full search ~3 s): after a hit with no fresh lock

@@ -7373,6 +7373,50 @@ route highlight; a phase 1 extra turn; the click override; T4's long-shot words)
 clock (their bursts now on the hides' clock), the break re-sync and a fresh count per read. test_v235 #1 is flaky on v261 as well (2 of 8 runs fail on the
 unchanged page).
 
+## v263 (Ultra Boots Final Bowser): 12-09 17:22-17:29, four attempts on v262 checked against their videos
+
+The runner (settings boots ultra, `fbnbroute` goomba left set from the Normal Boots route): "why did these not lock", then "the bounce turn
+did not lock. why not". Page t = video s x 1000 + offset, lined up on the status bar's hides within ~15 ms (17:22 +202713, 17:24 +276732,
+17:25 +380281, the 17:26 recording of the 17:29 log +458935).
+
+| Attempt | The video | Why it went wrong | Fix |
+|---|---|---|---|
+| 17:22 phase 1 | Super Charge (locked 5041f150), Spiny Flip, the Power Bounce: target-screen A at video frame 1148, box gone 1159 (11 frames, the same as 17:26's T7), 3 bounces (6 Nice, 5 Good, 4), the 3rd A on the rhythm (54 video frames apart) | none on the page: the read 525.75 (box gone at 222015, the video's 222030) on the window 524-525 is a quarter frame past its edge; the cap came at 3 | none |
+| 17:24 phase 2 (a save, 59 s after the Power Bounce) | T1 Super Charge (menu closes 5.9 s, the burst ~6.5 s), Cloud Nine, Bowser's turn, **T2** Super Charge (26.4 s), then waiting on Lakilester's Strategies box | `FBP1_HOLD`: Phase 2 T1's Charge step arms no read for 90 s from the Power Bounce (v116: Phase 1's T2 / T3 and the Star Beam's flash). Both Super Charges (61 / 81 s after it) were inside; no chargeTrigger at all. The same on 11-29 17:13 (v194): a save 69 s after the Power Bounce, the T1 / T2 hides ignored, the T3 Charge (99 s) taken as T1's | the hold ends on a status-bar break (below) |
+| 17:25 phase 2 (another save) | T1 Super Charge (7.3 s), Cloud Nine (4 bounces), its message box skipped (20.5 s), Bowser's Fire Breath, Mario 10 -> 0 | the T1 lock came 11.5 s after the Charge: Phase 1's stream (183 s old, just past FBH_TWINK_S 180) went first as the history window - Phase 1 -> Phase 2 gaps with Twink fought, offsets ~9300 - and missed in 4.7 s (the true gap 14883 steps, offset 4493: two saves loaded); the full search then locked 4897bfaf in 5.0 s. The skip window was over ("skip window over"), no beep | two or more breaks since Phase 1's lock: the full search first |
+| 17:26 (17:29 log) T1-T7 | T1-T4 as planned; **T4**: Bowser's wave, blocked ("Nice"), 10/10 HP; T6 Super Charge, Do Nothing, Bowser's Body Slam / Claw missed ("Lucky"); **T7**: ~17 s on the target screen, A at frame 7924, box gone 7935, **4 bounces** (15 Nice, 14 Good, 13 Great, 12), the 4th A on the rhythm: capped at 4 | see below | none (not settled) |
+
+**The bar's breaks (fbp1_live.js `fbBarBreak` / `FBBRK` / `fbBreaksSince`):** every hide (the page's barHide, all routes) records a break when
+the bar comes back after FBB_GAP_MS (20 s) or more without it. Over the 21 Ultra Boots logs with a phase 1 Power Bounce, the bar was never gone
+more than 6 s between the Power Bounce and the Star Beam; the phase change is one break of 81-190 s (or the save's 44-52 s). So a break after the
+hold began is phase 2: `fbp1Hold` is false from it (`fbP1HoldEnd`); both 17:24 Super Charges and the v194 log's T1 now arm. `window.__fbp1NoBrk`
+restores the plain 90 s.
+
+**Phase 1's stream after saves (charge_live.js, v195 / v251 order):** with Twink fought the history window goes first (v251). A real phase change
+is one break; two or more breaks since Phase 1's lock mean saves were loaded, so the gap is no Phase 1 -> Phase 2 one and the full search goes
+first, as with Twink skipped (`fbStreamSkipped` with `brks`; then the history window, then the whole window if it does not lock). The 17:25 T1
+capture replayed: 4897bfaf in ~7 s here (the full search only) against ~12 s for the v262 order. `window.__fbsNoBrk` restores v262; replays take
+`brks`. (The RNG ran on across both loads on this console: 4897bfaf is 14883 steps after 5041f150, ~81 steps a second.)
+
+**The Normal Boots Goombario tracker on Ultra Boots:** v262's `fbnbBar` logged fbnbBreak / fbnbTurn on these Ultra Boots runs (the hides count on
+every route), but nothing acted: its moves and the Super Charge gate (`fbnbTrigOk`) only act on the NBG steps, which the Ultra Boots route has
+not (no fbnbNotSC, no fbnbResync in the logs). It did not block or disturb any read. Now `fbnbBar` and `fbnbTrigOk` return at once unless
+Settings say boots normal and the Final Bowser route goomba (`fbnbRouteOn`).
+
+**T7 (17:26), not settled.** The page's read 896.18 is right against the video (the box gone at 591185 on video, 591197 read; A to gone 11 video
+frames as at 17:22). The last plan: 16 states, all 6+ on 895-896 (pp7 0.999; p7 0.72 is the press spread alone), after fb2T7Later moved the aim
+820 -> 896 as the bolts narrowed the states. 4 bounces means the true state or the true frame was not what the page had. A replay of the T6
+capture (the dodge, no Fire Breath, no bolt reads) keeps 21 of 1500 states that give 6+ on both 895 and 896; on them 4 bounces needs frame 894
+(82%), 897 (19%) or 898 (34%): a clock 1-2 frames off at 30 s past the T6 trigger, or a carry outside the kept states. v258's seed-watch fight
+had T7's true frame 1.5 after the read (with FB2_UB_D0); one capped bounce without a seed watch cannot say which, so nothing is changed. A seed
+watch on the next Ultra Boots T7 (as 12-07 17:09) would. T6 itself went as planned (read 190.5, plan 191, Lucky dodge, pLucky 0.78).
+
+**T4's "works false" (17:26) was no failure:** the read 1984.89 was 0.39 outside the 2-frame window, but the plan's states gave the wave there
+too; on video the wave came and Mario blocked it (10/10 HP; `fb14Attack` hit false). "works false" means "outside the window", not "the turn failed".
+
+Test: `test_v263_ub.js [17:22 log] [17:24 log] [17:25 log] [17:29 log] [11-29 17:13 log]` (the hold over the logs' hides, a real phase change
+kept; the 17:25 T1 capture replayed with 2 breaks and with none; the tracker off on Ultra Boots and the NB cap route, on for NBG; the T7 / T4 numbers).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*
