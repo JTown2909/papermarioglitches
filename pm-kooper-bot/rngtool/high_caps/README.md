@@ -573,7 +573,7 @@ and the 4 spawn draws inserted at their frames in both kernel stages, like the a
 own wait draws. Until then the strat works on the turn-2 menu: the flower read (console-confirmed 16:15) finds the seed after
 Lakilester's turn and plans the bounce; T1's Charge only sets first-hit damage 3 (Normal Boots + 2).
 
-**Phase 2 strat (T1 Peach Beam, T2 Charge badge, T3 Bounce): not built.** What it needs, in order:
+**Phase 2 strat (T1 Peach Beam, T2 Charge badge, T3 Bounce): not built** (built with the Super Charge instead: see "Final Bowser phase 2 strat: T2 Super Charge + Do Nothing, T3 Power Bounce" below). What it needed, in order:
 1. Read the Charge badge in this arena. The rays are the same effects as the Super Charge (confirm + 13 / + 16), but the burst is
    dimmer (half height at Blooper in the emulator; the Super Charge matched the Duplighosts' curve on console), so the `fb2` profile
    (tuned on Super Charges) needs a Charge-badge curve and trigger cuts measured in the emulator from
@@ -666,3 +666,67 @@ so the 4- and 3-damage shard counts (8) are confirmed here too.
 check). The partner was Sushie; another partner beside Mario changes the patch and covers different rays. Lakilester's turn was
 modelled only as a band (Mario at 6 HP and above: no Close Call draw; a different attack or a Close Call adds a few draws, inside
 the band). The Charge badge (+2) has no curve here (its burst is dimmer still; not measured).
+
+## Final Bowser phase 2 strat: T2 Super Charge + Do Nothing, T3 Power Bounce (`hc_fb2sc.js`, 12-08)
+
+The runner's strat (Super Charge, not the Charge badge: "i used super charge, not charge"): T1 Peach Beam + partner Do Nothing (the
+Peach Beam removes Bowser's Star Rod aura), T2 **Super Charge** + partner Do Nothing, T3 Power Bounce. Boss "Final Bowser phase 2",
+**Phase 2 read = "Super Charge on T2 (the strat)"**, the default (the other choice, "Coin + lightning", is `hc_fb2.js` with Mario not
+charged).
+
+**Emulator facts** (`fb2sc/sc_t3_log.py` from `states/boss_2304_nbg_t2menu.st`: Normal Boots, Goombario, Mario on 2 HP; 13 turns, seeds
+logged every frame from the Super Charge to the T3 target A; `fb2sc/sc_t3_check.js`, fixture `fixtures/hc_fb2sc_turns.json`):
+- From the seed at the rays' end (frame 61 from the confirm, where the fb2 lock puts its states) the Charge Timer's Normal Boots Goombario
+  turn model (`charge_live/nbg_model.js`: Goombario's Do Nothing on G, Bowser's AI on G + 13 with turn 2's vars, the Close Call roll in
+  Danger, `after()` to the next menu: dodges, unguarded hits, KOs and the Life Shroom) then the menu's idle frames (lightning, coin, step)
+  give **every seed to the T3 target A, 13 / 13** (2 dodges, 3 unguarded hits, 8 KOs + Life Shroom), and the Power Bounce count from there
+  (`hc_fb2.js`'s model, Normal Boots: first hit d + 45, a hit every 26 frames, cap roll a frame before each next hit) equals the
+  emulator's 13 / 13. No "charge aura" draws: a charged Mario draws nothing in the menus (the same draws as uncharged).
+- **First-hit damage is 2**, not 4: Normal Boots 1 + Super Charge 3 − Bowser's defence 2; then 1, 1, ... (all 13 runs, also after a KO and
+  the Life Shroom: the charge is kept). `hc_boots.js` now takes the defence off for phase 2 (Normal 2, Super 3, Ultra 4).
+- The coin and the HUD stay up through the partner's menu, Bowser's whole turn (also the KO and revive) and the T3 menu; only Mario's
+  Super Charge hides them (renders). The partner's Do Nothing has no screen cue High Caps can read (the Strategies close needs the target
+  screen saved, which High Caps keeps for the Power Bounce; the bar does not hide).
+
+**The page** (`hc_fb2sc_core.js` in the page scope, `hc_fb2sc.js` the model + tracker, `hc_fb2sc_page.js` the glue):
+1. T2's Super Charge is read with the engine's `fb2` profile (no aura after the Peach Beam); the lock goes to High Caps instead of the
+   timer's route (`fb2Lock` hooked): its hypotheses (one seed on the renders, 450-1140 lightning-phase combinations) and High Caps' clock
+   (t0 from the trigger, frame 16 + d0 with the Normal Boots Goombario bar-hide anchor).
+2. The tracker (`HCFB2SC.Tracker`, in a worker: 10-45% of a core in the seconds around Bowser's turn; on the page's thread it dropped
+   pictures): every frame G from 100 on is a Do Nothing hypothesis (prior: a hazard of 1/150 a frame). The lock's coin frame is loose (one
+   page run of the first render had the true seed with coin frames 64-70, truth 81: nothing after frame 61 shapes the rays), so every lock
+   seed and phase is tried with each next-coin frame 61-108 (prior halving every 8 frames from the lock's). The likeliest 12 lock states
+   (growing by 2 a call to 48 once the Do Nothing is placed) spawn Bowser's turn for each G (the Body Slam / Claw flags merged when his AI
+   takes the same branch; Mario in Danger or on 6+ HP, half each; a hit guarded 70%); the attack to the T3 menu (`after()`) runs only for
+   hypotheses still alive at the turn's end. Evidence: every predicted coin draw against the shines (a shine with a tap near it 0.92,
+   without 0.08; a plain draw with a tap near 0.04), every shine with no predicted draw near it 0.05, the purple bolts (hc_fb2.js's
+   onsets, seen 1-10 frames after the draw; the capture simulation +6.3..+8.2) weigh the 220 phase. Hypotheses on the same seed and coin
+   on the same frame merge. After the Do Nothing the lock states are ranked on their evidence before its AI only.
+3. Once the T3 menu has come on 50%+ of the weight, the T3 states (with the console lag split 75 / 25 as the timer's) go to the coin +
+   lightning lock's slot (`hcxSetLock('fb2c')`), so Route test / Max / Caps / the strip / Plan & beep plan the Power Bounce from them.
+   A later Super Charge (90 s after the lock) reads afresh.
+
+**Checks.** `test_high_caps_fb2sc.js`: the 13 emulator turns carried exactly to the target A (seed, bounces, damage 2); the tracker with
+the Do Nothing frame unknown, 61 lock states (the true one, 20 other seeds, 40 wrong lightning phases) x 48 coin frames and the bolts: the
+true T3 state reaches 80%+ of the weight within 0.3-20 s on the target screen in 12 / 13 (one not in 30 s), and each 5+ plan made then
+holds on the truth (12 / 12; default 4 turns, ALL=1 all 13, ~3 min).
+**End to end** (`fb2sc/sc_render.py` render → `fb2_route/t6_capsim.py` capture simulation → the built page frame-fed by
+`test_high_caps_fb2sc_page.js` (SLOWK=4: the machine was loaded) → the plan pressed in the emulator by `fb2sc/sc_press.py`):
+
+| render (seed, Bowser's turn) | lock states | true T3 state's share at the end | plans beeped (K+, chance) -> emulator bounces on the planned frame |
+|---|---|---|---|
+| 2b7e1516, Claw, KO + Life Shroom | 1117 | 0.32 (+ lag-1 copies) | 7+ 46% -> 5; 6+ 90% -> 6; 6+ 60% -> 6; 6+ 66% -> 6 |
+| c0ffee11, Fire Breath, KO | 5517 | 0.68 | 6+ 53% -> 7; 6+ 65% -> 6; 6+ 66% -> 6 |
+| 13579bdf (Mario 10 HP), Fire Breath, KO | 33 | 0.30 | 6+ 52% -> 5; 6+ 59% -> 5; 6+ 92% -> 7 |
+
+7 of 10 plans reached their cap against 6.5 expected from their own chances; the 90%+ plans 2 / 2. On every planned frame and one either
+side (39 frames over the three renders, also an earlier run's) the emulator's bounce count equals the model's on the true state. Each run
+fed 3049-3080 capture frames at 1/4 speed (SLOWK=4, the machine was loaded); 54-460 pictures still came late.
+
+**Limits.** Emulator and capture simulation only (no console capture of this strat yet). The Do Nothing has no screen cue, so the T3 states
+come from the coin alone: about 4-20 s on the T3 menu / target screen before the plan is confident (the unit test: 12 / 13 turns reach
+80% on the truth within 20 s; one did not in 30 s). The phase 2 lightning's 130 phase is invisible and partly confusable (states with the
+same seed on another 130 phase), and the bolt lag on console is not measured (hc_fb2.js took +2, the simulation +7). Mario's HP before
+Bowser's turn is not asked (Danger and 6+ both tried); the Star Rod / the wave on turn 2 are not modelled (turn 2's vars rule them out
+after T1's Peach Beam). A second Super Charge reads afresh 90 s after the lock (or Reset the read). The Charge badge (+2) variant was not
+built (the runner uses the Super Charge).
