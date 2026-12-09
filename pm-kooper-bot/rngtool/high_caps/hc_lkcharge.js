@@ -20,6 +20,10 @@ if (HC_PAGE) {
   // the reader's 2000 (the burst here is ~0.42x the Hallway's); wrong seeds' bests over 15 renders: 920-1500 (the ratio still decides)
   CHG_PROF.lk = Object.assign({}, CHG_PROF.dup, { id: 'lk', turn: null, cams: () => CHG_CAMS, mario: () => LK_MARIO || CHG_MARIO, bright: () => CHG_BRIGHT_LK,
     trigLo: 2.5, trigHi: 45, trigCut: [4.3, 7.0], tol: tb => 2.5 + 0.12 * Math.abs(tb), baseMin: 20, altMs: 8000, flowers: true, offs: [24, 25, 28, 29], k: 65536, m2: 3000, min: 1200 });
+  // re-reads (other placements, frame shifts) while a lock still helps: turn 2's menu opens ~10+ s after the rays (the popup, the partner's
+  // menu, Lakilester's turn: partner confirm + 147 frames), and its flowers need the lock; without an entry the reader gave up after the
+  // first placement (chgLockBy 0)
+  CHG_PRESS.lk = () => 12000;
   const HL = () => (typeof window !== 'undefined' ? window.__hcLk : null);
   const oProf = chgProfNow, oArena = chgArenaProf, oStart = chgStartTracker;
   chgProfNow = function () { const h = HL(); if (h && h.wants()) return CHG_PROF.lk; return oProf.apply(this, arguments); };

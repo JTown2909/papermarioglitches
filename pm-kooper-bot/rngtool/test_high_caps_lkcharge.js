@@ -66,7 +66,7 @@ if (!process.env.CAP) {
         T.V.src = vf; try { T.onFrame(tf); } finally { T.V.src = null; vf.close(); }
       }
       const C = T.v106.CHG();
-      for (let k = 0; k < 300 * (window.__slow || 1) && ['maps', 'search', 'capture', 'armed'].includes(C.state) && !window.LKX.ch; k++) await new Promise(r => setTimeout(r, 100));
+      for (let k = 0; k < 400 * (window.__slow || 1) && (['maps', 'search', 'capture', 'armed'].includes(C.state) || /re-reading/.test(C.why || '')) && !window.LKX.ch; k++) await new Promise(r => setTimeout(r, 100));
       for (let k = 0; k < 50 && window.HCXL && window.HCXL.searching; k++) await new Promise(r => setTimeout(r, 100));
       const S = T.v106.SLOG, ev = n => S.filter(x => x.ev === n);
       return { state: C.state, why: C.why, prof: C.prof && C.prof.id, late: late.length, ch: window.LKX.ch && window.LKX.ch.seed.toString(16).padStart(8, '0'), ends: window.LKX.ch && window.LKX.ch.E.length,

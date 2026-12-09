@@ -46,18 +46,21 @@
     wants: () => chargeMode() && !LKX.ch,
     onLock(seed, hyps, t0, rate) {
       const E = ends(hyps, seed); if (!E.length) { LKX.msg = 'Super Charge read: seed ' + seed.toString(16).padStart(8, '0') + ' but no end state (reading the flowers alone).'; show(); return; }
-      LKX.ch = { seed, E, t0, rate, at: performance.now() }; LKX.tries = 0;
+      LKX.ch = { seed, E, t0, rate, at: performance.now() }; LKX.tries = 0; LKX.back = false;
       const d = el('hc-dmg0'); if (d) { const v = G.hcStratDmg0 ? G.hcStratDmg0('laki') : 4; if (+d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); } }
       LKX.msg = 'Super Charge read: seed ' + seed.toString(16).padStart(8, '0') + '.'; log('lkChargeLock', { seed: seed.toString(16), ends: E.length, f1: E[0].f1, q: E[0].q }); show();
     },
     need: () => (chargeMode() && LKX.ch ? LK_NEED : null),
     search(obs, coins, T0, rate) {
       if (!(chargeMode() && LKX.ch)) return null;
-      const ch = LKX.ch, F = (T0 + obs[0].f * rate - vlag() - ch.t0) / ch.rate, t1 = performance.now();
-      const r = lkResync(ch.E, F, obs, coins); LKX.tries++;
+      // the longest run of the latest flowers that fits (a run that straddles Lakilester's attack fits neither place: page test 12-09, the
+      // re-find waited ~10 s for the run's head to pass the attack)
+      const ch = LKX.ch, t1 = performance.now(); let r = null, F = 0, i0 = 0;
+      for (let i = 0; i + LK_NEED <= obs.length; i++) { F = (T0 + obs[i].f * rate - vlag() - ch.t0) / ch.rate; r = lkResync(ch.E, F, obs.slice(i), coins); i0 = i; if (r.cands.length) break; }
+      const nObs = obs.length; obs = obs.slice(i0); LKX.tries++;
       log('lkResync', { F: Math.round(F), obs: obs.length, n: r.cands.length, lo: r.lo, hi: r.hi, ns: r.cands.slice(0, 6).map(c => c.n), ms: Math.round(performance.now() - t1) });
       if (r.cands.length) LKX.msg = 'Turn 2\'s flowers found the Super Charge\'s stream (' + r.cands.length + ' state' + (r.cands.length > 1 ? 's' : '') + ', ' + obs.length + ' flowers).';
-      else if (obs.length >= LK_GIVEUP) { LKX.ch = null; LKX.msg = 'Turn 2\'s flowers fit nothing near the Super Charge\'s stream: reading the flowers alone.'; }
+      else if (nObs >= LK_GIVEUP && LKX.back) { LKX.ch = null; LKX.msg = 'Turn 2\'s flowers fit nothing near the Super Charge\'s stream: reading the flowers alone.'; }
       else LKX.msg = 'Turn 2\'s flowers fit nothing near the Super Charge\'s stream yet (a misread flower?): reading on.';
       return Promise.resolve({ cands: r.cands.map(c => ({ s: c.s, nf: c.nf, nc: c.nc, f0: c.f0, err: c.err, coinHits: c.coinHits })) });
     }
@@ -66,6 +69,12 @@
     LKX.ch = null; LKX.msg = why || ''; LKX.tries = 0;
     const c = G.__hcLkCore; if (c) { const C = c.CHG(); if (C.prof && C.prof.id === 'lk' && C.state !== 'idle') c.reset('lakilester ' + (why || 'reset')); }
   }
+  /* 12-09 page test (a whole Super Charge -> turn 2 render through the capture simulation): the tracker keeps reading flowers through the
+   * popup, the partner's menu and Lakilester's turn (the coin hidden: the read restarts only when it comes back), so runs of flowers that
+   * straddle the attack fit neither place and the 7-flower give-up fired before turn 2's menu. Give up only on turn 2's own flowers: after
+   * the coin came back from an action (> 4 s hidden, hc_live.js resets the tracker then) */
+  const oBack = G.hcxCoinBack;
+  if (oBack) G.hcxCoinBack = function (ms) { if (LKX.ch && (ms == null || ms > 4000)) LKX.back = true; return oBack.apply(this, arguments); };
   const oStatus = G.hcxStatus;
   if (oStatus) G.hcxStatus = function () {
     const s = oStatus.apply(this, arguments); if (!chargeMode()) return s;

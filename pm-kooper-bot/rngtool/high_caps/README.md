@@ -632,6 +632,18 @@ stage 2 but its initial rays are weak (A 342, B 219: under every stage-1 cut, al
 (the Duplighosts / Final Bowser reads have the same failure mode). With K 16384 a second render missed (A's rays past 16384 under the
 noise), hence K 65536.
 
+**Lock rate through the page** (`test_high_caps_lkcharge.js` with `CAP=`: each render through the capture simulation
+(`jr_charge/jc_capsim.py`: S-Video, the route clips' OBS layout, 60 fps, a dropped logic frame now and then) fed to the built High
+Caps page on Lakilester + Super Charge read; `SLOW=4` runs the page's clock 4× slower than the wall clock, because this 4-CPU machine
+was shared with another agent's renders and real time dropped up to half the frames): **12 of 15 renders lock the true seed, no wrong
+lock**, the lock 2.5–8 s after the rays on the page's clock (re-reads included). Misses: 076ce2ef (the stage-1 limit above), 8e46f29a
+and 560f9edc (no placement locked in the 12 s the re-reads get). Two fixes came from this: the page curve (ratio, not difference: see
+above) and `CHG_PRESS.lk` (12 s; without an entry the reader never re-read: the profile's lock-by was 0 — Blooper's `bl` profile has
+no entry either, so its re-reads do not run; not changed here). **The whole flow** (`laki_charge/lc_render_turn.py`: T1 menu →
+Super Charge → popup → partner Do Nothing → Lakilester's turn → 11 s of the T2 menu, 789 game frames, `TURN=1`): the Charge locked
+0e7dc645 (the truth) on its second placement, and turn 2's flowers found the stream again 335 steps on from 5 flowers, one state,
+a seed the game had (6265f606).
+
 **The carry to turn 2 (`laki_charge.js`).** Logged over 16 turns (`lc_turn.py`: popup A or none, partner Strategies → Do Nothing,
 guard or not): the flowers, the coin and the step run all through; Lakilester's turn adds 31–38 draws (an effect at partner confirm
 + 47, the hit's shards) by + 102; Mario's T2 menu opens at + 147. The coin keeps one residue mod 24 the whole way (16 of 16). Turn 2's
@@ -641,7 +653,9 @@ flowers read before Lakilester's turn) × the coin phases on the rays' residue (
 the shines), from **3 flowers** (~3 s on the menu) instead of the flowers-only 8: on the 16 turns with ±2 frames / ±5 x of reading
 noise the true seed alone, 1–3 states left by coin phase (test_high_caps_lkcharge.js). The lock is then the flowers-only lock
 (`hcxSetLock('laki')`): pruning by later flowers and shines, the plan, beeps and route mode as before. With 7 flowers and nothing found
-it falls back to the flowers alone. Hooks: `hc_live.js` maybeSearch asks `__hcLk.need()` / `__hcLk.search()`.
+it falls back to the flowers alone. Hooks: `hc_live.js` maybeSearch asks `__hcLk.need()` / `__hcLk.search()`. The tracker keeps reading flowers while the coin is hidden for the turns, so
+the search tries the longest run of the latest flowers that fits (a run that straddles the attack fits neither place), and gives up only
+on flowers after the coin came back from an action.
 
 **The bounce.** Super Charge + Power Bounce on Normal Boots (`lc_pb.py`, 14 runs, Lakilester at 127 HP): hits do **4, 3, 2, 1, 1, …**
 every 26 frames from d + 44, and `laki_model.bounces` with first-hit damage 4 matched **14 of 14** bounce counts (`lc_pbcheck.js`) —
