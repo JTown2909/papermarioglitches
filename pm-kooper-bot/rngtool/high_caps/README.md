@@ -171,6 +171,43 @@ Files (`blooper_charge/`): `bl_make_state.py` (state), `bl_fastprobe.py` / `bl_r
 (Charge → Power Bounce vs blmodel), `bl_fixture.py` (the test fixture); page: `charge_live/hc_blcharge.js` (profile, in the page's
 scope), `high_caps/bl_charge.js` (glue, mode select, re-find, status); test `test_high_caps_blcharge.js`.
 
+## Blooper Charge read after the bounce (v258 console 12-09 14:35 and 14:39)
+
+**14:35, what happened** (video + log): Super Charge read `d282496b`, turn 2's re-find locked 336 (4 shines), Max mode beeped
+frame 154 for 20 (first hit 4). The bounce did **10 hits (4, 3, 2, then 1 x 7)**; on the locked seed frame 154 gives 20, **153
+gives 10** (152 / 155: 12 / 11), and the bar hide (75 frames after the shine at frame 72; the 12-08 cases put the press 1-1.5 frames before
+the hide's frame) puts it on 152-153: **pressed one frame early.** The press offset was applied (the beep's target time back-computes to 1.5-1.9 frames earlier
+than the plain plan), the bar hide came 282 ms after the beep's target (+0.96 frames: the runner was less late than the 1.55 offset).
+The lock was the true seed: the shine after the lock (frame 72) and the two silent draws before the press (120, 144) are as it
+predicted, the result is the plan's neighbour, and turn 3's shines fit the same stream (60.5 s on at 1380, 87.0 s on alone at 2193
+- the coin-only search of those shines gives `47652aa8`, the Charge's seed 2193 steps on). Afterwards: partner Do Nothing,
+Blooper's attack (guarded, 8 -> 6 HP) **with the coin in view** (24 extra draws between the shines at 54.9 and 60.5 s), then turn 3
+on the Power Bounce target screen (FP 3) for ~70 s waiting for beeps that never came.
+**14:39:** a new fight on the same page session: Super Charge again on turn 1, turn 2 on the target screen for ~30 s, no beeps.
+
+**Root causes.** (1) The Charge read never ended: after the bounce every re-find still used turn 2's window (F + 95..205 from the
+Charge's frame 0), which cannot hold a later turn (the bounce and Blooper's turn drew ~110 more), so every shine gave n 0 for
+minutes; on the way it locked false places - 1294 from a stale candidate list (`blChQuiet` compared only the tap count) and 1443
+from a single shine. (2) A restart kept the silence check from the coin's return (`visFrom`), which treats the earlier seen
+shines' draws as silent and so threw the true place out of every later re-find. (3) The Charge reader asked only while no Charge
+read was held (`wants: !BLX.ch`) and stayed `locked` after the first read, so 4 min later the new fight's Super Charge was never
+read (no `chargeTrigger` at all) and turn 2's shines were searched 7500 steps after the old Charge (false lock 7704 from 2 shines).
+(4) The press-offset learning never ran: `hc_ext.js` looked for the page's `V` and `slog` as globals, but they live in the page
+script's own scope (no `hcPress` line in any log); it now reads `window.__tot.V` and logs through `__hcPage.slog`.
+
+**Now** (`bl_charge.js`): a lock is the **anchor** (the last tracked shine's place on the stream). The coin hidden after a lock (the
+bounce, any action) moves the read to the next turn: re-finds search from the anchor on, bounded by the frames since it (their
+steps and 1/48..1/24 coin draws per frame) plus 700 other draws (300 if the coin was not hidden: a shine that fits none of the
+locked seeds, e.g. Blooper acting in view). 4 empty re-finds in a row, an anchor more than 60 s old, or turn 2 not found within
+90 s of the Charge **end the Charge read** with a status ("use Charge again, or stay on the menu / target screen: the coin alone
+finds the seed"); the coin-only read then takes the shines. Locks need 2+ shines, the candidate list is tied to its taps, a
+restart drops the silence check. Once turn 2 is locked (and in later turns) the Charge reader is reset and watches again, so a
+new Charge - a later turn or a new fight - replaces the read with a fresh turn-2 cycle (not between a fresh read and its turn-2
+lock, where the partner's and Blooper's turns could trigger it). The press offset seed adds 14:35's +0.96 (1.35 frames now).
+Replayed (`test_high_caps_blnext.js`, fixture `fixtures/console_1209_bl.json`): turn 2 locks 336 as before, turn 3 locks the true
+1380 at 72.6 s (12 s after the turn-3 menu, 1 empty re-find instead of 27) and tracks every later shine; in the 14:39 fight the old
+read ends at the first shine (stale), no false lock, and the reader watches through the new Super Charge.
+
 ## Max mode (wait any time for the highest bounce)
 
 `high_caps/hc_max.js`, loaded on the High Caps page after `hc_live.js`; test `test_high_caps_max.js`.
@@ -384,6 +421,21 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 - the extra modules (Lakilester's flowers, Blooper, phase 2's coin + lightning lock `hc_fb2.js`, Route test / Max / Caps), plus
   `powerbounce/blmodel.js` and `powerbounce/fb2model.js`.
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
+
+### Version (High Caps' own, not ChargeTime's)
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'hc14'`; the published High Caps page before it was 13). The header
+shows it (`#ver`) and the session log's `"page"` says `"High Caps hc14"`: `build_hc.py` makes the engine's `VERSION` read
+`'High Caps ' + HC_VERSION` in the High Caps build only (ChargeTime keeps its own `VERSION` in `page_template.html`). **Bump
+`HC_VERSION` with each High Caps release.**
+
+### Layout (12-09, the runner: "put the hit line at the top of the page followed by the reset seed tab, then list the cap chances
+that keep moving the screen around to the right side")
+`build_hc.py` moves the engine's Hit Line panel (the timeline strip) to the top of the page (after the hidden alert banners), with
+**Reset the read** (`#hc-reset`, from `hc_panel.html`'s `hc:top` part) directly under it, then the header and the High Caps panel
+(mode, boss, strat, status), then the engine's panels and the camera. The Caps panel (`#hc-caps`) and Max mode's candidates
+(`#hc-max-out`) sit in their own column on the right (`hc_panel.html`'s `hc:side` part, `#hc-side`): fixed width (360 px; 300 px
+under 1400 px wide), sticky, the height of the window, each with its own scroll area, so their updates never move the rest of the
+page. Under 1100 px it stacks below the page at a fixed 640 px.
 
 ## Final Bowser phase 2 without the route (`hc_fb2.js`, boss "coin + lightning (no Charge)", the default)
 Stand in any phase 2 menu (or on the Power Bounce target screen) without inputs, Mario not charged, with the coin box and the

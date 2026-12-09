@@ -2,8 +2,9 @@
 the Time Out Timer (ChargeTime). High Caps reuses the page engine in ../page_template.html (camera / capture, coin detector, Charge
 reader, lightning reader, press-spread learning, beeps), with nothing of High Caps in that file: this script inserts High Caps'
 own pieces at fixed anchors (each anchor must occur once, or the build stops):
-  high_caps/hc_panel.html    the High Caps panel (boss, mode, caps, status)
-  high_caps/hc_storage.js    HC_PAGE and the 'hc-' storage (High Caps never writes the timer's saved data)
+  high_caps/hc_panel.html    three parts: hc:top (Reset the read, under the Hit Line, which moves to the top of the page), hc:main
+                             (the High Caps panel: boss, mode, status) and hc:side (the Caps column on the right)
+  high_caps/hc_storage.js    HC_PAGE, HC_VERSION (High Caps' own version: the header, the log's "page") and the 'hc-' storage
   high_caps/hc_core.js, hc_blcharge.js   the boss interface, the phase 2 plan, Blooper's Charge profile (inside the page scope)
   three hooks                the coin shine, every capture frame, the coin back after an action
   high_caps/*.js (hc-extra)  Lakilester's flowers, Blooper, phase 2's coin + lightning lock, Route test / Max / Caps
@@ -20,8 +21,28 @@ def ins(anchor, text, before=False):
     global t
     assert t.count(anchor) == 1, 'anchor not unique: ' + anchor[:60]
     t = t.replace(anchor, (text + anchor) if before else (anchor + text), 1)
-ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidden] { display: none !important; }\n#route, .cat-row, #cat-none, #side { display: none !important; }\n.layout { grid-template-columns: minmax(0, 1040px) !important; }\n')
-ins('  <section class="panel cat-none" id="cat-none">', rd('high_caps', 'hc_panel.html'), before=True)
+ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidden], #hc-side [hidden] { display: none !important; }\n#route, .cat-row, #cat-none, #side { display: none !important; }\n'
+    # the page in two columns: the main column (Hit Line, Reset the read, the High Caps panel, camera) and the Caps column on the right,
+    # fixed width and height with its own scroll areas, so the caps / Max updates never move the rest; under 1100 px it stacks below
+    '.layout { grid-template-columns: minmax(0, 1040px) 360px !important; }\n'
+    '#hc-side { position: sticky; top: 12px; height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 8px; overflow: hidden; }\n'
+    '#hc-side > div { flex: 1 1 0; min-height: 0; overflow: auto; max-width: none; overflow-anchor: none; }\n'
+    '#hc-side table { width: 100%; }\n'
+    '#hc-top { margin-top: -8px; }\n#hc-top #hc-reset { font-size: 1.05rem; font-weight: 700; padding: 10px 22px; }\n'
+    '@media (max-width: 1400px) { .layout { grid-template-columns: minmax(0, 1040px) 300px !important; } }\n'
+    '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1040px) !important; } #hc-side { position: static; height: 640px; } }\n')
+# High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "High Caps hcN"
+assert t.count("const VERSION = 'v") == 1
+t = t.replace("const VERSION = 'v", "const VERSION = 'High Caps ' + HC_VERSION;   // High Caps (build_hc.py); the timer's own, unused here:\nconst TOT_VERSION = 'v", 1)
+assert t.count("{ const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }") == 1
+t = t.replace("{ const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }", "{ const e = document.getElementById('ver'); if (e) { e.textContent = HC_VERSION; e.title = 'High Caps version'; } }", 1)
+# the Hit Line (the timeline strip) at the very top (after the hidden alert banners), Reset the read directly under it, then the header
+hp = rd('high_caps', 'hc_panel.html'); a, b, c = hp.index('<!--hc:top'), hp.index('<!--hc:main'), hp.index('<!--hc:side')
+HL = '  <section class="panel">\n    <div class="row" style="justify-content:space-between; align-items:center">\n      <h2 style="margin:0">Hit Line</h2>'
+assert t.count(HL) == 1; i = t.index(HL); j = t.index('  </section>\n', i) + len('  </section>\n'); hit = t[i:j]; t = t[:i] + t[j:]
+ins('  <header>', hit + hp[a:b], before=True)
+ins('  <section class="panel cat-none" id="cat-none">', hp[b:c], before=True)
+ins('<aside class="panel side" id="side"', hp[c:], before=True)
 ins('const coreText = document.getElementById(\'core-src\').textContent;', rd('high_caps', 'hc_storage.js'), before=True)
 ins('/*@include charge_live/fbbolt_live.js*/\n', '/*@include high_caps/hc_core.js*/\n/*@include high_caps/hc_blcharge.js*/\n/*@include high_caps/hc_lkcharge.js*/\n/*@include high_caps/hc_fb2sc_core.js*/\n')
 ins('function addShine(t, auto) {\n', "  if (auto && HC_PAGE && typeof window.hcxShine === 'function') window.hcxShine(t);     // High Caps: the coin (high_caps/hc_live.js, hc_fb2.js)\n")
