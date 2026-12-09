@@ -56,7 +56,7 @@ const nbgSetup = `(() => { for (const [id, v] of [['s-boots', 'normal'], ['s-fbn
   ok(JSON.stringify(r5.out) === '["wave6","noshield","noshield","noshield"]' && r5.wave && !r5.fire && /wave/.test(r5.txt), '5. T6 plans the wave when it is still to come (' + JSON.stringify(r5) + ')');
   // 3
   const r3 = JSON.parse(await ev(`(() => { const L = RT(), j1 = L.findIndex(s => s.fbnbP1), j2 = L.findIndex(s => s.nbg === 2), out = [];
-    for (const n of [1, 2]) { setStep(j1); Object.assign(FBNB, { last: 1, hides: n, gapAt: 2, p1At: 1 }); const r = fbnbHold(0.89); out.push([r, routeStep === j2]); }
+    for (const n of [1, 2]) { setStep(j1); if (typeof fbnbReset === 'function') { fbnbReset(); CHG.trig = null; } Object.assign(FBNB, { last: 1, hides: n, gapAt: 2, p1At: 1 });     /* v262: a fresh count (the burst right after the hide) */ const r = fbnbHold(0.89); out.push([r, routeStep === j2]); }
     return JSON.stringify({ out, msg: (setStep(j1), Object.assign(FBNB, { last: 1, hides: 0, gapAt: 2, p1At: 1 }), fbnbMsg(), st.msg) }); })()`));
   ok(r3.out[0][0] === 'p1' && !r3.out[0][1] && r3.out[1][0] === 'p2' && r3.out[1][1], '3. 1 hide after the break: phase 1; 2 hides: phase 2 T2 (' + JSON.stringify(r3.out) + ')');
   ok(/no need to step/.test(r3.msg || ''), '3. the holding step says so: ' + r3.msg);

@@ -7280,6 +7280,99 @@ Test: `test_v261_nbg.js [14:52 log] [more logs]` (the 14:52 replay with its user
 menu at 657557 read as Mario's; the 4 older logs: phase 1 T1-T3, the move on the 2nd hide after the phase change, the next hide read as T2's
 menu). test_v232 checks the fallback with `__fbnbNoAuto` and takes the v261 words.
 
+## v262 (Normal Boots Goombario): every Final Bowser turn counted, phase 1 and phase 2; the route re-synchronised off the bar and the Super Charge reads
+
+The runner (12-09 16:00, page **v260**, not v261): "it is completely broken. TRACK EVERY TURN" (then: "track every turn in phase 1 and phase 2 so
+no mistakes happen"). The log (201 events, erased at t 713187) and the video 2026-12-09 15-57-59 (the page and the input display beside the
+game; page t = video s x 1000 + ~712000, lined up on the bar's hides within ~0.2 s).
+
+**The fight, turn by turn (video) against the page's step (log):**
+
+| t (video s) | the game | the page (v260) |
+|---|---|---|
+| 715202 (3.2) | **phase 1 T1**: Mario's Super Charge menu (10/10 HP, 15 -> 11 FP) | its read (715748) moved the route to **phase 2 T2** (`fbnbPhase2` hides 6, gap true) - wrong |
+| ~717-725 (5-13) | Goombario's Do Nothing (no hide), Bowser's Fire Breath 10 -> 1 HP | T2 read locked; T2 waits for "Goombario's confirm" |
+| 725752 (13.8) | **phase 1 T2**: Mario's Multibounce menu (3 FP; bounces 4, 3, 2) | taken for Goombario's T2 Charge confirm: his box opened, box-A plan 412 |
+| 729698 (17.7) | the bar back after Mario's bounces | read as Goombario's box A: "15.47 frames late, works false" - it was no press of his |
+| 731669 (19.7) | Goombario's Do Nothing (the Strategies box) | taken for Mario's T3 menu |
+| 741619 (29.6) | **phase 1 T3**: the Star Beam menu (Bowser used the Star Rod before it) | taken for Goombario's T3 confirm: route on **T4** |
+| 741-763 | Star Beam, the phase change cutscene (Peach); ~47 s a save loaded (phase 2 start) | 5 Star Beam bursts dropped as false triggers |
+| 763402 (51.4) | bar back after a 21.8 s break: **phase 2 (try B) T1** | the runner clicked T4 -> T2 (764938) |
+| 767435 (55.4) | Peach Beam menu | taken for Mario's T2 menu |
+| 777999 (66.0) | the Peach Beam's flash | read as T2's Super Charge (10.6 s after the menu): no lock (792616) - the reader then stayed `nolock` |
+| 779118 (67.1) | a save loaded again (the bar hides as the screen goes black) | "too early" |
+| 807935 (95.9) | bar back after 28.8 s: **phase 2 (try C) T1** | (still on T2, reader stuck) |
+| 810102 / 826102 | Peach Beam menu / Goombario's Charge | "late" hides, ignored |
+| 835768 (123.8) | **T2**: Super Charge menu (14 -> 10 FP) | **never read** (no trigger: the reader was stuck since 792616) |
+| 840785 (128.8) | Goombario's Charge | "late", ignored; Bowser's Fire Breath KO's Mario, the Life Shroom (10 HP) |
+| 862468 (150.5) | **T3**: Super Charge menu | the runner clicked T2 -> T3 (860697); read locked |
+| 866785 / 869964 | Goombario's Charge, his box A (judged -1.94, the plan 220 at 60% on 2 frames) | route T4 at the box A; Bowser's T3 Fire Breath, guarded, 10 -> 1 (the 10 HP goal: his attack guarded) |
+| 876618 (164.6) | **T4**: Super Charge menu | locked; Headbonk plan 162 at 9% |
+| 882118 (170.1) | Goombario's Headbonk target A (judged +2.23) | route T5; Bowser then used the Star Rod (the video ends 179.8 s) |
+
+**Root causes**
+1. **Phase 1 T1 taken for phase 2 T2** (717399): the holding step decided by the count of hides since the last 20 s break, and that count was
+   stale (6): the save was loaded into phase 1 with no break. Nothing checked the next turns against it.
+2. **Each later turn one off**: the T2 step took Mario's Multibounce menu for Goombario's confirm (a Charge read was on the turn), the bar back
+   after the bounces for his box A (the "15 frames late" press - no press of his; the Multibounce on video), Goombario's Do Nothing for Mario's
+   menu and the Star Beam for Goombario's T3 confirm. A confirm moved the route one step whatever the hides around it said.
+3. **A Peach Beam flash read as a Super Charge** (777999, 10.6 s after the menu: the fb2 reader arms on any hide, here a short flicker), and its
+   no-lock left the reader `nolock` on the T2 step: no later hide re-armed it, so try C's real T2 Super Charge was never read, and every hide
+   after it was "late" (its clock ran from the flash).
+4. **No re-sync on a save load**: the 21.8 s and 28.8 s breaks (saves loaded) changed nothing on a phase 2 step.
+5. The runner's click back (T4 -> T2) during try B landed on T2 while the game was on T1 (the v249 trap).
+
+**Fixes (fb2_live.js `fbnbTrack` / `fbnbSC` / `fbnbTrigOk` / `fbnbGo`, charge_live.js trigger gate)**
+- **Super Charge gate:** on a Normal Boots Goombario Final Bowser step a burst counts as a Super Charge only FBNB_SC_MS (1.5 s) or less after a
+  bar hide (Mario's menu closing: 0.14-0.55 s on every logged Super Charge, 16 of them across the six logs); a later burst (the Star / Peach
+  Beam, 10-60 s after their menus) does not start a read (`fbnbNotSC`). This log: 715748 / 862926 / 877122 pass, the 5 Star Beam bursts and
+  the Peach Beam flash do not. 12-04 / 12-05 / 12-06's phase 1 Star Beam glow "Super Charges" (ncc 0.12, 45-50 s after the menu) are gone too.
+- **Breaks:** a break after phase 1's turns is the phase change (phase 2 T1); any other break (a save loaded, the fight's start) sends the route
+  back to the holding step as "T1 after a break" (`fbnbResync`), the reader and plans dropped; a Super Charge right after the 1st hide makes it
+  phase 1 T1, none phase 2 T1 (the Peach Beam). The move to T2 on the 2nd hide (v261) is once per break and now clears the reader for T2's own
+  Super Charge (it was left armed with whatever the holding step held).
+- **Phase 1 turns:** a hide with the bar up 5 s+ (Bowser's turn before it) starts Mario's next turn, extra turns included ("Phase 1 T4 (an extra
+  turn)"); shorter is Goombario's. A Super Charge in phase 1 after T1 (a save loaded into phase 2 with no break) is taken as phase 2 T2,
+  tentatively.
+- **Tentative T2:** a Super Charge that moves the route to T2 with no phase 2 seen first (no break since the page opened, a stale count, or phase 1
+  after T1) is marked tentative; if the next hide comes after Bowser's turn (up 5 s+, no beep due) with no Goombario hide between, it was phase 1 T1:
+  the route goes back, phase 1 T2 (`fbnbResync` "phase 1 after all"). A Goombario hide confirms it (`fbnbTentOk`).
+- **Phase 2 T2-T4 counted read or not:** Mario's menu then Goombario's hide is the turn: with no read on it the route moves on Goombario's hide
+  (`fbnbTurnNoRead`, that hide not taken again as the next menu); a hide past his confirm window (FB2_NBG_CMAX) after the turn's read (lock or no
+  lock) ends the turn (`fbnbTurnLate`: his very late input, or the next menu - a Super Charge right after it marks it as the next turn's menu, the
+  reader re-armed). T7 / T8 (no Goombario hide: Do Nothing / the popup) the same for a hide after Bowser's turn. T5 / T6 (items) and T9 keep their
+  own moves (plus the break re-sync).
+- **Shown:** a line above the route, "Final Bowser now: Phase 1 T2: Bounce x3; Do Nothing." (an extra turn named; "?" on a tentative T2; the last
+  re-sync's reason for 20 s), and that turn's line highlighted "◀ now" in the route list (phase 1 T1-T3, phase 2 T1 have no step of their own; the
+  holding step's chip is lit only on T1).
+- **Clicks** still move the route; the count takes the clicked turn (`fbnbClick`) and later evidence goes on from there. `window.__fbnbNoResync`
+  turns the re-synchronising moves off, `__fbnbNoGate` the gate.
+
+**This log replayed (userStep stripped):** phase 1 T1 715202 (the read tentatively T2) -> back to the holding step at 725752 as phase 1 T2, T3 741619,
+the phase change at 763402, Peach Beam 767435, the try-B save load at 779118 taken for Goombario's T1 Charge (the route on T2 for 29 s while the runner
+was in the practice menu) and put right by the break at 807935, Peach Beam 810102, T2 826102, T3 840785, T4 866785, T5 882118 - every hide as the video
+has it, from a fresh count and from a stale one, with the reads left out or put in. Live, the gate would also have kept the reader armed for try C's
+T2 Super Charge (835768).
+
+**The T2 "press 15 frames late":** not a press: the bar's return after Mario's phase 1 Multibounce (video 17.6 s), read as Goombario's box A because
+the route was on phase 2 T2 (root cause 1). The fix is the tracking above; the judge itself was right about what it saw.
+
+**T4's 9% plan with a 0-frame window:** `win: 0` means no frame where most of the 24 states give the goal (Close Call and no Star Shield); the best
+frame was 19% with a perfect press, 9% with the press spread, against 1.6% blind (Goombario's Headbonk, Mario on 1 HP, Bowser's Star Rod likely).
+That clears the edge rule (19% >= max(blind + 15, 2 x blind)) and is ~6x blind, so beeping it was right; "no edge / play blind" would have thrown
+away that factor. What was wrong was the wording: "WEAK WINDOW ... about a coin flip". A plan with no majority frame now says "LONG SHOT (9% with your
+press spread, blind about 2%): no frame works for most of the states" (press_spread.js `psWeakText`, `mix.win`, logged `longShot`). The press read
++2.23 and Bowser used the Star Rod (43% by the states after the press).
+
+Not checked live (all evidence is this log, its video and the five older logs' replays). The save-load hide right after a Peach Beam (779118) cannot be
+told from Goombario's T1 Charge hide by the bar alone; the next break corrects it.
+
+Test: `test_v262_nbg.js [16:00 log]` (this log against the video's turns, fresh and stale counts, reads off and on; the gate; the five older logs with a
+full phase 1 - 12-04 17:18, 12-05 17:56, 12-06 14:20, 12-07 16:01, 12-09 14:52 - every phase 1 turn and phase 2 T1-T5 at its hides; the turn line and
+route highlight; a phase 1 extra turn; the click override; T4's long-shot words). test_v261 / test_v257 / test_v232 / test_v217 updated for the gate's
+clock (their bursts now on the hides' clock), the break re-sync and a fresh count per read. test_v235 #1 is flaky on v261 as well (2 of 8 runs fail on the
+unchanged page).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

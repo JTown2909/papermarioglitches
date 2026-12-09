@@ -22,13 +22,14 @@ const MORE = process.argv.length > 3 ? process.argv.slice(3) : ['728c49f0-pm-rng
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 /* the replay script: hides and phase 1 reads from the log, in order, from the holding step; returns the page's log lines */
 const replay = (E, from) => `(() => { const L = RT(), jh = L.findIndex(s => s.fbnbP1), j2 = L.findIndex(s => s.nbg === 2); setStep(jh);
-  Object.assign(FBNB, { last: null, hides: 0, gapAt: null, p1At: null, t1At: null, turn: 0, p2At: null, moveT: null }); CHG.trig = null; CHG.state = 'armed';
-  const E = ${JSON.stringify(E)}, n0 = SLOG.length, steps = [];
+  if (typeof fbnbReset === 'function') fbnbReset(); Object.assign(FBNB, { last: null, hides: 0, gapAt: null, p1At: null, t1At: null, turn: 0, p2At: null, moveT: null }); CHG.trig = null; CHG.state = 'armed';
+  const E = ${JSON.stringify(E)}, n0 = SLOG.length, steps = []; let lastTrig = null;
   for (const e of E) { if (e.t < ${from}) { if (e.ev === 'barHide') FBNB.last = e.at; continue; }
     if (e.ev === 'barHide') { const was = routeStep; fbnbBar(e.at, e.upMs); fbp1BarHide(e.at, e.upMs); fb2NbgHide(e.at, e.upMs); if (routeStep !== was) steps.push([e.at, was, routeStep]); }
-    else if (e.ev === 'fbnbPhase1Charge' && RT()[routeStep] && RT()[routeStep].fbnbP1) fbnbHold(e.ncc); }
+    else if (e.ev === 'chargeTrigger') lastTrig = e.t;     // v262: the read's own burst time (the Super Charge counts only right after a hide)
+    else if (e.ev === 'fbnbPhase1Charge' && RT()[routeStep] && RT()[routeStep].fbnbP1) { CHG.trig = lastTrig != null ? { t: lastTrig } : null; fbnbHold(e.ncc); CHG.trig = null; } }
   return JSON.stringify({ jh, j2, step: routeStep, steps, msg: st.msg, log: SLOG.slice(n0).filter(x => /^fbnb|^fb2Nbg|^step$/.test(x.ev)) }); })()`;
-const evOf = L => L.events.filter(e => (e.ev === 'barHide' || e.ev === 'fbnbPhase1Charge') && typeof e.t === 'number');
+const evOf = L => L.events.filter(e => (e.ev === 'barHide' || e.ev === 'fbnbPhase1Charge' || e.ev === 'chargeTrigger') && typeof e.t === 'number');
 (async () => {
   if (!fs.existsSync(PAGE)) { console.log('(skipped: no page at ' + PAGE + ')'); return; }
   if (!fs.existsSync(LOG)) { console.log('(skipped: no log at ' + LOG + ')'); return; }
@@ -53,17 +54,19 @@ const evOf = L => L.events.filter(e => (e.ev === 'barHide' || e.ev === 'fbnbPhas
   const p2 = T.find(x => x[0] === 2);
   ok(p2 && p2[2] === 621240, '2. phase 2 T1 from the break before the Peach Beam menu (621240): ' + JSON.stringify(p2));
   const mv = r.log.find(x => x.ev === 'fbnbPhase2Move');
-  ok(mv && mv.moved && mv.at === 646990 && r.steps.length === 1 && r.steps[0][0] === 646990 && r.steps[0][2] === r.j2, '3. the route on phase 2 T2 (step ' + r.j2 + ') by itself at Goombario\'s T1 Charge hide 646990, ' + ((click.t - 646990) / 1000).toFixed(1) + ' s before the click: ' + JSON.stringify(r.steps));
+  // v262: with no Super Charge read in this replay, Goombario's T2 hide (661779) then moves the route to T3 (fbnbTurnNoRead): only the moves before it count here
+  ok(mv && mv.moved && mv.at === 646990 && r.steps.filter(x => x[0] < 661000).length === 1 && r.steps[0][0] === 646990 && r.steps[0][2] === r.j2, '3. the route on phase 2 T2 (step ' + r.j2 + ') by itself at Goombario\'s T1 Charge hide 646990, ' + ((click.t - 646990) / 1000).toFixed(1) + ' s before the click: ' + JSON.stringify(r.steps));
   const mh = r.log.filter(x => x.ev === 'fb2NbgMenuHide'), nh = r.log.filter(x => x.ev === 'fb2NbgHide');
   ok(mh.length === 1 && mh[0].at === 657557 && mh[0].step === r.j2 && !nh.length, '4. T2\'s Super Charge menu (657557) read as Mario\'s T2 menu, the move\'s own hide not: ' + JSON.stringify(mh));
   ok(Lg.events.some(e => e.ev === 'fb2NbgMenuHide' && e.at === 657557), '4. (the same hide the log read as T2\'s menu after the click)');
-  ok(/T2/.test(r.msg || ''), '3. the page says so: ' + r.msg);
+  ok(/T2/.test(r.msg || ''), '3. the page says so: ' + r.msg);     // (v262: the last message is T2's no-read move to T3)
   // 5. the click override; no auto move off the holding step
   const r5 = JSON.parse(await ev(`(() => { const L = RT(), jh = L.findIndex(s => s.fbnbP1), j2 = L.findIndex(s => s.nbg === 2); setStep(jh);
-    Object.assign(FBNB, { last: 1000, hides: 0, gapAt: null, p1At: null, t1At: 900, turn: 3, p2At: null, moveT: null }); userStep(j2); const a = routeStep === j2;
-    fbnbBar(30000, 1000); fbnbBar(32000, 1000); const b = routeStep === j2; setStep(j2 + 1); fbnbBar(60000, 1000); fbnbBar(62000, 1000); fbnbBar(64000, 1000);
-    const c = routeStep === j2 + 1; userStep(jh); const d = routeStep === jh; return JSON.stringify({ a, b, c, d }); })()`));
-  ok(r5.a && r5.b && r5.c && r5.d, '5. a click moves the route either way; the auto move only from the holding step, once per phase change ' + JSON.stringify(r5));
+    if (typeof fbnbReset === 'function') fbnbReset(); Object.assign(FBNB, { last: 1000, hides: 0, gapAt: null, p1At: null, t1At: 900, turn: 3, p2At: null, moveT: null, ph: 1 }); userStep(j2); const a = routeStep === j2;
+    fbnbBar(30000, 1000); fbnbBar(32000, 1000); const b = routeStep === j2; setStep(j2 + 1); const n0 = SLOG.length; fbnbBar(60000, 1000); const c0 = routeStep === jh; fbnbBar(62000, 1000); fbnbBar(64000, 1000);
+    const c = c0 && routeStep === j2 && SLOG.slice(n0).some(x => x.ev === 'fbnbResync'); userStep(jh); const d = routeStep === jh; return JSON.stringify({ a, b, c, d }); })()`));
+  // v262: a break on a phase 2 step is a save loaded: the route back to T1 (fbnbResync), then the move to T2 on its 2nd hide again
+  ok(r5.a && r5.b && r5.c && r5.d, '5. a click moves the route either way; the auto move once per break; a break on T3 re-syncs to T1, T2 on the 2nd hide ' + JSON.stringify(r5));
   // 6. the other logs
   for (const f of MORE) {
     if (!fs.existsSync(f)) { console.log('(skipped: ' + f + ')'); continue; }

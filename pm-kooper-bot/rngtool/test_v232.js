@@ -20,11 +20,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     window.__fbnbNoAuto = true;     // v261: the T2 read's move (the fallback) checked here; the move on phase 2 T1's 2nd hide in test_v261_nbg.js
     const hold = L.findIndex(s => s.fbnbP1); T.setStep(hold); const t0 = performance.now() - 200000;
     ev(`fbnbBar(${t0}, 2000); fbnbBar(${t0 + 45000}, 1700)`);     // the arena's intro, then Mario's T1 menu
-    ev(`CHG.trig = { t: performance.now() - 2000 }; CHG.state = 'search';`);
+    ev(`CHG.trig = { t: ${t0 + 45500} }; CHG.state = 'search';`);     // v262: the burst on the hides' clock (a Super Charge counts only right after a hide)
     out.p1 = ev('fbnbHold(0.89)'); out.p1Step = T.step() === hold; out.p1Msg = T.st.msg; ev(`FBNB.p1At = ${t0 + 46000}`);     // (on the test's clock)
     ev(`fbnbBar(${t0 + 60000}, 3000); fbnbBar(${t0 + 75000}, 2000); fbnbBar(${t0 + 130000}, 1700); fbnbBar(${t0 + 146000}, 2600); fbnbBar(${t0 + 156000}, 6500)`);     // phase 1 T2 / T3, the phase change, Peach Beam, Goombario, Mario's T2 menu
     out.breakMsg = T.st.msg;
-    out.p2 = ev('fbnbHold(0.89)'); out.p2Nbg = T.RT()[T.step()].nbg; window.__fbnbNoAuto = undefined;
+    ev(`CHG.trig = { t: ${t0 + 156500} }`); out.p2 = ev('fbnbHold(0.89)'); out.p2Nbg = T.RT()[T.step()].nbg; window.__fbnbNoAuto = undefined;
     // 3
     const t3 = T.RT().findIndex(s => s.nbg === 3); T.setStep(t3);
     ev(`CHG.state = 'armed'; CHG.trig = { t: performance.now() - 6000, fal: true };`); const n0 = ev('SLOG.length');

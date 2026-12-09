@@ -32,6 +32,10 @@ const PS_WEAK = 0.6;
 function psWeakText(P) {
   const p = P && P.mix ? (P.mix.p != null ? P.mix.p : P.mix.pp) : null;
   if (p == null || !(p < PS_WEAK)) return '';
+  // v262 (console 12-09 16:00, Normal Boots Goombario T4: 9% beeped on no window - no frame worked for most of the 24 states - against 1.6% blind):
+  // a plan with no majority frame is a long shot, not a coin flip; it still beeps (it beats blind), the words say what it is
+  if (P.mix.win === 0) { if (!P._psLong) { P._psLong = true; try { slog('longShot', { prof: P.prof || null, p: +(+p).toFixed(3), pp: P.mix.pp != null ? +(+P.mix.pp).toFixed(3) : null, blind: P.mix.blind != null ? +(+P.mix.blind).toFixed(3) : null }); } catch (e) {} }
+    return 'LONG SHOT (' + Math.round(100 * p) + '% with your press spread' + (P.mix.blind != null ? ', blind about ' + Math.max(1, Math.round(100 * P.mix.blind)) + '%' : '') + '): no frame works for most of the states; the beep is still better than blind. '; }
   if (!P._psWeak) { P._psWeak = true; try { slog('weakWindow', { prof: P.prof || null, p: +(+p).toFixed(3), sd: +psSd().toFixed(2) }); } catch (e) {} }
   return 'WEAK WINDOW (' + Math.round(100 * p) + '% with your press spread): about a coin flip. ';
 }

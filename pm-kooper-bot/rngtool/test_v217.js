@@ -31,7 +31,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     out.order = { hwLast, hold, t2 };
     T.setStep(hold); out.prof = (T.chgProfNow() || {}).id;
     ev(`CHG.trig = { t: performance.now() - 3000 }; fb2NbgHide(performance.now(), 3000)`); out.hideHeld = T.step() === hold;
+    if (ev("typeof fbnbReset") === 'function') ev('fbnbReset()');     // v262: each read on a fresh count (a Super Charge counts only right after a hide)
     out.p1 = ev('fbnbHold(0.15)'); out.afterP1 = T.step() === hold;
+    if (ev("typeof fbnbReset") === 'function') ev('fbnbReset(); fbnbBar(performance.now() - 2500, 8000)');
     ev(`CHG.trig = { t: performance.now() - 2000, mark: 'T2' }; CHG.state = 'search';`);
     out.p2 = ev('fbnbHold(0.89)'); out.afterP2 = T.RT()[T.step()].nbg; out.readKept = ev("!!(CHG.trig && CHG.trig.mark === 'T2')");
     return out; });

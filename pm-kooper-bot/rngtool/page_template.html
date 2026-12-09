@@ -382,6 +382,7 @@ details[open] summary { margin-bottom: 10px; }
         <!-- v81 (the runner): Restart route and the step buttons on top, the route list of the four fights directly below, then
              everything a human does not use mid-run in "Details" (open / closed remembered: tot-route-details) -->
         <div class="row" style="gap:6px"><button class="b" id="route-prev" title="Back one step ([)">◀</button><button class="b" id="route-next" title="Forward one step (])">▶</button><button class="b" id="route-reset">Restart route</button><div class="bootspick" role="radiogroup" aria-label="Boots" title="v84: switches all four fights' routes, beeps and odds"><button type="button" role="radio" data-boots="normal"><span class="ck"></span>Normal Boots</button><button type="button" role="radio" data-boots="ultra"><span class="ck"></span>Ultra Boots</button><select id="s-boots" hidden><option value="ultra" selected>Ultra Boots</option><option value="normal">Normal Boots</option></select></div><select id="s-fbp1cap" hidden><option value="5" selected>4 / 5 cap: need 6+</option><option value="34">3 cap: need 7</option></select></div>
+        <p class="note" id="fbnb-turn" hidden role="status" aria-live="polite" style="margin:0; padding:6px 10px; border-left:3px solid var(--gold); font-weight:600; color:var(--ink)"></p>
         <ol id="route-list" class="note" style="margin:0; padding-left:1.4em"></ol>
         <details id="route-details"><summary>Details</summary><div>
           <p class="note" style="margin:0; padding:8px 10px; border-left:3px solid var(--gold); background:color-mix(in srgb, var(--gold) 12%, transparent); color:var(--ink)"><b>Zero-wait route: never stop for the page.</b><ol style="margin:4px 0 6px; padding-left:1.4em"><li>No coin is needed on the walks: each fight's Super Charge reads the seed.</li><li>Duplighosts on the Charge-lock route: Mario's Super Charge first (the page reads the seed from its rays), then keep the C-up bar up in Bombette's menu: its shines decide between the possible first coin frames. Do Nothing on the beep.</li><li>Jr. Troopa: Mario's Super Charge first on T1 (its rays lock the seed; the T3 and T5 Charges check it). The page counts your confirms from the status bar hiding and moves the route by itself; it beeps the T3 Bomb, the T4 Maple Syrup, the T5 Do Nothing (save the Partner’s Strategies screen once: its closing is the confirm) and the T6 Power Bounce. It reads Mario's HP after each Close Call: after a Life Shroom the next turn has no roll, and the next Charge locks again. No lock: play it blind (Close Call 30%; Power Bounce 5+ 67.5%, 6+ 32%).</li><li>Hallway Bowser T1: Mario's Charge locks the seed by itself. The coin in the T1 and T2 menus only confirms it and tells apart what the Spiny Flip and Bowser's attack left open.</li><li>Time Out's target screen: the page beeps its best frame and shows the chance it works, or says <i>no edge, press normally</i>. Following a beep is the only time it adds: the lead plus up to the max extra wait (Settings, Advanced), about 1-1.5 s.</li><li>Final Bowser T1-T4: Mario's Super Charge on T1 locks the seed (T2 and T4's Charges check it). Wait with the hand on Mario for Cloud Nine (T1), then on Lakilester's Do Nothing (T2-T4), and confirm on the beep: Bowser misses (T4: the wave comes; block it, Laki may take it). Do not press A while Cloud Nine's message prints (only its three action presses). Peach Beam on T5 as usual: the seed it carries makes the T6 Charge lock fast. No lock: <i>play it blind</i> (about 50% a turn, 39% on T4).</li></ol>With no lock, or when the coin no longer fits the lock (<i>doubtful</i>), the page says <i>no edge</i> and you press normally (31%). Numbers: charge_live/README.md.</p>
@@ -772,11 +773,11 @@ const ENDGAME_NB_FBG = [
     // finds Mario where Phase 1 has him (Mario check under FBNB_P2_NCC: console 0.15 / 0.17) and moves nothing; the first Super Charge
     // with Mario where phase 2 has him (0.89) is phase 2 T2's: the route moves there with that read (fb2_live.js fbnbHold)
     // v261: the turns followed off the bar's hides, the move to T2 on phase 2 T1's 2nd hide (fb2_live.js fbnbTrack)
-    { text: 'T1: Charge; Do Nothing', steps: [{ label: 'Phase 1 and phase 2 T1 (not beeped): the page follows the turns off the status bar and moves to phase 2 T2 by itself after Goombario\'s T1 Charge (no need to click)', cat: 'M', nb: true, chg: 'fb2', turn: 'fb2_hold', fbnbP1: true }] },
-    { text: 'T2: Bounce x3; Do Nothing', steps: [] },
-    { text: 'T3: Star Beam', steps: [] } ] },
+    { text: 'T1: Charge; Do Nothing', fbnbT: '1.1', steps: [{ label: 'Phase 1 and phase 2 T1 (not beeped): the page follows the turns off the status bar and moves to phase 2 T2 by itself after Goombario\'s T1 Charge (no need to click)', cat: 'M', nb: true, chg: 'fb2', turn: 'fb2_hold', fbnbP1: true }] },
+    { text: 'T2: Bounce x3; Do Nothing', fbnbT: '1.2', steps: [] },     // v262: the turn the page counts is highlighted (fb2_live.js fbnbKey)
+    { text: 'T3: Star Beam', fbnbT: '1.3', steps: [] } ] },
   { h: 'Final Bowser (Normal Boots Goombario) Phase 2', turns: [
-    { text: 'T1: Peach Beam; Charge', steps: [] },
+    { text: 'T1: Peach Beam; Charge', fbnbT: '2.1', steps: [] },
     // v208: T2 / T3 / T6 / T7 beeped (fb2_live.js nbg; charge_live/nbg_model.js, 10 emulator turns exact): each turn's Super Charge locks
     // the seed (the T6 reader, Goombario out), Goombario's confirm is the lever (his Charge read off the status bar hiding, his Do
     // Nothing off the Strategies box), Bowser's choice by the turn's vars (no Star Shield, no wave)
@@ -2116,7 +2117,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v261';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v262';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2805,8 +2806,10 @@ function applyProfile() {
         // two rows with a check, right before Phase 2 (v161: Phase 1 T2's Power Bounce cap sets what Phase 2 T7 needs)
         const capPick = tu.phase === 'Phase 2:' && bootsNow() !== 'normal' ? p1CapPickHtml() : '';
         const ph = capPick + (tu.phase ? '<li class="rphase" style="list-style:none; margin:4px 0 0 -1.4em; font-style:italic; color:var(--muted)">' + tu.phase + '</li>' : '');
+        const fbK = tu.fbnbT && typeof fbnbKey === 'function' ? fbnbKey() : null;     // v262: the Normal Boots Goombario Final Bowser turn the page counts
+        if (!tu.steps.length && fbK && fbK === tu.fbnbT) return ph + '<li style="list-style:none; margin-left:-1.4em"><span class="chip on" aria-current="step" title="The turn the page is on (counted off the status bar; nothing to click here)" style="display:block; margin:2px 4px 2px 0; border-radius:10px; font-weight:700; cursor:default">' + tu.text + ' ◀ now</span></li>';
         if (!tu.steps.length) return ph + (tu.timed ? '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + starSpan(true, 'RNG-manipulated turn (not beeped yet: untested)') + '<span style="flex:1 1 auto; min-width:0" title="' + esc(tu.untested || '') + '">' + tu.text + '</span></li>' : '<li style="list-style:none; margin-left:-1.4em">' + tu.text + '</li>');
-        const i0 = k; k += tu.steps.length; const cur = routeStep >= i0 && routeStep < k;
+        const i0 = k; k += tu.steps.length; const cur = routeStep >= i0 && routeStep < k && !(fbK && fbK !== '1.1' && fbK !== '0.1');
         // v109 (the runner): a star left of each turn the page times (a beeped lever), outside the clickable chip; the text is unchanged
         const timed = !!tu.star || tu.steps.some(s => !!s.prof || s.timed || s.fbp1pb || s.fb14role === 'lever' || s.turn === 'fb2_k' || s.turn === 'fb2_pb'), star = '<span class="rngstar" aria-hidden="true" title="' + (tu.steps.some(s => s.timed && s.nomodel) ? 'RNG-manipulated turn (not beeped yet: untested)' : 'RNG-manipulated: the page beeps this turn') + '" style="flex:0 0 1.1em; width:1.1em; line-height:1.6; color:var(--gold)">' + (timed ? '★' : '') + '</span>';
         // v110 (the runner's screenshot: a long step wrapped and the star sat on a line of its own above the box): each turn is a
@@ -2831,7 +2834,7 @@ function setStep(i) {
 // v92: the runner's own route moves (a click, the buttons, the keys) are told from the page's (a screen, a burst): a Final
 // Bowser read takes the runner's turn only (fb14Lock)
 function userStep(i) { { const z = RT()[i]; if (z && z.backup && !(typeof fb2BackupOn === 'function' && fb2BackupOn())) return; }      // v114: the backup steps stay hidden until the T6 Close Call fails
-  st.userStepT = performance.now(); slog('userStep', { from: routeStep, to: i });
+  st.userStepT = performance.now(); slog('userStep', { from: routeStep, to: i }); if (typeof fbnbClick === 'function') fbnbClick(i);     // v262: the turn count takes the clicked turn
   // v109 (fb0718: back to T4 by hand after a false confirm, then "fb14PlanAfterConfirm" and no plan): a step back by hand onto a
   // Final Bowser lever whose confirm was read lets that turn plan again
   // v109 (fb0722: back to T6 by hand after a false T6 read; the real T6 Charge never locked): the T6 reader re-arms
