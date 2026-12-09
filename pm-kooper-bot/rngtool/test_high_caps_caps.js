@@ -62,7 +62,7 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
     o.maxText = /Aiming at the soonest frame with 13\+/.test($('hc-max-out').textContent);
     btn(13).click(); o.unpick = window.hcCapPick; return o; });
   console.log('   page: ' + JSON.stringify(r));
-  ok(r.defBoss === 'blooper' && r.fb2Btns === 11 && r.hp0 === '0' && r.dmg === '4' && r.fb2Facts, '4. before any lock: Blooper is the default boss; phase 2 shows 11 cap buttons (3-13) and its facts; HP 0 (no limit), first hit 4');
+  ok(r.defBoss === 'blooper' && r.fb2Btns === 11 && r.hp0 === '0' && r.dmg === '2' && r.fb2Facts, '4. before any lock: Blooper is the default boss; phase 2 shows 11 cap buttons (3-13) and its facts; HP 0 (no limit), first hit 2 (Normal Boots + Super Charge - Bowser\'s defence 2)');
   ok(r.blDmg === '4' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 30 && /19\+/.test(r.b19) && /wait 23 s/.test(r.b19), '4. Blooper: first hit 4 (Normal Boots + Super Charge), buttons 8-30, 19+ shows its wait: ' + r.b19);
   ok(r.target === '19', '4. Route test: clicking 19+ sets Bounces needed to 19');
   ok(r.dis21 && r.en20, '4. Enemy HP 20 (first hit 1): 21+ is disabled (past the kill), 20+ stays');

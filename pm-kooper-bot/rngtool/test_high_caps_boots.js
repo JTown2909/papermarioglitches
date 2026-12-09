@@ -38,7 +38,7 @@ t(lk() === lk(26) && lk(27) !== lk(26), '2. Lakilester: default 26, Ultra 27 dif
     set('hc-boots', 'super'); await new Promise(r => setTimeout(r, 300)); o.p1 = window.hcBootsPer(); o.dmg1 = $('hc-dmg0').value;
     set('hc-boss', 'fb2c'); await new Promise(r => setTimeout(r, 900)); o.strat2 = $('hc-strat').textContent; set('hc-boots', 'normal'); await new Promise(r => setTimeout(r, 300)); o.dmg2 = $('hc-dmg0').value; return o; });
   t(r.side === 'none', '3. the endgame route side panel is gone'); t(r.p0 === 26 && r.p1 === 39, '3. Boots setting reaches the models (Normal 26, Super 39)');
-  t(r.dmg === '4' && r.dmg1 === '5' && r.dmg2 === '4', '3. first-hit damage = boots + Super Charge: Normal 4, Super 5 (got ' + r.dmg + ', ' + r.dmg1 + ', ' + r.dmg2 + ')');
+  t(r.dmg === '4' && r.dmg1 === '5' && r.dmg2 === '2', '3. first-hit damage = boots + Super Charge: Normal 4, Super 5; phase 2 (defence 2) Normal 2 (got ' + r.dmg + ', ' + r.dmg1 + ', ' + r.dmg2 + ')');
   t(/T1: Super Charge; Do Nothing/.test(r.strat) && /T2: Bounce/.test(r.strat) && /Peach Beam/.test(r.strat2) && /T3: Bounce/.test(r.strat2), '3. strat box: Blooper and phase 2 turns');
   t(!errs.length, '3. no page errors ' + errs.slice(0, 2).join(' | '));
   await br.close(); console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);

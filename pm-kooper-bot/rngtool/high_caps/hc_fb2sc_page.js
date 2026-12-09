@@ -18,18 +18,18 @@
   const X = G.HCSCX = { lock: null, T: null, taps: [], hid: [], hidFrom: null, msg: '', tick: 0, set: 0, best: null, fNow: null };
   const mode = () => { const e = el('hc-p2read'); return e && e.value === 'coin' ? 'coin' : 'sc'; };
   const on = () => { const h = HC(); return !!h && h.hcBoss() === 'fb2c' && mode() === 'sc'; };
-  const LAGS = [[0, 0.75], [1, 0.25]], MAXC = 160;
+  const LAGS = [[0, 0.75], [1, 0.25]], MAXC = 160, RELOCK_MS = 90000;
   const frameOf = t => (t - X.lock.t0) / X.lock.rate;
   const drawOf = t => frameOf(t) - 6 - (num('vlag') || 0) / X.lock.rate;
   function reset(why) {
-    X.lock = null; X.T = null; X.taps = []; X.hid = []; X.hidFrom = null; X.best = null; X.msg = why || '';
+    X.lock = null; X.T = null; X.kids = 0; X.taps = []; X.hid = []; X.hidFrom = null; X.best = null; X.msg = why || '';
     if (G.hcxSetLock && on()) G.hcxSetLock('fb2c', null);
     G.__hcChargeSeen = false;
   }
   G.__hcSc = {
-    on, wants: () => on() && !X.lock,
+    on, wants: () => on() && (!X.lock || performance.now() - X.lock.at > RELOCK_MS),     // a later Super Charge (the next attempt) reads afresh
     onLock(L) {
-      reset(''); X.lock = L; X.T = SC.Tracker(L.hyps, { boots: G.hcBoots ? G.hcBoots() : 'normal' }); G.__hcChargeSeen = true;
+      reset(''); X.lock = Object.assign({ at: performance.now() }, L); X.T = true; X.wBusy = false; G.__hcChargeSeen = true;
       const d = el('hc-dmg0'), v = SC.dmg0Of(G.hcBoots ? G.hcBoots() : 'normal', 3); if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); }
       X.msg = 'Super Charge read: ' + L.hyps.length + ' state' + (L.hyps.length === 1 ? '' : 's') + (L.seed != null ? ' (seed ' + L.seed.toString(16).padStart(8, '0') + ')' : '') + '.';
       slog('hcScStart', { hyps: L.hyps.length, t0: Math.round(L.t0), rate: +L.rate.toFixed(3) });
@@ -40,20 +40,49 @@
   /* the coin in view for a draw on frame f: no hidden picture over its flash (pictures f + 2 .. f + 10 on the lock's clock) */
   const vis = f => { if (X.hidFrom != null && f + 10 >= X.hidFrom) return false; for (const [a, b] of X.hid) if (f + 10 >= a && f + 2 <= b) return false; return true; };
   const near = f => { for (const d of X.taps) if (d - f >= SC.TOL[0] && d - f <= SC.TOL[1]) return true; return false; };
-  function tick(t) {
-    if (!X.T) return;
-    const fNow = Math.floor(frameOf(t)), fObs = Math.floor(frameOf(t) - 6 - SC.TOL[1] - 2); X.fNow = fNow;
-    const t1 = performance.now(); SC.advance(X.T, fNow, fObs, { vis, near }); const ms = performance.now() - t1;
-    const r = SC.states(X.T, fNow);
-    if (r.S.length && r.pDone >= 0.5) {
-      const S = r.S.slice().sort((a, b) => b.w - a.w).slice(0, Math.floor(MAXC / LAGS.length)), cands = [];
+  /* the tracker runs in a worker (its turn hypotheses take 10-40% of a core in the first seconds after the Do Nothing; on the page's own
+   * thread it dropped pictures): each tick posts the evidence so far and the frame, the reply carries the T3 states */
+  const WSRC = `
+  let T = null;
+  self.onmessage = e => { const m = e.data;
+    if (m.init) { T = HCFB2SC.Tracker(m.hyps, m.opts); self.postMessage({ init: true }); return; }
+    if (!T) return;
+    const t1 = Date.now(), hid = m.hid, hf = m.hidFrom, taps = m.taps, TOL = HCFB2SC.TOL;
+    const vis = f => { if (hf != null && f + 10 >= hf) return false; for (const [a, b] of hid) if (f + 10 >= a && f + 2 <= b) return false; return true; };
+    const near = f => { for (const d of taps) if (d - f >= TOL[0] && d - f <= TOL[1]) return true; return false; };
+    HCFB2SC.advance(T, m.fNow, m.fObs, { vis, near, bolts: m.bolts, taps });
+    const r = HCFB2SC.states(T, m.fNow), S = r.S.slice().sort((a, b) => b.w - a.w).slice(0, m.max), atk = {};
+    for (const o of r.S) { const k = o.atk + (o.ko ? ' (KO)' : ''); atk[k] = (atk[k] || 0) + o.w; }
+    self.postMessage({ id: m.id, fNow: m.fNow, S, n: r.S.length, pDone: r.pDone, atk, kids: T.kids.length, idle: T.idle.length, spawned: T.spawned, merged: T.merged, ms: Date.now() - t1 });
+  };`;
+  function worker() {
+    if (X.w) return X.w;
+    const p = P(); if (!p || typeof G.HCSC_WORKER_SRC !== 'string' || typeof Worker === 'undefined') return null;
+    const url = URL.createObjectURL(new Blob([p.coreText + '\n' + G.HCSC_WORKER_SRC + '\n' + WSRC], { type: 'text/javascript' }));
+    X.w = new Worker(url); X.wBusy = false; X.wId = 0;
+    X.w.onmessage = e => { const m = e.data; if (m.init) return; X.wBusy = false; if (m.id === X.wLock) got(m); };
+    X.w.onerror = e => { X.wBusy = false; slog('hcScError', { msg: 'worker: ' + String(e && e.message || e).slice(0, 160) }); };
+    return X.w;
+  }
+  function got(m) {
+    const S = m.S;
+    if (S.length && m.pDone >= 0.5) {
+      const cands = [];
       for (const o of S) for (const [l, wl] of LAGS) cands.push({ w: o.w * wl, s: o.s, nc: o.nc + l, f0: o.f0 + l, p130: o.ph[0] - l, p220: o.ph[1] - l });
       const key = cands.length + ':' + S[0].s + ':' + S[0].w.toFixed(3);
       if (key !== X.set) { X.set = key; G.hcxSetLock('fb2c', { t0: X.lock.t0, rate: X.lock.rate, cands, sc: true }); }
-      const atk = {}; for (const o of r.S) atk[o.atk + (o.ko ? ' (KO)' : '')] = (atk[o.atk + (o.ko ? ' (KO)' : '')] || 0) + o.w;
-      X.best = { n: r.S.length, top: S[0].w, pDone: r.pDone, atk };
+      X.best = { n: m.n, top: S[0].w, pDone: m.pDone, atk: m.atk };
     } else if (X.best) { X.best = null; X.set = 0; G.hcxSetLock('fb2c', null); }
-    if (++X.tick % 10 === 0) slog('hcScTick', { fNow, kids: X.T.kids.length, idle: X.T.idle.length, spawned: X.T.spawned, merged: X.T.merged, done: r.S.length, pDone: +r.pDone.toFixed(3), top: X.best ? +X.best.top.toFixed(3) : null, ms: Math.round(ms), taps: X.taps.length });
+    X.kids = m.kids;
+    if (++X.tick % 10 === 0) slog('hcScTick', { fNow: m.fNow, kids: m.kids, idle: m.idle, spawned: m.spawned, merged: m.merged, done: m.n, pDone: +m.pDone.toFixed(3), top: X.best ? +X.best.top.toFixed(3) : null, ms: m.ms, taps: X.taps.length });
+  }
+  function tick(t) {
+    if (!X.lock) return;
+    const W = worker(); if (!W || X.wBusy) return;
+    if (X.wLock !== X.lock.at) { X.wLock = X.lock.at; W.postMessage({ init: true, hyps: X.lock.hyps, opts: { ncAll: true } }); }
+    const fNow = Math.floor(frameOf(t)), fObs = Math.floor(frameOf(t) - 6 - SC.TOL[1] - 2); X.fNow = fNow;
+    const bolts = ((G.HCFB2X && G.HCFB2X.bolts) || []).map(b => frameOf(b));     // (hc_fb2.js's purple-bolt onsets, on the lock's picture frames)
+    X.wBusy = true; W.postMessage({ id: X.wLock, fNow, fObs, taps: X.taps, hid: X.hid, hidFrom: X.hidFrom, bolts, max: Math.floor(MAXC / LAGS.length) });
   }
   const oShine = G.hcxShine, oFrame = G.hcxFrame, oBack = G.hcxCoinBack, oStatus = G.hcxStatus;
   G.hcxShine = function (t) { if (!on()) return oShine && oShine.apply(this, arguments); if (X.lock) { X.taps.push(drawOf(t)); if (X.taps.length > 400) X.taps.shift(); } };
@@ -71,8 +100,8 @@
     const h = HC(), pc = x => Math.round(100 * x) + '%', L = G.HCX && G.HCX.fb2c;
     let s = '<b>Final Bowser phase 2 (Super Charge on T2)</b> · ' + (h && h.hcMode() === 'max' ? 'Max mode' : 'Route test') + ' · ' + (h && h.hcHp() < Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit') + ', first hit ' + (h ? h.hcDmg0() : 2) + '.<br>';
     if (!X.lock) { const C = typeof window.__tot !== 'undefined' && window.__tot.v106 ? window.__tot.v106.CHG() : null;
-      s += 'T1: Peach Beam (it removes Bowser\'s Star Rod aura) and the partner\'s Do Nothing. T2: Super Charge with the battle in view: its rays lock the seed. ' + (C && C.state && C.state !== 'idle' ? 'Reader: ' + C.state + '. ' : '') + (X.msg || ''); }
-    else if (!L) s += X.msg + ' Now the partner\'s Do Nothing whenever you like (no beep) and let Bowser act; keep the coin in view. ' + (X.T ? (X.T.kids.length ? 'Following ' + X.T.kids.length + ' turn hypotheses.' : 'Waiting for the Do Nothing.') : '');
+      s += 'T1: Peach Beam (it removes Bowser\'s Star Rod aura) and the partner\'s Do Nothing. T2: Super Charge with the battle in view: its rays lock the seed. ' + (C && C.state && C.state !== 'idle' ? 'Reader: ' + C.state + '. ' : '') + (X.msg || '') + (G.__hcAura && G.__hcAura.st.msg ? ' <b>' + G.__hcAura.st.msg + '</b>' : ''); }
+    else if (!L) s += X.msg + ' Now the partner\'s Do Nothing whenever you like (no beep) and let Bowser act; keep the coin in view. ' + (X.kids ? 'Following ' + X.kids + ' turn hypotheses.' : 'Waiting for the Do Nothing.');
     else { const B = X.best || {}, atk = Object.entries(B.atk || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, w]) => k + ' ' + pc(w)).join(', ');
       s += 'Turn 3: ' + (B.n || 0) + ' state' + (B.n === 1 ? '' : 's') + ' (the likeliest ' + pc(B.top || 0) + '; Bowser\'s turn 2: ' + atk + '). Go to the Power Bounce target screen; ' + (h && h.hcMode() === 'max' ? 'Max mode lists the frames below.' : 'the plan and its beeps come there (or press Plan & beep).'); }
     const pl = G.HCXL && G.HCXL.plan; if (L && pl && pl.id === 'fb2c' && !pl.none) s += '<br>Target A on frame ' + pl.d + ': ' + pl.g + '+ bounces ' + pc(pl.p) + ' (perfect ' + pc(pl.pp) + ').';

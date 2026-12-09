@@ -48,7 +48,7 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          + '(function () { ' + rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
          + '(function () { ' + rd('powerbounce', 'fb2model.js').replace("'use strict';", '') + '\nwindow.fb2mBounces = fb2Bounces; window.fb2mLightAt = lightAt; })();\n'
          + rd('high_caps', 'hc_boots.js') + '\n' + rd('high_caps', 'hc_ext.js') + '\n' + rd('high_caps', 'hc_live.js') + '\n' + rd('high_caps', 'laki_route.js') + '\n'
-         + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'laki_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_fb2sc.js') + '\n' + rd('high_caps', 'hc_fb2sc_page.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
+         + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'laki_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_fb2sc.js') + '\n' + 'window.HCSC_WORKER_SRC = ' + json.dumps(rd('charge_live', 'nbg_model.js') + '\n' + rd('high_caps', 'hc_fb2sc.js')) + ';\n' + rd('high_caps', 'hc_fb2sc_page.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
          + '\n' + rd('high_caps', 'hc_strip.js')
          + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
 assert '</script' not in extra

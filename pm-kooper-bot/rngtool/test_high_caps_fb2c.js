@@ -66,7 +66,7 @@ function menu(seed0, p130, p220, c0, N, tapsTo = N) {
   else {
     const { chromium } = require('playwright'), b = await chromium.launch(), errs = [];
     const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
-    await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('hc-boots-v1', 'ultra'); localStorage.setItem('tot-settings', JSON.stringify({ zwedge: '0.4', lead: '1', vlag: '0' })); } catch (e) {} });
+    await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('hc-boots-v1', 'ultra'); localStorage.setItem('hc-p2read-v1', 'coin'); localStorage.setItem('tot-settings', JSON.stringify({ zwedge: '0.4', lead: '1', vlag: '0' })); } catch (e) {} });
     await p.goto('file://' + HC); await p.waitForTimeout(500);
     { const rt = await p.evaluate(() => { const r = window.__hcPage && window.__hcPage.consoleRate ? +window.__hcPage.consoleRate() : 0; return r > 30 && r < 36 ? r : window.__hcPage.FRAME; }); FRAME = rt; }     // the page's frame clock
     const seed0 = 0x5eed1234, p220 = 101, p130 = 101 % 5 + 5 * 7, c0 = 9;
