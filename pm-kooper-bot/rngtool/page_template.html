@@ -771,7 +771,8 @@ const ENDGAME_NB_FBG = [
     // Goombario's turns moved it on, the runner stepped back by hand again and again): Phase 1 is a holding step; its Super Charge read
     // finds Mario where Phase 1 has him (Mario check under FBNB_P2_NCC: console 0.15 / 0.17) and moves nothing; the first Super Charge
     // with Mario where phase 2 has him (0.89) is phase 2 T2's: the route moves there with that read (fb2_live.js fbnbHold)
-    { text: 'T1: Charge; Do Nothing', steps: [{ label: 'Phase 1 (not beeped): the page waits for phase 2 T2\'s Super Charge (Mario\'s position tells the phases apart)', cat: 'M', nb: true, chg: 'fb2', turn: 'fb2_hold', fbnbP1: true }] },
+    // v261: the turns followed off the bar's hides, the move to T2 on phase 2 T1's 2nd hide (fb2_live.js fbnbTrack)
+    { text: 'T1: Charge; Do Nothing', steps: [{ label: 'Phase 1 and phase 2 T1 (not beeped): the page follows the turns off the status bar and moves to phase 2 T2 by itself after Goombario\'s T1 Charge (no need to click)', cat: 'M', nb: true, chg: 'fb2', turn: 'fb2_hold', fbnbP1: true }] },
     { text: 'T2: Bounce x3; Do Nothing', steps: [] },
     { text: 'T3: Star Beam', steps: [] } ] },
   { h: 'Final Bowser (Normal Boots Goombario) Phase 2', turns: [
@@ -2115,7 +2116,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v260';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v261';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

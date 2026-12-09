@@ -28,7 +28,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const S0 = Lg ? Lg.settings : { prof: 'endgame', boots: 'ultra' };
   const p = await newPage(Object.assign({}, S0, { fbc9: 'skip' }));
   const ev = s => p.evaluate(x => window.__tot.v111.ev(x), s);
-  ok(await ev('VERSION') === 'v260', 'page v260');
+  ok(await ev('VERSION') >= 'v260', 'page v260+');
 
   // ---- 1. the target screen's sample is the picture's own
   const r1 = JSON.parse(await ev(`(() => { const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const c = cv.getContext('2d');

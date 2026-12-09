@@ -17,13 +17,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     const L = T.RT(), to = L.findIndex(s => s.prof === 'timeout' && s.seq === 'nbhw');
     out.afterTO = { t: L[to + 1].t, label: L[to + 1].label, jr: L[to + 1].jr, next: L[to + 2].t, nextLabel: L[to + 2].label.slice(0, 30), nextJr: L[to + 2].jr };
     // 2
+    window.__fbnbNoAuto = true;     // v261: the T2 read's move (the fallback) checked here; the move on phase 2 T1's 2nd hide in test_v261_nbg.js
     const hold = L.findIndex(s => s.fbnbP1); T.setStep(hold); const t0 = performance.now() - 200000;
     ev(`fbnbBar(${t0}, 2000); fbnbBar(${t0 + 45000}, 1700)`);     // the arena's intro, then Mario's T1 menu
     ev(`CHG.trig = { t: performance.now() - 2000 }; CHG.state = 'search';`);
     out.p1 = ev('fbnbHold(0.89)'); out.p1Step = T.step() === hold; out.p1Msg = T.st.msg; ev(`FBNB.p1At = ${t0 + 46000}`);     // (on the test's clock)
     ev(`fbnbBar(${t0 + 60000}, 3000); fbnbBar(${t0 + 75000}, 2000); fbnbBar(${t0 + 130000}, 1700); fbnbBar(${t0 + 146000}, 2600); fbnbBar(${t0 + 156000}, 6500)`);     // phase 1 T2 / T3, the phase change, Peach Beam, Goombario, Mario's T2 menu
     out.breakMsg = T.st.msg;
-    out.p2 = ev('fbnbHold(0.89)'); out.p2Nbg = T.RT()[T.step()].nbg;
+    out.p2 = ev('fbnbHold(0.89)'); out.p2Nbg = T.RT()[T.step()].nbg; window.__fbnbNoAuto = undefined;
     // 3
     const t3 = T.RT().findIndex(s => s.nbg === 3); T.setStep(t3);
     ev(`CHG.state = 'armed'; CHG.trig = { t: performance.now() - 6000, fal: true };`); const n0 = ev('SLOG.length');
@@ -33,7 +34,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   ok(r.v >= 'v232', 'page version v232+');
   ok(/T2$/.test(r.afterTO.t) && /^Goombario: Charge/.test(r.afterTO.label) && r.afterTO.jr === 3 && /T3$/.test(r.afterTO.next) && /^Maple Syrup/.test(r.afterTO.nextLabel) && r.afterTO.nextJr === 5, '1. after Time Out: Goombario\'s T2 Charge on T2, then T3 (' + JSON.stringify(r.afterTO) + ')');
   ok(r.p1 === 'p1' && r.p1Step && /Phase 1/.test(r.p1Msg || ''), '2. phase 1 T1\'s Charge (NCC 0.89, one menu after the intro) holds the Phase 1 step');
-  ok(/Phase 2 seen/.test(r.breakMsg || ''), '2. the phase change cutscene is shown on the holding step (v257 words)');
+  ok(/Phase 2 seen|Phase 2 T1.*no need to step/.test(r.breakMsg || ''), '2. the phase change cutscene is shown on the holding step (v257 / v261 words): ' + r.breakMsg);
   ok(r.p2 === 'p2' && r.p2Nbg === 2, '2. after the phase change and three menus: phase 2 T2');
   ok(r.menuStep === 3 && /fb2NbgMenuHide/.test(r.menuEv), '3. Mario\'s menu (no Charge read yet, a false trigger left) does not move phase 2 T3 on (' + r.menuEv + ')');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));

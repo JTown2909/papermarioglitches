@@ -7230,6 +7230,56 @@ in the callback (the HP watch, the Cloud Nine box, the attack reads) also took s
 
 Test: `test_v260_ub.js [UB log] [NBG log]` (both 12-09 uploads by default).
 
+## v261 (Normal Boots Goombario): phase 1 and phase 2 T1 followed off the status bar; the move to phase 2 T2 with no click
+
+The runner (12-09 14:52): "we might have to track every turn in phase 1 and phase 2 for normal boots since it doesnt work unless i click it".
+The log: the route sat on the holding step (14) through all of phase 1 and phase 2 T1, then `userStep` 14 -> 15 at t 655607; phase 2 T2-T9
+moved by themselves after it (fb2StepByConfirm 15 -> 22). Every Normal Boots Goombario log since v232 shows the same: 12-05 17:56, 12-06
+14:20, 12-07 16:01 and 12-09 14:52 stepped by hand; 12-04 17:18 moved on a one-off 'hand on Mario' screen close 1.5 s before T2's menu (the
+step's generic close; no other log has one on that step). None moved by the T2 read.
+
+**Why it needed the click.** Nothing on the holding step was waiting for an event Normal Boots lacks: its only move was T2's own Super Charge
+read (fbnbHold, from v217 / v232), which starts ~1.5 s *after* T2's menu closes (the early maps). So through phase 1, the phase change and
+phase 2 T1 the page said "Phase 1" and the runner, about to Super Charge, stepped by hand every time (2 s before T2's menu on 14:52). Phase 1's
+T1 Charge read was taken and dropped as designed (`fbnbPhase1Charge`, `chargeAbandoned` "Phase 1 Super Charge").
+
+**The many chargeFalseTriggers:** the holding step arms the Super Charge reader (chg fb2) for the whole of phase 1 and phase 2 T1, so the
+reader's brightness trigger fires on the other flashes there: Mario's T2 Jump (566059, 567939), right after Goombario's T2 Do Nothing (570542,
+570894), the Star Beam (580490 - 601204), and Goombario's T1 Charge glow in phase 2 (647204 - 649270). Each was dropped by the burst's shape
+(`chargeFalseTrigger` / `chargeRefeed`); none moved the route or reached a read. Left as they are: the reader must stay armed for phase 1 T1's
+read (it marks phase 1) and as the fallback for T2's.
+
+**The turns, off the bar's hides** (the same on all 5 logs; checked frame by frame on the 14:52 video, page t = video frame x 16.667 + 552491):
+
+| | Hide | bar up before it | 14:52 (video s) |
+|---|---|---|---|
+| phase 1 T1 | Mario's Charge menu, the 1st hide after the arena's break; its Charge read there (n = 1) marks phase 1 | 1.6-9.7 s | 554524 (2.0) |
+| phase 1 T2 | Mario's Jump menu (Goombario's T1 Do Nothing gives no hide) | 6.8-7.8 s (Bowser's T1 turn) | 564524 (12.0) |
+| | Goombario's Do Nothing | ~2 s | 570407 (17.9) |
+| phase 1 T3 | the Star Beam menu | 9.3-9.5 s (Bowser's T2 turn) | 580340 (27.8) |
+| phase change | a break of 60-189 s (41 s here: the practice ROM's warp to phase 2) | | 621240 |
+| phase 2 T1 | Peach Beam's menu, then Goombario's Charge | ~1.7 / ~2.5 s (9.7 s here after the practice menu) | 630923, 646990 |
+| phase 2 T2 | Mario's Super Charge menu | 6-10 s (Bowser's T1 turn) | 657557 (105.1) |
+
+`fbnbTrack` (fb2_live.js, from `fbnbBar`): phase 1 T1 when the holding step's Charge read is the 1st hide after a break (`FBNB.t1At`); a hide
+with the bar up `FBNB_TURN_UP_MS` (5 s) or more starts Mario's next turn (T2, T3); a break after T1's read is the phase change (phase 2 T1,
+`FBNB.p2At`); on its 2nd hide (Goombario's T1 Charge, 8-12 s before T2's menu) the route moves to phase 2 T2 by itself (`fbnbPhase2Move`).
+That hide is not T2's (`FBNB.moveT`: fb2NbgHide skips it), so T2's own menu hide is read as Mario's T2 menu (`fb2NbgMenuHide`) exactly as
+after the click, and the turns after T2 move as before (their confirms). Each turn is logged (`fbnbTurn`) and shown on the holding step
+("Phase 1 T2: Bounce x3; Do Nothing ... no need to step"). The 2nd-hide move does not wait on T2's Super Charge (the v249 trap - stepping to
+T2 *during* phase 2 T1, its Peach Beam menu taken as T2's - is avoided because the move comes after both T1 hides).
+
+Fallbacks and overrides: a click moves the route either way (the move fires only from the holding step, once per phase change); with T1's
+read missed the old move on T2's read stays, and after the phase change T2's read now moves the route at any hide count (both T1 hides
+missed). A Peach Beam hide missed: the move comes on T2's own menu hide, that hide skipped; Goombario's T2 confirm still reads (a real trigger
+is up then). `window.__fbnbNoAuto` turns the move off (the turns still followed).
+
+Not changed: phase 2 T2-T9 (they already moved by themselves). Not checked live: the move on console (all evidence is the 5 logs' replays).
+
+Test: `test_v261_nbg.js [14:52 log] [more logs]` (the 14:52 replay with its userStep stripped: the move at 646990, 8.6 s before the click, T2's
+menu at 657557 read as Mario's; the 4 older logs: phase 1 T1-T3, the move on the 2nd hide after the phase change, the next hide read as T2's
+menu). test_v232 checks the fallback with `__fbnbNoAuto` and takes the v261 words.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*
