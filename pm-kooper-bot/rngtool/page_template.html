@@ -143,6 +143,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
 details.menu[open] > summary { margin-bottom: 0; border-color: var(--muted); }
 .menu-body { display: grid; gap: 8px; margin-top: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); width: 100%; box-sizing: border-box; }
 @media (min-width: 621px) { .menu-body { position: absolute; right: 0; z-index: 5; width: 340px; box-shadow: 0 6px 24px rgba(0,0,0,.18); } }
+#settings details.menu .menu-body { left: 0; right: auto; }
 details summary { cursor: pointer; font-family: var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 details[open] summary { margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce) { #shine.flash { transition: none; } }
@@ -192,16 +193,6 @@ details[open] summary { margin-bottom: 10px; }
     </div>
     <p class="note" id="stripnote">Shows the example seed until you lock your own.</p>
     <div class="row" id="press-row" hidden style="margin-top:8px; align-items:flex-start"><p class="note" id="press-msg" style="margin:0; flex:1 1 300px"></p>
-      <details class="menu" id="cal-menu"><summary>Calibrate…</summary>
-        <div class="menu-body">
-          <label class="f">Use<select id="cal-n"><option value="1">the last press</option><option value="3">the average of the last 3</option><option value="5">the average of the last 5</option></select></label>
-          <label class="c"><input type="checkbox" id="cal-beep" checked> Beep offset</label>
-          <label class="c"><input type="checkbox" id="cal-vis" checked> Visual offset</label>
-          <p class="note" id="cal-preview" style="margin:0">No press measured yet.</p>
-          <div class="row"><button class="b" id="cal-go" disabled>Calibrate from last press</button><button class="b primary" id="cal-yes" hidden>Yes, change them</button><button class="b" id="cal-no" hidden>Cancel</button></div>
-          <button class="b" id="press-clear" style="justify-self:start">Clear measured presses</button>
-        </div>
-      </details>
     </div>
   </section>
 
@@ -226,7 +217,8 @@ details[open] summary { margin-bottom: 10px; }
   </section>
 
   <section class="panel" id="settings">
-    <h2>Settings</h2>
+    <details id="settings-main"><!-- the runner: Settings tabs in and out like the other panels; Calibrate… moved in here -->
+    <summary>Settings</summary>
     <div class="grid2">
       <label class="f">Window to aim at
         <select id="s-wtype">
@@ -237,7 +229,7 @@ details[open] summary { margin-bottom: 10px; }
         </select><small>The first window of this kind within the max extra wait; the page says when there is none.</small></label>
       <label class="f">Beeps<select id="s-beeps"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select><small>Always exactly this many; press A on the last (higher) one.</small></label>
       <label class="f">Lead time (s)<input id="s-lead" type="number" step="0.5" value="1.5"><small>The earliest press after the target screen shows.</small></label>
-      <label class="f">Beep offset (frames, + = later)<input id="s-off" type="number" step="0.5" value="-4.5"><small>Moves the beeps. Calibrate… under the strip sets it.</small></label>
+      <label class="f">Beep offset (frames, + = later)<input id="s-off" type="number" step="0.5" value="-4.5"><small>Moves the beeps. Calibrate… in Settings, Advanced sets it.</small></label>
       <label class="f">Visual offset (frames, + = later)<input id="s-voff" type="number" step="0.5" value="-4"><small>Moves the strip against the now-line.</small></label>
       <label class="f">Charge area size (%)<input id="s-chgsc" type="number" step="0.2" value="100"><small>The purple frame on the camera preview should match the game picture.</small></label>
       <label class="f">Charge area shift right (px of 1280×720)<input id="s-chgdx" type="number" step="1" value="0"></label>
@@ -245,6 +237,18 @@ details[open] summary { margin-bottom: 10px; }
     </div>
     <details id="settings-d" style="margin-top:14px">
       <summary>Advanced</summary>
+      <div class="row" style="margin:0 0 10px">
+      <details class="menu" id="cal-menu"><summary>Calibrate from presses…</summary>
+        <div class="menu-body">
+          <label class="f">Use<select id="cal-n"><option value="1">the last press</option><option value="3">the average of the last 3</option><option value="5">the average of the last 5</option></select></label>
+          <label class="c"><input type="checkbox" id="cal-beep" checked> Beep offset</label>
+          <label class="c"><input type="checkbox" id="cal-vis" checked> Visual offset</label>
+          <p class="note" id="cal-preview" style="margin:0">No press measured yet.</p>
+          <div class="row"><button class="b" id="cal-go" disabled>Calibrate from last press</button><button class="b primary" id="cal-yes" hidden>Yes, change them</button><button class="b" id="cal-no" hidden>Cancel</button></div>
+          <button class="b" id="press-clear" style="justify-self:start">Clear measured presses</button>
+        </div>
+      </details>
+      </div>
       <div class="grid2">
         <label class="f">Max extra wait for the window (s)<input id="s-zwwin" type="number" step="0.5" min="0" value="1"><small>How far past the lead the page may look for the window (1 s = 30 frames; 0 = off on Hallway T2).</small></label>
         <label class="f">Wider window up to (s)<input id="s-zwlater" type="number" step="0.5" min="0" value="1.5"><small>A wider window up to this far past the lead is beeped instead when it makes your press more likely to land (Close Calls, Do Nothing, Time Out).</small></label>
@@ -281,6 +285,7 @@ details[open] summary { margin-bottom: 10px; }
         <button class="b" id="cal-apply">Use calibration</button>
       </div>
       <p class="note" id="cal-msg" style="margin:6px 0 0"></p>
+    </details>
     </details>
   </section>
 
@@ -321,7 +326,7 @@ details[open] summary { margin-bottom: 10px; }
     <summary>In the run (automatic): setup steps</summary>
     <ol class="steps">
       <li><b>Once, before runs.</b> Save for OBS mode and open that file in Chrome or Edge. In OBS, right-click your game capture source and choose Windowed Projector (Source); leave that window open (it can sit behind other windows, but not minimized). Here, keep the source on "A window", press Start watching and pick the projector window. Drag the gold box tightly around the status-bar coin. Go to Time Out's target screen (hand on Bowser), click Time Out's Hand on Hallway, drag the blue box over the クッパ name box in the top-left corner, and press Save target screen. The boxes and the target screen are remembered.</li>
-      <li><b>Calibrate (a few practice presses).</b> After each confirm, Press check under the strip reads from the video which frame you actually pressed on, against the aimed frame. Once it agrees over a few presses, open Calibrate… under the strip, check what it will change and confirm: it moves the beep offset and the visual offset by the measured error. Pick Red (one exact frame) as the window to test the timing; Green (3+) for runs.</li>
+      <li><b>Calibrate (a few practice presses).</b> After each confirm, Press check under the strip reads from the video which frame you actually pressed on, against the aimed frame. Once it agrees over a few presses, open Calibrate… (Settings, Advanced), check what it will change and confirm: it moves the beep offset and the visual offset by the measured error. Pick Red (one exact frame) as the window to test the timing; Green (3+) for runs.</li>
       <li><b>During the run</b>, leave the page watching. Whenever the coin is on screen it reads the spins, finds the seed after about 13 shines, and resyncs by itself after every room transition, pause or turn.</li>
       <li><b>Turn 2.</b> Go to Time Out's target screen. The page sees it, picks a window of the kind set under Settings and plays exactly the set number of beeps. Press A on the last (higher) beep, or when the gold aim line reaches the now-line. Backing out of the target screen (B) is not counted as a press; the beeps stop and start again when you come back.</li>
     </ol>
@@ -828,6 +833,7 @@ const nbccMode = () => ($('s-nbcc') && $('s-nbcc').value === 'cancel' ? 'cancel'
 const stepProf = x => (x.profW && nbccMode() === 'wait' ? x.profW : x.prof);
 const PROF = () => isRoute() ? (stepProf(RT()[Math.min(routeStep, RT().length - 1)]) ? R.PROFILES[stepProf(RT()[Math.min(routeStep, RT().length - 1)])] : NOPLAN) : (R.PROFILES[$('s-prof').value] || R.PROFILES.timeout);
 const TKEY = () => isRoute() ? 'jr_' + RT()[Math.min(routeStep, RT().length - 1)].cat : (PROF().id === 'dup3' ? 'dup4' : PROF().id);   // both Duplighost tables use the same screen
+try { const sm = $('settings-main'); if (localStorage.getItem('tot-settings-open') === '1') sm.open = true; sm.addEventListener('toggle', () => { try { localStorage.setItem('tot-settings-open', sm.open ? '1' : '0'); } catch (e) {} }); } catch (e) {}   // v259: Settings tabs in and out, remembered
 loadSettings(); $('s-prof').value = 'endgame';   // one route for every fight
 SET.forEach(k => $('s-' + k).addEventListener('change', () => { saveSettings(); if (st.lock) updateClock(); if (!V.stream) drawIdlePreview(); }));
 // a new beep offset applies right away: beeps still to come are re-scheduled for the same aimed frame
@@ -2109,7 +2115,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v258';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v259';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -3269,7 +3275,7 @@ function showPresses() {
   if (lq && lq.likely && !lq.on4) s += 'The page counts it as worked (the next shines check it). Did the outcome come out right (all 4 copied, the Close Call dodged)? Then your capture reads presses about ' + Math.abs(r(lq.err)) + ' frames ' + (lq.err < 0 ? 'early' : 'late') + ': set Press check correction to ' + (Math.round((num('pfix') + lq.err) * 2) / 2) + ' (now ' + num('pfix') + '). ';
   if (presses.length >= 2) s += 'Average of ' + presses.length + ': ' + dir(avg) + ', spread ±' + r(spread) + ' frames. ';
   const ready = presses.length >= 3 && Math.abs(avg) >= 0.5, step = x => Math.round(x * 2) / 2;
-  if (ready) s += 'Consistently off? Calibrate… (next to this) moves the beep and visual offsets by the measured error, after you confirm.';
+  if (ready) s += 'Consistently off? Calibrate… (Settings, Advanced) moves the beep and visual offsets by the measured error, after you confirm.';
   const lkS = leverKey(PROF().id); if (lkS) s += ' This lever has its own correction (not the Beep offset): its beeps come ' + Math.abs(leverBias(lkS)).toFixed(1) + ' frames ' + (leverBias(lkS) >= 0 ? 'later' : 'earlier') + ', from your last ' + leverList(lkS).length + ' presses here.';
   const lp = P || st.lastPress, pr = PROF();
   if (!lp) { $('press-msg').textContent = 'Last press: ' + dir(last) + '. ' + s; return; }
