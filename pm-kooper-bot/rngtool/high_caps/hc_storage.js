@@ -1,5 +1,5 @@
 const HC_PAGE = true;     // the High Caps page (high_caps/build_hc.py); the Time Out Timer has no HC_PAGE
-const HC_VERSION = 'hc14';     // High Caps' own version (header, and the session log's "page": 'High Caps hc14'); bump it with each High Caps release (high_caps/README.md "Version"). ChargeTime keeps its own VERSION
+const HC_VERSION = 'hc15';     // High Caps' own version (header, and the session log's "page": 'High Caps hc15'); bump it with each High Caps release (high_caps/README.md "Version"). ChargeTime keeps its own VERSION
 /* High Caps keeps its own storage: every key it writes gets 'hc-' (so it never changes the timer's saved step, settings or learned data
  * when both pages are opened from disk, one origin). Learned data about the runner and the capture is read from the timer's keys until
  * High Caps has its own copy (HC_SHARED_READ); every write goes to the 'hc-' key. */

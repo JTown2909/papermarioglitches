@@ -24,13 +24,14 @@ def ins(anchor, text, before=False):
 ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidden], #hc-side [hidden] { display: none !important; }\n#route, .cat-row, #cat-none, #side { display: none !important; }\n'
     # the page in two columns: the main column (Hit Line, Reset the read, the High Caps panel, camera) and the Caps column on the right,
     # fixed width and height with its own scroll areas, so the caps / Max updates never move the rest; under 1100 px it stacks below
-    '.layout { grid-template-columns: minmax(0, 1040px) 360px !important; }\n'
-    '#hc-side { position: sticky; top: 12px; height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 8px; overflow: hidden; }\n'
-    '#hc-side > div { flex: 1 1 0; min-height: 0; overflow: auto; max-width: none; overflow-anchor: none; }\n'
+    '.layout { grid-template-columns: minmax(0, 1fr) clamp(420px, 38vw, 760px) !important; }\n'
+    # the runner: "the thing on the right should not be cut off so early. it should be bigger": wider, the full window height,
+    # one scroll for the whole column (no split boxes), so the caps list and the Max table show in full
+    '#hc-side { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 10px; overflow: auto; overflow-anchor: none; }\n'
+    '#hc-side > div { flex: 0 0 auto; max-width: none; }\n'
     '#hc-side table { width: 100%; }\n'
-    '#hc-top { margin-top: -8px; }\n#hc-top #hc-reset { font-size: 1.05rem; font-weight: 700; padding: 10px 22px; }\n'
-    '@media (max-width: 1400px) { .layout { grid-template-columns: minmax(0, 1040px) 300px !important; } }\n'
-    '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1040px) !important; } #hc-side { position: static; height: 640px; } }\n')
+    '#hc-top { display: none !important; }\n'
+    '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) !important; } #hc-side { position: static; max-height: none; } }\n')
 # High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "High Caps hcN"
 assert t.count("const VERSION = 'v") == 1
 t = t.replace("const VERSION = 'v", "const VERSION = 'High Caps ' + HC_VERSION;   // High Caps (build_hc.py); the timer's own, unused here:\nconst TOT_VERSION = 'v", 1)
@@ -40,6 +41,10 @@ t = t.replace("{ const e = document.getElementById('ver'); if (e) e.textContent 
 hp = rd('high_caps', 'hc_panel.html'); a, b, c = hp.index('<!--hc:top'), hp.index('<!--hc:main'), hp.index('<!--hc:side')
 HL = '  <section class="panel">\n    <div class="row" style="justify-content:space-between; align-items:center">\n      <h2 style="margin:0">Hit Line</h2>'
 assert t.count(HL) == 1; i = t.index(HL); j = t.index('  </section>\n', i) + len('  </section>\n'); hit = t[i:j]; t = t[:i] + t[j:]
+# the runner: "move the entire row that starts with download log to under the timeline": Download session log, Reset seed, Erase log
+SB = '      <div class="row" id="status-btns">'
+assert t.count(SB) == 1; i = t.index(SB); j = t.index('      </div>\n', i) + len('      </div>\n'); row = t[i:j]; t = t[:i] + t[j:]
+hit = hit[:hit.rindex('  </section>')] + row.replace('<div class="row" id="status-btns">', '<div class="row" id="status-btns" style="margin-top:10px">', 1) + '  </section>\n'
 ins('  <header>', hit + hp[a:b], before=True)
 ins('  <section class="panel cat-none" id="cat-none">', hp[b:c], before=True)
 ins('<aside class="panel side" id="side"', hp[c:], before=True)
@@ -74,6 +79,7 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
 assert '</script' not in extra
 hc = hc.rstrip(); assert hc.endswith('</script>')
+extra += "\n{ const r = document.getElementById('reset'), h = document.getElementById('hc-reset'); if (r && h) r.addEventListener('click', () => h.click()); }     // the timer's Reset seed also resets the High Caps read\n"
 hc = hc + '\n<script id="hc-extra">\n' + extra + '\n</script>\n'
 assert 'ChargeTime</title>' not in hc
 open(os.path.join(D, 'high_caps_standalone.html'), 'w').write(hc)
