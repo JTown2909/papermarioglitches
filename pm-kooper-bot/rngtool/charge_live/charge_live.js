@@ -640,7 +640,7 @@ onmessage = async e => {
       const XA = new Uint8Array(X.memory.buffer, X.xaPtr(), 60), n = m.cands.length / 20, out = new Float32Array(n);
       for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) XA[j] = m.cands[i * 20 + j]; let b = -1e30; for (const [p, q, br] of m.hyps) { const x = X.fb1cscore(m.a >>> 0, p, q, br); if (x > b) b = x; } out[i] = b; }
       postMessage({ type: 'cscore', out });
-    } else if (m.type === 'lkub') {       // High Caps, Lakilester (P.flowers): each candidate's bound over every flower / coin hypothesis (kernel.c lkub)
+    } else if (m.type === 'lkub') {       // Lakilester's flowers (P.flowers, high_caps/hc_lkcharge.js): each candidate's bound over every flower / coin hypothesis (kernel.c lkub)
       postMessage({ type: 'lkub', out: m.seeds.map(s => ({ ub: X.lkub(fwd(s >>> 0, 1)) })) });
     } else if (m.type === 'lk') {         // ... and its best (first spawn frame f1, first coin q); qs[q] = the best over f1 (kernel.c lkfull)
       const out = m.seeds.map(s => { const sc = X.lkfull(fwd(s >>> 0, 1), m.f1[0], m.f1[1]), S4 = new Float32Array(X.memory.buffer, X.sc4Ptr(), 40 * 48), qs = [];
@@ -1091,7 +1091,7 @@ function chgSearch(maps, opts) {
             const all = r.top.concat(r2.top).sort((x, y) => y.sc - x.sc); r = Object.assign({}, all[0] === r2.top[0] ? r2 : r, { top: all.slice(0, 5) }); r.fb1 = Object.assign({}, r.fb1, { times }); if (all[0] === r2.top[0]) times.holdBest = true; } }
         if (holdMore) { r.fb1 = Object.assign({}, r.fb1, { times }); r.fb1.hyps = r.top[0] ? await fb1Hyps(W, call, r.top[0], times, nar) : null; }     // v248: the winner's fit
         W.forEach(w => w.terminate()); CHG.workers = null; resolve(Object.assign(r, { stats, workers: W.length, thr: gthr.slice(), s1 })); return; }
-      // High Caps, Lakilester (P.flowers): the background flowers draw 4 per spawn during the rays (kernel.c lkfull): every candidate's
+      // Lakilester's flowers (P.flowers, high_caps/hc_lkcharge.js): the background flowers draw 4 per spawn during the rays (kernel.c lkfull): every candidate's
       // bound, then the full scores in decreasing bound order until the next bound is under 1/CHG_RATIO of the best (as FB2's)
       if (P.flowers) {
         const f1 = P.f1 ? P.f1() : [0, 39], split = async (list, type) => { const ps = []; for (let k = 0; k < W.length; k++) { const sd = list.filter((x, i) => i % W.length === k); if (sd.length) ps.push(call(W[k], { type, seeds: sd, f1 }, type).then(r => r.out.map((o, i) => Object.assign({ seed: sd[i] }, o)))); } return [].concat(...(await Promise.all(ps))); };
@@ -1263,7 +1263,7 @@ function chgRetryStop(why) {
 /* lock: the best seed's score must be clearly above the rest (true seeds 2900-8300 at 2.1-5.4x the runner-up on the
  * route clips, live under load included; no-lock bests 750-1500 at 1.0-1.2x) */
 const CHG_MIN = 2000, CHG_RATIO = 1.8, CHG_LONE_FB1 = 4500;
-const chgMinOf = () => (CHG.prof && CHG.prof.min) || CHG_MIN;     // (High Caps' Lakilester profile: its dim burst over a bright arena scores lower)
+const chgMinOf = () => (CHG.prof && CHG.prof.min) || CHG_MIN;     // (the Lakilester profile, high_caps/hc_lkcharge.js: its dim burst over a bright arena scores lower)
 /* v246 (the same 8 T1 reads: two had their true seed best at 4194 / 4743, 1.76x a runner-up at the noise level, on every re-read): a
  * Final Bowser phase 2 full search whose best clears CHG_FB1_STRONG locks at CHG_FB1_STRONG_Q. Over the 404 kept fb1 reads no wrong
  * seed's best reached 3600 (the noise's best 3546 at 1.02x), and the 25 bests of 4000+ under 1.8x were each that read's true seed */
@@ -1344,7 +1344,7 @@ function chgDecide() {
   // turn-1 menu's coin then weighs them (chgQBack: a likelihood, not a filter) and the tracker's shines settle them
   let qs = []; a.qs.forEach((s, q) => { if (s >= a.sc * (1 - CHG_QTOL)) qs.push(q); });
   qs = qs.sort((x, y) => a.qs[y] - a.qs[x]).slice(0, CHG_QMAX).sort((x, y) => x - y);
-  const qb = CHG.res.lk ? {} : chgQBack(a.seed >>> 0, qs); CHG.qsRays = qs.slice(); CHG.qw = qb.w;     // (High Caps, Lakilester: the menu before the Charge drew flowers too; its own glue reads CHG.res.lk)
+  const qb = CHG.res.lk ? {} : chgQBack(a.seed >>> 0, qs); CHG.qsRays = qs.slice(); CHG.qw = qb.w;     // (the Lakilester profile: the menu before the Charge drew flowers too; its own glue reads CHG.res.lk)
   if (qb.w) { qs = qs.filter(q => qb.w[q] > 0); }
   CHG.info.qBack = qb.w ? qs.map(q => q + ':' + qb.w[q].toFixed(3)).join(' ') : CHG.menu ? 'menu too short' : 'no menu coin seen';
   CHG.info.qRays = CHG.qsRays.map(q => q + ':' + (a.qs[q] / a.sc).toFixed(4)).join(' ');
