@@ -167,7 +167,7 @@ function fbbRead(C) {
     // v165 (console 11-26 11:22, the backup T7: a bolt read 2.3 s after its Do Nothing plan nulled it; makePlan does not remake a T6 / T7 Do
     // Nothing plan, so its beeps played with no strip, no % box and no press read): the Do Nothing step's plan is left alone
     const dnStep = (() => { const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return !!(z && z.turn === 'fb2_k'); })();
-    if (res.states && !dnStep && typeof makePlan === 'function' && (!st.plan || !st.plan.tPress || st.plan.tPress - performance.now() > 1500)) { st.plan = null; makePlan(); }
+    if (res.states && !dnStep && typeof makePlan === 'function' && (!st.plan || !st.plan.tPress || st.plan.tPress - performance.now() > 1500)) fbbReplan();
   }, FBB_MS);
 }
 /* v249: an onset whose pictures could not be scored (too few frames): on the Phase 2 clock (the T6 seeds / T7 states, whose bolt phases
@@ -181,7 +181,15 @@ function fbbTiming(C, P) {
   const res = fbbApply(R);
   slog('boltTiming', { kind: R.kind, clk: R.k, F1: R.F1, ...res });
   const dnStep = (() => { const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return !!(z && z.turn === 'fb2_k'); })();
-  if (res.states && !dnStep && typeof makePlan === 'function' && (!st.plan || !st.plan.tPress || st.plan.tPress - performance.now() > 1500)) { st.plan = null; makePlan(); }
+  if (res.states && !dnStep && typeof makePlan === 'function' && (!st.plan || !st.plan.tPress || st.plan.tPress - performance.now() > 1500)) fbbReplan();
+}
+/* v260 (console 12-09 14:45 Ultra Boots T2 / T4: a bolt read dropped the plan up and asked for a new one; the Final Bowser T1-T4 plan then
+ * waited on the share worker (fbsShares 1.2 / 2.2 s), so for that long the page showed no countdown and an empty strip ("LOCKED / DOUBTFUL -
+ * no press" 6 s before T4's press) while the old plan's beeps were still scheduled): the plan whose beeps are still scheduled stays up until
+ * the new one replaces it (as fb14KeepIfOrphan after a refine) */
+function fbbReplan() {
+  const P = st.plan; st.plan = null; makePlan();
+  if (!st.plan && P && !window.__noBoltKeep && typeof beepT !== 'undefined' && beepT.some(t => Math.abs(t - P.tPress) < 2)) { st.plan = P; slog('planKeptBolt', { target: P.target, msToPress: Math.round(P.tPress - performance.now()) }); }
 }
 const fbbM1 = (g, ph) => ((g + ph[0]) % 130 + 130) % 130, fbbM2 = (g, ph) => ((g + ph[1]) % 220 + 220) % 220;
 // the bolt of a kind a state draws on logic frame g (type, value): its circulating bolt first, then the random one (fbStep order)

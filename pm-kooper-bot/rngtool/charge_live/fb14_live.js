@@ -1440,12 +1440,18 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   const L = fb14Sample(Wg.list, FB14_NSAMPLE), PD = fb14PD(cAt != null ? PRESS_ERR : pressDist(), turn, skp), D = Math.max(...PD.map(x => Math.abs(x[0]))), X = 10;
   const keyT = turn >= 2 && turn <= 4 && !skp && cAt == null && !window.__noKeyLater, keyS = turn === 4 ? FB14_KEY_S4 : FB14_KEY_S, KF = keyT ? Math.round(keyS * 1000 / fbRate()) : 0;     // v124: T4 (the wave must miss Mario) may wait FB14_KEY_S more for a 90% frame (zwChoose's key look-ahead); v126: T2 and T3 too (the runner: T2-T7 menus can wait; T1's Lakilester menu closes by itself, so not T1)
   const live = cAt == null && typeof fbsOn === 'function' && fbsOn(); if (live) fbsBegin();
-  const t1 = performance.now(), share = fb14ShareU(L, from - D, from + W + KF + X + D, turn), ms = Math.round(performance.now() - t1);
+  // v260 (console 12-09 14:45 Ultra Boots T1-T4 and T6, the runner: "the timer didnt show for some of them"): the plan's frames began at
+  // from, the beeps' lead (1.5-2 s) ahead of now and later still on a key-later frame, while the strip shows now to now + its zoom, so it
+  // stayed empty (or a few cells at its right end) for the 2-6 s from the plan to the window's first second. As v258's T7: the shares are
+  // worked out from just before now (a0; shown on the strip, never beeped: zwChoose still starts at from), not before the states' horizon,
+  // the turn's Do Nothing minimum or the skip's message window
+  const a0 = cAt != null || window.__noStripPast ? from - D : Math.min(from - D, Math.max(h + 1, Math.floor(fbPic(now)) - FB14_PAST, skp ? fb14SkipWin()[0] : -1e9, !skp && stp.chg && FB14.M[turn] != null ? FB14.M[turn] + FB14_DNMIN : -1e9));
+  const t1 = performance.now(), share = fb14ShareU(L, a0, from + W + KF + X + D, turn), ms = Math.round(performance.now() - t1);
   if (live) {     // v129: the anchor's / broad check's states and the plan-without-the-picture's, over the same frames, in the same round
-    const B = FB14.states.filter(S => S.err == null || S.err <= FB_MAXERR); if (B.length > Wg.list.length && !window.__fb14NoBroad) fb14ShareU(fb14Sample(B, FB14_NSAMPLE, true), from - D, from + W + KF + X + D, turn);
-    if (L0) fb14ShareU(L0, from - D, from + W + KF + X + D, turn);
+    const B = FB14.states.filter(S => S.err == null || S.err <= FB_MAXERR); if (B.length > Wg.list.length && !window.__fb14NoBroad) fb14ShareU(fb14Sample(B, FB14_NSAMPLE, true), a0, from + W + KF + X + D, turn);
+    if (L0) fb14ShareU(L0, a0, from + W + KF + X + D, turn);
     if (fbsEnd(turn)) { st.msg = 'Planning T' + turn + ' (in the background)…'; fb14Show(); render(); return true; } }
-  const prof = { id: 'fb14', key: keyT ? keyS : 0, share: (a, b) => (a === from - D ? share : share.slice(a - (from - D), b - (from - D) + 1)) };
+  const prof = { id: 'fb14', key: keyT ? keyS : 0, share: (a, b) => (a === a0 && b === from + W + KF + X + D ? share : share.slice(a - a0, b - a0 + 1)) };
   // v101 (e2e 2b7e1516 T1: zwChoose's "later" reach picked + 315, past the message: a skip that does nothing): a skip plan's frames
   // are held inside the message's window (zwChoose lim)
   const dEff = fb14DoubtFloor(turn, Wg.doubt), C = zwChoose(L, from, W, PD, prof, { d: dEff, b3: fb14Blind(turn), b4: 0 }, undefined, skp ? { lo: from, hi: from + W } : undefined);
@@ -1482,10 +1488,11 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   // v159 (console 11-26 10:43 T2: keyLater's 1324, past the window's 1249..1279 + 30: the strip went blank before the beep, the press
   // at 1321.8 - inside the plan's 1316..1341 - was read "2.2 frames early" with a chance of 0): the strip and the tables reach the target
   const Wv = Math.max(W, C.w && C.w.end != null ? C.w.end - from : 0, C.target - from);
-  const a = C.a, tab = []; for (let F = from - 30; F <= from + Wv + 30; F++) tab.push(F >= a && F <= C.b ? C.share[F - a] >= 0.5 : false);
-  const chance = []; for (let F = from - 30; F <= from + Wv + 30; F++) { let v = 0; if (F >= a && F <= C.b) for (const [dd, q] of PD) v += q * (C.share[F + dd - a] || 0); chance.push((1 - dEff) * v + dEff * (pl.blind || 0.3)); }
-  const frameP = []; for (let F = from - 30; F <= from + Wv + 30; F++) frameP.push((1 - dEff) * (F >= a && F <= C.b ? C.share[F - a] || 0 : 0) + dEff * (pl.blind || 0.3));     // v156: each frame's own chance (the % box after a press)     // v130 (11:21 run, T3: the % box said 100% for the frame hit; the plan's 82%): the floored doubt, as the plan's own odds     // v112 (4): the strip's shading
-  st.plan = { tMade: now, w: C.w, target: C.target, tPress: pl.tPress, tLast, rate, carried: true, from, to: from + Wv, first: from - 30, prof: 'fb14', tab, tab4: null, chance, frameP, type: C.type, beeps: nBeeps(),
+  const a = C.a, F0 = Math.min(from - 30, a0), sv = F => (F >= a && F <= C.b ? C.share[F - a] : F < a && F >= a0 ? share[F - a0] : null);     // v260: before a, the shown-only frames from a0
+  const tab = []; for (let F = F0; F <= from + Wv + 30; F++) { const v = sv(F); tab.push(v != null && v >= 0.5); }
+  const chance = []; for (let F = F0; F <= from + Wv + 30; F++) { let v = 0; if (sv(F) != null) for (const [dd, q] of PD) v += q * (sv(F + dd) || 0); chance.push((1 - dEff) * v + dEff * (pl.blind || 0.3)); }
+  const frameP = []; for (let F = F0; F <= from + Wv + 30; F++) frameP.push((1 - dEff) * (sv(F) || 0) + dEff * (pl.blind || 0.3));     // v156: each frame's own chance (the % box after a press)     // v130 (11:21 run, T3: the % box said 100% for the frame hit; the plan's 82%): the floored doubt, as the plan's own odds     // v112 (4): the strip's shading
+  st.plan = { tMade: now, w: C.w, target: C.target, tPress: pl.tPress, tLast, rate, carried: true, from, to: from + Wv, first: F0, prof: 'fb14', tab, tab4: null, chance, frameP, type: C.type, beeps: nBeeps(),
     mix: { p: C.p, pStates: C.pStates, pp: C.pp, ppStates: C.ppStates, win: C.w.length, doubt: pl.doubt, floor: pl.floor, groups: Wg.list.length, zw: true, fb14: turn, warn: coinWarn ? 'the coin disagrees with the carried seed (' + Math.round(100 * Wg.doubt) + '% off): a lower chance, about blind plus the states\' edge.' : undefined }, PD, zwAbs: C.target, fb14: turn, bias: fb14Bias(), sk: skp, lever: skp ? 'fb14sk' : 'fb14', freshCap: !!pl.fresh, coinWarn };
   Object.defineProperty(st.plan, 'L', { value: L, enumerable: false });      // v98: the tick re-scores this sample
   FB14.plans = (FB14.plans || []).concat([{ turn, target: C.target, tMade: now, tPress: pl.tPress, bias: fb14Bias(), sk: skp || undefined }]).slice(-20);
@@ -1497,6 +1504,7 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
  * the workable frame nearest to it (ties: the earlier), not the best of the whole next second. FB14.anchor[turn] holds the
  * first planned frame of the turn. */
 const FB14_ANCHOR_TOL = 0.1, FB14_NSAMPLE = 300, FB14_PLAN_MS = 250, FB14_COINWARN_GAIN = 0.03;
+const FB14_PAST = 12;     // v260: frames before now on the strip (fb14Plan's a0)
 /* v98 (logs c6469b35, 7483f3b1 and the v89 e2e 1234abcd): T3 has failed on every console attempt that reached it with a
  * carry: the coin dropped every carried state between T2's confirm and T3's lever (c6469b35: shines 4-7 frames after the
  * frames the states give), or the states all agreed and T3 planned at 100% on a frame Bowser hit (7483f3b1: 1434, window 4,
@@ -1833,19 +1841,27 @@ function fb14BoxFrame(t) {
       if (SP && !SP.stopped && SP.tPress > performance.now() && (SP.target < w[0] || SP.target > w[1])) { slog('fb14SkipReplan', { from: SP.target, win: w }); cancelBeeps(); FB14.prevPlan = SP; st.plan = null; fb14Plan(); FB14.prevPlan = null; } }
     return;
   }
-  if (up) { W.seen++; W.gone = null; W.off = 0; return; }
-  if (W.gone == null) W.gone = t; W.off++;
-  if (W.off >= FB14_BOX.need && W.seen >= 3) fb14SkipConfirm(W.gone);
+  if (up) { W.seen++; W.gone = null; W.off = 0; W.upT = t; return; }
+  if (W.gone == null) { W.gone = t; W.goneGap = W.upT != null ? t - W.upT : 0; } W.off++;
+  if (W.off >= FB14_BOX.need && W.seen >= 3) fb14SkipConfirm(W.gone, W.goneGap);
 }
 // the skip read (its box's first picture gone): the T1 lever's frame
-function fb14SkipConfirm(tObs) {
-  const van = fb14Van('K'), c = fbPic(tObs) - van, F = Math.round(c), B0 = fb14SkipBase(), nat = F > B0 + FB14_SKIP.hi;
+/* v260 (console 12-09 14:45 Ultra Boots T1: read 425.23, +7.23 on a 2-frame window, so no press check at all; the video has the box gone 12 video
+ * frames after the input display's A, the page's first picture without it 6.4 game frames later - a bolt read's long task held the pictures
+ * back - so the press was about +0.9): a box gone across a gap between pictures (its last picture up more than FB14_CLOSE_GAP before the
+ * first without it) went anywhere in the gap: the carry takes the skip on the gap's frames too (fb14GapShifts, as the Strategies panel's
+ * v200 read), and the press check reads the gap's middle, marked uncertain (not into the learned press bias, the label gives the range) */
+function fb14SkipConfirm(tObs, gapMs) {
+  const van = fb14Van('K'), F0 = fbPic(tObs) - van, gp = gapMs > FB14_CLOSE_GAP && gapMs <= 600 && !window.__noSkipGap ? gapMs : 0, rgF = gp ? gp / fbRate() - 1 : 0;
+  const c = F0, F = Math.round(c), B0 = fb14SkipBase(), nat = F > B0 + FB14_SKIP.hi;
+  const cJ = gp ? c - rgF / 2 : c;     // the press check's reading (the gap's middle)
+  if (gp) { slog('fb14SkipGap', { gapMs: Math.round(gp), late: +c.toFixed(2), early: +(c - rgF).toFixed(2) }); if (typeof V === 'object' && V) V.closeUnc = { at: performance.now(), t: tObs, gap: Math.round(gp), src: V.curSrc || null, srcOn: null }; }
   const P = st.plan && st.plan.sk ? st.plan : (FB14.plans || []).filter(x => x.sk && x.tMade <= tObs).pop() || null;
   FB14.sk = F;
   const A = P ? fb14AimF(P, 'fb14sk', 1) : null;      // v133
-  slog('fb14Confirm', { turn: 1, lever: 'skip', F, c: +c.toFixed(2), planned: P ? P.target : null, err: P ? +(c - P.target).toFixed(2) : null, errBeep: P && A !== P.target ? +(c - A).toFixed(2) : undefined, base: B0, k: F - B0, natural: nat || undefined, src: 'box' });
-  if (P && !P.stopped && !nat && Math.abs(c - A) <= 5) { const L = fb14PressAdd(c - A - (P.bias || 0), 'fb14sk'); slog('fb14PressBias', { lever: 'fb14sk', n: L.length, bias: +fb14Bias('fb14sk').toFixed(2) }); const lb = 'Final Bowser T1, the A that skips Cloud Nine\'s message', wk = typeof pressShow === 'function' ? pressShow(P.tab ? P : null, c, 'Final Bowser T1, the skip A') : null; if (typeof leverPressNote === 'function') leverPressNote(lb, c - A, 'fb14sk', wk); }
-  if (FB14.on) { fb14Advance(Math.min(fb14Horizon(performance.now()), F - 3)); fb14Input('skip', F, 1, FB14_SKSHIFTS, tObs, van); }
+  slog('fb14Confirm', { turn: 1, lever: 'skip', F, c: +c.toFixed(2), planned: P ? P.target : null, err: P ? +(c - P.target).toFixed(2) : null, errBeep: P && A !== P.target ? +(c - A).toFixed(2) : undefined, base: B0, k: F - B0, natural: nat || undefined, src: 'box', gapMs: gp ? Math.round(gp) : undefined, errMid: gp && P ? +(cJ - P.target).toFixed(2) : undefined });
+  if (P && !P.stopped && !nat && Math.abs(cJ - A) <= 5) { const L = fb14PressAdd(cJ - A - (P.bias || 0), 'fb14sk'); slog('fb14PressBias', { lever: 'fb14sk', n: L.length, bias: +fb14Bias('fb14sk').toFixed(2) }); const lb = 'Final Bowser T1, the A that skips Cloud Nine\'s message' + (gp ? ' (read across a ' + Math.round(gp) + ' ms gap in the pictures: ' + (c - rgF - A).toFixed(1) + ' to ' + (c - A).toFixed(1) + ' frames, uncertain)' : ''), wk = typeof pressShow === 'function' ? pressShow(P.tab ? P : null, cJ, 'Final Bowser T1, the skip A') : null; if (typeof leverPressNote === 'function') leverPressNote(lb, cJ - A, 'fb14sk', wk); }
+  if (FB14.on) { fb14Advance(Math.min(fb14Horizon(performance.now()), F - 3)); fb14Input('skip', F, 1, gp ? fb14GapShifts(FB14_SKSHIFTS, gp) : FB14_SKSHIFTS, tObs, van); }
   if (st.plan && st.plan.sk) { if (st.plan.tPress > performance.now()) cancelBeeps(); st.plan = null; }
   fb14Show();
 }

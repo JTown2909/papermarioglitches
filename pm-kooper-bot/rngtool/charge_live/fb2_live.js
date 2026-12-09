@@ -671,7 +671,11 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // first frame is the first whose press time leaves the whole countdown ahead, as T1-T4 and T7
   let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < earliestPress(now); i++) kFirst++; }
   { const km = kAt == null ? fb2ItemKMin() : null; if (km != null) kFirst = Math.max(kFirst, km); }     // v257: no Do Nothing before Goombario's menu is up
-  const W = Math.max(10, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate())), KL = kAt == null && !window.__noKeyLater ? Math.round(FB2_KEY_S * 1000 / fb2Rate()) : 0, P0 = kFirst - 4, P1 = kFirst + W + KL + 4, rows = [];
+  // v260 (console 12-09 14:45 Ultra Boots T6, 14:52 Normal Boots T5 / T6 / T8: the plan 5 s ahead, its frames from kFirst - 1 only - a beep
+  // lead past now - so the strip stayed empty until the window was 1.5 s off): the frames from just before now are worked out too (shown,
+  // never beeped; not before the states' own start or Goombario's menu)
+  const Pd = kAt != null || window.__noStripPast ? null : Math.max(FB2_PMIN, Math.floor(fb2Pic(now)) - FB2_T7_PAST, ...H.map(h => (h.f0 || 61) + 1), fb2ItemKMin() != null ? fb2ItemKMin() : -1e9);
+  const W = Math.max(10, Math.round(Math.max(1, num('zwwin')) * 1000 / fb2Rate())), KL = kAt == null && !window.__noKeyLater ? Math.round(FB2_KEY_S * 1000 / fb2Rate()) : 0, P0 = Pd != null ? Math.min(kFirst - 4, Pd) : kFirst - 4, P1 = kFirst + W + KL + 4, rows = [];
   const zN = fb2Nbg();     // v208: the Normal Boots Goombario route (Goombario's lever, Bowser's AI by the turn's vars)
   const BX = fb2BoxMode(zN) ? FB2.box : null;
   // v214, Press A: before his Charge confirm no beep (confirm it whenever); after it, the box A over the box's frames
@@ -752,6 +756,10 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   if (!zN && !window.__noDnWait && !stalled && pl.pp < FB2_DN_SURE && pl.p < FB2_DN_GOOD && FB2.tLock != null && now - FB2.tLock < FB2_DN_WAITMS) {
     const was = st.plan && st.plan.prof === 'fb2'; cancelBeeps(); if (was) st.plan = null;
     FB2.plan = { none: 'unsure', unsure: true, k, p: pl.p, pp: pl.pp, lever: 'nothing' };
+    // v260 (console 12-09 14:45 Ultra Boots T6: 5.4 s held, the strip still showing T4's press from 33 s before, no sign of the window the
+    // page waited on): the held plan's frames are shown, dimmed, with no countdown and no beeps (stripData: st.planHold)
+    if (!window.__noHoldStrip) { const thrH = Math.min(0.5, 0.8 * Math.max(...sh)), preH = []; if (Pd != null) for (let x = Math.max(Pd, P0); x < a; x++) preH.push(x); const rH = fb2Rate();
+      st.planHold = { src: 'hold', step: typeof routeStep !== 'undefined' ? routeStep : null, tMade: now, first: a - preH.length, tab: preH.map(x => ppk(x) >= thrH).concat(sh.map(v => v >= thrH)), tab4: null, chance: null, rate: rH, tLast: pl.tPress - (k - 0.5 + num('off')) * rH, w: pk.ok ? Object.assign({}, pk.run) : null, target: k, stale: true, hold: true }; }
     if (FB2.dnUnsureK !== k || was) { FB2.dnUnsureK = k; slog('fb2DnUnsure', { k, p: +pl.p.toFixed(3), pp: +pl.pp.toFixed(3), states: rows.length, waitS: Math.round((FB2_DN_WAITMS - (now - FB2.tLock)) / 1000) }); }
     st.msg = (b7 ? 'Backup T7' : 'T6') + ': wait on Lakilester\'s Strategies screen (do not press Do Nothing yet): the states still disagree on Bowser\'s move (best ' + Math.round(100 * pl.pp) + '% with a perfect press, ' + Math.round(100 * pl.p) + '% with your spread). The lightning is telling them apart; beeps follow.';
     clearTimeout(FB2.dnRecheck); const step0 = typeof routeStep !== 'undefined' ? routeStep : null;
@@ -763,7 +771,8 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // v109 (console fb0709 T6, clip fb1153: "no track was shown but it beeped"): the plan carried no frames (tab: []), so the strip
   // drew nothing; now the perfect-press share per frame (>= 0.5 works), on a clock whose frame k reaches the now-line at its press
   const r6 = fb2Rate(), w6 = pk.ok ? pk.run : { start: k, end: k, length: 1 };
-  st.msg = null; st.plan = { tMade: now, w: { start: w6.start, end: w6.end, length: w6.length }, target: k, tPress: pl.tPress, tLast: pl.tPress - (k - 0.5 + num('off')) * r6, rate: r6, carried: true, early: true, from: kFirst, to: Math.max(kFirst + W, b - 1), first: a, prof: 'fb2', tab: sh.map(v => v >= Math.min(0.5, 0.8 * Math.max(...sh))), tab4: null, chance: sh.map((v, i) => (a + i >= kFirst && a + i <= b ? pcc(a + i) : 0)), mix: { p: pl.p, pp: pl.pp, win: pl.win, doubt: 0, groups: rows.length, zw: true } };
+  const thr6 = Math.min(0.5, 0.8 * Math.max(...sh)), pre = []; if (Pd != null) for (let x = Math.max(Pd, P0); x < a; x++) pre.push(x);     // v260: the shown-only frames before a
+  st.msg = null; st.plan = { tMade: now, w: { start: w6.start, end: w6.end, length: w6.length }, target: k, tPress: pl.tPress, tLast: pl.tPress - (k - 0.5 + num('off')) * r6, rate: r6, carried: true, early: true, from: kFirst, to: Math.max(kFirst + W, b - 1), first: a - pre.length, prof: 'fb2', tab: pre.map(x => ppk(x) >= thr6).concat(sh.map(v => v >= thr6)), tab4: null, chance: pre.map(x => pcc(x)).concat(sh.map((v, i) => (a + i >= kFirst && a + i <= b ? pcc(a + i) : 0))), mix: { p: pl.p, pp: pl.pp, win: pl.win, doubt: 0, groups: rows.length, zw: true } };
   fb2Show(); if (typeof render === 'function') render(); return pl;
 }
 /* the Do Nothing confirm (the Strategies box closing on T6's step): its frame into the states, the press into the learned

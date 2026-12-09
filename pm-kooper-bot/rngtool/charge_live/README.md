@@ -7171,6 +7171,65 @@ this run's pressed frame would not have changed; the planner already sums state 
 The binomial prior is kept: the four true patterns known (emulator, 10:21, 15:39, the e2e build) count 0/1/2/3 like Binomial(16, 1/20).
 `window.__fb14SigAlt = 1` restores v257. Test: test_v256_t4wave.js (sibling / true under 3.5x).
 
+## v260 (phase 2 timer and press judge): 12-09 14:45 Ultra Boots and 14:52 Normal Boots Goombario, checked against their videos
+
+The runner (14:45, a first-try win): "the timer didnt show for some of them, and it was certainly off on the post-input judge for some of
+them". Both recordings show the page itself and the controller's input display, so each turn's A press, the game's reaction and what the
+page showed are on video (no fp seed on screen this time). The video and the log line up on the status bar's hides (page `barHide.at` =
+video frame x 16.667 ms + 144230 ms for 14:45, + 552491 ms for 14:52, within a video frame over all hides).
+
+14:45 Ultra Boots, phase 2 (true error = the page's reading moved to the video's own close of the screen it reads):
+
+| Turn | Plan | Timer / strip | A (video frame) -> close read | Judged | True |
+|---|---|---|---|---|---|
+| T1 skip A | 418 (417-418), 60% | countdown; strip empty until 1.5 s before | A 1214, box gone 1226; the page's first picture without it 6.4 frames later (no pictures in between) | +7.23 (no check: over 5) | about +0.9 |
+| T2 Do Nothing | 991 -> 1090 (1087-1096), 87% | no countdown, no strip for 0.9 s after a bolt read; strip empty until 1.5 s before | A 2563, box dims 2573; read at 2568.7 | -2.2 | about -0.1 |
+| T3 Do Nothing | 1632 (1630-1633), 81% | strip empty until 1.5 s before | A 3650, gone 3661; read 3660.7 | +1.24 | +1.24 |
+| T4 Do Nothing | 2209 -> 2236 (2236-2237), 88% | no countdown, no strip for 2.2 s (6 s before the press); then empty until 1.5 s before | A 4860, dims 4869; read 4868.7 | -1.01 | -1.01 |
+| T5 Peach Beam | (nothing timed) | | | | |
+| T6 Do Nothing | lock; held 5.4 s ("wait on the Strategies screen"); then 441 (win 9), 84% | the held 5.4 s showed T4's press from 33 s before; the plan's strip empty until 1.5 s before | A 7476, dims 7485 | +0.29 | +0.29 (A -> dim 9 frames, as T4) |
+| T7 Power Bounce | 834 (2 frames), 64% | shown (v258) | A 8262, close 8270; read 8270.7 | -0.64 | -0.64 |
+
+Causes and fixes:
+- **T2's judge (stale picture):** the T2 close sat inside a 171 ms long task (a bolt read) that ran in the frame callback between the
+  picture's capture time and the target screen's sample further down `onFrame0`; the sample then drew the video as it was ~200 ms later
+  (the box already dimming) under the old time, so the close read 4.3 video frames (2.1 game frames) early. The target box is now sampled
+  at the top of the callback, before the Charge / Final Bowser / bolt readers (the coin and the status bar already were).
+  `window.__targetSampleLate` restores the old order (tests).
+- **T1's judge (picture gap):** the Cloud Nine message box's "gone" was the first picture without it after ~213 ms of no pictures, so it
+  read 6.4 frames late. A gone across a gap (last picture up more than FB14_CLOSE_GAP before) went anywhere in it: the carry takes the skip
+  on the gap's frames (fb14GapShifts, as v200's Strategies read) and the press check reads the gap's middle, labelled with the range and kept
+  out of the learned press bias (`fb14SkipGap`; `window.__noSkipGap`). Here that would have shown +4.5 (range +1.9 .. +7.2, uncertain): the
+  true +0.9 sits at the gap's early end, so the label, not the number, is the point.
+- **T2 / T4's missing countdown:** each bolt read with new states dropped the plan and asked for a new one; on T1-T4 that plan waited on the
+  share worker (1.2 / 2.2 s), so the page said "no press" while the old plan's beeps were still scheduled. The plan whose beeps are still
+  scheduled now stays up until the new one replaces it (`fbbReplan`, as fb14KeepIfOrphan after a refine; `planKeptBolt`; `window.__noBoltKeep`).
+- **The empty strip (T1-T4, T6; Normal Boots T5 / T6 / T8):** a plan's frames began at its first beepable frame, the beeps' lead (and on a
+  key-later frame several seconds) past now, while the strip shows now to now + its zoom; so it stayed empty, or a few cells at its right
+  edge, until the window was 1.5 s off - v258's T7 complaint on every other turn. As v258's T7: `fb14Plan` works the shares out from just
+  before now (`a0`: not before the states' horizon, the turn's Do Nothing minimum or the skip's message window; FB14_PAST 12 frames) and
+  `fb2PlanP` its rows from `Pd` (FB2_T7_PAST; not before FB2_PMIN, the states' start or Goombario's menu); shown only, never beeped (the
+  choice still starts at the first beepable frame: the aims are unchanged). `window.__noStripPast` restores the old range. Costs ~25% more
+  share frames per plan.
+- **T6's hold:** while the T6 plan is held (v253: the states still disagree), the held plan's frames are shown dimmed on the strip
+  (`st.planHold`, its own step, at most 20 s; no countdown, no beeps) instead of the last turn's press.
+
+14:52 Normal Boots Goombario (no comment from the runner): T2 Super Charge no lock; T3 box A 99% (-0.51), T4 Headbonk 43% on a 1-frame
+window (-0.72, "fails, at the edge"), T5 +0.24, T6 -1.26, T7 Do Nothing 55% on 2 frames (-0.70, "fails, at the edge"), T8 +1.99.
+- **The judges are the video's:** T4 is read off the status bar's hide, on its exact video frame (8890). T7's box dims 9 video frames after
+  the A, as every Do Nothing here; a bolt crossed the box 4 video frames before the dim, but the read sits on the dim (0-2 video frames after it, from
+  the trigger's clock; the bolt would have read 2+ game frames early), not on the bolt. No stale-picture or gap case on this fight.
+- **Did they fail?** T7 yes: Bowser used the Star Rod (the page's read gave it 48%). T4 no: Bowser breathed fire and missed Mario (Close Call,
+  Mario stayed on 3 HP) - at the read frame the states gave that 40%, so "fails" there means "outside the window", not "the turn failed".
+- **Were 1-2 frame windows the best?** By the model, yes: the look-ahead (W + FB2_KEY_S) found no wider or likelier frame (no keyLater /
+  widerWindow logged); T4's best was 43% against 1.6% blind, T7's 55% against 24%.
+- The strip was empty before the window on T5 / T6 / T8 (plans 5 s ahead): fixed above.
+
+Not checked: the T1 gap's cause (no pictures for ~213 ms; a bolt read's work is the likely one) and whether other readers that sample later
+in the callback (the HP watch, the Cloud Nine box, the attack reads) also took stale pictures - they read changes that last many frames.
+
+Test: `test_v260_ub.js [UB log] [NBG log]` (both 12-09 uploads by default).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

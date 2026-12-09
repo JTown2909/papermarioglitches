@@ -2115,7 +2115,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v259';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v260';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2224,6 +2224,8 @@ const NOW_AT = 0.25;
 const onTarget = () => !!V.wasOn;
 function stripData() {
   const P = st.plan;
+  // v260: a plan held back (fb2PlanP's "wait on the Strategies screen") is shown dimmed on its own step, over an earlier turn's press
+  { const Hd = st.planHold; if (!P && Hd && Hd.step === routeStep && performance.now() - Hd.tMade < 20000 && !(st.pressShow && st.pressShow.t > Hd.tMade)) return Hd; }
   if (st.pressShow && (P || performance.now() - st.pressShow.t > 120000)) st.pressShow = P && P.tMade < st.pressShow.t ? st.pressShow : null;     // v109: until the next plan (2 min at most)
   if (st.pressShow && (!P || P.tMade < st.pressShow.t)) return st.pressShow;
   if (P) return { src: 'plan', tab4: P.tab4, tab: P.tab, chance: P.chance || null, first: P.first, tLast: P.tLast, rate: P.rate, w: P.w, target: P.target, stale: !!(P.mix && P.mix.zw && (zw.dead || P.stopped)) };
@@ -2643,6 +2645,11 @@ function onFrame0(t) {
   V.frames++; if (t - V.fpsT > 1000) { V.fps = V.frames * 1000 / (t - V.fpsT); V.frames = 0; V.fpsT = t; }
 /*@include shared/coin_detect.frag.js*/
   coinHealth(t, steady); menuStartTick(t); V.fcm.push(performance.now());
+  // v260 (console 12-09 14:45 Ultra Boots T2: a bolt read's long task ran inside this callback, between the picture's time t and the target
+  // screen's sample further down; the sample then drew the video as it was ~200 ms later - the Strategies box already dimming - under the old
+  // t, so its close read 4.3 video frames (2.1 game frames) early: -2.2 against a press on the planned frame): the target box is sampled here,
+  // before the Charge / Final Bowser / bolt readers' work, so its pixels are the picture's own (the coin and the status bar already are)
+  const gT = V.ref ? sample(V.boxes.target, 24, 16) : null;
   if (steady) V.steadyT = t;
   chgFrame(t, present); V.fcm.push(performance.now());
   if (typeof jrFrame === 'function') jrFrame(t, present);
@@ -2654,7 +2661,7 @@ function onFrame0(t) {
   V.fcm.push(performance.now());
   // target screen
   if (V.ref) {
-    const g = sample(V.boxes.target, 24, 16); let diff = 0;
+    const g = gT && !window.__targetSampleLate ? gT : sample(V.boxes.target, 24, 16); let diff = 0;
     for (let i = 0, j = 0; i < g.length; i += 4, j++) diff += Math.abs((g[i] + g[i + 1] + g[i + 2]) / 3 - V.ref[j]);
     V.score = 1 - diff / (24 * 16 * 255);
     // hysteresis: a score hovering around the cutoff must not flicker the screen on and off (that restarted the plan)
