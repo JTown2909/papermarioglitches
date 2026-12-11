@@ -4,23 +4,19 @@ true to the shared closed flag D_802DB264.  We write that flag on the frame Bub-
 (the same thing a stored box closing at that moment does).  SpeakToPlayer(0087) returns, Set(GF_MAC02_Gift_MagicalSeed1)
 runs, the conversation ends, and Mario walks with the 0087 box still on screen - with the flag ALREADY set.
 He walks into the south exit (mac_03), comes back, and Bub-ulb is popped up; talking gives no second seed.
-Run: DISPLAY=:93 M64P_GFX=.../mupen64plus-video-glide64mk2.so python3 seed_demo_video.py OUTDIR
-(emulator data dir needs Glide64mk2.ini).  Without M64P_GFX it runs headless and only prints the log."""
-import os, sys, json, subprocess
-from seedlib import *
+Run: DISPLAY=:93 M64P_GFX=.../mupen64plus-video-glide64mk2.so M64P_AUDIO=/dev/shm/pmbot/audcap.so
+AUDCAP_FILE=/dev/shm/pmbot/aud.raw python3 seed_demo_video.py OUT.mp4   (seed_av.py: caption bar + game audio;
+emulator data dir needs Glide64mk2.ini).  Without M64P_GFX it runs headless and only prints the log."""
+import os, sys, json
+from seed_av import *
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
-if OUT: os.makedirs(OUT, exist_ok=True)
 e = Emu('pm-jp.z64', '/dev/shm/pmbot/vid')
 for i in range(5): e.step(0, 0, 0, 2)
 e.load('/dev/shm/seedstates/bubulb_front.st')
-log = []
+rec = Rec(e, '/dev/shm/pmbot/demovid'); rec.begin()
+log = rec.log
 def frame(b, sx, sy, tag):
-    e.step(b, sx, sy, 2)
-    s = status(e); s['tag'] = tag; s['i'] = len(log)
-    log.append(s)
-    if OUT and os.environ.get('M64P_GFX'):
-        subprocess.run(['import', '-window', 'root', os.path.join(OUT, 'f%04d.png' % s['i'])], check=True)
-    return s
+    return rec.step(b, sx, sy, tag)
 injected = False
 s = frame(A, 0, 0, 'talk to Bub-ulb')
 for f in range(400):
@@ -59,4 +55,5 @@ for f in range(200):
     s = frame(A if f % 8 == 0 else 0, 0, 0, 'talk again')
     if f > 20 and s['enc'] == 2 and not s['pr']: break
 print('end', s, key_items(e))
-json.dump(log, open(os.path.join(OUT, 'log.json') if OUT else '/dev/shm/seedruns/demo_log.json', 'w'), default=str)
+json.dump(log, open('/dev/shm/seedruns/demo_log.json', 'w'), default=str)
+if OUT: rec.finish(OUT, 'mac_02 text storage model: walk during 0087 (flag already set)')

@@ -4226,7 +4226,7 @@ Measured from the gRandSeed watch on a console run (Normal Boots, Ultra Shroom e
 - **The window does exist, but nothing reaches it.**
   - From the got-item popup to the Set, Mario's action is IDLE: `item_entity.c` sets it when the popup closes. `UseExitHeading` only checks the action state.
   - But nothing can put Mario's `floorBelow` on an exit collider during that time. The input flag stays set, and the exit floors are ≥150 units from Bub-ulb (150, 20, 500); the south exit `deilis` is x −63..63, z 625..725. You can only talk within about 38 units.
-  - An exit armed before the talk fires on the popup-close IDLE. During CHANGE_MAP no item entities update, so ShowGotItem never ends and `AddKeyItem` never runs: no seed.
+  - An exit stored before the talk does NOT fire on the popup-close IDLE: the talk pauses it. Tested with real LZS in the next section.
 - **JP also has no easy text storage here.** The two mac_02 signs are far apart:
   - The Signpost entity at (−375, 190) reads 立ち入り禁止.
   - The direction sign, collider 12 at (−92, −182), lists 南 キノコタウン駅. It sits on the y=20 sidewalk.
@@ -4241,3 +4241,57 @@ Measured from the gRandSeed watch on a console run (Normal Boots, Ultra Shroom e
 - **At Bub-ulb:**
   - `seed_bubulb_brute.py`: the stored box's close forced on every frame (1 or 2 closes), A every 4 to 16 frames, plus Z / C-down / Z+C-down held, with the stick toward the south exit. 2,630 runs per partner, 0 bad.
   - `seed_talk_tattle.py`: Z and C-down around the talk press, 1,024 runs per partner, 0 bad.
+
+## Toad Town (mac_02): Bub-ulb Magical Seed dupe with loading zone storage, no result
+
+**Verdict:** it can't work with real inputs. LZS gets the mac_03 exit stored all the way to Bub-ulb, and the talk starts with it stored. But starting the talk **pauses** the stored exit script, and it is only resumed when the conversation ends, after `Set(GF_MAC02_Gift_MagicalSeed1)`. The exit then fires with the flag already set.
+
+**Why** (decomp, confirmed in RAM):
+- Every mac_02 walk exit is `EVT_EXIT_WALK`, whose first command is `SetGroup(EVT_GROUP_EXIT_MAP)` = 0x1B. That group includes `EVT_GROUP_FLAG_INTERACT`.
+- The conversation start (`ENCOUNTER_TRIGGER_CONVERSATION` in `encounter.c`) calls `suspend_all_group(EVT_GROUP_FLAG_INTERACT)`. This sets `EVT_FLAG_PAUSED` on the stored exit script, which sits in `UseExitHeading`.
+- It is cleared only by `resume_all_group(EVT_GROUP_FLAG_INTERACT)`. In this conversation that runs only at `ENCOUNTER_SUBSTATE_CONVERSATION_END`, which waits for the interact script to finish, after the Set. The other callers can't run during the talk:
+  - `set_time_freeze_mode(NONE)`: the got-item popup for `GiveItemReward` uses the flag-0x2000000 path that skips it, and ground item pickups are refused while `gEncounterState` is not neutral.
+  - `start_battle` / `StartBossBattle`: no battles here.
+  - `ResumeGroup`: no mac_02 or common script uses it.
+- A fresh, unpaused exit script would need the trigger to fire during the talk. That needs `floorBelow` (a raycast under Mario, `update_player_shadow`) to be an exit collider while Mario stands in talk range of Bub-ulb, 125+ units from `deilis`. Pipes need Down with input enabled.
+- So the previous note that "an armed exit fires on the popup-close IDLE before AddKeyItem" was wrong about the cause. The exit never sees that IDLE, because it is paused.
+
+**The LZS route** (`seed_lzs_route.py`, `data/seed_lzs_route.json`, 73 frames from `mac02_e3.st`):
+- Jump south from (0, 0, 600) onto `deilis` (collider 3), holding A for 6 frames with the stick at (0, −80). The trigger fires midair, and the script blocks in `UseExitHeading`.
+- Land at z 630.6 with a neutral stick.
+- Then 4 LZS jumps (A for 6 frames, the stick held in the air, neutral on the landing frame), each starting with A on the frame after the landing frame:
+  - (52, 61) to (35.9, 587.7)
+  - (53, 60) to (67.5, 551.5), on the planter
+  - (53, 60) to (104.3, 509.3)
+  - (20, 23) to (129.2, 479.5)
+- **A on the next frame talks instead of jumping.** In the same player update, LAND falls to IDLE, idle runs `check_conversation_trigger` before the jump check, and the action becomes TALK. So the conversation starts with the exit stored.
+
+**RAM timeline, real inputs** (frame 0 = the talk A; A every 8 frames; `seed_lzs_video.py real`):
+
+| frame | event |
+|---|---|
+| 0 | action TALK, encounter still neutral; exit script live in `UseExitHeading` (stateFlags 0x21, group 0x1B) |
+| 1 | encounter 4 (conversation), input off; exit script stateFlags 0x23 = **PAUSED** |
+| 2–149 | 0085, then 0086 |
+| 168 | got-item popup closes: Mario **IDLE**; exit still paused, so it doesn't fire |
+| 183 | `AddKeyItem`: seed in key items, flag 0; 0087 opens; exit still paused |
+| 237 | 0087 closed |
+| 239 | `Set`: flag 1 |
+| 240 | conversation ends: `resume_all_group`, exit un-paused, input on |
+| 241 | exit fires: `PA_FLAG_CHANGING_MAP`, GotoMap, game mode 5. Flag already 1 |
+
+Back in mac_02, Bub-ulb says 00A6 and key items hold one seed. If A is pressed on frame 240, Mario starts a new talk in the same update and the exit stays stored (paused again), but that doesn't help.
+
+**The window would work if the pause didn't exist** (`seed_lzs_unpause_probe.py`, a RAM poke that clears `EVT_FLAG_PAUSED` on frame T; not a real setup):
+- **T ≤ 181:** the exit fires on the popup IDLE (frame 169) or on frame T. Game mode 5 starts before `AddKeyItem`, item entities don't update during CHANGE_MAP, and no seed is added. This part of the old note is right.
+- **T = 182…238 (57 frames):** the exit fires on frame T, `AddKeyItem` has run (or runs on 183), and the map load kills Bub-ulb's script before the Set. mac_03 loads with seed 1 and flag 0.
+- **Poke on frame 190, followed through** (`seed_lzs_video.py poke`): back in mac_02, Bub-ulb is still buried, says 0085, and gives the seed again. Key items hold **2 × 0x2B**. This shows the only missing piece is the pause.
+
+**Brute force with real inputs** (`seed_lzs_talk_brute.py`): during the talk, each of Start, B, Z, L, R, C-down, C-left, C-right, C-up, D-down and Z+C-down, every 1/2/3/5 frames, with the stick neutral or toward the exit. That is 96 runs, and the exit script never left PAUSED before the Set.
+
+**Videos** (captioned, with game audio; the caption bar shows `GF_Seed1 flag`, seeds held, Mario's action, the exit state and the map):
+- `videos/seed_lzs_bubulb_real.mp4`: the real-input LZS talk.
+- `videos/seed_lzs_bubulb_rampoke.mp4`: the RAM-poke counterfactual, ending with 2 seeds. It is marked as a poke in the title.
+- `videos/seed_bubulb_0087_walk.mp4`: re-rendered with audio and the same caption bar.
+- `seed_av.py` renders them: Glide64 frames from Xvfb, paced by the COP0 clock, and `audcap.so` audio through `M64P_AUDIO` / `AUDCAP_FILE`.
+- Build `audcap.so` with `gcc -O2 -shared -fPIC -o audcap.so audcap.c -I../mupen64plus-core/src/api`.
