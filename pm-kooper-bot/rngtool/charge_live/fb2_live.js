@@ -418,10 +418,14 @@ function fb2T7Work() {      // each slice is a replan's own FB2_T7_BUDGET pass o
   if (FB2.t7Work) return;
   FB2.t7Work = setTimeout(() => { FB2.t7Work = null; if (!FB2.on || !FB2.t7 || FB2.t7.hit) return; try { fb2PlanT7(); } catch (e) { slog('fb2T7WorkError', { msg: String(e && e.message || e).slice(0, 120) }); } }, 4);
 }
-const fb2PBHas = (o, d0, d1) => { const C = o.a._pbc; return d0 < o.a.T + 2 || (!!C && C.ph === o.h.ph && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1 + FB2_PB_CHEAP); };
+/* v264 (console 12-10 16:15 T7: the plan made at T6's confirm, before Bowser's turn ended, ran 7.0 s with the page frozen through Bowser's Fire
+ * Breath - no T6 attack read, no bolts, the plan's press already 5.9 s past): a row starting before the state's T6 turn ended (d0 < T + 2) was
+ * taken as cheap, and fb2PBRow then ran every frame of it from T + 1 on (quadratic: v245's 600 later frames x 378 states). Now only the
+ * frames before T + 2 go one by one; the rest of the row is the kept, growing row (the same numbers), under the replan budget */
+const fb2PBHas = (o, d0, d1) => { const C = o.a._pbc, lo = Math.max(d0, o.a.T + 2); return d1 < lo || (window.__fb2RowOld && d0 < o.a.T + 2) || (!!C && C.ph === o.h.ph && lo >= C.lo && d1 <= C.lo + C.arr.length - 1 + FB2_PB_CHEAP); };
 const FB2_PB_CHEAP = 0;     // v216: a row short of the window grows on from its end, under the replan budget like a new one
 function fb2PBRow(o, d0, d1) {
-  const a = o.a, ph = o.h.ph; if (d0 < a.T + 2) { const r = []; for (let d = d0; d <= d1; d++) r.push(fb2PB(a.S, a.T + 1, d, ph)); return r; }
+  const a = o.a, ph = o.h.ph; if (d0 < a.T + 2) { const r = [], dm = window.__fb2RowOld ? d1 : Math.min(d1, a.T + 1); for (let d = d0; d <= dm; d++) r.push(fb2PB(a.S, a.T + 1, d, ph)); return dm < d1 ? r.concat(fb2PBRow(o, dm + 1, d1)) : r; }     // (__fb2RowOld: tests, v263)
   // v216 (console 2026-12-01 17:01 T7: 6734 states after the T6 dodge, 'working' from 816.7 to 845.0, the runner pressed unbeeped at 836.7 and
   // got 3; the page lagged): a row covered FB2_PB_AHEAD frames past the window and was rebuilt from Bowser's T6 turn (~1000 idle frames) once
   // the clock passed it, so with the page busy the first rows ran out before the last were made and the work never ended. Now each row
@@ -466,7 +470,7 @@ function fb2T5Watch(t, present) {
 /* v167 (console 11-26 12:09 and 11:57: after the T6 dodge 20318 / 28 states, T7 at 32% on 1 frame or no beep): Bowser's T6 attack read
  * as T1-T4's (fb14_live.js fbAtkFrame: Fire Breath fills a third of the game box with saturated orange for ~2.5 s; a watched stretch with
  * none is a Body Slam / Claw): from the T6 Do Nothing confirm, on the main T7 step; the T7 states whose own T6 attack differs keep FB2_ATKW */
-const FB2_ATKW = 0.01, FB2_ATK_MS = 12000;
+const FB2_ATKW = 0.01, FB2_ATK_MS = 12000, FB2_ATK_GAP_MS = 1000;
 /* v242 (diagnostic: T6's Close Call came 0.47 where the odds at the press said 0.58; in 4 of the 10 logged T6 attack reads most states had
  * called another attack): after a T6 hit the T6 attack is read too (Fire Breath or not, fb14's picture test) and logged against the
  * prediction at the confirm (fb2P's atk), so a wrong locked state shows apart from a missed press. Changes no state. */
@@ -484,14 +488,19 @@ function fb2AtkDiag(t, present) {
 }
 function fb2AtkWatch(t, present) {
   fb2AtkDiag(t, present);     // v242
+  const gT = FB2.atkFrameT; FB2.atkFrameT = t;     // v264: the page's own gaps between pictures since the T6 confirm (any picture, the coin shown or not)
+  if (FB2.pT != null && gT != null && gT >= FB2.pT && t - gT >= FB2_ATK_GAP_MS && !(FB2.atkGap && FB2.atkGap.pT === FB2.pT)) FB2.atkGap = { pT: FB2.pT, ms: Math.round(t - gT), afterMs: Math.round(gT - FB2.pT) };
   const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; if (!s || s.turn !== 'fb2_pb' || s.b8 || fb2BackupOn()) return;
   const T7 = FB2.t7; if (!T7 || !T7.states || FB2.pT == null || T7.atkSeen != null || !present || t < FB2.pT || t - FB2.pT > FB2_ATK_MS) return;
   if (typeof fbVisGrid !== 'function' || typeof FB14_FIRE === 'undefined') return;
   const A = T7.atkW || (T7.atkW = { seen: 0, run: 0, best: 0, mx: 0 });
+  // v264 (console 12-10 16:15: the page froze 7 s through Bowser's T6 Fire Breath - the T7 plan, fixed in fb2PBRow): a watch with a gap of
+  // FB2_ATK_GAP_MS or more between its pictures may have missed the fire, so it never says "no Fire Breath" (fire is still read)
+  if (!A.gap && FB2.atkGap && FB2.atkGap.pT === FB2.pT) { A.gap = FB2.atkGap.ms; slog('fb2T6AttackGap', { gapMs: A.gap, afterMs: FB2.atkGap.afterMs }); }
   const g = window.__fbVisTest ? window.__fbVisTest('game') : fbVisGrid(chgGame(), 32, 24); if (!g) return;
   let nf = 0; const n = g.length / 4; for (let i = 0; i < g.length; i += 4) { const R = g[i], G = g[i + 1], B = g[i + 2]; if (R > 190 && R - G > 90 && B < 90) nf++; }
   const fs = nf / n; A.seen++; A.mx = Math.max(A.mx, fs); A.run = fs >= FB14_FIRE.px ? A.run + 1 : 0; A.best = Math.max(A.best, A.run);
-  let fire = null; if (A.best >= FB14_FIRE.run) fire = true; else if (A.seen >= FB14_FIRE.seen && A.mx < FB14_FIRE.none) fire = false;
+  let fire = null; if (A.best >= FB14_FIRE.run) fire = true; else if (A.seen >= FB14_FIRE.seen && A.mx < FB14_FIRE.none && !A.gap) fire = false;
   if (fire == null) return;
   T7.atkSeen = fire; let tot = 0, keep = 0;
   for (const o of T7.states) { tot += o.w; if ((o.a.atk === 'fire') === fire) keep += o.w; else o.w *= FB2_ATKW; }
@@ -559,6 +568,15 @@ const fb2D0 = () => {
   const g = (T.t - T.hideT) / fb2Rate(); if (!(g >= 9 && g <= 21)) return 0;
   return Math.min(FB2_D0_LIM[1], Math.max(FB2_D0_LIM[0], g - FB2_HIDE16));
 };
+/* v264 (console 12-10 16:15 T7: 4 bounces on a press the video puts at 984.46 - the page read 985.96 off a close seen 50 ms late across a 167 ms
+ * gap - on the 2-frame window 983-984; the T6 capture replayed, the states that give 6+ on both 983 and 984 give 4 on 985 (all) and 986 (86%)):
+ * the Ultra Boots Power Bounce lands later in the game than the page's clock says. v258's seed-watch fight measured it exactly (T7 true d 598,
+ * read 595.53 + FB2_UB_D0 = 596.53: +1.47), 12-09 17:26's capped T7 (read 896.18 on 895-896, 4 bounces) fits 897 / 898, and this one 985 /
+ * 986: the T7 / backup T8 target A is planned and read FB2_UB_PB frames later on the page's clock (its beeps that much sooner, the read that
+ * much later), on top of FB2_UB_D0, which T6's Do Nothing (exact on the 17:09 seed watch) keeps alone. Ultra Boots, live (a trigger with its
+ * bar hide, as FB2_UB_D0), not under an override (High Caps). window.__fb2UbPb sets it (0 = v263). */
+const FB2_UB_PB = 1;
+const fb2PbD = () => { const T = typeof CHG !== 'undefined' && CHG.trig; if (!T || T.hideT == null || fb2Nbg() || fb2Ovr()) return 0; return typeof window !== 'undefined' && window.__fb2UbPb != null ? +window.__fb2UbPb : FB2_UB_PB; };
 const fb2Pic = t => 16 + fb2D0() + (t - CHG.trig.t) / fb2Rate();                  // logic frame shown by a picture at time t (lag 0)
 // the press for logic frame k: as Time Out's (zwPlan: 4.7 frames before the picture of that frame, minus the capture
 // delay, plus the runner's offset)
@@ -1552,7 +1570,7 @@ function fb2PlanT7(cScr) {
   if (!S.length || S.doubt >= 0.5) { st.msg = 'No edge: the FB2 states the page kept do not fit what it saw in Bowser\'s turn (the coin' + (fb2BackupOn() ? ', or not a Body Slam / Claw / guarded Fire Breath or Lightning' : ', or the popup frame') + '). ' + PBN; FB2.t7.plan = { none: 'no state fits' }; { const dq = S.doubt != null ? Math.round(S.doubt * 20) : null; if (FB2.t7.nsLogged !== dq) { FB2.t7.nsLogged = dq; slog('fb2NoEdge', { doubt: S.doubt != null ? +S.doubt.toFixed(3) : null, states: S.length }); } }     /* v123: logged when the doubt moves 5 points (console 09:05: 314 lines in 5 s) */ fb2Show(); render(); return true; }
   const tot = S.reduce((a, o) => a + o.w, 0), W = Math.max(0, Math.round(Math.max(1, fb2Ovr() ? fb2Ovr().win() : num('zwwin')) * 1000 / fb2Rate()));     // an override's own look-ahead
   let from = Math.ceil(cNow + num('lead') * 1000 / fb2Rate() + 1);
-  if (cScr == null) for (let i = 0; i < 300 && fb2PressT(from) < earliestPress(now); i++) from++;   // every beep still ahead
+  if (cScr == null) for (let i = 0; i < 300 && fb2PressT(from) - fb2PbD() * fb2Rate() < earliestPress(now); i++) from++;   // every beep still ahead (v264: FB2_UB_PB's sooner beeps)
   // v245 (console 12-05 10:26 T7: a 1-frame window, 70% with a perfect press, 39% with the press spread, beeped; read 0.93 early, 3 bounces):
   // when no frame of the next zwwin seconds gives FB2_T7_GOOD with the spread, the frames FB2_T7_LATER on are worked out too and a later,
   // better window is taken (ppPick's look-ahead, as T4's 10 s key; the runner waits on the target screen)
@@ -1595,7 +1613,7 @@ function fb2PlanT7(cScr) {
         slog('fb2T7LaterPick', { from: from + k, pFrom: +(s7[k] / tot).toFixed(3), to: c, pTo: +(s7[bc] / tot).toFixed(3), run: b0 - a0 + 1, waitS: +((c - from) * fb2Rate() / 1000).toFixed(1) });
         k = bc; pk = { ok: okE(c), target: c, run: { start: a0, end: b0, length: b0 - a0 + 1 }, later: true }; } } }
   if (L) slog('fb2T7Later', { from, L, best1: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(3), pick: from + k, pPick: +((s7[k] || 0) / tot).toFixed(3), later: !!pk.later });     // v139: ppWiden
-  const d = from + k, dz = S.doubt || 0, plan = { d, p7: (1 - dz) * s7[k] / tot, p6: (1 - dz) * s6[k] / tot, pp7: (1 - dz) * e7[k + 1], pp6: (1 - dz) * e6[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: S.length, planned: SP.length, bias: +fb2PbBias().toFixed(2), tPress: fb2PressT(d) + fb2PbBias() * fb2Rate() };   // the background's share counts as no 7 (blind 7 is ~7%)
+  const d = from + k, dz = S.doubt || 0, plan = { d, p7: (1 - dz) * s7[k] / tot, p6: (1 - dz) * s6[k] / tot, pp7: (1 - dz) * e7[k + 1], pp6: (1 - dz) * e6[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: S.length, planned: SP.length, bias: +fb2PbBias().toFixed(2), tPress: fb2PressT(d) + (fb2PbBias() - fb2PbD()) * fb2Rate(), pbD: fb2PbD() || undefined };   // the background's share counts as no 7 (blind 7 is ~7%)
   if (fb2Ovr()) { plan.capDist = fb2Ovr().dist(SP, d, tot); plan.g = G; setTimeout(() => fb2Ovr() && fb2Ovr().shown(), 0); }     // an override: the cap distribution on the planned frame
   // v95 (log 906bfb29 T7: p7 0, p6 0, win 0 at doubt 0.44 on 3 states, and the countdown played; the runner got 3): the
   // page's edge rule as every other plan (zwChoose): beeps only when the perfect-press 7 share, the background counted as
@@ -1623,7 +1641,7 @@ function fb2PlanT7(cScr) {
   if (cScr != null) return plan;
   if (cScr == null) { cancelBeeps(); playBeeps(plan.tPress);
     const r7 = fb2Rate(), w7 = pk.ok ? pk.run : { start: d, end: d, length: 1 };      // v109: the strip's frames (7 bounces for most states), as T6
-    st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, tLast: fb2PressT(d) - (d - 0.5 + num('off')) * r7, bias: plan.bias, rate: r7, carried: true, from, to: from + W, first: fromD - 1, prof: 'fb2', later: pk.later ? { waitS: +((plan.tPress - now) / 1000).toFixed(1), pFrom: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(2) } : null,     /* v251 (log 12-06 13:59: the look-ahead's 91% window 11.8 s on read as a 13 s load): the header says it waits */ tab: eD.concat(e7).map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: eD.concat(e7).map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true } }; }
+    st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, pbD: plan.pbD, tLast: fb2PressT(d) - (d - 0.5 + num('off') + fb2PbD()) * r7, bias: plan.bias, rate: r7, carried: true, from, to: from + W, first: fromD - 1, prof: 'fb2', later: pk.later ? { waitS: +((plan.tPress - now) / 1000).toFixed(1), pFrom: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(2) } : null,     /* v251 (log 12-06 13:59: the look-ahead's 91% window 11.8 s on read as a 13 s load): the header says it waits */ tab: eD.concat(e7).map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: eD.concat(e7).map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true } }; }
   slog('fb2PlanT7', plan); fb2Truth('planT7');
   if (window.__fb14seeds && plan.d != null) fb2TruthRows(S, plan.d);     // v253 (diagnostic) fb2Show(); if (cScr == null) render(); return true;
 }

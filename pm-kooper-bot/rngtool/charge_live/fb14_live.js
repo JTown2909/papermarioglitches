@@ -2085,7 +2085,7 @@ async function fb14Refine1(res, G, o) {
     const one = (maps, msgs) => new Promise((resolve, reject) => {
       const w = new Worker(chgSearch.url), out = []; let k = -1;
       const next = () => { k++; if (k >= msgs.length) { w.terminate(); resolve(out); return; } w.postMessage(msgs[k]); };
-      w.onmessage = e => { if (e.data.type === 'error') { w.terminate(); reject(new Error(e.data.msg)); return; } if (e.data.type !== 'ready') out.push(e.data); next(); };
+      w.onmessage = e => { if (e.data.type === 'error') { w.terminate(); reject(new Error(e.data.msg)); return; } if (e.data.type !== 'ready') out.push(fb1hViews(e.data)); next(); };
       w.onerror = e => { w.terminate(); reject(new Error(e.message || 'worker')); };
       w.postMessage({ type: 'init', mod: chgSearch.mod, S: maps.S, C: maps.C, N: CHG_N, ND: CHG_ND, K: 16, pat: fb2Patterns().bytes });
     });
@@ -2154,14 +2154,32 @@ async function fb1Stage2(W, call, top, times, t3, narrow, noHy) {     // noHy (v
   if (noHy) return { top: all.slice(0, 5), fb1: { hyps: null, times } };
   return { top: all.slice(0, 5), fb1: { hyps: await fb1Hyps(W, call, all[0], times, narrow), times } };
 }
+/* v264 (console 12-10 16:15, Ultra Boots Phase 2 T1: the full search's fit took 4.3 s of its 11.3 - 29 fits within FB14_TOL, so the v192 wide
+ * fit, 4000 of 7033, each with its aura alternatives, on one worker while the others sat idle - and T1 locked 13.9 s after the Charge, past
+ * Cloud Nine's skip window): every fit message is split over all the search's workers (each builds every K-th fit of the same sorted list,
+ * merged back in order: the same list). window.__fb1hOne: one worker, as v263 */
+function fb1hViews(r) {     // v264: a fit message's flat alternatives (charge_live.js worker 'fb1h') as each fit's alts / altSc, as before
+  if (!r || r.type !== 'fb1h' || !r.hy) return r;
+  const U = r.altU, S = r.altS;
+  for (const h of r.hy) { if (h.a0 == null) continue; const L = new Array(h.na); for (let i = 0; i < h.na; i++) L[i] = U.subarray((h.a0 + i) * 20, (h.a0 + i + 1) * 20); h.alts = L; h.altSc = S.subarray(h.a0, h.a0 + h.na); delete h.a0; delete h.na; }
+  delete r.altU; delete r.altS; return r;
+}
+async function fb1hSplit(W, call, msg) {
+  const K = window.__fb1hOne ? 1 : Math.max(1, W.length);
+  if (K === 1) return fb1hViews(await call(W[0], msg, 'fb1h'));
+  const rs = (await Promise.all(W.slice(0, K).map((w, k) => call(w, Object.assign({}, msg, { parts: K, part: k }), 'fb1h')))).map(fb1hViews);
+  const n = rs[0].nCut || 0, hy = new Array(n);
+  rs.forEach((r, k) => r.hy.forEach((h, i) => { hy[k + K * i] = h; }));
+  return Object.assign({}, rs[0], { hy: hy.filter(Boolean), parts: K, ms: rs.map(r => r.ms) });
+}
 async function fb1Hyps(W, call, best, times, narrow) {
   const t4 = performance.now(), all = best ? [best] : [];
   // v87: on the carried stream (T2 / T4 narrowed) the fits are kept wider: the carried states pick among them
-  let hy = all.length ? await call(W[0], { type: 'fb1h', s0: all[0].seed, tol: narrow ? FB14_NTOL : FB14_TOL, max: narrow ? 20000 : 4000, light: narrow && !window.__fb14full }, 'fb1h') : null;
+  let hy = all.length ? await fb1hSplit(W, call, { type: 'fb1h', s0: all[0].seed, tol: narrow ? FB14_NTOL : FB14_TOL, max: narrow ? 20000 : 4000, light: narrow && !window.__fb14full }) : null;
   // v192 (console 11-29 16:27, Phase 1: the fit within FB14_TOL of the best held 7 (other Phase 1 locks 120-200), 14 states, the coin ruled
   // them out (doubt 0.59 live, 1 replayed), no beep; replayed at 0.04 the true one is in: 1242 states, doubt 0.004, a 0.96 plan): a fit list
   // that thin is taken again FB14_TOL_WIDE wide
-  if (hy && !narrow && !window.__noWideFit && (hy.n || 0) < FB14_HY_MIN) { const h2 = await call(W[0], { type: 'fb1h', s0: all[0].seed, tol: FB14_TOL_WIDE, max: 4000 }, 'fb1h'); if (h2 && (h2.n || 0) > (hy.n || 0)) { slog('fb14FitsWidened', { n: hy.n, to: h2.n, tol: FB14_TOL_WIDE }); hy = h2; } }
+  if (hy && !narrow && !window.__noWideFit && (hy.n || 0) < FB14_HY_MIN) { const h2 = await fb1hSplit(W, call, { type: 'fb1h', s0: all[0].seed, tol: FB14_TOL_WIDE, max: 4000 }); if (h2 && (h2.n || 0) > (hy.n || 0)) { slog('fb14FitsWidened', { n: hy.n, to: h2.n, tol: FB14_TOL_WIDE, ms: h2.ms, ms0: hy.ms }); hy = h2; } }
   times.hyps = Math.round(performance.now() - t4);
   return hy;
 }

@@ -624,19 +624,27 @@ onmessage = async e => {
     } else if (m.type === 'fb1') {        // FB2 T1-T4 (the aura): the relaxed path score of each candidate (kernel.c fb1score)
       postMessage({ type: 'fb1', out: m.seeds.map((s, i) => ({ sc: m.v ? X.fb1scorev(fwd(s >>> 0, 1), m.v[i] - 1, m.v[i] + 1) : X.fb1score(fwd(s >>> 0, 1)) })) });
     } else if (m.type === 'fb1h') {       // the structured fit of the best (fb1struct): every (pattern, q, second coin) within tol
-      const a = fwd(m.s0 >>> 0, 1), P = X.fb1path(a), v = new Int32Array(X.memory.buffer, P, 52)[0], best = X.fb1struct(a, v), n = X.fb2npat();
+      const tf0 = performance.now(), a = fwd(m.s0 >>> 0, 1), P = X.fb1path(a), v = new Int32Array(X.memory.buffer, P, 52)[0], best = X.fb1struct(a, v), n = X.fb2npat(), tf1 = performance.now();
       const S3 = new Float32Array(X.memory.buffer, X.sc3Ptr(), n * 96), out = [];
       for (let i = 0; i < n * 96; i++) if (S3[i] > -1e29 && S3[i] >= best * (1 - m.tol)) out.push(i);
       out.sort((x, y) => S3[y] - S3[x]);      // the best first (the list is cut at m.max)
-      const hy = out.slice(0, m.max || 4000).map(i => { const p = (i / 96) | 0, q = ((i % 96) / 2) | 0, br = i % 2, sc = X.fb1aura(p, q, br), A = Array.from(new Uint8Array(X.memory.buffer, X.xaPtr(), 20));
+      // v264: parts / part (fb14_live.js fb1Hyps): this worker builds every parts-th fit of the cut list only (the page merges them in order)
+      const AU = [], AF = []; let nAlt = 0;
+      const cut = out.slice(0, m.max || 4000), K = m.parts > 1 ? m.parts : 1, k0 = K > 1 ? m.part | 0 : 0, sel = K > 1 ? cut.filter((x, j) => j % K === k0) : cut;
+      const hy = sel.map(i => { const p = (i / 96) | 0, q = ((i % 96) / 2) | 0, br = i % 2, sc = X.fb1aura(p, q, br), A = Array.from(new Uint8Array(X.memory.buffer, X.xaPtr(), 20));
         const XB = new Uint8Array(X.memory.buffer, X.xbPtr(), 60), XA = new Uint8Array(X.memory.buffer, X.xaPtr(), 60), PT = new Uint8Array(X.memory.buffer, X.patPtr() + p * 52, 52);
         for (let n2 = 0; n2 < 60; n2++) { XB[n2] = n2 < 48 ? PT[n2] : 0; XA[n2] = A[n2 % 20]; }
         X.fb1end(a, q, 48); const E = new Uint32Array(X.memory.buffer, X.endPtr(), 3), esc = new Float32Array(E.buffer, E.byteOffset + 8, 1)[0];
         if (m.light) return { p, q, br, sc, s48: E[0] >>> 0, nc48: E[1], esc };     // v92: the carried check needs only the end seeds
-        const na = X.fb1alts(p, q, br, Math.max(1, best * m.tol - (best - sc)), 600), AL = new Uint8Array(X.memory.buffer, X.altPtr(), na * 20), AS = new Float32Array(X.memory.buffer, X.altScPtr(), na), alts = [], altSc = [];
-        for (let i = 0; i < na; i++) { alts.push(Array.from(AL.subarray(i * 20, i * 20 + 20))); altSc.push(AS[i]); }
-        return { p, q, br, sc, aura: A, alts, altSc, s48: E[0] >>> 0, nc48: E[1], esc }; });
-      postMessage({ type: 'fb1h', a, v, best, n: out.length, hy, light: !!m.light });
+        const na = X.fb1alts(p, q, br, Math.max(1, best * m.tol - (best - sc)), 600);
+        // v264: the alternatives as one flat byte / float run per message (moved, not cloned: the 12-10 T1 wide fit had 2.28 M of them, ~1 s
+        // as arrays of arrays on each side); the page makes each h.alts[i] a 20-byte view (fb1hViews)
+        AU.push(new Uint8Array(X.memory.buffer, X.altPtr(), na * 20).slice()); AF.push(new Float32Array(X.memory.buffer, X.altScPtr(), na).slice());
+        const a0 = nAlt; nAlt += na;
+        return { p, q, br, sc, aura: A, a0, na, s48: E[0] >>> 0, nc48: E[1], esc }; });
+      let altU = null, altS = null;
+      if (!m.light) { altU = new Uint8Array(nAlt * 20); altS = new Float32Array(nAlt); let o = 0; for (let i = 0; i < AU.length; i++) { altU.set(AU[i], o * 20); altS.set(AF[i], o); o += AF[i].length; } }
+      postMessage({ type: 'fb1h', a, v, best, n: out.length, hy, altU, altS, light: !!m.light, parts: K, part: k0, nCut: cut.length, ms: [Math.round(tf1 - tf0), Math.round(performance.now() - tf1), nAlt] }, altU ? [altU.buffer, altS.buffer] : []);
     } else if (m.type === 'cscore') {     // fb14_live.js fb14Joint: each aura pattern's best score over the given fits
       const XA = new Uint8Array(X.memory.buffer, X.xaPtr(), 60), n = m.cands.length / 20, out = new Float32Array(n);
       for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) XA[j] = m.cands[i * 20 + j]; let b = -1e30; for (const [p, q, br] of m.hyps) { const x = X.fb1cscore(m.a >>> 0, p, q, br); if (x > b) b = x; } out[i] = b; }

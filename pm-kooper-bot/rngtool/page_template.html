@@ -2117,7 +2117,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v263';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v264';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2670,6 +2670,10 @@ function onFrame0(t) {
     const on = V.wasOn ? V.score >= num('tmatch') - 0.04 : V.score >= num('tmatch');
     // an item on Mario confirmed quickly shows the hand screen only for a moment: count it from one frame (cat M)
     // v226: a close on a Final Bowser Do Nothing step held for CLOSE_HOLD_MS (see closeHoldMs): back on within it = a dip, not a close
+    // v264 (console 12-10 16:15 T7: the Power Bounce's target screen went across a 167 ms gap between pictures; the close was judged, "2 frames
+    // late, fails", and learned into the T7 press record before closeTimingNote marked it uncertain further down this callback): the gap is
+    // noted on the first picture without the screen, before the close is judged (window.__closeNoteLate: v263's order)
+    if (!on && V.wasOn && !V.lostSince && !window.__closeNoteLate) { V.lostSince = t; closeTimingNote(t); }
     closeHoldTick(t, on);
     if (V.wasOn && !on && V.onFor > closeMinMs()) {   // the target screen just closed (after being up for a moment)
       // a hand-on-Bowser screen (Spiny Flip, Time Out) with the status bar still up: a confirm hides the bar 2-3 frames
@@ -3132,14 +3136,17 @@ function checkPress(tObs) {
 /* v123 (console 09:09, the backup T8 Power Bounce: "it not showing anything at the end distracted me"): the final Power Bounce
  * (main T7 / backup T8) gets the same last-press readout as every other lever: the frame hit against the beeped window */
 function fb2PbPress(P, tObs, stp) {
-  const c = (tObs - P.tLast - num('vlag')) / P.rate - VAN.B() - num('pfix'), f = Math.round(c), err = c - P.target;     // read as Time Out's target screen is (measurePress: the plan's tLast, the B screen's vanish); console 11:27: the FB2 clock (fb2Pic) read this press ~1.2 frames earlier still
+  // v264: a close seen across a gap between pictures (closeTimingNote) is read at the gap's middle, as T1's skip (v260), shown as about and
+  // kept out of the press record (leverAdd); 12-10 16:15 T7: the page's 985.96 off the gap's end, the video's close 984.46, the middle 983.46
+  const U = V.closeUnc && pressUncertain() && Math.abs(V.closeUnc.t - tObs) < 1 && V.closeUnc.gap > 45 ? V.closeUnc : null, tRd = U && !window.__closeNoteLate ? tObs - U.gap / 2 : tObs;
+  const c = (tRd - P.tLast - num('vlag')) / P.rate - VAN.B() - num('pfix'), f = Math.round(c), err = c - P.target;     // read as Time Out's target screen is (measurePress: the plan's tLast, the B screen's vanish); console 11:27: the FB2 clock (fb2Pic) read this press ~1.2 frames earlier still
   const inWin = P.w && f >= P.w.start && f <= P.w.end, works = !!(P.tab && P.first != null && P.tab[f - P.first]);
   const label = 'Final Bowser ' + (stp.b8 ? 'T8' : 'T7') + ': Power Bounce';
-  slog('press', { prof: 'fb2', step: routeStep, err: +err.toFixed(2), inWin, works, onBeeps: Math.abs(err) <= 5 });
+  slog('press', { prof: 'fb2', step: routeStep, err: +err.toFixed(2), inWin, works, onBeeps: Math.abs(err) <= 5, gapMs: U ? U.gap : undefined, pbD: P.pbD || undefined });
   try { pressShow(P, c, label); } catch (e) {}
   try { leverPressNote(label, err, 'fb2pb', works); } catch (e) {}
   if (Math.abs(err) <= 5 && typeof leverAdd === 'function') leverAdd('fb2pb', err - (P.bias || 0));     // v239: the bounce's own press record (its beeps take the correction)     // v128 (the runner's screenshot: the badge still showed T6's press after the T7 bounce): the badge is this press's
-  V.pressNote = 'Last press · ' + (Math.abs(err) < 0.5 ? 'on the frame' : Math.abs(err).toFixed(1) + ' frame' + (Math.abs(err) >= 1.5 ? 's' : '') + (err < 0 ? ' early' : ' late')) + ' ' + (works ? '✓' : '✗');
+  V.pressNote = 'Last press · ' + (U ? 'about ' : '') + (Math.abs(err) < 0.5 ? 'on the frame' : Math.abs(err).toFixed(1) + ' frame' + (Math.abs(err) >= 1.5 ? 's' : '') + (err < 0 ? ' early' : ' late')) + ' ' + (works ? '✓' : '✗');
   try { showPresses(); } catch (e) {}
 }
 function checkPress_(tObs) {

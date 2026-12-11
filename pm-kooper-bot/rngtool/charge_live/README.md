@@ -7417,6 +7417,55 @@ too; on video the wave came and Mario blocked it (10/10 HP; `fb14Attack` hit fal
 Test: `test_v263_ub.js [17:22 log] [17:24 log] [17:25 log] [17:29 log] [11-29 17:13 log]` (the hold over the logs' hides, a real phase change
 kept; the 17:25 T1 capture replayed with 2 breaks and with none; the tracker off on Ultra Boots and the NB cap route, on for NBG; the T7 / T4 numbers).
 
+## v264 (Ultra Boots Final Bowser): 12-10 16:15, phase 2 from a save on v263, checked against its video
+
+The runner: "t1, t6, t7 bad. Fix this based on the logs and clips". The recording (no fp seed on screen) shows the page and the input
+display. Page t = video s x 1000 + 77505: 5 of the 8 status-bar hides line up to the ms; the other 3 the page saw 50-117 ms late, each across
+one of its own picture gaps (frameGapWarn on).
+
+| Turn | The video | Why it went wrong | Fix |
+|---|---|---|---|
+| T1 | Super Charge (trigger 84403), Cloud Nine, the message box skipped blind (A at 98222); Bowser's Fire Breath, Mario 10/10 | The lock came 13.9 s after the Charge, past the skip window ("skip window over", no beep). No stream window (a fresh page): the full search took 11.3 s - stage 1 4.5 s (2.4 s on T2's search: the CPU busy), stage 2 2.3 s, and **the fit 4.3 s**: 29 fits within FB14_TOL, so the v192 wide fit (7033 at 0.04, cut to 4000) ran on one worker while the others sat idle, each fit with up to 600 aura alternatives - 2.28 M arrays of 20, cloned out of the worker and back in (~1 s each side). The placement then kept -1 and re-fitted narrow anyway | the fit split over all the search's workers; the alternatives moved as flat bytes |
+| T6 | Mario's Super Charge, Do Nothing on the beeps (A 8070, the Strategies box gone at video frame 8081 = page 212188, the page's own frame), Bowser's Fire Breath, **"Lucky"**: 3/10 HP kept (the 7 damage was T5's Body Slam, guarded; Settings T5 "any") | Nothing on T6 itself: read 501.12 on 500 (window 4, dEdge 0.38), the dodge it planned (pLucky 0.66). The wait was long (the lock 198.4 s, the plan only at 207.0 after 8.5 s of "unsure" while the bolts narrowed 104 states), and what followed T6 went wrong (T7) | (T7's) |
+| T7 | Power Bounce: ~9 s on the target screen, A at 9037, the screen gone at 9050 (page 228338), **4 bounces** (15 / 14 / 13 / 12) | (1) The plan asked at T6's confirm (before Bowser's turn ended) **froze the page 7.0 s** through Bowser's Fire Breath: no T6 attack read (Fire Breath would have cut the 18% Claw / Body Slam states), no bolts, its own press 5.9 s past when it came out. (2) The close came across a 167 ms gap: judged +1.96 "fails" off the gap's end and **learned into the T7 press record** (fb2pb +0.92) before the gap was noted. The video's close: 984.46. (3) On the 2-frame window 983-984 that press is on its late edge: the T6 capture replayed, the states with 6+ on 983 and 984 give 4 bounces on 985 (all) and 986 (86%), on 981-982 too, never on 983-984 | rows, the close's gap, FB2_UB_PB (below) |
+
+**T1: the fit on every worker (fb14_live.js `fb1hSplit` / `fb1hViews`, the worker's `fb1h`).** Each worker builds every K-th fit of the
+same sorted list (`parts` / `part`), the page merges them back in order: the same list. The alternatives come back as one flat byte / float
+run per message (moved, not cloned) and each `h.alts[i]` is a 20-byte view of it. The T1 capture replayed: the fit 4.4 s -> 0.9 s, the
+search 9.6 -> 5.2 s, the lock's 5588 states identical (one worker or split). `fb14FitsWidened` logs each worker's ms (struct, fits,
+alternatives). `window.__fb1hOne`: one worker. Stage 1's 4.5 s on console against T2's 2.4 is the machine's load, not the search.
+
+**T7: rows from before Bowser's turn ended (fb2_live.js `fb2PBHas` / `fb2PBRow`).** A row that starts before T + 2 (Bowser's T6 turn not over
+for that state) was taken as cheap by fb2PBHas - so the replan budget never counted it - and fb2PBRow then ran each of its frames from T + 1
+(quadratic: v245's 600 later frames x 378 states = 7 s). Now only the frames before T + 2 go one by one and the rest is the kept, growing
+row (the same bounces: 8 states x 700 frames checked), under FB2_T7_BUDGET as before: the replay's plan call 32 ms ("working", then in
+slices) against 6961 ms. `window.__fb2RowOld` restores v263.
+
+**T6's attack watch across a gap (`fb2AtkWatch`).** A watch with a gap of FB2_ATK_GAP_MS (1 s) or more between the page's pictures since the
+confirm may have missed the fire, so it never decides "no Fire Breath" (which keeps FB2_ATKW of the Fire Breath states); a Fire Breath seen
+still counts. `fb2T6AttackGap` logs it.
+
+**The close across a gap, before the judge (page_template.html `onFrame`, `fb2PbPress`).** closeTimingNote ran at the end of the frame
+callback, after closeStart / closeTick had judged the close: a target screen (the Power Bounce) was judged and learned before its gap was
+known (a Do Nothing's CLOSE_HOLD_MS hid the order: T6's gap of 50 ms was noted first). The gap is now noted on the first picture without the
+screen, before the close is judged; the Power Bounce's read over a gap is taken at the gap's middle (as T1's skip, v260), shown "about", and
+kept out of the press record (leverAdd). On this press: 983.46 (the video 984.46; the gap's end 985.96). `window.__closeNoteLate`: v263.
+
+**FB2_UB_PB = 1 (`fb2PbD`).** The Ultra Boots Power Bounce lands later in the game than the page's clock says: v258's seed-watch fight
+measured T7 exactly (true d 598, read 595.53 + FB2_UB_D0 = 596.53: +1.47) while T6 there was exact with FB2_UB_D0; 12-09 17:26's capped T7
+(896.18 on 895-896, 4 bounces) fits 897 / 898 (v263: 19% / 34%) and this one 985 / 986. So the T7 / backup T8 target A is planned and read
+one frame later on the page's clock: its beeps a frame sooner, a press on them read as the planned frame (`plan.pbD`, `press.pbD`).
+Ultra Boots, live (a trigger with its bar hide, as FB2_UB_D0), not under an override (High Caps unchanged). `window.__fb2UbPb` sets it
+(0 = v263). Medium confidence: one exact seed-watch T7 and two capped ones that fit it; a seed watch on the next T7 would settle it.
+
+**The beeps did not move under the runner:** the first T7 plan (581) came out of the freeze with its press 5.9 s past (no beeps,
+beepsNoFit), then "wait on the target screen" (960 / 961 / 983 / 984, 65% at most) until the plan 984 at 225965, 2.1 s before its press, kept
+to the press. The T6 -> T7 carry fits what the video shows (Fire Breath, Lucky; the plan's own table has 4 at 985).
+
+Test: `test_v264_ub.js [12-10 16:17 log]` (the log's numbers; the T1 capture replayed split and on one worker; the T6 capture replayed and
+confirmed on 501.12: the plan call old / new, the rows; the attack watch across a gap; the close across a 167 ms gap in the frame callback,
+both orders; FB2_UB_PB and the replayed states' bounces around 983-984).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*
