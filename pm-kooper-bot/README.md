@@ -4207,3 +4207,37 @@ Measured from the gRandSeed watch on a console run (Normal Boots, Ultra Shroom e
   doesn't change how well the page reads the Hallway, and no menu choice there changes the Time Out odds: those come from
   the Hallway battle's own draws after the lock.
 - **Recommendation:** eat it wherever is fastest for the route. Not checked in the emulator.
+
+## Toad Town (mac_02): Bub-ulb Magical Seed dupe with text storage, no result
+
+**Verdict:** it can't work. Every Bub-ulb run in the emulator either set `GF_MAC02_Gift_MagicalSeed1` before Mario got control back, or never gave control back. This held over 12,000+ runs, with Goombario and with Bombette.
+
+**Why it can't work**, from the decomp (ver/jp) and checked in RAM:
+- **Every message wait shares one flag.** `SpeakToPlayer` and `ShowMessageAtScreenPos` all wait on one global, `D_802DB264` (0x802DB264). It is an s32, so write the whole word. Any box that finishes closing writes 1 there and releases every waiting script.
+- **So a stored box shifts Bub-ulb by one message.** `SpeakToPlayer(0087)` returns as soon as the older box closes, while 0087 is still on screen. Then `Set(GF_MAC02_Gift_MagicalSeed1)` runs, the interact script ends, and the conversation ends.
+- **Only then does Mario get control.** The conversation holds +1 on the input-disable counter (`disable_player_input` in encounter.c), and gives it back only when the interact script no longer exists. Every disable in reach is paired with an enable, so `PS_FLAG_INPUT_DISABLED` can't clear while the script waits in 0087.
+- **So "walking during 0087" means the flag is already set.** In the emulator, with the stored box's close on the frame 0087 opens:
+  - f176: seed added, flag 0, input off, encounter 4 (TALK).
+  - f178: flag 1.
+  - f179: input on, encounter 2.
+  - From f180: Mario walks with the 0087 box up. He reaches the south exit at f220 (map change).
+  - Back in mac_02, Bub-ulb is popped up. Talking gives 00A6, and key items hold one seed (0x2B).
+  - Video: `videos/seed_bubulb_0087_walk.mp4`, made by `seed_demo_video.py` and `seed_caption.py`.
+- **The window does exist, but nothing reaches it.**
+  - From the got-item popup to the Set, Mario's action is IDLE: `item_entity.c` sets it when the popup closes. `UseExitHeading` only checks the action state.
+  - But nothing can put Mario's `floorBelow` on an exit collider during that time. The input flag stays set, and the exit floors are ≥150 units from Bub-ulb (150, 20, 500); the south exit `deilis` is x −63..63, z 625..725. You can only talk within about 38 units.
+  - An exit armed before the talk fires on the popup-close IDLE. During CHANGE_MAP no item entities update, so ShowGotItem never ends and `AddKeyItem` never runs: no seed.
+- **JP also has no easy text storage here.** The two mac_02 signs are far apart:
+  - The Signpost entity at (−375, 190) reads 立ち入り禁止.
+  - The direction sign, collider 12 at (−92, −182), lists 南 キノコタウン駅. It sits on the y=20 sidewalk.
+  - Toad 4 at (−26, −220) is out of talk range from any spot that reads the sign.
+- **Goombario's tattle has guards.** It refuses when `inputDisabledCount != 0`, and it aborts if the count rises during its 3-frame delay.
+
+**Searches** (all negative):
+- **At the sign:**
+  - `seed_storage_scan*.py`: grid and button pairs.
+  - `seed_storage_random.py`: 2,400 random 30-frame sequences.
+  - `seed_storage_spin.py`: Z spin buffer, C-down held, and A, for Goombario and Bombette (9,216 runs). It never had two boxes open, and never had the input flag clear while a box stayed open.
+- **At Bub-ulb:**
+  - `seed_bubulb_brute.py`: the stored box's close forced on every frame (1 or 2 closes), A every 4 to 16 frames, plus Z / C-down / Z+C-down held, with the stick toward the south exit. 2,630 runs per partner, 0 bad.
+  - `seed_talk_tattle.py`: Z and C-down around the talk press, 1,024 runs per partner, 0 bad.
