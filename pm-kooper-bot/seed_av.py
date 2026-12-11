@@ -12,7 +12,9 @@ from lzslib_seed import *
 VI_COUNT = 811363
 ACT = {0: 'IDLE', 1: 'WALK', 2: 'RUN', 3: 'JUMP', 5: 'HOP', 8: 'FALL', 9: 'STEP_DOWN', 10: 'LAND', 11: 'STEP_DOWN_LAND',
        12: 'TALK', 26: 'SPIN'}
-MAPS = {(1, 3): 'mac_02', (1, 4): 'mac_03'}
+MAPS = {(1, 3): 'mac_02', (1, 4): 'mac_03', (1, 2): 'mac_01'}
+EXIT_TO = {0: 'mac_04', 1: 'mac_01', 2: 'mim_10', 3: 'mac_03'}   # mac_02 exit colliders deiliw/deilin/deilie/deilis
+ENC = {0: 'neutral', 2: 'neutral', 4: 'TALK', 1: 'battle'}
 FD = '/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'
 
 
@@ -23,7 +25,7 @@ class Rec:
         os.makedirs(raw, exist_ok=True)
         for fn in os.listdir(raw):
             if fn.endswith('.png') or fn.endswith('.wav') or fn.endswith('.mp4'): os.remove(os.path.join(raw, fn))
-        self.log = []; self.note = ''
+        self.log = []; self.note = ''; self.excol = 3
         self.af = os.environ.get('AUDCAP_FILE')
 
     def begin(self):
@@ -55,13 +57,16 @@ class Rec:
         dr.text((14, y0 + 5), 'GF_Seed1 flag = %d' % fl, fill=(255, 255, 255), font=big)
         dr.text((312, y0 + 2), 'seeds held: %d' % s['seeds'], fill=(255, 220, 120), font=big)
         ex = s['exit']
-        if s['changing'] or s['mode'] != 4: exs, col = 'FIRED / map change', (255, 120, 120)
+        if ex: self.excol = ex['col']
+        if s['changing'] or s['mode'] != 4: exs, col = 'FIRED', (255, 120, 120)
         elif ex is None: exs, col = 'none', (170, 170, 170)
-        elif ex['paused']: exs, col = 'stored, PAUSED (talk)', (255, 200, 80)
-        else: exs, col = 'stored (waiting)', (120, 220, 255)
+        elif ex['paused']: exs, col = 'stored, PAUSED', (255, 200, 80)
+        else: exs, col = 'stored', (120, 220, 255)
         m = MAPS.get(tuple(s['map'][:2]), str(s['map'][:2]))
-        dr.text((6, y0 + 40), 'map %s   Mario %s   exit->mac_03: ' % (m, ACT.get(s['act'], s['act'])), fill=(230, 230, 230), font=mid)
-        w = dr.textlength('map %s   Mario %s   exit->mac_03: ' % (m, ACT.get(s['act'], s['act'])), font=mid)
+        lab = '%s | %s | enc %s | exit->%s: ' % (m, ACT.get(s['act'], s['act']), ENC.get(s['enc'], s['enc']),
+                                                       EXIT_TO.get(self.excol, self.excol))
+        dr.text((6, y0 + 40), lab, fill=(230, 230, 230), font=mid)
+        w = dr.textlength(lab, font=mid)
         dr.text((6 + w, y0 + 40), exs, fill=col, font=mid)
         boxes = ','.join(p[1].replace('0x400', '') for p in s['pr']) or '-'
         btn = ''.join(n for bit, n in ((A, 'A'), (Z, 'Z'), (B, 'B')) if s['b'] & bit) or '-'

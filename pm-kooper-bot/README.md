@@ -4295,3 +4295,135 @@ Back in mac_02, Bub-ulb says 00A6 and key items hold one seed. If A is pressed o
 - `videos/seed_bubulb_0087_walk.mp4`: re-rendered with audio and the same caption bar.
 - `seed_av.py` renders them: Glide64 frames from Xvfb, paced by the COP0 clock, and `audcap.so` audio through `M64P_AUDIO` / `AUDCAP_FILE`.
 - Build `audcap.so` with `gcc -O2 -shared -fPIC -o audcap.so audcap.c -I../mupen64plus-core/src/api`.
+
+## Toad Town (mac_02): Bub-ulb Magical Seed dupe with LZS and text storage combined, no result
+
+The runner asked for "the LZS method with the text as seen in my video": a stored sign box on screen plus a stored exit while talking to Bub-ulb. **Verdict: it does not dupe, in any order.** No sign, box or text storage can un-pause the stored exit during the talk. The talk only ends (and resumes the exit) after `Set(GF_MAC02_Gift_MagicalSeed1)`. Also, the two storages can't be carried together with real inputs: every LZS jump is an A press, and A closes the stored one-page sign box.
+
+**Real text storage in JP:** still not reproduced. In (ii) and (iii) below, the stored box is **forced**, and labelled as such: one RAM write of 1 to `D_802DB264` (0x802DB264) while the sign box is open. That is exactly what a second box finishing its close does. The sign script returns, gives input back, and leaves its box on screen with nothing waiting on it, which is the clip's state. Everything else is real inputs.
+
+**Why nothing can resume the exit mid-talk** (decomp):
+- The exit script is paused by `suspend_all_group(EVT_GROUP_FLAG_INTERACT)` at conversation start. Only `resume_all_group` clears the pause.
+- The callers that resume INTERACT are:
+  - conversation end;
+  - `set_time_freeze_mode(NONE)`: menus, pause, item use, partner switch, Goombario's `TattleEnd`, hidden panel, save block, heart block;
+  - battle;
+  - `ResumeGroup`.
+- Sign scripts (`EVS_OnInspect_StreetSign`, `EVS_ReadSign`) only do `DisablePlayerInput` + `ShowMessageAtScreenPos`. They never suspend or resume anything. A stored box only writes `D_802DB264`.
+- **JP-only bug found on the way.** In JP, `SelectTattleMsg` returns without setting -1 when Goombario is not grounded. The tattle script then runs `TattleEnd` → `set_time_freeze_mode(NONE)` → `resume_all_group(INTERACT|MENUS)` at once.
+  - It still can't be used here. C-down needs `inputDisabledCount == 0`, action ≤ RUN, and `!is_starting_conversation()` (`check_input_use_partner`).
+  - The conversation also calls `partner_disable_input`.
+  - So it can only run before the talk's suspend, never after it.
+
+### Ordering (i): exit stored first, then read the sign (real inputs)
+
+**Setup:**
+- `seed_lzs_text_sign.py route` stores deilis (the south exit) from entry 3. It LZS-jumps 27 times, 398 frames, all the way to the street sign on the sidewalk, (−73, 20, −184), with the exit still stored (`data/seed_lzs_sign_route.json`).
+- `test` / `test2`: 24 landing spots × A delays × sticks, plus 1,404 last-jump variants.
+
+**What happens:**
+- **A on the frame after landing does not read the sign.** `curInspect` becomes 12 (the sign), but `touchingWallTrigger` is 0 because the landing frame had a neutral stick. So `check_input_jump` jumps (LZS continues), and the sign trigger then fails `phys_can_player_interact` (action JUMP).
+- **To read it, Mario must be IDLE, WALK or RUN** (`phys_can_player_interact`), on the frame after the A press. Those are the same states that `can_trigger_loading_zone` accepts, and `update_triggers` / `update_scripts` run in that order every frame. So the sign condition is a subset of the exit condition.
+- **The best real case** (9 of 1,404 runs read the sign):
+  - **frame −1:** land with the stick into the sign. Mario is WALK.
+  - **frame 0:** A. In `update_scripts`, the stored exit sees WALK and fires (GotoMap, game mode 5). The A sets `curInspect` = 12.
+  - **frame +1:** the sign script starts and box 0x20018D opens during the fade. The map load then clears it.
+- **In all other runs**, the exit fired first and no sign was read. **A sign can never be read with an exit stored.**
+
+**Video:** `videos/seed_lzs_text_exit_then_sign_real.mp4` (real inputs).
+
+### Ordering (ii): text storage first, then LZS to Bub-ulb
+
+**Setup** (`seed_lzs_text_storage.py`; the stored box is forced, see above):
+- Read the street sign (A).
+- On frame 6, write `D_802DB264` = 1. The sign script ends, input is back, and the box stays up.
+- Walk to (0, 595) with no buttons, store deilis with a jump, then greedy LZS to Bub-ulb (4 jumps) and talk (`data/seed_lzs_text_storage_route.json`).
+
+**Timeline:**
+
+| frame | event |
+|---|---|
+| 0 | A at the sign |
+| 1 | sign script, box 0x20018D |
+| 6 | forced close write |
+| 7 | count 0 |
+| 8 | Mario runs with the box up |
+| 198 | the store jump's A closes the stored box (no script waits on it) |
+| 209 | landed with the exit stored |
+| 268 | talk |
+| 269 | exit PAUSED |
+| 451 | AddKeyItem |
+| 507 | Set, flag 1 |
+| 508 | conversation ends, exit resumed |
+| 509 | exit fires (mac_03, flag 1, one seed) |
+
+The LZS needs at least 6 A presses (store, 4 jumps, talk). B held also advances a waiting box, and Z/spin, walking and running fire the exit. So no input keeps a one-page box alive through an LZS.
+
+**Video:** `videos/seed_lzs_text_storage_forced_box.mp4`.
+
+### Ordering (iii): the sign script still alive during Bub-ulb's talk (forced)
+
+**Can't be done with real inputs:**
+- A live sign script holds +1 on the input-disable count, so Mario can't start a talk.
+- During the talk, `curInspect` can't be set: `phys_check_interactable_collision` returns nothing while input is disabled.
+- The sign is about 700 units from Bub-ulb.
+
+**Forced test:** `seed_lzs_text_talk.py timeline sign:T` writes 12 into `gCollisionStatus.curInspect` on talk frame T. The real `EVS_OnInspect_StreetSign` then starts mid-talk; this works only while Mario is IDLE, after the got-item popup at frame 168. Each row below is one run (T, then any forced close frames):
+
+| run | sign script | sign box | input count | 0087 | Set (flag 1) | talk end, exit resumed | exit fires |
+|---|---|---|---|---|---|---|---|
+| T = 170 | starts f170, ends f182 | closes on the next A | 2 at f170 → 1 at f181 | opens f183 | f239 | f240 | f241 |
+| T = 200 | starts f200 | closes f211 | → 1 at f213 | released f213 | f213 | f214 | f215 |
+| T = 200, close at 204 | starts f200 | stays up | | released f205 | f205 | f206 | f207 |
+
+The sign script is not paused (it is created after the suspend). It never touches the exit's PAUSED bit. Its `DisablePlayerInput(false)` lands on the same frame as the Set.
+
+### Brute force: LZS talk + stored-box closes (forced) + sign mid-talk (forced)
+
+`seed_lzs_text_talk.py brute` runs from `lzs_talk_ready.st` and from `lzs_talk_ready_bombette.st` (the same route replayed from `mac02_e3_bombette.st`). The flagged outcomes are:
+- the exit un-paused or fired after AddKeyItem but before the Set;
+- the conversation ending before the Set.
+
+| | variants | runs per partner | flagged |
+|---|---|---|---|
+| one stored-box close | every frame 1–259 × A every 4/6/8/12/16 frames × 4–6 phases (no-storage baselines included) | 5,720 | 0 |
+| two closes | (c1, c2) on a 6×9-frame grid × A every 6/8/12 | 1,935 | 0 |
+| sign mid-talk | T = 150–244 × A periods, ± one close 1/3/8 frames later | 1,900 | 0 |
+
+Totals:
+- **9,555 runs per partner (19,110 in all), 0 flagged.**
+- 8,723 per partner ended with flag 1 and 1 seed.
+- The other 832 were A-every-16 runs cut off at frame 330, still in 0087 with the exit paused. They were rerun with 600 frames (`brute WHO 16`, 1,420 runs per partner): all ended with flag 1 and 1 seed, 0 flagged.
+
+**Baseline timeline** (`timeline base`, real inputs, A every 8 frames):
+
+| frame | event |
+|---|---|
+| 1 | encounter 4, count 1, exit stateFlags 0x23 (PAUSED) |
+| 168 | IDLE |
+| 183 | AddKeyItem, 0087 |
+| 237 | 0087 closed |
+| 239 | Set |
+| 240 | conversation end; the paused-script count goes 1 → 0, which is the only resume in the whole talk |
+| 241 | GotoMap |
+
+`gTimeFreezeMode` stays 0 throughout.
+
+**With the stored box closing as 0087 opens** (`timeline box0087`, the clip's timing):
+
+| frame | event |
+|---|---|
+| 183 | AddKeyItem |
+| 184 | forced close |
+| 185 | Set |
+| 186 | conversation end, resume |
+| 187 | exit fires, with 0087 still on screen and flag 1 |
+
+This is the closest case: the exit fires 2 frames after the Set.
+
+**Video:** `videos/seed_lzs_text_box0087_forced.mp4`.
+
+**Files:**
+- `seed_lzs_text_lib.py`: per-frame watch of the exit stateFlags, the sign script, `gTimeFreezeMode`, the paused-script count and `curInspect`; greedy LZS router.
+- `seed_lzs_text_sign.py`, `seed_lzs_text_storage.py`, `seed_lzs_text_talk.py`.
+- `seed_lzs_text_video.py`: videos via `seed_av.py`. The caption bar now also shows the encounter state and the stored exit's destination.
