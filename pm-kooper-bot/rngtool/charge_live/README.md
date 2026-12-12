@@ -7618,6 +7618,58 @@ T6's 4.6 s Strategies-screen hold (v253: 48 states at 73-81% until 87%). **The v
 Test: `test_v267_ub.js [14:20 log]` (the log's numbers; the bolt replan inside the freeze kept, v266's move with __boltReplanFree, a
 replan 4 s off unchanged).
 
+## v268 (Ultra Boots Final Bowser): 12-12 14:31's 3 cap; the page's lag at presses; presses read across picture gaps
+
+**14:31 on v267 ("insane to lose it to a 3 cap lol").** Page t = video s x 1000 + 57730 (the T6 Charge menu's bar hide, 159563, on video
+frame 101.833 s; the page clock on screen agrees).
+
+| Turn | Charge -> lock | lock -> plan | press | result |
+|---|---|---|---|---|
+| T1 | 10.3 s (full search 7.9 s) | skip 413 | -0.73 | Bowser missed |
+| T2 | 3.0 s (narrowed, carried) | | -1.67 | ok |
+| T3 | - | | -0.16 (plan kept through a bolt read: v267's freeze) | ok |
+| T4 | 3.3 s (narrowed, carried) | | +0.24 (v267's freeze again) | ok |
+| T6 | 3.2 s (narrowed) | 5.2 s held (v253) | -0.06 | dodged (pLucky 0.75) |
+| T7 | - | look-ahead 988 at 181.0 s (v266 horizon set there) | read -0.57 across a 200 ms gap; the video's close 83 ms before the page saw it: **about -0.06** | **3 bounces** |
+
+**The 3 cap was T7, and the page's own numbers said it should not happen.** The plan: 988 with the one-frame-later Power Bounce (pbD 1,
+FB2_UB_PB), a 2-frame window, 69% with the press spread, 99.99% with a perfect press, on 16 states. The press: on the beeps, A on video at
+134.583 s, the target screen gone 12 video frames later (as every earlier T7, 11-13), so about -0.06 on the planned frame - inside the window.
+The v266 horizon was set at 988 and never in play (no fb2T7HorizonKept / Off): the 30-point bar did not matter. The T7 bolt reads matched the
+states (five of six reads had matching states, one none). So either T6's lock or the frame the game drew the bounces on was not what the page had:
+T6's narrow pick 0a027d37 (3864) passed the runner-up test only on its +1 placement, at 2252 (just over CHG_MIN), and v187 then moved it back
+to the 0 placement where it had none (the logged ratio 1.8 is the floor); and FB2_UB_PB (v264, medium confidence) has since been followed by
+6 / 6 / 6 / 7 / 3 bounces on reads of +1.45 / +0.19 / -0.32 / +1.35 / -0.06. The stored T6 capture does not lock when replayed (its WebP
+pictures: best 1515), so neither can be settled from this log. Not changed: a seed watch on a T7 would settle FB2_UB_PB, and stricter T6
+checks would bring back 13:33's 4.8 s full-search check.
+
+**The lag (the runner: "the page still lags too much").** Over the five logs (12:34, 12:39, 13:33, 14:17, 14:31): 12-14 long tasks (150 ms+)
+each, 2.1-3.2 s in all, the longest 208-977 ms. The top cause on four of five: a bolt read finishing ("longTask after boltOnset", 105-571 ms:
+its pictures scored and the states weighed on the page's thread). The setup check's late pictures were there before any search on 14:31 (18% over
+20 ms, 170 dropped in 18 s, checked 0.3 s before T1's Charge): that part is the browser / capture, not the page's work. Searches run in workers
+(chgcpu 0: cores - 1; the T2 / T4 refine 3, the share workers 2); Settings "cpu 2" is the capture's own. **The presses:** six of the judged
+presses were read across a picture gap (13:33 T1 183 ms, 14:17 T1 100 ms, 12:39 T7 166 ms, 14:31 T7 200 ms, three Do Nothings 67-83 ms), and
+three of the four big ones had a bolt read finish right before the close. **Fix (fbbolt_live.js):** a bolt read completed from 1.5 s before a
+plan's press to 1.2 s after it is held (`boltReadHeld`) and read after that on the same step (`boltReadResumed`); if the press moved the route on,
+it is dropped (no replan could use it there: fbbReplan needs 1.5 s). Synthetic load (test_v268 3: a 300 ms read 0.5 s before a press): the
+longest frame gap in the press window 309-313 ms on v267, 17-19 ms on v268 (the read runs after the press). `window.__boltNoQuiet`: v267.
+
+**The judge (the runner: "incorrect when evaluating my input, at times").** Against the videos: 14:31 T7 read -0.57 "works" (video about -0.06,
+in the window); 12:34 T7 +1.45 and 14:17 T7 +1.35 shown ✗ "fails" with 6 and 7 bounces (outside the planned 2-frame window, not a miss);
+13:33 T1's skip +4.74 across 183 ms (the label already said uncertain, 0.3-4.7); v264's 12-10 T7 +1.96 "fails" (the video 984.46). The page's
+timestamps are right where the pictures are steady (the bar hides line up with the videos to a video frame); the wrong verdicts are the gap
+reads and the window wording. **Fixes (page_template.html pressShow / the % tile):** a press read across a picture gap (closeTimingNote, over
+45 ms) can be anywhere within half the gap: when the window's table turns inside that range the press is "uncertain: a N ms picture gap"
+(neither hit nor missed, `pressShow.unc`), not a verdict (`window.__pressGapFirm`: v267); a press outside the window with no frame chance to
+show says "outside the planned window" instead of "you hit" with a ✗.
+
+**High Caps** builds from this template and charge_live: its next build picks up the held bolt reads (Final Bowser phase 2) and the gap-aware
+press tile (its press readout uses pressShow / the % tile only where it shows the engine's plan; its own hc press readout - hcPressErr - is
+separate and may want the same "uncertain across a gap" rule).
+
+Test: `test_v268_ub.js [14:34 log]` (the log's numbers; the judge across a gap, firm (v267), no gap, a small gap inside a wide window; a bolt
+read held and resumed, dropped over a step change; the synthetic load).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

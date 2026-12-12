@@ -109,8 +109,17 @@ function fbbChargeDue() {
   if (z.turn === 'fb2_k') return !(typeof FB2 !== 'undefined' && FB2.on);      // T6 / the backup T7 before its Charge's lock
   return false;                                                                // a lever step, the Peach Beam, T7 / T8's Power Bounce
 }
+/* v268 (the runner: "the page still lags too much"; the 12-12 logs: of the presses read across a picture gap - 13:33 T1 183 ms, 14:17 T1 100 ms,
+ * 12:39 T7 166 ms - each had a bolt read finish just before it, its scoring and weighing a 105-571 ms task on the page's thread ("longTask
+ * after boltOnset", the top long-task cause on four of the five logs), so the close of the target screen fell into the gap and the press was
+ * read only to about +-3 frames): a bolt read completed from FBB_QUIET_PRE before a plan's press to FBB_QUIET_POST after it is held and read
+ * once that is over (no replan could use it there: fbbReplan needs 1.5 s), on the same step; if the press moved the route on, it is dropped.
+ * window.__boltNoQuiet: v267 */
+const FBB_QUIET_PRE = 1500, FBB_QUIET_POST = 1200;
+function fbbPressQuiet(now) { if (window.__boltNoQuiet || typeof st === 'undefined') return false; const P = st.plan; return !!(P && P.tPress && !P.stopped && now > P.tPress - FBB_QUIET_PRE && now < P.tPress + FBB_QUIET_POST); }
 function fbbFrame(t, present) {
   if (window.__noBoltRead) return;
+  if (FBB.defer && !fbbPressQuiet(performance.now())) { const D = FBB.defer; FBB.defer = null; if (D.step === routeStep) { slog('boltReadResumed', { kind: D.C.kind, heldMs: Math.round(performance.now() - D.t) }); fbbRead(D.C); } else slog('boltReadDrop', { kind: D.C.kind, why: 'held over a press that moved the route', got: D.C.pics.length }); }
   const ck = fbbClock(t); if (!ck) return;
   let bt = false; if (!present && ck.k === 'fb14') { const W = fbbBtWin(), F = Math.round(ck.F); bt = !!W && F >= W[0] && F <= W[1]; }
   const moving = present && fbbCamMoving(ck);     // v135: Bowser's turn moves the camera
@@ -123,7 +132,7 @@ function fbbFrame(t, present) {
     if (busy || ck.k !== C.k) { slog('boltReadDrop', { kind: C.kind, why: moving ? 'camera moving' : busy ? 'menu closed' : 'clock changed', got: C.pics.length }); FBB.col = null; return; }
     const F = Math.round(ck.F), nf = FBB_KINDS[C.kind].nf;
     if (F > C.Fon && !C.pics.some(p => p.F === F) && C.pics.length < nf) C.pics.push({ F, m: fbbGrab() });
-    if (C.pics.length >= nf || F > C.Fon + nf + 3) { FBB.col = null; fbbRead(C); }
+    if (C.pics.length >= nf || F > C.Fon + nf + 3) { FBB.col = null; if (fbbPressQuiet(performance.now())) { FBB.defer = { C, step: routeStep, t: performance.now() }; slog('boltReadHeld', { kind: C.kind, msToPress: Math.round(st.plan.tPress - performance.now()) }); } else fbbRead(C); }
     return;
   }
   if (busy) { FBB.det = {}; FBB.base = null; return; }

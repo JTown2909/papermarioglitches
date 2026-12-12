@@ -12,7 +12,7 @@ const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4d
   ok(await E('VERSION') >= 'v156', 'page version v153');
   const r = JSON.parse(await E(`(() => { const out = {};
     const st = (h, f) => { FB14.hitT = h; FB14.freshT = f; return fb14AfterHitFull(); }; out.af = [st(null, 0), st(5000, 1000), st(5000, 6000)]; FB14.hitT = null; FB14.freshT = 0;
-    const src = chgSolve.toString(); out.noStream = /if \\(SW && noStream\\)/.test(src) && /!SW && !cands && !E && !noStream/.test(src);
+    const src = chgSolve.toString(); out.noStream = (/if \\(SW && noStream\\)/.test(src) || /SW && noStream && !SW\\.histOnly/.test(src)) && /!SW && !cands && !E && !noStream/.test(src);     // v265: the history pass first after a hit (fbStreamHistFirst), the whole window still skipped
     const T = window.__tot, n0 = T.SLOG.length; FB14.holdRefine = { turn: 4, t: performance.now() }; fbbRead({ k: 'fb14', kind: 'sky', pics: [{ F: 1 }, { F: 2 }, { F: 3 }] }); FB14.holdRefine = null;
     out.drop = T.SLOG.slice(n0).filter(e => e.ev === 'boltReadDrop').map(e => e.why);
     out.cap = /if \\(turn === 4\\) FB14\\.states = fb14Cap\\(fb14WaveSplit\\(FB14\\.states\\)\\)/.test(fb14Lock.toString());
