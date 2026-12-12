@@ -7838,6 +7838,40 @@ as the video has it, the practice-menu hide, the move on Goombario's T1 Charge, 
 with `__fbnbV268`, and the menu-after-Bowser rule alone; 3. the picker; 5. the carried window across a break; 6. the 12-09 14:52 shape
 (README v261's table); 4. Ultra Boots. test_v261 / test_v262 skip: their logs are no longer on this machine.
 
+## After v270: 12-12 16:35 (Ultra Boots T4 hit on a 70% plan) - checked against the seed watch, no page change
+
+T4 locked the right seed (17bc07d0, carried, 3.5 s after the Charge) and then planned four times: 1855 (58%), 2081 (71%), 2206 (63%), 2360
+(70%). The first three were stopped: 1855 when the doubt jumped to 0.91 (fresh states added after the joint), 2081 when a re-score fell
+to 0% 0.67 s before its press, and 2206 at 29%. The runner pressed 2360's beeps (read 2359.91, -0.09) and Bowser's wave hit, 21 s after
+the lock. The watch (decoded from video frame 1500) follows one stream. The T4 capture replayed as a lock holds the lineage the watch
+follows (phases 34 / 114, coin 1715, at prior rank ~3600-4100 of 11664). On it, 1854-1858, 2078 / 2079 / 2081, 2204 / 2206 / 2207 and 2359-2361
+are wave misses; 2355 / 2356 / 2358 are wave hits. So the first three plans were real misses, and the press landed 2-5 frames before its
+reading (the v233 / v246 direction). The live state list was not in the log, so which evidence took the true lineage out could not be
+pinned. v271 logs it.
+
+## v271 (Final Bowser T1-T4): the state list in the log at every lock, plan and plan stop (logging only)
+
+No behaviour change. `charge_live/fb14_dump.js` writes `fb14Dump` events:
+- **Lineage ids.** Each state gets an id when its lock builds it: `fb14LineId`, FNV-1a over (s, nc, f, l, ph[0], ph[1], rg, st) at the
+  lock (f = M + 61). The id is kept by every copy (`fbClone`), so Do Nothing shifts and a slam's guarded copy share it. An analysis
+  that knows the true tuple (a replay of the lock's capture, as `test_v271_ub.js` does for 16:35's T4) gets the id with
+  `window.__fb14.dump.lineId(tuple)`.
+- **When.** On fb14Lock, fb14Plan, beepsStopped, beepsCancelled, fb14Replan / Refine / ReplanMoved / ReplanNear, fb14HitFresh,
+  fb14CarryFreshIn, fb14CoinWarn, fb14NoEdge (every 2 s at most) and fb14 boltRead (every 1.5 s at most). At most 24 records a turn.
+- **What.** For each lineage alive after the weigh's cut: its id and its share of the total (`ids`: ascending LEB128 deltas, base64;
+  `q`: a byte each, round(-4 log2 share)); at most 3000 ids, with the rest counted in `nMore` / `wMore`. Also `rm`: the lineages alive in
+  the turn's previous record that are gone or fell 10x, whatever their share (the true one sat at 1e-5). Each has a reason (`rr`, `rmWhy`):
+  gone, err (too many coin errors), coin, missHit, attack, bolt, prior (an input's shift weights) or others. The reason is the factor
+  that fell most since that record. `fb14Weigh` now keeps each state's factors (S.pc coin log, S.pm, S.pv, S.pb) and multiplies them
+  in the same order as before.
+- **Cost.** At the event only typed-array copies are made (3-4 ms on 11664 states). The encoding runs on a timer outside a live plan's
+  press window (1.5 s before to 1.2 s after its press). Inside that window nothing is copied either, except for a stop, which has no
+  press left (skipped events are counted in `FB14D.skipped`). The 16:35 T4 replay's records came to ~14 KB.
+  `window.__fb14Dump = false` turns it all off.
+- `window.__fb14.dump.decode(rec)` reads a record back: { ids, share, rm: [[id, why]] }.
+
+Test: `test_v271_ub.js`.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

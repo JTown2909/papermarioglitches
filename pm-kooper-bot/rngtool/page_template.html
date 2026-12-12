@@ -1859,6 +1859,7 @@ function zwTick(now) {
 /*@include charge_live/fb14_sharew.js*/
 /*@include charge_live/fbbolt_core.js*/
 /*@include charge_live/fbbolt_live.js*/
+/*@include charge_live/fb14_dump.js*/
 /*@include charge_live/fbp1_live.js*/
 /*@include charge_live/hwcc_live.js*/
 /* v97 (the runner: "Charge; Do Nothing - Close Call"; he "didn't identify the right turn on 6"): the T6 lever is Lakilester's
@@ -2117,7 +2118,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v270';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v271';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2129,7 +2130,7 @@ const catOther = () => { const c = document.getElementById('s-cat'); return !!c 
     c.addEventListener('change', () => { try { localStorage.setItem('chargetime-category', c.value); } catch (e) {} show(); if (typeof slog === 'function') slog('category', { category: c.value });
       if (catOther() && typeof V !== 'undefined' && V.stream) { V.camOn = false; stopCam(); } });
     show(); } }
-function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); }
+function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); if (typeof fb14DumpHook === 'function') fb14DumpHook(ev, data); }     // v271: fb14_dump.js
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the
  * last event before it, so a saved log shows where the page held up (the capture and the beeps share that thread) */
 try { let nLT = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) { if (e.duration < 150 || nLT >= 400) continue; nLT++; const last = SLOG.length ? SLOG[SLOG.length - 1].ev : null; slog('longTask', { ms: Math.round(e.duration), step: routeStep, after: last }); } }).observe({ entryTypes: ['longtask'] }); } catch (e) {}

@@ -130,7 +130,7 @@ function fb14FadeW(pa, l, p1) {
 const FB14_SHROOMS = 3;
 const fbShroomLeft = S => S.shroom == null || S.shroom > 0;
 const fbShroomUse = S => { S.shroom = (S.shroom == null ? FB14_SHROOMS : S.shroom) - 1; };
-function fbClone(S) { return { rv: S.rv, shroom: S.shroom, b0: S.b0 || 0, b1: S.b1 || 0, b2: S.b2 || 0, b3: S.b3 || 0, mk: S.mk, s: S.s, nc: S.nc, f: S.f, c: S.c, ph: S.ph, l: S.l, w: S.w, resp: S.resp.slice(), ev: S.ev.slice(), wv: S.wv, prev: S.prev, lv: S.lv, rg: S.rg, out: Object.assign({}, S.out), sh: S.sh.slice(), from: S.from, key: S.key, lw: S.lw, err: S.err, tag: S.tag, ca: S.ca && Object.assign({}, S.ca), wb: S.wb, p1: S.p1, p1m: S.p1m, gd: S.gd, pbn: S.pbn, dm0: S.dm0, pbgo: S.pbgo, pbk: S.pbk, aiF: S.aiF, gd2: S.gd2 }; }
+function fbClone(S) { return { rv: S.rv, shroom: S.shroom, b0: S.b0 || 0, b1: S.b1 || 0, b2: S.b2 || 0, b3: S.b3 || 0, mk: S.mk, s: S.s, nc: S.nc, f: S.f, c: S.c, ph: S.ph, l: S.l, w: S.w, resp: S.resp.slice(), ev: S.ev.slice(), wv: S.wv, prev: S.prev, lv: S.lv, rg: S.rg, out: Object.assign({}, S.out), sh: S.sh.slice(), from: S.from, key: S.key, lw: S.lw, err: S.err, tag: S.tag, ca: S.ca && Object.assign({}, S.ca), id: S.id, wb: S.wb, p1: S.p1, p1m: S.p1m, gd: S.gd, pbn: S.pbn, dm0: S.dm0, pbgo: S.pbgo, pbk: S.pbk, aiF: S.aiF, gd2: S.gd2 }; }
 function fbNew(o) { return Object.assign({ resp: new Uint8Array(64), ev: [], wv: -1e9, lv: -1e9, rg: 0, prev: null, out: {}, sh: [], lw: 1, err: 0, b0: 0, b1: 0, b2: 0, b3: 0 }, o); }
 function fbEv(S, e) { let i = S.ev.length; while (i > 0 && S.ev[i - 1].f > e.f) i--; S.ev.splice(i, 0, e); }
 const mod20 = f => ((f % 20) + 20) % 20;
@@ -538,6 +538,7 @@ function fb14Lock(res) {
   // open turn, so T4's wave hit was never read, no "Route off", and the Peach Beam was taken: the watch keeps what it saw)
   // v98: the T2 lock's states kept (T3's re-lock on the stream from here when the carry dies or is contradicted on T3)
   if (turn === 2) { FB14.snap2 = { states: FB14.states.slice().sort((x, y) => y.w * (y.lw || 1) - x.w * (x.lw || 1)).slice(0, FB14_SNAP).map(fbClone), M }; FB14.relock = null; FB14.relockTried = false; FB14.wide = false; }
+  if (typeof fb14IdAll === 'function') fb14IdAll(turn);     // v271: lineage ids for the state records (fb14_dump.js)
   slog('fb14Lock', { turn, M, how, hyps: H.hy.length, n: H.n, fits: FB14.n0, states: FB14.states.length, best: Math.round(H.best), a: (H.a >>> 0).toString(16), ms: { check: Math.round(tL1 - tL0), build: Math.round(performance.now() - tL1) }, stream: res.stream ? res.stream.steps : undefined });
   FB14.decide = { t: performance.now(), turn };      // v91 (logs B, E, F): every lock ends in a plan or a logged "No edge" (fb14Frame's watchdog)
   { const s1 = fb14Step(); if (s1 && s1.fb14 === 1 && s1.fb14role === 'charge') { const c1l = RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'lever'); if (c1l >= 0) { slog('fb14StepByLock', { from: routeStep, to: c1l }); setStep(c1l); } } }
@@ -1213,10 +1214,12 @@ function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (
   let mx = 0, tot0 = 0; const out = [], cnt = { fire: 0, cls: 0, bolt: 0 }, bolts = !noV && FB14_BOLT_D != null && FB14.bolts.length ? FB14.bolts.map(t => fbPic(t) - FB14_BOLT_D) : null, useV = !noV && (bolts || Object.keys(FB14.atk || {}).length);
   const Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
   for (const S of FB14.states) {
-    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, fireF.length ? inFire : null, null, null, nlo, nhi); let lw = Math.exp(na * lLm + nb * lLf + nc * lPm), err = nb + nc;
-    if (FB14.missed) for (const k in FB14.missed) { const o = S.out[k]; if (o && (o.off || (o.v != null && !o.miss))) { lw *= FB14_MISSW; err++; } }
-    if (FB14.hits) for (const k in FB14.hits) { const o = S.out[k]; if (o && (o.off || (o.v != null && o.miss))) { lw *= FB14_MISSW; err++; } }   // v129: Bowser was seen to hit that turn   // v86: Bowser was seen to miss that turn
-    if (useV) lw *= fb14V100(S, h, null, cnt) * (bolts ? fb14BoltLik(S, h, bolts, cnt) : 1);     // v100: Bowser's attacks; v103: the lightning (soft)
+    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, fireF.length ? inFire : null, null, null, nlo, nhi); const lc = na * lLm + nb * lLf + nc * lPm; let lw = Math.exp(lc), err = nb + nc, mh = 0;
+    if (FB14.missed) for (const k in FB14.missed) { const o = S.out[k]; if (o && (o.off || (o.v != null && !o.miss))) { lw *= FB14_MISSW; err++; mh++; } }
+    if (FB14.hits) for (const k in FB14.hits) { const o = S.out[k]; if (o && (o.off || (o.v != null && o.miss))) { lw *= FB14_MISSW; err++; mh++; } }   // v129: Bowser was seen to hit that turn   // v86: Bowser was seen to miss that turn
+    // v271 (logging only, fb14_dump.js): each factor kept on the state for the stop records (S.pc coin log, S.pm miss / hit count, S.pv / S.pb)
+    let pv = 1, pb = 1; if (useV) { pv = fb14V100(S, h, null, cnt); pb = bolts ? fb14BoltLik(S, h, bolts, cnt) : 1; lw *= pv * pb; }     // v100: Bowser's attacks; v103: the lightning (soft)
+    S.pc = lc; S.pm = mh; S.pv = pv; S.pb = pb;
     S.lw = lw; S.err = err; if (err > FB_MAXERR) continue; out.push(S); mx = Math.max(mx, S.w * lw);
   }
   const keep = out.filter(S => S.w * S.lw >= mx * ZW_CUT), sum = keep.reduce((a, S) => a + S.w * S.lw, 0);
