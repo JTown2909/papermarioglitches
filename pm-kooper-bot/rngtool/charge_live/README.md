@@ -7702,6 +7702,44 @@ video 102.600 s). The A presses from the input display: T4 74.883 s, T6 107.917 
 
 Nothing changed in the page. `test_t7_cases.js` (diagnostic, ~3 min) keeps the six cases.
 
+## After v268, emulator: the T6 -> T7 model on the runner's route checked in the emulator (no page change)
+
+The two short T7s in a row (14:31 3, 14:49 4, both on ~100% plans with on-time presses) asked whether the page's T6 -> T7 model is wrong on
+the runner's route. Before this it had been checked in the emulator only with Lakilester KO'd (fb2_route README section 2, 48/48 Power
+Bounce rolls); on the runner's route (T4's wave blocked, Lakilester alive, his Do Nothing the T6 lever) v97's Power Bounce inputs never
+reached the move, so that part had never been run.
+
+**The state.** `make_states.sh` (BUILD=0; the debug core built separately: `mupen64plus-core-dbg`, DEBUGGER=1, from a clean `_obj`) gives
+the phase 2 T1 menu; `fb2_route/t6dn_log.py build` plays T1-T5 (each lever on the first wait that makes Bowser miss, T4's wave guarded,
+T5 Peach Beam) to T6's menu. DIAGNOSTIC writes, setup only: Mario 10 HP and Bowser 80 HP and gRandSeed at the T1 menu (t6dn_log.py),
+gRandSeed at the T6 menu (t7trace.py). On builds 1234abcd, 2345bcde and 5eed0fb2 Bowser's T5 left the Jump menu unselectable at T6
+("今はえらべないぞ"); a1b2c3d4's did not (Mario 2 HP at T6, Lakilester up, 12 jump charges after the T6 Super Charge, the build's first
+Power Bounce hit 13 - the console's is 15).
+
+**The runs (`fb2_route/t7trace.py`, debug core: every rand_int by caller).** T6 Super Charge, the popup left alone, Lakilester's Do
+Nothing on the first frame the Strategies menu allows (confirm + 214), Bowser's turn to the T7 menu, then the Power Bounce with the
+target A 0 / 13 / 27 / 300 / 700 frames after the menu (the bounces' A on each rhythm frame). Seeds written at the T6 menu: e2dd064d,
+0a027d37, 13572468 (the console seeds are the rays' seeds, not T6 menu seeds: these only make three different T6 turns).
+
+- **Every draw is a kind the model has.** Between the rays (frame 60) and the T7 menu: the bolts, the coin, the step, Bowser's AI
+  (4 draws on P + 13), the Close Call test; on the target screen (up to 700 frames, ~23 s) only the bolts, the coin and the step; in the
+  Power Bounce the hits' sparks (11 for 9+ damage, 10 for 5-8: the decomp's fx_firework counts) on A + 45 + 27k and the cap rolls on
+  A + 71 + 27k. Lakilester alive adds nothing; nothing appears with a long target-screen wait.
+- **`fb2_route/t7check.py` (t6model.sim, the python model the page was ported from):** Bowser's AI frame, the Close Call value and the
+  T7 menu frame exact on all three runs once Body Slam is ruled out after T5's Body Slam (as the page's slamOk does), and every cap roll
+  exact on all 9 Power Bounces (one after a hit and the Life Shroom).
+- **The page's own `fb2PB` (`fb2_route/t7js_prep.py` + `test_t7_emu_pb.js`):** from the T7 base frame's seed, the next coin and the
+  lightning phases fitted to the logged bolts, it gives the emulator's bounce count on all 12 Power Bounces (3 to 6 bounces).
+
+**So the model is right; the failures are in what the page feeds it.** On console the state the page carries from T6 is placed on its
+clock by the T6 trigger picture (FB2_UB_D0, v258) and the presses by the screens' closes (FB2_UB_PB, v264): a 1-2 frame error there
+from run to run would leave every number on the page self-consistent ("99.9%", "+0.4 in the window") and still miss the game's 6-bounce
+frames on a 2-frame window - which is what the six console T7s look like (no single offset fits them all: test_t7_cases.js). The
+emulator cannot measure that (it has no capture); a console T7 with the fp seed watch on screen (tools/seed_ocr.py, as on 12-07 17:09)
+gives the true T6 seed frame and the true target A frame, and settles it.
+
+Not changed: the page. Kept: `fb2_route/t7trace.py`, `t7check.py`, `t7js_prep.py`, `fixtures/t7_emu_pb.json`, `test_t7_emu_pb.js`.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*
