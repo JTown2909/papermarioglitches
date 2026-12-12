@@ -7670,6 +7670,38 @@ separate and may want the same "uncertain across a gap" rule).
 Test: `test_v268_ub.js [14:34 log]` (the log's numbers; the judge across a gap, firm (v267), no gap, a small gap inside a wide window; a bolt
 read held and resumed, dropped over a step change; the synthetic load).
 
+## After v268: 12-12 14:49 (4 bounces on a 99.9% T7) - checked, no page change
+
+The runner: "turn 4 analysis must have been off. it was more than 2 frames and still a 100% wave miss worked. turn 6 was off by 0.6s but
+worked? a 100% plan on t7 failed and i 4 capped when i needed 6." Page t = video s x 1000 + 65662 (the T6 Charge's bar hide, 168262, on
+video 102.600 s). The A presses from the input display: T4 74.883 s, T6 107.917 s, T7 118.100 s.
+
+| Turn | Charge -> lock | plan | read | A on video - the plan's press time | result |
+|---|---|---|---|---|---|
+| T1 | 8.7 s | skip 415 | +0.27 | | Bowser's slam missed |
+| T2 | 3.1 s (carried) | 1024 (96%) | +0.36 | | ok |
+| T3 | - | 1563 | +1.34 | | ok |
+| T4 | 3.4 s (carried) | 1973, a 5-frame window 1971-1975, 95% | -1.06 | +116 ms | the wave missed |
+| T6 | 3.1 s (one state) | 166, 2 frames, 77% (100% perfect) | +0.57, "on the edge" (0.07 from where the table turns) | +135 ms | Fire Breath dodged |
+| T7 | - | 473, 2 frames, 86% (99.9% perfect), 1.7 s ahead | +0.40, no picture gap | +88 ms | hits 15, 14, 13, 12: **4 bounces** |
+
+- **T4 was judged right:** -1.06 frames on a 5-frame window; the "100%" after the press is that frame's own chance (every kept state: the wave
+  misses there), and it did. The video's A sits 19 ms earlier relative to the beeps than T6's (+116 against +135 ms): not 2+ frames off.
+- **T6 "0.6 s" is 0.6 frame** (+0.57, 19 ms), on the edge of the window: the tile said "on the edge" and 53% (the two frames' chances).
+- **T7, the second ~100% plan in a row with an on-time press and too few bounces (14:31 3, here 4):**
+  - the press: in the window, no gap, A on video +88 ms against the plan's press time (T6's +135): on time;
+  - the hits on video: 15, 14, 13, 12 - the model's first-hit damage (FB2_DMG0 15, one less a hit) and its spark draws (11 for 9+, the
+    decomp's fx_firework mapping, High Caps v20's lead) match: not the damage;
+  - the T6 seed: its capture searched in full without the carried candidates locks the same e2dd064d (q 37) at 4.03x: the seed was right;
+  - the frame convention: the six T7s re-simulated on their replayed T6 states (seed + confirm) at the read frame + k, k -3..4
+    (`test_t7_cases.js`): no single k makes the outcomes likely (12:34 6, 12:39 6, 13:33 6, 14:17 7, 14:49 4, 12-10 4; 14:31's capture does
+    not replay); 14:49's 4 needs k +3 / +4, which makes 13:33's 6 and 14:17's 7 unlikely. So FB2_UB_PB (one frame) is not the cause either.
+  - What is left: the T6 -> T7 carry (Bowser's dodged Fire Breath and the frames to T7's menu) or the bolt reads that cut 45 replayed lucky
+    Fire Breath states (79% 6+ on 473) to the live 10 (99.9%). An emulator run from e2dd064d (q 37) with T6's Do Nothing on 166 / 167 would
+    settle which; until then a T7 "99%" has given 6+ on 4 of the last 6 console runs.
+
+Nothing changed in the page. `test_t7_cases.js` (diagnostic, ~3 min) keeps the six cases.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*
