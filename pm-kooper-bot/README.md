@@ -4761,3 +4761,72 @@ So each seed costs one Sushie ride into the ring (the step still forced in this 
 the runner has a real way into the ring while riding, a second round can't start without a dock: after the dupe exit
 Mario walks (Goombario as partner, Sushie's `IsRiding` reset), so he can't arrive in a corridor riding unless Sushie is
 mounted again at water.
+
+## Every way to unbalance `PlayerStatus.inputDisabledCount` (decomp audit + JP emulator search)
+
+The runner asked for every way to get the input-lock counter (PlayerStatus+0x15) to −1 or any value that leaves input
+usable, not only Sushie's. **Result: the Sushie stale-`IsRiding` release is the only negative source found.** No
+other writer can release a lock it doesn't hold in a way reachable with normal play. Every other imbalance found goes
+the other way (a lock that is never released), which freezes Mario.
+
+**Rules that limit everything:**
+- `disable_player_input()` sets 0x2000 and does count++. `enable_player_input()` does count−− and clears 0x2000
+  only when the count lands exactly on 0 (77480.c).
+- **Every map load clears PlayerStatus** (`load_map_by_IDs` → `player_reset_data`: count 0, flags reset). The same
+  load also clears what could hold a lock across it: the script list, item entities, `WorldMenuState`
+  (`clear_world_menus`), the speech/interact prompts, and the partner state (`partner_reset_data`).
+- So **the reset-while-held route does not exist**: nothing that took a lock before a load can release it after.
+- A negative count only exists inside one room, and the seed NPC must be in that same room.
+
+### Writers of the counter (C code; `world/area_*` scripts below)
+
+| source (file: function) | take / release | can it release without a take? | verdict |
+|---|---|---|---|
+| world/partner/sushie.c: `pre_battle` / `post_battle`, `UseAbility` | ride takes 1; `pre_battle` releases if `IsRiding`; `post_battle` resumes | **yes**: a failed resume on land leaves `IsRiding` true with no lock, and the next battle's `pre_battle` releases again | **−1, works** (ghost Sushie + 1 battle + switch). README sections above. |
+| world/partner/lakilester.c: `pre_battle` / `post_battle` | `pre_battle` releases if `MountState`; `post_battle` re-takes if `MountState` | no: the resume never fails on land, and `init` clears `MountState` | balanced (decomp only: no Lakilester in this save) |
+| world/partner/parakarry.c: `pre_battle` / `post_battle` | release / re-take on the same `LockingPlayerInput` | no; `init` clears it | balanced (decomp only) |
+| world/partner/bow.c: Outta Sight, `pre_battle`, cleanup | `IsHiding` always set with the lock held | no; hiding needs count 0, and battles don't start while Bow acts | balanced (decomp only) |
+| world/partner/watt.c | never touches the counter | — | n/a |
+| world/partner/kooper.c: shell toss, `pre_battle` (clears `LockingPlayerInput`), `post_battle` re-toss | paired | no | balanced (tested) |
+| world/partner/bombette.c: blast | unconditional release at 40 frames; `pre_battle` doesn't clear `LockingPlayerInput`, and `init` doesn't either | no: the flag is only stale while `partnerActionState` is NONE, and the next blast sets it again together with its take | balanced (tested) |
+| world/partner/goombario.c: tattle, `pre_battle` (releases whenever `partnerActionState` ≠ NONE) | tattle takes, then sets USE 3 frames later; `TattleEnd` releases | negative: no (USE only exists while the tattle holds the lock). A battle in the 3-frame DELAY with no release would leave **+1** (frozen), but the DELAY check cancels on any count rise, and the tattle freezes enemies | balanced (tested) |
+| world/partners.c: partner command machine (`RESET`/`SWITCH`/`TAKE_OUT`/`PUT_AWAY`) | each state takes, then releases | no | balanced |
+| encounter.c: battle triggers (6 takes), post-battle won/lost/fled/skip/enemy-fled, conversation start/end | one take per trigger, one release per outcome | no | balanced |
+| encounter_api.c: `StartBattle`/`StartBossBattle` | take; released by the post-battle | no | balanced |
+| world/menus.c: world menu DELAY/CLOSE/UNPAUSE; state_pause.c: pause screen | nested pairs | no, but at count −1 they create the gap (input on while PAUSED) | balanced; **the gap is how the −1 becomes control** |
+| 7E9D0.c `set_action_state` (`PS_FLAG_SPECIAL_JUMP`), world/action/spin_jump.c, tornado_jump.c, jump.c landing on switch, 7BB60.c switch hit and landing | spin/tornado take with the SPECIAL flag; the next action change releases; switch landing take/release | no: counted through (spin onto a switch +1 +1 −1 +1 −1 −1 = 0); the flag is cleared with the release | balanced (decomp) |
+| world/action: use_tweester.c, use_munchlesia.c, use_spinning_flower.c | take at start, release at end | no | balanced (decomp) |
+| item_entity.c pickup; evt/item_api.c `Show*ChoicePopup` / `CloseChoicePopup` | pickup INIT/DONE; popup case 0 / `CloseChoicePopup` | only if a script calls `CloseChoicePopup` with no popup open; no such script found | balanced |
+| world/script_api/shops.c; entity/: Chest, HeartBlock, SaveBlock, ItemBlock, SimpleSpring, BlueWarpPipe (take, then map load), Plants1/2 | paired inside one function/state, or ended by a map load | no | balanced |
+| SentinelAI.inc.c (Boo's Mansion / Tubba's castle) | grab takes unless Bow acts; release if Bow hid within 3 frames, else jail (map load) | no | balanced |
+| state_map_transitions.c, state_file_select.c, state_intro.c, main_loop.c soft reset | take/release around a load or reset | no (the load resets) | balanced |
+| evt/player_api.c `DisablePlayerInput(true/false)` (scripts) | see the next table | — | — |
+
+**Scripts.** I parsed every `EvtScript` in `src/` and counted `DisablePlayerInput(true)` against `(false)`.
+- 65 scripts have more releases than takes **as written**. Almost all are If/Switch branches that each release
+  once, or "defeat" scenes after a boss battle whose lock was taken by the scene that started it (e.g. the Jr. Troopa
+  and Goomba King defeats, the isk stairs flips, the kpa_134 water levels).
+- None of them is in a seed room. mac_02, mim_04, iwa_02 and jan_03 have no script with more releases than takes.
+  So none can make the −1 next to a Bub-ulb, even where a release-twice path might exist.
+- The opposite mistake (a script killed between its take and release) leaves +1. It only happens through a map load
+  (which resets) or the battle that kills a partner ability script (which `pre_battle` handles).
+
+### Emulator search (JP, mim_04, real inputs from inside the ring)
+
+Two searches started from the end of the dupe (2 seeds, count 0) with Goombario, Kooper, Bombette or Sushie as the
+partner:
+
+| search | what it covers | result |
+|---|---|---|
+| `ff_fuzz.py` (`data/ff_seed/fuzz.jsonl`) | 320 episodes × 1500 frames (~480k frames). Random input segments: run at the Fuzzy (battles run as Run Away, sometimes switching partner), stick, A, B, Z, C-down, C-left/C-right menus closed with B, Start then Start with or without A in the close gap. Flags any frame with count < 0, or count > 0 for 90 calm field frames. | **0 negative, 0 stuck** |
+| `ff_targeted.py` (`data/ff_seed/targeted_*.jsonl`) | per partner, C-down / A / B / Z pressed when the Fuzzy is within D = 20–140 units (on that frame or the next), then Run Away. Overlaps the ability or action with the battle start, including Goombario's tattle DELAY, Kooper's toss and Bombette's blast. | **0 negative**: the minimum count over all 416 runs is 0 |
+
+### Where else the Sushie method could work (not tested)
+
+- The −1 must be made in the seed NPC's room.
+- **iwa_02 (Mt. Rugged, Magical Seed 2)** has enemies next to its Bub-ulb (Clefts, a Monty Mole) and **no forest
+  gates**. A Sushie ridden on land into iwa_02 through a walk exit would not hit the gate problem. Getting her there
+  riding is untested: Mt. Rugged is reached by the train, not a walk exit.
+- jan_03 (Jade Jungle, Seed 4) and mac_02 have no enemies.
+
+**Video:** none, because no new working source was found.
