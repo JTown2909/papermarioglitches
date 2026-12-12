@@ -4427,3 +4427,102 @@ This is the closest case: the exit fires 2 frames after the Set.
 - `seed_lzs_text_lib.py`: per-frame watch of the exit stateFlags, the sign script, `gTimeFreezeMode`, the paused-script count and `curInspect`; greedy LZS router.
 - `seed_lzs_text_sign.py`, `seed_lzs_text_storage.py`, `seed_lzs_text_talk.py`.
 - `seed_lzs_text_video.py`: videos via `seed_av.py`. The caption bar now also shows the encounter state and the stored exit's destination.
+
+## Toad Town (mac_02): Bub-ulb seed with REAL Toad + sign text storage, then LZS (runner's order), no result
+
+The runner's correction: the text storage has to be made the way their clip makes it, from **an NPC and a sign together**, and only then comes the LZS to Bub-ulb. I redid it with real JP text storage made like that. **Verdict: still no dupe.**
+- Real Toad + Signpost text storage works in JP.
+- The stored box does survive the LZS to Bub-ulb.
+- At Bub-ulb it even reproduces the clip's shifted conversation.
+- But the stored exit stays PAUSED for the whole talk. It fires 2 frames after `Set(GF_MAC02_Gift_MagicalSeed1)`, with the flag already 1. That held in every run, with Bombette and with Goombario.
+
+**The clip, read frame by frame** (US, 40 s):
+- **Partner and position:** the partner is Bombette. Mario is between the wooden **Signpost entity** (the sign at about (−357, 213) is the entity at (−375, 0, 190)) and the **blue Toad, `NPC_Toad_01`**.
+- **The A press (~11.5 s):** Mario stands at (−365, 0, 213), pressed into the sign, with his sprite turned toward the Toad (the stick wiggles ±123 left/right, then pushes into the sign). One A press then opens **both**:
+  - the sign: `MSG_Menus_016B`, US "Private", JP 立ち入り禁止;
+  - the Toad: `MSG_MAC_Bridge_003D`, "Toad Town Station is just south of here. / The train there is the only way to reach Dry Dry Desert."
+- **Which box stays:** "Private" is closed with A, and the Toad's box stays on screen. Mario runs and jumps with it up, then talks to Bub-ulb.
+- **Correction to my earlier sections:** the clip's sign is the Signpost entity, not the street-sign collider 12. Earlier JP tests used the street sign, which has no NPC next to it.
+- **The Toad's position:** in the clip, the Toad is next to the sign and moves along with Mario. In JP at our story (−73), `Toad_01` wanders around (−50, 0) (BasicAI, `Toad_Wander`) and does not follow Mario (tested).
+
+**Setup** (not controller input; everything after it is real input):
+- `seed_ts_make_state.py`: sets `GB_StoryProgress` = −73 (`STORY_CH1_RETURNED_TO_TOAD_TOWN`, so `Toad_01` uses its wander AI instead of the ch1 pacing script) and the partner (Bombette, or Goombario as a second case). It then re-enters mac_02.
+- `seed_ts_search.make_base`: walks Mario to (−365, 0, 213) and writes `Toad_01`'s position **once** to (−340, 0, 213), next to him as in the clip. Its wander AI does not walk it home.
+
+**1. Real text storage, confirmed in RAM** (`seed_ts_search.py`):
+- The sweep is: stick right R frames, stick up N frames into the sign, then A. Of 480 sweeps per partner:
+  - 128 open both boxes;
+  - 248 open the sign only;
+  - 104 open nothing.
+- Used input: right (30, 0) for 1 frame, up (0, 80) for 8 frames, A, then A again 20 frames later.
+
+| frame | event |
+|---|---|
+| A | TALK and encounter 4. In the same frame the Signpost entity's interact check sees the A, so both start. |
+| +1 | input count 2: the conversation and `EVS_ReadSign`'s `DisablePlayerInput` |
+| +2 | boxes 0x4003D (Toad) and 0x200187 ("Private") |
+| +20 | A: "Private" closes (window state 3) |
+| +23 | `D_802DB264` = 1. This releases the Toad's `SpeakToPlayer` too, because all message waits share that one flag. |
+| +25 | count 1 (the sign script's `DisablePlayerInput(false)`) |
+| +26 | the Toad's interact script is gone: conversation end, count 0, encounter 2, the resume runs, Mario IDLE. **Input is on and the Toad's box is still up.** |
+
+**2. Which box stays, and the LZS's A presses:**
+- The stored box is the Toad's 3-page `MSG_MAC_Bridge_003D`. No script waits on it any more.
+- An A press turns its page only while it is WAITING (window state 5). A presses during its page scroll and printing (states 6 and 4, about 17 frames after each page turn) are ignored. The 3rd A that lands while it is waiting closes it.
+- LZS jumps come about 15 frames apart. So along the LZS the A presses alternate between "turns the page" and "ignored".
+- With real inputs, the box survives the walk, the exit store and 3 LZS jumps:
+
+| frame | event |
+|---|---|
+| −58 | store jump onto deilis: page 2 |
+| −43, −41 | ignored |
+| −28 | page 3 |
+| −15, −12 | ignored |
+| 0 | Mario lands in talk range with the box still up. In every one of the 260 talk-ready landings found, the box was WAITING there. **So the talk A itself closes it.** |
+
+- `seed_ts_lzs.py` does a beam search over the store jump and the LZS jumps (stick, A hold) toward Bub-ulb, keeping the exit stored and preferring routes that keep the box. Routes are in `data/seed_ts_lzs_{bombette,goombario}_x{0,30}.json`.
+- I also tried a hop in place before the store jump (`HOP=3` / `HOP=6`), to shift which A presses get ignored. It is worse: the box closes during the LZS.
+
+**3. Bub-ulb** (`seed_ts_talk.py`, frame 0 = the talk A):
+
+**A every 8 frames:**
+
+| frame | event |
+|---|---|
+| 1 | encounter 4; exit stateFlags 0x23 (**PAUSED**) |
+| 2 | 0085 opens; `D_802DB264` = 0 |
+| 5 | the stored Toad box finishes closing; `D_802DB264` = 1, so `SpeakToPlayer(0085)` is released early (the clip's shift) |
+| 144 | IDLE |
+| 159 | AddKeyItem |
+| 215 | Set |
+| 216 | conversation end, exit resumed |
+| 217 | GotoMap, flag 1, one seed |
+
+**Closest case: A every 4 frames starting at frame 84.** The first A after the talk comes 84 frames later, so the shift carries over from box to box like in the clip:
+
+| frame | event |
+|---|---|
+| 52 | 0086 opens while 0085 is still up |
+| 85–89 | 0085 closes, which releases 0086 early |
+| 104 | IDLE |
+| 119 | AddKeyItem; 0087 opens while 0086 is still up |
+| 121–125 | 0086 closes, which releases `SpeakToPlayer(0087)` |
+| 127 | **Set (flag 1) with 0087 still on screen**, the clip's situation |
+| 128 | conversation end, exit resumed |
+| 129 | exit fires, flag 1 |
+
+**Brute force** (real inputs at Bub-ulb), each run for both partners and both routes:
+- `brute`: A every 3–20 frames × every phase × (A only / A+B / A+Z every 5 frames). 621 runs each.
+  - 0 flagged.
+  - The 189 "no fire" runs are all A+Z: Z rewinds the message (window state 11), so the talk never finishes within the time limit and the exit stays paused.
+- `brute2`: A every 4/6/8/10/12/16 frames with the first A delayed 1–159 frames. 954 runs each.
+  - 0 flagged.
+  - Closest gaps: Set 8 frames after AddKeyItem, exit fire 10 frames after it (the case above).
+
+**Why it can't work, still:** the stored exit is paused by `suspend_all_group(INTERACT)` at the start of Bub-ulb's conversation. Only the end of that conversation resumes it, and that end needs Bub-ulb's interact script to be gone, which means after the Set.
+- The Toad's conversation also suspends and resumes. But it ends while Mario is at the sign, long before the exit is stored.
+- The stored box only moves `SpeakToPlayer` releases earlier. It can make the Set come earlier, never the resume.
+
+**Videos** (real inputs only after the setup; game audio and the caption bar):
+- `videos/seed_ts_toad_sign_storage_lzs_real.mp4`: A every 8 frames.
+- `videos/seed_ts_toad_sign_storage_lzs_closest_real.mp4`: A every 4 frames from frame 84; Set with 0087 up, exit fires 2 frames later.
