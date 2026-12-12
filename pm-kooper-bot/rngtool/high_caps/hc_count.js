@@ -109,6 +109,7 @@
       l2 = 'Beat ' + Math.min(cs.done, cs.beats.length) + ' of ' + cs.beats.length + ' · ' + (S.g / 1000).toFixed(2) + ' s apart · the same schedule as the beeps';
     } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';
       // v17 (12-12 13:06 phase 2: "no lock, 4 cap, 2 charges"): Bowser's aura read locked, the plain Super Charge read did not - say so here
+      if (id === 'laki' && G.LAKIR && G.LAKIR.on && G.LAKIR.deadline && G.LAKIR.reread && typeof G.lakiParseRoute === 'function' && (G.lakiParseRoute(G.LAKIR.text)[G.LAKIR.turn - 1] || {}).m === 'B') { big = 'RE-READ'; l1 = 'New bounce turn: re-read the flowers now (stay on Mario\'s menu).'; l2 = 'Nothing carries from the last bounce turn.'; }
       const A = G.__hcAura && G.__hcAura.st; if (A && A.msg && /aura is up/.test(A.msg) && (id === 'fb2' || id === 'fb2c') && performance.now() - A.t < 120000) { big = 'NO PLAN'; l1 = 'Bowser\'s aura is up: no bounce can be planned now.'; l2 = 'Do not bounce on a guess: the cap is luck. See the status.'; } }
     else { const M = G.HCMAX, T = M && M.on ? M.target : null; cls = 'off'; big = 'LOCKED';
       l1 = T ? 'Next: ' + T.K + '+ in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : 'Waiting for the plan.';

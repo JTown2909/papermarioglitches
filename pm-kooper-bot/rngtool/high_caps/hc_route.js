@@ -69,6 +69,9 @@
     if (typeof t === 'number') return { K: t, why: 'set' };
     if (id === 'laki' && G.LAKIR && G.LAKIR.on && typeof G.lakiParseRoute === 'function') {
       const R = G.LAKIR, rt = G.lakiParseRoute(R.text), cur = rt[R.turn - 1], hpl = hp < Infinity ? hp : 50;
+      // v18: the Spike plan's goal - kill by the route's last turn (spike_plan.js), not the fastest expected time
+      if (cur && cur.m === 'B' && R.deadline && G.SPIKE) { const sim = G.lakiSpikeSim ? G.lakiSpikeSim() : null, g = G.SPIKE.spikeGoal(rt, R.turn, hpl, sim);
+        return { K: g.later ? null : Math.max(2, g.R), why: 'spike', spike: g }; }
       if (cur && cur.m === 'B') { const dp = lakiRouteDP(rt, R.turn, hpl, num('zwedge') || 0.4, turnS()); return { K: dp.K, why: 'route', dp }; }
     }
     if (hp < Infinity) return { K: killHits(hp, d0), why: 'kill' };
@@ -81,7 +84,17 @@
   /* hc_live.js's hcxPlan calls this in Route mode -> its plan object */
   G.hcRoutePlan = function (id, B, S, now, rate) {
     const h = HC(), lead = Math.max(0.6, num('lead') || 1) * 1000, from = Math.ceil(B.frameNow(now + lead)) + 1;
-    const need = G.hcRouteNeed(id), K = Math.max(2, need.K || 2), kShort = Math.round(h.hcWin() * 1000 / rate), kLong = Math.max(kShort, Math.round(60000 / rate));
+    const need = G.hcRouteNeed(id);
+    if (need.spike && G.SPIKE) {     // v18: the frame that maximises P(kill by the last turn) in the look-ahead (spike_plan.js)
+      const g = need.spike, kS = Math.round(h.hcWin() * 1000 / rate), ctx0 = { dmg0: h.hcDmg0(), hp: h.hcHp(), dm: false };
+      const rows = rowsFor(id, S, from, kS, ctx0), tot = S.reduce((a, o) => a + (o.w || 1), 0), w = S.map(o => (o.w || 1) / tot), PD = P().hcPD();
+      const U = G.SPIKE.spikeU(g, h.hcWin()), pk = G.SPIKE.spikePick(rows, w, kS, PD, b => U(g.R - b));
+      const p5 = (() => { let v = 0; rows.forEach((r, i) => { for (const [e, q] of PD) { const b = r[pk.k + 2 + e]; if (b !== undefined) v += w[i] * q * (g.R - b <= 0 ? 1 : g.later ? G.SPIKE.spikeV(g.later, g.R - b, h.hcWin()) : 0); } }); return v; })();
+      let hi = 2; for (const r of rows) for (let k = 0; k <= pk.k + 4; k++) if (r[k] > hi) hi = r[k];
+      const dist = {}; for (let k2 = 2; k2 <= Math.min(hi, 30); k2++) { let s2 = 0; rows.forEach((r, i) => { for (const [e, q] of PD) if (r[pk.k + 2 + e] >= k2) s2 += w[i] * q; }); dist[k2] = +s2.toFixed(3); }
+      return { d: from + pk.k, g: g.later ? null : Math.max(2, g.R), p: p5, pp: p5, dist, hi, goal: 'route', need, wait: pk.k * rate / 1000, how: 'spike', spike: g, route: true };
+    }
+    const K = Math.max(2, need.K || 2), kShort = Math.round(h.hcWin() * 1000 / rate), kLong = Math.max(kShort, Math.round(60000 / rate));
     const ctx = { dmg0: h.hcDmg0(), hp: h.hcHp(), dm: !!G.hcxDM };
     const rows = rowsFor(id, S, from, kLong, ctx), tot = S.reduce((a, o) => a + (o.w || 1), 0), w = S.map(o => (o.w || 1) / tot);
     const pk = routePick(rows, w, kShort, kLong, P().hcPD(), K, num('zwedge') || 0.4, turnS(), rate);

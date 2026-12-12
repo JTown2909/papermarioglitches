@@ -31,7 +31,7 @@
 
   /* ---------- settings ---------- */
   const CFG_IDS = { r: 'hc-fr', rg: 'hc-frg', b: 'hc-fb', min: 'hc-fmin', n: 'hc-fn' };
-  function cfg() { const o = { r: 200, rg: 40, b: 140, min: 6, n: 8 }; if (typeof document === 'undefined') return o;
+  function cfg() { const o = { r: 200, rg: 40, b: 140, min: 6, n: 6 };     // v17.1: 6 flowers (console videos: 34-44 seeds, the true one always among them; 7 leave 1-2) if (typeof document === 'undefined') return o;
     for (const k in CFG_IDS) { const e = document.getElementById(CFG_IDS[k]); if (e && e.value !== '') o[k] = +e.value; } return o; }
   function boss() { const h = HC(); return h ? h.hcBoss() : 'fb2'; }
 
@@ -107,7 +107,7 @@
       X.searching = false; const C = res.cands;
       slog('hcxLakiSearch', { obs: obs.length, cands: C.length, ms: Math.round(performance.now() - t0), coins: coins.length, anchored: !!(an && an.cands.length), doubt });
       if (!C.length) { X.lakiMsg = doubt ? 'The held state missed several flowers; the new flowers fit nothing else, so it is kept (doubtful).' : 'The flowers fit no seed (a misread flower?): reading on.'; if (X.tracker.done.length > 7) X.tracker.done.shift(); if (!doubt) setTimeout(maybeSearch, 0); return; }
-      if (C.length > 64) { X.lakiMsg = C.length + ' seeds still fit: waiting for another flower.'; setTimeout(maybeSearch, 0); return; }
+      if (C.length > 128) { X.lakiMsg = C.length + ' seeds still fit: waiting for another flower.'; setTimeout(maybeSearch, 0); return; }
       if (doubt) slog('hcxLakiReplace', { from: G.HCX.laki.cands.length, to: C.length });
       G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: X.rate, rate0: X.rate, anch: [], canch: [], cands: C.map(o => Object.assign({ w: 1 }, o)) });
       for (const fc of X.coins) lakiCoinAnchor(fc);
@@ -140,7 +140,9 @@
    * fully seen, so the spawn frame and x are off) or a flower finishing late. A flower is now evidence: only tracks seen >= 30
    * frames count, each state keeps a miss count (a hit clears it), and a state goes only after LAKI_MISS misses in a row (one more
    * once coin shines confirm the lock); the lock is never thrown away while a state is left */
-  const LAKI_MISS = 3, LAKI_SEEN = 30, LAKI_MISS_LAST = 7;
+  /* v17.1 (12:53 console video, the true seed 920ddf3b found from the video's own flowers and checked on 31 of its 33 flowers): the
+   * tracker's spawn frames sit -2..+4 frames from the true ones around the fit (x within +-5), so +-3.5 missed the +4s: +-4.5 */
+  const LAKI_MISS = 3, LAKI_SEEN = 30, LAKI_MISS_LAST = 7, LAKI_FTOL = 4.5;
   function prune() {
     const L = G.HCX.laki, fl = X.tracker.flowers(); if (!L || !fl.length) return;
     L.done = L.done || new Set(); const fresh = fl.filter(o => !L.done.has(o.f + ':' + o.x)); if (!fresh.length) return;
@@ -151,7 +153,7 @@
     // console: the tracker's spawn is +-2 frames and x +-6 off, so +-1.5 / 8 pruned the true state (16:16 log: 'from 1 to 0')
     const tObs = X.T0 + last.f * X.rate - (num('vlag') || 0), fm = (tObs - L.t0) / L.rate; let fmHit = null;
     if (fm < Math.min(...L.cands.map(o => o.f0 || 0)) - 2) return;     // a flower from before the lock's first frame says nothing
-    const hit = o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 2; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= 3.5) { const ok = Math.abs(x.x - last.x) <= 10; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; };
+    const hit = o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 5; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= LAKI_FTOL) { const ok = Math.abs(x.x - last.x) <= 10; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; };
     for (const o of L.cands) { if (hit(o)) o.miss = 0; else o.miss = (o.miss || 0) + 1; }
     if (fmHit != null && L.anch && !(L.canch && L.canch.length)) { L.anch.push({ fm: fmHit, t: tObs }); if (L.anch.length > 200) L.anch.shift(); const k = hcxFitClock(L.anch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; } }
     const lim = LAKI_MISS + ((L.canch && L.canch.length >= 3) ? 1 : 0), keep = L.cands.filter(o => (o.miss || 0) < lim);
@@ -271,7 +273,8 @@
         : X.blMsg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep.';
     }
     const Pl = X.plan;
-    if (Pl && Pl.id === id && !Pl.none && Pl.route) s += '<br><b>Needs ' + Pl.g + ' bounces this turn — ' + (Pl.how === 'soon' ? 'soonest good frame' : 'no frame reaches Best chance soon; best trade-off') + ' in ' + Pl.wait.toFixed(1) + ' s (' + pc(Pl.p) + ' with your spread, perfect ' + pc(Pl.pp) + ').</b>' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)');
+    if (Pl && Pl.id === id && !Pl.none && Pl.route && Pl.how === 'spike') s += '<br><b>Spike plan: target A on frame ' + Pl.d + ' in ' + Pl.wait.toFixed(1) + ' s - P(kill by the last turn) from this bounce ' + pc(Pl.p) + '</b> (' + (Pl.spike.later ? Pl.spike.R + ' to go over ' + (Pl.spike.later + 1) + ' bounce turns' : 'this bounce needs ' + Pl.spike.R + (Pl.spike.cap6 ? '; short of it, a 6th turn finishes up to ' + Pl.spike.cap6 + ' more' : '')) + ').' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)');
+    else     if (Pl && Pl.id === id && !Pl.none && Pl.route) s += '<br><b>Needs ' + Pl.g + ' bounces this turn — ' + (Pl.how === 'soon' ? 'soonest good frame' : 'no frame reaches Best chance soon; best trade-off') + ' in ' + Pl.wait.toFixed(1) + ' s (' + pc(Pl.p) + ' with your spread, perfect ' + pc(Pl.pp) + ').</b>' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)');
     else if (Pl && Pl.id === id && !Pl.none) { const ds = Object.keys(Pl.dist).map(Number).filter(k => k >= Pl.g - 1 && k <= Pl.g + 2).map(k => k + '+ ' + pc(Pl.dist[k])).join(' · ');
       s += '<br>Plan: target A on frame ' + Pl.d + ' for ' + Pl.g + '+ bounces: ' + pc(Pl.p) + ' with your press spread (perfect press ' + pc(Pl.pp) + '). ' + ds + '. Highest in view ' + Pl.hi + '.' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)'); }
     else if (Pl && Pl.none) s += '<br>No plan: ' + Pl.none + '.';

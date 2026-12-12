@@ -1,0 +1,186 @@
+{
+"note": "v17.1: the four 12-12 Lakilester console videos through the page tracker (laki_flowers.js, 160x120 of the game picture, LAKI_SCALE 1.09); the true seed found from a video's own flowers (lakiFastSearch) and checked on its later flowers. frameErr / xErr: tracked minus true, for every true flower of the read (the +4s were the misses at +-3.5).",
+"videos": [
+{
+"name": "12:53 (584dc066)",
+"truth": {
+"seed": "920ddf3b",
+"f0": 453
+},
+"trueFlowers": 33,
+"frameErr": [
+0,
+-2,
+1,
+3,
+-1,
+-1,
+2,
+0,
+1,
+0,
+0,
+-1,
+0,
+0,
+-2,
+1,
+1,
+2,
+1,
+-1,
+3,
+1,
+2,
+3,
+2,
+0,
+2,
+3,
+-1,
+3,
+3,
+4,
+4
+],
+"xErr": [
+-1,
+3,
+2,
+-1,
+-1,
+0,
+2,
+-1,
+1,
+2,
+3,
+4,
+-1,
+1,
+-2,
+1,
+1,
+-1,
+0,
+-2,
+2,
+1,
+2,
+2,
+0,
+0,
+4,
+-5,
+-2,
+2,
+-2,
+3,
+0
+],
+"k6": {
+"seeds": 34,
+"truth": true,
+"from": 453
+},
+"k7": {
+"seeds": 1
+},
+"more": [
+{
+"from": 760,
+"k5": 655,
+"k6": 39,
+"k7": 1
+},
+{
+"from": 1050,
+"k5": 1437,
+"k6": 44,
+"k7": 2
+}
+],
+"anchored": {
+"after": "the bounce (page 620.3 s)",
+"obs": [
+1643,
+1669,
+1689,
+1721
+],
+"places": 1,
+"n": 1424,
+"nIdle": 1390,
+"ms": 25
+}
+},
+{
+"name": "12:54 (eb3a0245)",
+"truth": {
+"seed": "94d252fe",
+"f0": 346
+},
+"trueFlowers": 19,
+"frameErr": [
+-2,
+0,
+1,
+-1,
+1,
+1,
+2,
+0,
+0,
+0,
+2,
+1,
+2,
+-2,
+1,
+3,
+1,
+4,
+4
+],
+"xErr": [
+-3,
+3,
+0,
+1,
+2,
+0,
+-1,
+1,
+-4,
+3,
+-5,
+-2,
+0,
+1,
+1,
+-2,
+0,
+0,
+4
+],
+"k6": {
+"seeds": 48,
+"truth": true,
+"from": 346
+},
+"k7": {
+"seeds": 1
+}
+},
+{
+"name": "12:49 (6636bca8, the unusual background)",
+"truth": null,
+"note": "no 7-flower window gave a seed that predicts the later flowers (runs broken by short tracks)"
+},
+{
+"name": "12:51 (366f73d1)",
+"truth": null,
+"note": "no 7-flower window gave a seed that predicts the later flowers (short tracks seen 13-28 frames break the runs)"
+}
+]
+}

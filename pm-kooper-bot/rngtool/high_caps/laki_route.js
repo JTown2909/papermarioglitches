@@ -17,12 +17,14 @@
     [0, 0, 0, 0, 0.0195, 0.0717, 0.1433, 0.227, 0.2629, 0.1759, 0.0769, 0.019, 0.0033, 0.0005],
     [0, 0, 0, 0, 0.019, 0.0626, 0.1242, 0.2051, 0.2495, 0.2004, 0.0993, 0.0323, 0.0066, 0.0009]] };
   const DEFAULT = 'B+BF, B+BF, B+BF, W+SQ, B+SQ';
-  const PART = { BF: 3, BF1: 1, SQ: 5, SQ5: 5, SQ4: 4, SQ3: 3, '-': 0, '': 0 };
+  const PART = { BF: 3, BF1: 1, SQ: 5, SQ5: 5, SQ4: 4, SQ3: 3, '-': 0, '': 0 }, MARIO_DMG = { SS: 6, J: 2, J2: 2, J1: 1 };
   function lakiParseRoute(text) {
     return String(text || DEFAULT).split(/[,;\n]/).map(s => s.trim().toUpperCase()).filter(Boolean).map(s => {
       const [m, p] = s.split('+').map(x => (x || '').trim());
       const pd = p === undefined ? 0 : (/^\d+$/.test(p) ? +p : (PART[p] != null ? PART[p] : 0));
-      return { m: m === 'B' || m === 'PB' ? 'B' : 'W', p: pd };
+      // v18 (the Spike plan): Mario's own damage counts too - SS (Shooting Star) 6, J (Jump 1 + 1) 2, J1 1, or a number
+      const md = /^\d+$/.test(m) ? +m : (MARIO_DMG[m] || 0);
+      return { m: m === 'B' || m === 'PB' ? 'B' : 'W', p: pd + md, mt: m, md };
     });
   }
   /* turn is 1-based; hp = Lakilester's HP at the start of Mario's action this turn */
@@ -64,8 +66,24 @@
       const g = lakiRouteGoal(lakiParseRoute(R.text), R.turn, hp());
       return g.mode === 'cap' ? g.K : g.mode === 'mean' ? 'mean' : null;
     };
+    /* v18: Mario's HP / FP (the fields, else 10 / 10) and the toss (3 guarded, 4 not) */
+    const numEl = (id, d) => { const e = $(id); const v = e ? parseInt(e.value, 10) : NaN; return Number.isFinite(v) ? v : d; };
+    const tossNow = () => (($('hc-lr-guard') || {}).checked === false ? 4 : 3);
+    G.lakiSpikeSim = () => (G.SPIKE ? G.SPIKE.spikeSim(G.SPIKE.spikeParse(R.text), R.turn, numEl('hc-lr-mhp', 10), numEl('hc-lr-mfp', 10), { toss: tossNow() }) : null);
+    function spikeStatus(route) {
+      const S = G.SPIKE; if (!S) return ''; const sp = S.spikeParse(R.text), sim = S.spikeSim(sp, R.turn, numEl('hc-lr-mhp', 10), numEl('hc-lr-mfp', 10), { toss: tossNow() });
+      const g = S.spikeGoal(sp, R.turn, hp(), sim), win = G.__hc ? G.__hc.hcWin() : 10, cur = sp[R.turn - 1];
+      let s = '<br><b>Kill by turn ' + route.length + '</b> · Mario ' + numEl('hc-lr-mhp', 10) + ' HP / ' + numEl('hc-lr-mfp', 10) + ' FP · tosses ' + tossNow() + (g ? ' · ' + (g.R <= 0 ? 'the fixed damage left kills' : g.R + ' bounces needed over ' + g.bounceTurns + ' bounce turn' + (g.bounceTurns === 1 ? '' : 's') + ' · P(kill by turn ' + route.length + ') about ' + Math.round(100 * S.spikePKill(sp, R.turn, hp(), win)) + '%') : '');
+      if (sim.bad.length) s += '<br><b style="color:var(--warn)">Cannot be played as written: ' + sim.bad.join('; ') + '.</b>';
+      s += sim.alive6 ? ' · a 6th turn is possible (Mario ' + sim.hp6 + ' HP, ' + sim.fp6 + ' FP: ' + (sim.fp6 >= 3 ? 'Power Bounce' : 'Jump + Belly Flop, 5') + ')' : ' · <b style="color:var(--warn)">a 6th turn would be fatal (Mario ' + sim.hp6 + ' HP after turn ' + route.length + '\'s toss)</b>';
+      const last = sim.rows[sim.rows.length - 1], lt = sp[sp.length - 1]; if (last && lt && lt.m !== 'B' && last.fp - lt.sfp >= 3) s += ' · turn ' + route.length + ' can afford a Power Bounce (' + last.fp + ' FP).';
+      if (cur && cur.m === 'B' && R.reread && !(G.HCX && G.HCX.laki)) s += '<br><b style="font-size:1.15em">RE-READ NOW: stay on Mario\'s menu with the flowers in view - nothing from the last bounce turn carries.</b>';
+      s += '<br><small>Suggested order (analysis): ' + S.SPIKE_BEST + ' - three bounce turns for 23, about 76% by turn 5 and 99% by turn 6 at a 10 s look-ahead (guarded tosses).</small>';
+      return s;
+    }
     G.lakiRouteStatus = function () {
       if (!R.on) return '';
+      if (R.deadline) { const route = lakiParseRoute(R.text), t = route[R.turn - 1]; if (!t) return '<br><b>Route:</b> past the last turn (' + route.length + '). Lakilester HP ' + hp() + '.'; return '<br><b>Route turn ' + R.turn + ' of ' + route.length + '</b> (' + (t.mt || t.m) + ') · Lakilester HP ' + hp() + spikeStatus(route); }
       const route = lakiParseRoute(R.text), g = lakiRouteGoal(route, R.turn, hp()), win = G.__hc ? G.__hc.hcWin() : 5;
       const t = route[R.turn - 1], pk = lakiRoutePKill(route, R.turn, hp(), Math.min(win, 10));
       if (!t) return '<br><b>Route:</b> past the last turn (' + route.length + '). Lakilester HP ' + hp() + '.';
@@ -84,8 +102,19 @@
     };
     function done() {
       const route = lakiParseRoute(R.text), t = route[R.turn - 1]; if (!t) return;
-      const b = t.m === 'B' ? Math.max(0, parseInt(($('hc-lr-got') || {}).value, 10) || 0) : 0;
-      const e = hpEl(); if (e) { e.value = Math.max(0, hp() - b - t.p); e.dispatchEvent(new Event('change')); }
+      // v18: what was actually done this turn (Mario did / Sushie did; 'route' = as written); a different Mario action than the route's
+      // takes that action's later place in the route (e.g. the Shooting Star now instead of a Jump: the Jump moves to the Shooting Star's turn)
+      const toks = R.text.split(/[,;\n]/).map(x => x.trim()).filter(Boolean), cur = (toks[R.turn - 1] || '').toUpperCase().split('+').map(x => x.trim());
+      const md = ($('hc-lr-mdid') || {}).value || 'route', sd = ($('hc-lr-sdid') || {}).value || 'route';
+      const mTok = md === 'route' ? cur[0] : md, sTok = sd === 'route' ? (cur[1] || '-') : sd;
+      if (md !== 'route' && mTok !== cur[0]) { for (let j = R.turn; j < toks.length; j++) { const o = toks[j].toUpperCase().split('+'); if (o[0].trim() === mTok) { o[0] = cur[0]; toks[j] = o.join('+'); break; } }
+        toks[R.turn - 1] = mTok + '+' + (cur[1] || '-'); R.text = toks.join(', '); LS('text', R.text); const tx = $('hc-lr-text'); if (tx) tx.value = R.text; }
+      const act = G.SPIKE ? G.SPIKE.spikeTurn(mTok + '+' + sTok) : { m: t.m, p: t.p, mfp: 0, sfp: 0, heal: 0 };
+      const b = act.m === 'B' ? Math.max(0, parseInt(($('hc-lr-got') || {}).value, 10) || 0) : 0, left = Math.max(0, hp() - b - act.p);
+      const e = hpEl(); if (e) { e.value = left; e.dispatchEvent(new Event('change')); }
+      { const mh = $('hc-lr-mhp'), mf = $('hc-lr-mfp'); if (mh && mf) { let h = numEl('hc-lr-mhp', 10), f = numEl('hc-lr-mfp', 10); f = Math.max(0, f - act.mfp); if (act.heal) { h = Math.min(10, h + act.heal); f = Math.min(10, f + act.heal); } f = Math.max(0, f - act.sfp); if (left > 0) h -= tossNow(); mh.value = h; mf.value = f; LS('mhp', h); LS('mfp', f); } }
+      if (G.__hcPage) G.__hcPage.slog('lakiTurnDone', { turn: R.turn, mario: mTok, sushie: sTok, bounces: b, dmg: b + act.p, hpLeft: left, marioHp: numEl('hc-lr-mhp', 10), fp: numEl('hc-lr-mfp', 10) });
+      if (R.deadline && G.hcxSetLock) { G.hcxSetLock('laki', null); R.reread = true; }     // nothing carries to the next Mario menu
       R.turn++; LS('turn', R.turn); const tn = $('hc-lr-turn'); if (tn) tn.value = R.turn;
       if (G.__hc) G.__hc.hcShow();
     }
@@ -96,7 +125,14 @@
         + '<label class="f">Route (Mario+Sushie per turn)<input id="hc-lr-text" type="text" size="30"></label>'
         + '<label class="f">Turn<input id="hc-lr-turn" type="number" min="1" max="12" step="1" style="width:4em"></label>'
         + '<label class="f">Bounces this turn<input id="hc-lr-got" type="number" min="0" max="40" step="1" style="width:4em"></label>'
-        + '<button type="button" id="hc-lr-done">Turn done</button><button type="button" id="hc-lr-new">New fight</button>';
+        + '<label class="f">Mario did<select id="hc-lr-mdid"><option value="route">as the route</option><option>PB</option><option>SS</option><option>J</option><option>J1</option><option>W</option><option value="-">nothing</option></select></label>'
+        + '<label class="f">Sushie did<select id="hc-lr-sdid"><option value="route">as the route</option><option>SQ</option><option>SQ4</option><option>SQ3</option><option>BF</option><option>BF1</option><option value="-">nothing</option></select></label>'
+        + '<button type="button" id="hc-lr-done">Turn done</button><button type="button" id="hc-lr-new">New fight</button>'
+        + '<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hc-lr-dl"> Kill by the last turn (Spike plan)</label>'
+        + '<label class="f">Mario HP<input id="hc-lr-mhp" type="number" min="0" max="99" step="1" value="10" style="width:4em"></label>'
+        + '<label class="f">Mario FP<input id="hc-lr-mfp" type="number" min="0" max="99" step="1" value="10" style="width:4em"></label>'
+        + '<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hc-lr-guard" checked> Tosses guarded (3)</label>'
+        + '<button type="button" id="hc-lr-spike">Use the suggested Spike order</button>';
       row.appendChild(box);
       const on = $('hc-lr-on'), tx = $('hc-lr-text'), tn = $('hc-lr-turn');
       R.on = !!LS('on'); R.text = LS('text') || DEFAULT; R.turn = LS('turn') || 1;
@@ -106,8 +142,15 @@
       on.addEventListener('change', () => { R.on = on.checked; LS('on', R.on); G.__hc.hcShow(); });
       tx.addEventListener('change', () => { R.text = tx.value || DEFAULT; LS('text', R.text); G.__hc.hcShow(); });
       tn.addEventListener('change', () => { R.turn = Math.max(1, parseInt(tn.value, 10) || 1); LS('turn', R.turn); G.__hc.hcShow(); });
-      $('hc-lr-done').addEventListener('click', done);
-      $('hc-lr-new').addEventListener('click', () => { R.turn = 1; LS('turn', 1); tn.value = 1; const e = hpEl(); if (e) { e.value = 50; e.dispatchEvent(new Event('change')); } G.__hc.hcShow(); });
+      $('hc-lr-done').addEventListener('click', () => { done(); const a = $('hc-lr-mdid'), b2 = $('hc-lr-sdid'); if (a) a.value = 'route'; if (b2) b2.value = 'route'; });
+      // the Spike plan has no Super Charge: Lakilester read = flowers only, first hit = the Boots' (Normal 1)
+      const spikeSetup = () => { const lm = $('hc-lkmode'); if (lm && lm.value !== 'flowers') { lm.value = 'flowers'; lm.dispatchEvent(new Event('change')); }
+        const d0 = $('hc-dmg0'), v = G.hcStratDmg0 ? Math.max(1, G.hcStratDmg0('laki') - 3) : 1; if (d0 && +d0.value !== v) { d0.value = v; d0.dispatchEvent(new Event('change')); } };
+      const dl = $('hc-lr-dl'); R.deadline = !!LS('deadline'); dl.checked = R.deadline; dl.addEventListener('change', () => { R.deadline = dl.checked; LS('deadline', R.deadline); if (R.deadline) spikeSetup(); G.__hc.hcShow(); });
+      { const v = LS('mhp'), f = LS('mfp'); if (v != null) $('hc-lr-mhp').value = v; if (f != null) $('hc-lr-mfp').value = f; }
+      for (const id of ['hc-lr-mhp', 'hc-lr-mfp', 'hc-lr-guard']) $(id).addEventListener('change', () => { LS('mhp', $('hc-lr-mhp').value); LS('mfp', $('hc-lr-mfp').value); G.__hc.hcShow(); });
+      $('hc-lr-spike').addEventListener('click', () => { R.text = G.SPIKE ? G.SPIKE.SPIKE_BEST : R.text; tx.value = R.text; LS('text', R.text); R.deadline = true; dl.checked = true; LS('deadline', true); spikeSetup(); G.__hc.hcShow(); });
+      $('hc-lr-new').addEventListener('click', () => { R.turn = 1; LS('turn', 1); tn.value = 1; R.reread = false; $('hc-lr-mhp').value = 10; $('hc-lr-mfp').value = 10; LS('mhp', 10); LS('mfp', 10); const e = hpEl(); if (e) { e.value = 50; e.dispatchEvent(new Event('change')); } G.__hc.hcShow(); });
     }, 0);
   }
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);

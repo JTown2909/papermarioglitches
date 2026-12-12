@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v17'`; v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v18'`; v17 and v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -843,9 +843,7 @@ beeps were moved by), the frame that is, its count on the lock (Max: its rows; R
 Blooper (12:44 video): over the bright flowers the HUD slides off before the hide is read. Lakilester's latency is now 395 ms (250 at
 Blooper): those presses read +6.5 / +4.7 / +4.3 frames after the beep (+3.2 / +1.2 / +0.6 after the bias). Each boss learns its own
 offset (`hc-pressbias-v2-<boss>`, seeded from v1 without the clipped +3s); |err| > 4, or > 3 from the boss's median, is an outlier,
-logged and not learned, unless the last three outliers agree (same side, within 2 frames). Not checked: whether Lakilester's model
-frame d and Blooper's (blmodel d = the logged A frame + 2) put the A press at the same place relative to the beep - if not, Lakilester's
-beeps are off by that constant; the Laki readouts will show it.
+logged and not learned, unless the last three outliers agree (same side, within 2 frames). (v18: the press-frame convention is the same for both, see "v18" below.)
 
 **12:48 Blooper 11 (planned 19).** Rebuilt from the log (the read's anchor 6741 on the Charge's stream 29b1262c, the last shine at
 298615 ms, the beep): the beeped frame is 89 frames after that shine and gives **19 with first hit 4**, the plan. The bounce did 1, 1,
@@ -900,3 +898,73 @@ before v17 say `"High Caps vNN"`), then `"boss"` (blooper / laki / final-bowser-
 boss used in the session, the last one last); an `attempt` event at the page start, each boss change and each new lock. The file is
 `HighCaps-v17-<boss>-<date>_<time>.json`. `build_hc.py` hooks the engine's log writer on its `events: SLOG` line and `logFileName`
 (High Caps build only).
+
+## v18 (v17's open items, then the Spike (Lakilester) No-ACE plan)
+Tests `test_high_caps_hc18.js` (fixture `fixtures/console_1212_laki_flowers.json`), analysis `pm-kooper-bot/spike_plan_orders.js`.
+
+**Flower detection on the console videos.** The four 12-12 Lakilester videos through the page's tracker (ffmpeg, the game picture
+cropped from the OBS layout, 160x120, 30 fps, `LAKI_SCALE` 1.09 for the visible picture). Ground truth by self-consistency: a seed
+`lakiFastSearch` finds from the video's own flowers that then predicts its later flowers. **12:53**: 920ddf3b predicts all 33 flowers of
+the 31 s read (spawn frames -2..+4 from the true ones around the fit, x within +-5; 2 were at +4). **12:54**: 94d252fe, 19 of 19
+(-2..+4, x +-5). **12:49** (the unusual background) and **12:51**: no 7-flower window gave a seed that predicts the later flowers -
+short tracks (seen 13-28 frames) break the runs there; not tuned further. Changes: the prune check's frame tolerance is +-4.5 (it was
++-3.5 and missed the +4s - the 12:50 / 12:53 lost locks), and a flowers-only search starts after **6 flowers** (was 8) and locks up to
+128 states (was 64). Thresholds and projection were left as they are (x within +-5 on both videos).
+
+**Time to seed** (flowers-only, measured on the videos; the true seed was always among the results):
+
+| video, start | 4 flowers | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|
+| 12:53 f453 | 31265 seeds (3.1 s) | 1542 (4.1 s) | **34 (4.8 s)** | 1 (5.7 s) | 1 (7.0 s) |
+| 12:53 f760 | 18469 (2.3 s) | 655 (3.0 s) | **39 (4.0 s)** | 1 (5.2 s) | 1 (6.3 s) |
+| 12:53 f1050 | 41084 (3.3 s) | 1437 (4.2 s) | **44 (5.0 s)** | 2 (5.9 s) | 1 (6.6 s) |
+| 12:54 f346 | - | 2041 (4.3 s) | **48 (5.0 s)** | 1 (5.7 s) | 1 (6.7 s) |
+
+(time = from the first to the last flower used; the search adds 6-12 s single-threaded in node, about a quarter with the page's
+workers.) 3 flowers leave ~500 000 seeds without z and life (the README's "3 leave 1" used exact z and life, which the console picture
+does not give). So 6 flowers is the fastest safe point: 34-48 seeds, locked and pruned to one by the 7th flower a second later.
+
+**The anchored re-find on a console capture.** 12:53: the true state before the bounce as the anchor, the first 4 flowers after it
+(f1643..1721): one place found (1424, the idle model's 1390 + 34 draws), 25 ms. The video ends 2 flowers later, so it is not
+checked further.
+
+**Press-frame convention (Lakilester vs Blooper).** Both models were verified with the same harness convention: the A input on
+emulator step d with the seed taken before that step (`blooper_charge/bl_pb.py` + `bl_pbcheck.js`: `blBounces(L[f0].s0, D - f0)`;
+`laki_pb_log.py` + `test_laki.js`: A on step d from the seed at step 0). The "+2" in the Blooper Charge notes is not in the committed
+check. So the beeps use one convention for both; v17's warning is withdrawn. Not re-run in the emulator here (the debug core and the
+battle states are not on this machine).
+
+**Blooper's attack.** Fundamentally one bit over ~100 places of the choice draw (it follows the runner's menu time and the partner's
+turn), so it does not narrow the seed; the buttons now say "log only" and the message says so. Measuring the draws from an observable
+point to the attack's RandInt needs the emulator's debug core (rand_int caller log) - not done.
+
+**Final Bowser phase 2 with the aura.** Not feasible in this session: it needs the aura's per-frame draws logged in phase 2 (debug
+core), a model and its check. The page says NO PLAN with the aura up (v17).
+
+### The Spike (Lakilester) No-ACE plan (`spike_plan.js`, Lakilester route mode)
+Analysis (`node spike_plan_orders.js N seed window toss`: every 5-turn plan of Mario SS / W / PB / J and Sushie SQ / BF that can be
+paid with 10 HP / 10 FP, 1000 laki_model states, the page's press spread; each bounce turn a fresh lock; the last bounce turn the exact
+need, earlier ones the frame that maximises P(kill by T5); a 6th turn when Mario survives):
+
+| plan (10 s look-ahead, tosses guarded 3) | fixed | bounce turns | P(kill by T5) | P(kill by T6) |
+|---|---|---|---|---|
+| **SS+SQ, PB+SQ, W+SQ, PB+BF, PB+BF** (best; also W+BF / PB+SQ swaps) | 27 | 3 (T2, T4, T5): 23 | **75.9%** | **99.4%** |
+| SS+SQ, PB+BF, PB+BF, W+SQ, PB+SQ | 27 | 3 (T2, T3, T5) | 75.9% | 99.4% |
+| runner's SS+SQ, PB+SQ, W+SQ, PB+SQ, J+BF (SS on T1) | 31 | 2: 19 | 14.5% | 89.8% |
+| ... SS on T2 (PB+SQ, SS+SQ, W+SQ, PB+SQ, J+BF) | 31 | 2 | 14.5% | 89.8% |
+| ... SS on T5 (J+SQ, ..., SS+BF) | 31 | 2 | 14.5% | 89.8% |
+| ... SS on T3 / T4 | - | - | cannot be paid (FP) | |
+
+5 s look-ahead: 64.9% / 98.9% (best), 8.0% / 87.1% (runner's); 30 s: 88.0% / 99.8%, 25.8% / 92.8%. Unguarded tosses (4): the best plan
+76% by T5 and no 6th turn (Mario at -2), the runner's 19%. (The P(kill by T5)-only optimum is a little higher: 76.3% / 19.4% at 10 s.)
+Where the Shooting Star goes does not change the odds (the need is the same and nothing carries between turns, so it cannot serve as a
+re-read window); it only has to leave the FP for the bounces. The gain is the third Power Bounce: Belly Flops instead of two Squirts
+keep the FP for it, and 23 over three bounce turns (~8 each) is far likelier than 19 over two (10 + 9, isolated frames).
+
+On the page (Lakilester, route mode): **Kill by the last turn (Spike plan)** (and **Use the suggested Spike order**, which also sets
+Lakilester read = flowers only and first hit 1); the route takes Mario's damage (SS 6, J 2, J1 1); each bounce turn's frame is picked
+for P(kill by the last turn) (`spikePick` over the look-ahead with `SPIKE_TABLES`; the last bounce turn the exact need, short of it what
+a 6th turn finishes, worth half); the status shows Mario's HP / FP (fields, tosses guarded 3 or 4), P(kill by the last turn), what
+cannot be paid, whether a 6th turn is fatal or possible, and when the last turn could afford a Power Bounce; **Turn done** takes what
+was actually done (Mario did / Sushie did; a different Mario action swaps with its later place in the route), updates Lakilester's HP
+and Mario's HP / FP, drops the lock and shows **RE-READ** on the next bounce turn (status and countdown). Logged: `lakiTurnDone`.

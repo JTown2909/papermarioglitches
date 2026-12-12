@@ -95,7 +95,7 @@ const ch = { seed: SEED, t0: T0, rate: RATE }, Fink = Math.round((FX.inkAtPage -
   await pg.addInitScript(() => { try { localStorage.clear(); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(2500);
   await pg.selectOption('#hc-boss', 'blooper'); await pg.waitForTimeout(400);
   const a = await pg.evaluate(() => ({ ver: document.getElementById('ver').textContent, has: !!document.getElementById('hc-count'), big: (document.getElementById('hc-count-big') || {}).textContent, btn: !!document.getElementById('hc-blatt-ink') && !!document.getElementById('hc-blatt-slam'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-  ok(a.ver === 'v17', '6. header v17 (' + a.ver + ')'); ok(a.has && a.big === 'NOT LOCKED', '6. the countdown is in the Hit Line and says NOT LOCKED without a lock (' + a.big + ')'); ok(a.btn, '6. Ink / Body slam buttons on Blooper');
+  ok(/^v1[7-9]$/.test(a.ver), '6. header v17+ (' + a.ver + ')'); ok(a.has && a.big === 'NOT LOCKED', '6. the countdown is in the Hit Line and says NOT LOCKED without a lock (' + a.big + ')'); ok(a.btn, '6. Ink / Body slam buttons on Blooper');
   ok(a.sw <= a.cw + 1, '6. phone width (390 px): no sideways scroll (' + a.sw + ' / ' + a.cw + ')');
   const b = await pg.evaluate(async () => { window.__hcBeepSeries = null; const t = performance.now() + 1800; window.__hcPage.playBeeps(t); await new Promise(r => setTimeout(r, 300));
     const S = window.__hcBeepSeries, big = +document.getElementById('hc-count-big').textContent; return { same: S && Math.abs(S.tPress - t) < 1e-6, n: S && S.n, g: S && S.g, big, want: (t - performance.now()) / 1000, beats: document.querySelectorAll('#hc-count-beats i').length }; });
@@ -103,14 +103,14 @@ const ch = { seed: SEED, t0: T0, rate: RATE }, Fink = Math.round((FX.inkAtPage -
   const c = await pg.evaluate(async () => { window.__hcPage.cancelBeeps({ force: true }); await new Promise(r => setTimeout(r, 250)); return document.getElementById('hc-count-big').textContent; });
   ok(c === 'NOT LOCKED', '6. cancelled beeps clear the countdown (' + c + ')');
   const d = await pg.evaluate(async () => { document.getElementById('hc-blatt-ink').click(); await new Promise(r => setTimeout(r, 400)); return document.getElementById('hc-blatt-msg').textContent; });
-  ok(/ink/.test(d), '6. Ink tap noted: "' + d + '"');
+  ok(/ink: logged/.test(d), '6. Ink tap logged: "' + d + '"');
   const lg = await pg.evaluate(() => { const o = []; const B = window.Blob; window.Blob = function (parts, opt) { o.push(parts.join('')); return new B(parts, opt); };
     let name = null; const a0 = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { name = this.download; };
     const btn = [...document.querySelectorAll('button')].find(b => /Download session log/i.test(b.textContent)); if (btn) btn.click();
     window.Blob = B; HTMLAnchorElement.prototype.click = a0; const j = o.length ? JSON.parse(o[o.length - 1]) : null;
     return { name, keys: j ? Object.keys(j).slice(0, 6) : null, page: j && j.page, boss: j && j.boss, att: j ? j.events.filter(e => e.ev === 'attempt').length : 0 }; });
-  ok(lg.keys && lg.keys[0] === 'tool' && lg.page === 'HighCaps v17' && lg.boss === 'blooper' && lg.att >= 1, '6. the log says what it is: ' + JSON.stringify(lg.keys) + ' page "' + lg.page + '", boss ' + lg.boss + ', ' + lg.att + ' attempt event(s)');
-  ok(/^HighCaps-v17-blooper-\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.json$/.test(lg.name || ''), '6. file name ' + lg.name);
+  ok(lg.keys && lg.keys[0] === 'tool' && /^HighCaps v1[7-9]$/.test(lg.page) && lg.boss === 'blooper' && lg.att >= 1, '6. the log says what it is: ' + JSON.stringify(lg.keys) + ' page "' + lg.page + '", boss ' + lg.boss + ', ' + lg.att + ' attempt event(s)');
+  ok(/^HighCaps-v1[7-9]-blooper-\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.json$/.test(lg.name || ''), '6. file name ' + lg.name);
   ok(!errs.length, '6. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + e); fails++; done(); });

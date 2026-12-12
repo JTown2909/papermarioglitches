@@ -218,7 +218,7 @@
     const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => resetCh(''));
     if (!el('hc-blatt')) {     // v17: what Blooper did on its turn (one tap; keys I / B)
       const box = document.createElement('div'); box.id = 'hc-blatt'; box.className = 'row'; box.style.cssText = 'gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px';
-      box.innerHTML = '<span class="note" style="font-weight:bold">Blooper attacked with:</span><button type="button" id="hc-blatt-ink" title="Key I">Ink (I)</button><button type="button" id="hc-blatt-slam" title="Key B">Body slam (B)</button><span class="note" id="hc-blatt-msg"></span>';
+      box.innerHTML = '<span class="note" style="font-weight:bold" title="Logged for later analysis: the attack cannot narrow the seed with what the page sees (high_caps/README.md, v17)">Blooper attacked with (log only):</span><button type="button" id="hc-blatt-ink" title="Key I">Ink (I)</button><button type="button" id="hc-blatt-slam" title="Key B">Body slam (B)</button><span class="note" id="hc-blatt-msg"></span>';
       const st = el('hc-status'); if (st) st.parentNode.insertBefore(box, st);
       el('hc-blatt-ink').addEventListener('click', () => blObserve('ink')); el('hc-blatt-slam').addEventListener('click', () => blObserve('slam'));
       document.addEventListener('keydown', e => { if (bossNow() !== 'blooper' || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -258,12 +258,12 @@
   function blObserve(kind, t) {
     const ch = BLX.ch; t = t != null ? t : nowMs();
     const rec = { kind, at: Math.round(t) }; BLX.attacks = (BLX.attacks || []).concat([rec]).slice(-6);
-    if (!ch) { log('blAttack', { kind, ph: null, note: 'no Charge read' }); BLX.attMsg = 'Blooper used ' + (kind === 'ink' ? 'ink' : 'body slam') + ' (noted; no Charge read to check it against).'; show(); return rec; }
+    if (!ch) { log('blAttack', { kind, ph: null, note: 'no Charge read' }); BLX.attMsg = 'Blooper used ' + (kind === 'ink' ? 'ink' : 'body slam') + ': logged (no Charge read held).'; show(); return rec; }
     const Fobs = frameOf(ch, t); let before = null, after = null, contra = false;
     if (BLX.cands && BLX.cands.r) { const r = BLX.cands.r, f = blAttackFilter(ch.seed, r.ns, r.seeds, kind, Fobs); before = r.ns.length; after = f.ns.length; contra = f.contra;
       if (!f.contra && f.removed) BLX.cands.r = Object.assign({}, r, { ns: f.ns, seeds: f.seeds }); }
     else if (BLX.seeds && BLX.lk) { const ok = blAttackFits(ch.seed, BLX.lk.n0, kind, Fobs).ok; before = 1; after = ok ? 1 : 0; contra = !ok; }
-    BLX.attMsg = 'Blooper used ' + (kind === 'ink' ? 'ink' : 'body slam') + ': ' + (before == null ? 'noted (no places held yet; it is checked against the next ones).' : contra ? 'it fits none of the ' + before + ' place' + (before > 1 ? 's' : '') + ' held - ignored (kept them all).' : (before - after) + ' of ' + before + ' place' + (before > 1 ? 's' : '') + ' ruled out, ' + after + ' left.');
+    BLX.attMsg = 'Blooper used ' + (kind === 'ink' ? 'ink' : 'body slam') + ': logged. ' + (before == null ? '' : contra ? 'It fits none of the ' + before + ' place' + (before > 1 ? 's' : '') + ' held - ignored (kept them all).' : before === after ? 'It does not narrow the seed (the attack\'s draw is only known to ~100 places).' : (before - after) + ' of ' + before + ' place' + (before > 1 ? 's' : '') + ' ruled out, ' + after + ' left.');
     rec.F = Fobs; rec.before = before; rec.after = after; rec.contra = contra;
     log('blAttack', { kind, F: Fobs, ph: BLX.ph, before, after, contra, n: BLX.lk ? BLX.lk.n0 : null }); show(); return rec;
   }
