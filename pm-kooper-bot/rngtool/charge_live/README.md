@@ -7872,6 +7872,41 @@ No behaviour change. `charge_live/fb14_dump.js` writes `fb14Dump` events:
 
 Test: `test_v271_ub.js`.
 
+## v272 (Ultra Boots Final Bowser): 12-12 17:18 on v271 - T7 after a Claw's Close Call plans without the coin from Bowser's turn
+
+The runner: "great except for turn 6 which was slow and a 50/50, then turn 7 never triggered, but i got a lucky 6 cap anyway". The fp
+seed watch was on screen. `tools/seedwatch_follow.py` now reads seeds that fp prints shorter (leading zeros: "0xd7a091"). Without that,
+the follower lost the chain at the first one and locked onto a wrong stream; it now follows 9564 frames with 2 lost.
+
+| Turn | What happened |
+|---|---|
+| T1 | skip 392 (51%), read 392.32; Fire Breath missed |
+| T2 | carried lock 3.0 s after the Charge; 839 (76%), read 837.93; Fire Breath missed |
+| T3 | 1370 (82%), read 1370.91; Fire Breath missed |
+| T4 | carried lock; 1947 (91%, 5 frames), read 1947.07; Peach Beam |
+| T5 | Bowser hit Mario: 10 -> 3 HP (Danger) |
+| T6 | lock 1e21b649 3.0 s after the Charge (the watch shows it right before the sparkles); held 5.5 s, then 342 at 55%, read 341.07; Claw, Close Call ("ラッキー") |
+| T7 | "No edge" for 32 s (doubt 0.795 -> 0.995); the runner's own Power Bounce gave 6 |
+
+- **T6, slow and ~50%.** Mario on 3 HP (after T5's hit) put a Claw and a Body Slam among Bowser's moves (the T5 flags: no Slam 70%, no Claw
+  30%). The 5 locked hypotheses opened to 108 states that disagreed. The v253 hold waited on the Strategies screen for the lightning, but
+  every fb2 bolt read there came back empty (kept 0.25, no top phase), so nothing narrowed. After 5.5 s the hold stalled. Frame 189
+  (74%) had passed by then, and 342 at 55% was the best left. The Close Call dodged Bowser's Claw: the watch follows the Claw lineage of
+  the true seed (2a5dec27 at frame 61, Claw on the AI frame 352: P 339, 2 frames before the read).
+- **T7 never planned.** The attack read said "not a Fire Breath" (kept 0.117). After that, the coin shone every 48 frames in Bowser's
+  turn and on the target screen (page frames 511, 559, 607, 655; on video too). None of the 1002 T7 states has a shine within the match
+  window of any of the four, the watch's Claw lineage included. That lineage's draws follow the watch through Bowser's turn to the T7 hit
+  (d 1474 lands on the watch's first 11-draw jump), but its coin frames do not. So the coin in a Claw / Body Slam turn is not modelled to
+  the frame (v110 noted the same for the turn after the Close Call test). The four misses took the doubt to 0.995, and T7 said "No edge"
+  until the runner pressed.
+- **Fix.** After a dodge with the attack seen not to be a Fire Breath, a coin that no state fits (doubt >= FB2_COINOFF_D 0.5, while the
+  same states weighed without the coin since the cut sit under 0.5) is left out of T7's weighing. It is logged once a turn as
+  `fb2T7CoinOff`, and the plan's message says so. The Fire Breath branch (emulator-exact) keeps the coin. Replayed on this log, the
+  doubt is 0.05 and T7 plans (63% at 919, 16 s after the confirm). `window.__fb2CoinOffNo = true` gives v271's behaviour.
+- **The fb14Dump records (v271)** came to 19 records (26 KB) over T1-T4. T1-T4 went to plan, so there is nothing to follow there.
+
+Test: `test_v272_ub.js`.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

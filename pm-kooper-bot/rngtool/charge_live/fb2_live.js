@@ -1446,14 +1446,28 @@ function fb2SetK(k, how, k0) {      // the popup A on frame k (k0..k when pictur
  * that gave 5 bounces on the pressed frame, ~0.4 frame early inside the 3-frame window; the bounce stopped at 4): the doubt the
  * unread T7 branch kept was the only thing between a wrong T8 state set and a beep at ~100%. Kept for the status line only. */
 function fb2T8Assume() { return typeof fb2BackupOn === 'function' && fb2BackupOn() && typeof RT === 'function' && !!(RT()[routeStep] || {}).b8; }
+/* v272 (console 12-12 17:18, Ultra Boots, Mario on 3 HP after T5: T6's Close Call dodged Bowser's Claw; the seed watch follows the Claw lineage
+ * through Bowser's turn to the T7 hit, but the four coin shines in his turn and on the target screen (every 48 frames) fit none of the 1002
+ * T7 states - the coin in Bowser's Claw / Body Slam turn is not modelled to the frame (v110's note: the turn after the Close Call test) -
+ * so the doubt went 0.74 -> 0.99 and T7 said "No edge" for 32 s; without that coin the plan reached 63% 16 s on): after a dodge with the
+ * attack seen not to be a Fire Breath, a coin that no state fits (doubt FB2_COINOFF_D or more, while the same states without the coin since
+ * the cut sit under 0.5) is left out of T7's weighing (fb2T7CoinOff, once a turn; the plan says so). The Fire Breath branch (emulator-exact)
+ * keeps the coin. window.__fb2CoinOffNo = true: as v271. */
+const FB2_COINOFF_D = 0.5;
 function fb2Prune(upto) {
+  const K = fb2Prune0(upto), T7 = FB2.t7; if (!T7 || window.__fb2CoinOffNo || !(K.doubt >= FB2_COINOFF_D) || T7.atkSeen !== false || T7.outcome !== 'dodge' || fb2BackupOn()) { if (T7) T7.coinOff = false; return K; }
+  const K0 = fb2Prune0(upto, true); if (!(K0.doubt < 0.5)) { T7.coinOff = false; return K; }
+  T7.coinOff = true; K0.coinOff = true; if (!T7.coinOffLogged) { T7.coinOffLogged = true; slog('fb2T7CoinOff', { doubt: +K.doubt.toFixed(3), doubtNoCoin: +K0.doubt.toFixed(3), states: K0.length, taps: FB2.taps.filter(x => x < upto && x >= (T7.cutF != null ? T7.cutF : -1e9)).length }); }
+  return K0;
+}
+function fb2Prune0(upto, noCoin) {
   const T7 = FB2.t7; if (!T7) return [];
   // v110 (hh, log v109b: the T6 Close Call dodged, then about 55 T7 replans at doubt 1 and no plan): the bar stays up through
   // Bowser's T6 turn after the Do Nothing (24 s there) and the coin seen in it (3 shines) fits no state: the turn after the Close
   // Call test is not in the model's coin (or its flashes read as shines). The coin counts from the T6 outcome read (the dodge seen,
   // 16 s after the confirm there), else FB2_T7_COIN_MS after the confirm; replayed: 93 states, doubt 0.02-0.37
   const okC = typeof CHG !== 'undefined' && CHG.trig, cut = T7.cutF != null ? T7.cutF : okC && T7.outT != null ? fb2Pic(T7.outT) : okC && FB2.pT != null ? fb2Pic(FB2.pT + (fb2BackupOn() ? 0 : FB2_T7_COIN_MS)) : -1e9;     // v114: the backup T7's turn is modelled to the T8 menu (fb2AI7): its coin counts from the confirm
-  const vis = FB2.vis.concat(FB2.visFrom != null ? [[FB2.visFrom, upto - 4]] : []).map(([a, b]) => [Math.max(a, cut), Math.min(b, upto - 4)]).filter(([a, b]) => b > a), taps = FB2.taps.filter(x => x < upto && x >= cut);
+  const vis = noCoin ? [] : FB2.vis.concat(FB2.visFrom != null ? [[FB2.visFrom, upto - 4]] : []).map(([a, b]) => [Math.max(a, cut), Math.min(b, upto - 4)]).filter(([a, b]) => b > a), taps = noCoin ? [] : FB2.taps.filter(x => x < upto && x >= cut);
   const Wd = 5.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lmiss = FB_PMISS, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE);
   const near = (x, f) => x - f >= -2 && x - f <= 3.5, out = []; let mx = 0, tot0 = 0;
   for (const o of T7.states) {
@@ -1698,7 +1712,7 @@ function fb2PlanT7(cScr) {
   if (cScr != null) return plan;
   if (cScr == null) { cancelBeeps(); playBeeps(plan.tPress);
     const r7 = fb2Rate(), w7 = pk.ok ? pk.run : { start: d, end: d, length: 1 };      // v109: the strip's frames (7 bounces for most states), as T6
-    st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, pbD: plan.pbD, tLast: fb2PressT(d) - (d - 0.5 + num('off') + fb2PbD()) * r7, bias: plan.bias, rate: r7, carried: true, from, to: from + W, first: fromD - 1, prof: 'fb2', later: pk.later ? { waitS: +((plan.tPress - now) / 1000).toFixed(1), pFrom: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(2) } : null,     /* v251 (log 12-06 13:59: the look-ahead's 91% window 11.8 s on read as a 13 s load): the header says it waits */ tab: eD.concat(e7).map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: eD.concat(e7).map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true } }; }
+    st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, pbD: plan.pbD, tLast: fb2PressT(d) - (d - 0.5 + num('off') + fb2PbD()) * r7, bias: plan.bias, rate: r7, carried: true, from, to: from + W, first: fromD - 1, prof: 'fb2', later: pk.later ? { waitS: +((plan.tPress - now) / 1000).toFixed(1), pFrom: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(2) } : null,     /* v251 (log 12-06 13:59: the look-ahead's 91% window 11.8 s on read as a 13 s load): the header says it waits */ tab: eD.concat(e7).map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: eD.concat(e7).map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true, coinOff: S.coinOff || undefined } }; if (S.coinOff) st.msg = TN + ': planned without the coin since Bowser\'s turn (after a Claw / Body Slam it fits none of the states).'; }
   slog('fb2PlanT7', plan); fb2Truth('planT7');
   if (window.__fb14seeds && plan.d != null) fb2TruthRows(S, plan.d);     // v253 (diagnostic) fb2Show(); if (cScr == null) render(); return true;
 }
