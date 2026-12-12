@@ -1,0 +1,191 @@
+{
+ "battle2_double_switch": {
+  "flee": 126,
+  "after": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 262.5,
+   "y": 0.0,
+   "z": -238.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x8001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1
+  }
+ },
+ "switch_to_sushie_during_talk": {
+  "talk_with_seed1": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -24.3,
+   "y": 31.9,
+   "z": 25.2,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x42000001",
+   "enc": 4,
+   "sub": 0,
+   "hit": 5,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 1,
+   "bst": 0,
+   "IsRiding": null
+  },
+  "after_c_right_sushie": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -24.3,
+   "y": 31.9,
+   "z": 25.2,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x42000001",
+   "enc": 4,
+   "sub": 0,
+   "hit": 5,
+   "partner": 7,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 1,
+   "bst": 0,
+   "IsRiding": 0
+  },
+  "after_cdown": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -24.3,
+   "y": 31.9,
+   "z": 25.2,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x42000001",
+   "enc": 4,
+   "sub": 0,
+   "hit": 5,
+   "partner": 7,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 1,
+   "bst": 0,
+   "IsRiding": 0
+  },
+  "in_mim05": {
+   "mode": 4,
+   "map": [
+    12,
+    4
+   ],
+   "x": -0.1,
+   "y": 0.0,
+   "z": 530.0,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x44000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 0,
+   "acting": 0,
+   "flag": 1,
+   "seeds": 1,
+   "bst": 0,
+   "IsRiding": 0
+  },
+  "back_in_ring": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -54.5,
+   "y": 32.2,
+   "z": 53.4,
+   "act": 2,
+   "cnt": 0,
+   "psf": "0x1",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 0,
+   "acting": 0,
+   "flag": 1,
+   "seeds": 1,
+   "bst": 0,
+   "IsRiding": 0
+  },
+  "after_fuzzy_battle_flee": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 162.7,
+   "y": 0.0,
+   "z": -293.8,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x40008001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 0,
+   "acting": 7,
+   "flag": 1,
+   "seeds": 1,
+   "bst": 0,
+   "IsRiding": 0
+  },
+  "after_second_battle_switch_flee": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 155.4,
+   "y": 0.0,
+   "z": -298.8,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x8001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 1,
+   "seeds": 1,
+   "bst": 0,
+   "IsRiding": null
+  }
+ }
+}

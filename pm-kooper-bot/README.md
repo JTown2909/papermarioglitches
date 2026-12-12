@@ -4705,3 +4705,59 @@ Leaving and coming back for a third seed does not work with this setup:
 - `videos/ff_bubulb_seed_dupe_real.mp4`: the whole run, from riding into the Fuzzy to two seeds held.
 - `videos/ff_mac02_forced_minus1_diagnostic.mp4` (`ff_av.py --mac02`): Toad Town Bub-ulb with the count set to −1 by RAM write
   (diagnostic; the rest is input): control during the talk, out through `deilis` with 0087 up, back, second Magical Seed 1.
+
+## Forever Forest seed dupe: can it be looped without the mac_00 dock? No
+
+The runner asked whether more seeds can come from repeating the cycle in Forever Forest: switch back to Sushie, fight
+the Fuzzy again, keep Sushie the whole time, or leave the room "still riding". **None of it gives a second −1, so the
+dupe works once per ride from a dock.** Tests: `ff_loop.py` (`data/ff_seed/loop.json`) and `ff_loop2.py`
+(`data/ff_seed/loop2.json`). Both start from the riding-inside state and use controller input only, except the one
+marked diagnostic.
+
+**What the cycle needs.** The dupe needs `inputDisabledCount` = −1 with `partnerActionState` NONE at Bub-ulb, and no
+gate or loading zone in between. The only source found is Sushie's `pre_battle` releasing the riding lock while her
+`IsRiding` is true but no lock is held (the ghost state). That lock is taken only while she is really ridden. So it is
+`IsRiding` that has to come back, not riding as such.
+- **`IsRiding`** (`world_sushie_IsRiding`, JP 0x802BFE8C, US 0x802BFEEC) is set **only** in Sushie's `UseAbility`,
+  in two branches:
+  - Mounting at a dock wall: `curWall` must have surface type DOCK_WALL, otherwise it returns at once. No dock wall
+    in mim_04, so C-down/B on land does nothing (tested: `IsRiding` 0 → 0).
+  - The "resume riding from previous map" branch, taken when `keepUsingPartnerOnMapChange` is set. Only her
+    `EnterMap` script sets that, and `ExitWalk`/`EnterWalk` run it only through `CheckUsingRideablePartner`, i.e.
+    only while `partnerActionState` ≠ NONE with Sushie as the partner.
+- **Cleared by Sushie's `init`**, which runs whenever she becomes the partner (menu or battle switch). Switching to
+  Sushie, in the menu or in battle, therefore always gives `IsRiding` 0.
+- **`partnerActionState`** USE is cleared only by:
+  - `partner_init_after_battle` when the partner at battle end differs from the world partner;
+  - Sushie's dismount (needs the ride code, and it also clears `IsRiding`);
+  - a map load. But in the ghost state the next map runs her `EnterMap` and she is ridden again.
+
+**Results (RAM):**
+
+| test | result |
+|---|---|
+| ghost state (after battle 1) at the north gate, A | nothing: `phys_can_player_interact()` is false while `partnerActionState` ≠ NONE. Mario stays in the ring. |
+| DIAGNOSTIC: the same ghost Mario placed past the gate by RAM write, north exit | arrives in mim_05 **really riding** (action RIDE, count 1, `IsRiding` 1). So "leave the room still riding" is real. Back in mim_04 he rides into the corridor and stops at the gate (z −465): the same block as the original step 1. |
+| keep Sushie: battle 1 riding, battle 2 on foot, never switch | count −1, `partnerActionState` 1, `IsRiding` 1. At Bub-ulb, Start opens no pause (the game stays in world mode: `can_open_world_menu` refuses for acting partner Sushie). A gives no talk: `check_conversation_trigger()` returns at its first test, `partnerActionState` ≠ NONE, so `PS_FLAG_HAS_CONVERSATION_NPC` is never set. |
+| keep Sushie, battle 3 (no switch) | count **−2 with the input-off flag set** (`psf` 0x4000a001): battle 3's start lock takes the count from −1 to 0 and sets the flag. Sushie's release then takes it to −1, which doesn't clear the flag, and the flee to −2. **Mario is frozen** (the Fuzzy walked into him). |
+| battle 3 with the switch to Goombario | same: count −2, flag set, frozen. −1 is the only usable value, and it only comes from ghost + one battle. |
+| battle 2 with a double switch (Sushie → Goombario → Sushie) | partner unchanged at battle end, so nothing is reset: count −1, `partnerActionState` 1, `IsRiding` 1. Same as no switch: can't talk. |
+| during the controllable talk: C-right to Sushie | `IsRiding` 0 (her `init`). C-down does nothing. **And the flag is set by the time Mario reaches mim_05** (1 seed): the menu's A pages 0010 too, so the gate's A then closes it and the Set runs. Switching mid-talk loses the dupe. |
+| after that, back in the ring with Sushie: battle + flee, battle + switch + flee | count 0 both times |
+| after the full dupe (earlier `resushie_after_dupe`) | count 0 |
+
+**Blocking steps:**
+1. Keeping Sushie keeps `partnerActionState` USE. That blocks the talk (`check_conversation_trigger`) and the pause
+   (`can_open_world_menu`). Nothing in mim_04 clears it except a partner switch at battle end, which reloads a
+   different partner. Switching back to Sushie runs her `init` (`IsRiding` = false).
+2. More battles never help. Every Sushie `pre_battle` with stale `IsRiding` releases one more lock, but only the
+   step that lands exactly on 0 clears the input-off flag. Ghost + 2 battles gives −1 (no talk). The 3rd battle
+   gives −2 with the flag stuck: softlock.
+3. Getting `IsRiding` back needs riding again: a dock wall, or arriving through a loading zone in the ghost/riding
+   state. From inside the ring every loading zone is behind a gate. The gate is a press-A trigger that Mario can't use
+   while `partnerActionState` ≠ NONE, and Sushie physically can't pass it while ridden.
+
+So each seed costs one Sushie ride into the ring (the step still forced in this setup) plus the two battles. Even if
+the runner has a real way into the ring while riding, a second round can't start without a dock: after the dupe exit
+Mario walks (Goombario as partner, Sushie's `IsRiding` reset), so he can't arrive in a corridor riding unless Sushie is
+mounted again at water.

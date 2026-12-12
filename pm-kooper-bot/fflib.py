@@ -239,3 +239,26 @@ def talk_through(e, step=None, cap=900):
 # Bub-ulb platform -> ramp -> ring counter-clockwise (west, north) -> toward the Fuzzy's spot in the NE
 TO_FUZZY = [(-110, 110), (-180, 180), (-235, 235), (-330, 110), (-340, 0), (-300, -130), (-235, -235),
             (-110, -330), (0, -340), (150, -310)]
+
+
+SUSHIE_IS_RIDING = 0x802BFE8C   # world_sushie IsRiding (JP; US 0x802BFEEC). Only meaningful while Sushie's world overlay is loaded
+
+
+def is_riding(e):
+    return e.u32(SUSHIE_IS_RIDING) if e.s8(CUR_PARTNER) == 7 else None
+
+
+def battle_double_switch_flee(e, step=None, cap=1500):
+    """battle: Z, partner Strategies -> Change Member -> Goombario (3 up from Sushie); Mario: Strategies -> Change
+    Member -> back to Sushie (3 down); next turn Mario Run Away.  Ends with the same partner as the world had."""
+    step = step or (lambda b, x, y: e.step(b, x, y, 2))
+    btl_wait_menu(e, step=step)
+    btl_tap(e, Z, step=step); btl_tap(e, 0, 0, 70, step=step); btl_tap(e, A, step=step); btl_tap(e, A, step=step)
+    for i in range(3): btl_tap(e, 0, 0, 70, rest=8, step=step)
+    btl_tap(e, A, step=step)
+    btl_wait_menu(e, step=step)
+    btl_tap(e, 0, 0, 70, step=step); btl_tap(e, 0, 0, 70, step=step); btl_tap(e, A, step=step)
+    btl_tap(e, A, step=step)
+    for i in range(3): btl_tap(e, 0, 0, -70, rest=8, step=step)
+    btl_tap(e, A, step=step)
+    return battle_flee(e, None, step=step, cap=cap)

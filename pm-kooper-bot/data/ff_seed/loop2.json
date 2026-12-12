@@ -1,0 +1,400 @@
+{
+ "ghost_at_gate": {
+  "at_gate": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 1.8,
+   "y": 0.0,
+   "z": -418.5,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x40000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "after_A_then_north_60f": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -18.6,
+   "y": 0.0,
+   "z": -422.1,
+   "act": 2,
+   "cnt": 0,
+   "psf": "0x40000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  }
+ },
+ "ghost_through_zone_DIAGNOSTIC": {
+  "placed": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 0.0,
+   "y": 0.0,
+   "z": -500.0,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x40000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "arrived_mim05": {
+   "mode": 4,
+   "map": [
+    12,
+    4
+   ],
+   "x": 0.0,
+   "y": 4.6,
+   "z": 519.0,
+   "act": 33,
+   "cnt": 1,
+   "psf": "0x50003001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "back_in_mim04": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 0.0,
+   "y": 4.5,
+   "z": -519.0,
+   "act": 33,
+   "cnt": 1,
+   "psf": "0x10003001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "after_120f_south": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -0.4,
+   "y": 4.5,
+   "z": -465.0,
+   "act": 33,
+   "cnt": 1,
+   "psf": "0x10003001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  }
+ },
+ "keep_sushie_2_battles": {
+  "after_battle2": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 262.5,
+   "y": 0.0,
+   "z": -238.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x8001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "at_bubulb": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -22.9,
+   "y": 31.7,
+   "z": 10.1,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x1",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "start_A_modes": [
+   4
+  ],
+  "start_A_enc": [
+   2
+  ],
+  "end": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -22.9,
+   "y": 31.7,
+   "z": 10.1,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x1",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  }
+ },
+ "keep_sushie_3_battles": {
+  "after_battle3": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 264.0,
+   "y": 0.0,
+   "z": -236.6,
+   "act": 0,
+   "cnt": -2,
+   "psf": "0x4000a001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "start_A_modes": [
+   8
+  ],
+  "start_A_enc": [
+   5
+  ],
+  "end": {
+   "mode": 8,
+   "map": [
+    12,
+    3
+   ],
+   "x": 0.0,
+   "y": -1000.0,
+   "z": 0.0,
+   "act": 0,
+   "cnt": -2,
+   "psf": "0x42001",
+   "enc": 5,
+   "sub": 0,
+   "hit": 1,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 17,
+   "IsRiding": 1,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  }
+ },
+ "three_battles_switch_in_3rd": {
+  "after_battle3": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 264.0,
+   "y": 0.0,
+   "z": -236.6,
+   "act": 0,
+   "cnt": -2,
+   "psf": "0x4000a001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0,
+   "IsRiding": null,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "at_bubulb": {
+   "mode": 8,
+   "map": [
+    12,
+    3
+   ],
+   "x": 0.0,
+   "y": -1000.0,
+   "z": 0.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x42001",
+   "enc": 5,
+   "sub": 0,
+   "hit": 1,
+   "partner": 1,
+   "pact": 0,
+   "acting": 1,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 13,
+   "IsRiding": null,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "control_during_talk": 0,
+  "after_trick": {
+   "mode": 8,
+   "map": [
+    12,
+    3
+   ],
+   "x": 0.0,
+   "y": -1000.0,
+   "z": 0.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x42001",
+   "enc": 5,
+   "sub": 0,
+   "hit": 1,
+   "partner": 1,
+   "pact": 0,
+   "acting": 1,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 17,
+   "IsRiding": null,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  },
+  "after_120f_stick": {
+   "mode": 8,
+   "map": [
+    12,
+    3
+   ],
+   "x": 0.0,
+   "y": -1000.0,
+   "z": 0.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x42001",
+   "enc": 5,
+   "sub": 0,
+   "hit": 1,
+   "partner": 1,
+   "pact": 0,
+   "acting": 1,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 17,
+   "IsRiding": null,
+   "has_conv_npc": 0,
+   "world_menu_paused": 0
+  }
+ }
+}
