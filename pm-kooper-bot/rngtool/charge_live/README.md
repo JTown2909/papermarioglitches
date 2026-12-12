@@ -7538,6 +7538,50 @@ test_v106 #7 takes the new name. (A v264 comment in fb2_live.js named the other 
 Test: `test_v265_ub.js [12:34 log] [12:39 log]` (both logs' numbers; 6. the log's tool / page / file name; the 12:34 T1 sequence with a coin flicker, v265 and v264; a 28 s break moves
 nothing; the T4 history pass on both captures against v264; the T2 background fit split / one worker; the joint parallel / one by one; FB2_UB_PB).
 
+## v266 (Ultra Boots Final Bowser): 12-12 13:33 on v265 - T6 and T7 "soooo slow"; the T7 look-ahead no longer slides
+
+The runner: "turns 1-5 were amazing. but what happened on t6 and t7? they were soooo slow". The log (ChargeTime v265, erased at 253.3 s, phase 2
+from the phase change) and the video (page t = video s x 1000 + 252300, the page clock on screen).
+
+| Turn | Charge -> lock | lock -> plan shown | press | result |
+|---|---|---|---|---|
+| T1 | 9.2 s (full search) | skip planned 417 | +4.74 (across a 183 ms gap: +2.5 at its middle) | Bowser missed |
+| T2 | 3.0 s (narrowed, carried) | 0.6 s (96%) | -0.58 | ok |
+| T3 | - | 82% | +1.66 | ok |
+| T4 | 3.4 s (narrowed, carried) | 0.4 s (95%) | -0.07 | ok |
+| T6 | **8.6 s** (narrow pick with no runner-up, checked by the full search) | **5.2 s** (held: "wait on the Strategies screen") | -0.64 | Fire Breath dodged |
+| T7 | - | first 4.3 s after T6's confirm (789, 25%), 1445 (65-68%) at 8.3 s, **1781 (92%) at 16.8 s** | -0.32, **39.8 s** after T6's confirm | 6 bounces (video) |
+
+On v264 (12:34 / 12:39) T6 locked 3.8 / 3.5 s after its Charge with its plan at once, and T7 was pressed 17.9 / 11.7 s after T6's confirm.
+
+**No v265 rule was involved.** No status-bar break (so no new attempt), no history pass (no T2 / T4 window skipped), and the T2 / T4 background
+fresh reads ended at 283.9 / 314.1 s (held near their presses, their workers closed), 30 s before T6. The T6 narrow took 1.97 s, as on v264.
+
+**T6 (not changed).** The carried narrow pick f67afd78 scored 6125 / 4296 / 5767 on the three placements with no seed off its stream to
+compare: v125's rule (lone T6 picks gave blind odds on Nov 20-21) sends it to the full search, 4.8 s, whose best 1747 is noise, so v254's
+chargeNarrowWeakFull took the pick. Then v253's Strategies-screen hold: 24 states at 60-79% (perfect press) until the bolts pushed the best to
+87% (5.2 s, under FB2_DN_WAITMS 12 s). Both are this read's data on the rules as they were; taking a lone pick at once would bring back v125's
+failure.
+
+**T7: the look-ahead slid with the clock.** The first T7 plan (789) was weak; the look-ahead (v245 / v249, FB2_T7_LATER 600 frames, ~20 s) found
+1445 (65-68% with the press spread, 2-frame window) and showed it 20 s ahead. Every replan's look-ahead started from the new now, so its end
+moved later too: at 380.5 s a bolt read's replan had nothing in the near second and - the look-ahead only engages when a weak near window would
+beep - dropped the plan ("No edge", the beeps cancelled, the strip empty); the next replan took 1781 (92%, 3 frames), past 1445's horizon, 11 s
+later. 31.5 s on the target screen. **Fixes (fb2_live.js fb2PlanT7):**
+- the first later pick fixes the look-ahead's end (`FB2.t7.laterH` = from + W + L then; `fb2T7Horizon`): later picks stay inside it unless
+  nothing inside (the near second included) reaches FB2_T7_HMIN (0.5) with the spread, or a frame past it beats the best inside by
+  FB2_T7_HGAIN (0.3) (`fb2T7HorizonOff`); a frame past it that is better by less is logged, not taken (`fb2T7HorizonKept`). A passed horizon
+  is cleared, the next later pick sets a new one.
+- while that horizon is ahead, a near window with nothing in it still looks ahead (the plan is not dropped).
+- **The trade, on this read:** 1445 at 68% pressed 11.2 s sooner instead of 1781 at 92% (+0.24 < 0.3). The runner asked for speed; a gain of 0.3
+  or more still moves the target. `window.__fb2T7Slide`: v265.
+
+T1-T5 and the T6 rules are unchanged; FB2_UB_PB and the rows unchanged.
+
+Test: `test_v266_ub.js [13:36 log]` (the log's numbers; T6's capture replayed and confirmed on 590.36 with the states that give 6+ on 1445 and
+1781, planned along the clock: v265 switches to 1781 at frame 1106 as live, v266 keeps 1445 to its press; a near second emptied at 1043 keeps
+1445 where v265 said "No edge").
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

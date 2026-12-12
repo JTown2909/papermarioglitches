@@ -28,7 +28,7 @@ const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4d
     X.v100.atkDecide(4); a.waveOff = FB14.routeOff || null; a.waveOn = FB14.on; return JSON.stringify(a); })()`));
   ok(/not the wave/.test(r2.off) && !r2.on && r2.n === 0 && r2.L.length === 1 && r2.L[0].waveShare === 1, '2. fire on T4 with every state on the wave: route off, carry dropped (' + r2.off + ')');
   ok(r2.waveOff == null && r2.waveOn, '2. no fire on T4 (the wave): nothing changes');
-  const r3 = JSON.parse(await E(`JSON.stringify({ src: String(fb2PlanT7).includes('FB2_T7_LATER') && String(fb2PlanT7).includes("'safe3', L)"), good: FB2_T7_GOOD, later: FB2_T7_LATER, fix: String(fb14Lock).includes('fb14FreshOnFix') })`));
+  const r3 = JSON.parse(await E(`JSON.stringify({ src: String(fb2PlanT7).includes('FB2_T7_LATER') && (String(fb2PlanT7).includes("'safe3', L)") || String(fb2PlanT7).includes("'safe3', Lc)"))     /* v266: Lc, the look-ahead up to the later pick's horizon */, good: FB2_T7_GOOD, later: FB2_T7_LATER, fix: String(fb14Lock).includes('fb14FreshOnFix') })`));
   ok(r3.src && r3.good === 0.8 && r3.later === 600, '3. T7: under ' + r3.good + ' with the press spread in the next seconds, ' + r3.later + ' frames more are looked at (ppPick later)');
   ok(r3.fix, '4. fresh fits added to a carry whose clock fix moved the Charge are built on the fixed frame');
   // (5) the 10:26 T1 read (no lock live; the centre +0.5 locks 71c9bd58, T2's seed 1318 numbers on): now the 2nd re-read
