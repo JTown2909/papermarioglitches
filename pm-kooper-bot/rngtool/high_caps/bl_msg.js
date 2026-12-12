@@ -219,7 +219,12 @@
   /* ---------- the picture: the text region and the 6 characters ----------
    * The page samples game x 44..252, y 14..68 (the message's text; ShowMessageAtScreenPos 160, 40) at S = 3 samples per game pixel
    * (624 x 162, gray). Character boxes in that region (game px, from the 16:38 / 16:54 console clips): ゲ ッ ソ ー ッ ! */
-  const RG = { gx: 44, gy: 14, gw: 208, gh: 54, S: 3 };
+  /* v22.1 (12-12 17:36 console, "did it read": no blMsg event at all): the region is sampled through the page's game-raster map
+   * (chgMap: capture x = 3.2637 x + 272.82, y = 3.3221 y - 31.09 in its 320 x 240 space, fitted on the route clips), not the
+   * 3.031 x + 310 / 3.0 y map the clip template was cut with, so v22 sampled 27 px off and 8% too large and the template never
+   * matched (NCC 0.52 at the edge of its +-4 search). box: the same region in the page's raster space; the sample grid stays
+   * 208 x 54 (x 3) template units */
+  const RG = { gx: 44, gy: 14, gw: 208, gh: 54, S: 3, box: { x: (310 + 44 * 3.031 - 272.82) / 3.2637, y: (14 * 3 + 31.09) / 3.3221, w: 208 * 3.031 / 3.2637, h: 54 * 3 / 3.3221 } };
   const CHARS = [[9, 43], [44, 71], [73, 106], [109, 143], [145, 172], [177, 198]], CY = [8, 46];
   function toGray(px, n) { const g = new Uint8Array(n); for (let i = 0; i < n; i++) g[i] = (px[4 * i] * 77 + px[4 * i + 1] * 150 + px[4 * i + 2] * 29) >> 8; return g; }
   function ncc(a, aw, ax, ay, b, bw, bx, by, w, h) {
@@ -241,13 +246,13 @@
    * shift when it wins by MARGIN and the best NCC >= MINS, else null. roff: the reference's box offset (game px) from msgDetect.
    * -> { rel: [12: c0x, c0y, c1x, ...], score: [6], ok: number of chars measured } */
   const MINS = 0.6, MARGIN = 0.02;
-  function msgMeasure(g, ref, off, roff) {
+  function msgMeasure(g, ref, off, roff, refs) {
     const S = RG.S, W = RG.gw * S, rel = [], score = []; let ok = 0; const dX = 0, dY = 0;     // the box does not move while it is up: the detection's per-frame offset follows the shake itself (16:54 clip), so only the reference's is used
-    for (const [x0, x1] of CHARS) {
+    for (let ci = 0; ci < 6; ci++) { const [x0, x1] = CHARS[ci]; const R0 = refs && refs[ci] ? refs[ci] : ref; if (!R0) { rel.push(null, null); score.push(0); continue; }
       const ax = (x0 + (roff ? roff.ox : 0)) * S + S, ay = (CY[0] + (roff ? roff.oy : 0)) * S + S, w = (x1 - x0) * S - 2 * S, h = (CY[1] - CY[0]) * S - 2 * S;
       const c = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         const bx = ax + dX + i * S, by = ay + dY + j * S;
-        c.push(bx < 0 || by < 0 || bx + w > W || by + h > RG.gh * S || ax < 0 || ay < 0 ? -1 : ncc(ref, W, ax, ay, g, W, bx, by, w, h)); }
+        c.push(bx < 0 || by < 0 || bx + w > W || by + h > RG.gh * S || ax < 0 || ay < 0 ? -1 : ncc(R0, W, ax, ay, g, W, bx, by, w, h)); }
       const mx = Math.max(...c); score.push(+mx.toFixed(3));
       const pick = arr => { const o = arr.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]); return o[0][0] >= MINS && o[0][0] - o[1][0] >= MARGIN ? o[0][1] - 1 : null; };
       const bx = pick([0, 1, 2].map(i => Math.max(c[i], c[3 + i], c[6 + i]))), by = pick([0, 1, 2].map(j => Math.max(c[3 * j], c[3 * j + 1], c[3 * j + 2])));
@@ -256,7 +261,65 @@
     return { rel, score, ok };
   }
 
-  const API = { worldNew, worldRow, worldReady, DROPS, RG, CHARS, CY, toGray, ncc, msgDetect, msgMeasure, adv, rint, shakeBits, holdRow, msgRun, fastSpeech, battleState, textSafe, shakeCons, shakeSearch, shakeCheck, shiftsToBits, trackNext, holdScan, holdPick, holdBest,
+  /* v22.1: which characters are drawn (printing: the first k; closing: the last k): each character's window against the template's
+   * (x3, nearest) over the 9 one-pixel shifts -> [6 NCC]; drawn when >= PRESENT */
+  const PRESENT = 0.6;
+  let TUP = null;
+  function charPresence(g, tmpl, roff) {
+    const S = RG.S, W = RG.gw * S, Hh = RG.gh * S;
+    if (!TUP || TUP.src !== tmpl) { const u = new Uint8Array(W * Hh); for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) u[y * W + x] = tmpl[Math.floor(y / S) * RG.gw + Math.floor(x / S)]; TUP = { src: tmpl, u }; }
+    const out = [];
+    for (const [x0, x1] of CHARS) {
+      const ax = (x0) * S + S, ay = CY[0] * S + S, w = (x1 - x0) * S - 2 * S, h = (CY[1] - CY[0]) * S - 2 * S; let mx = -1;
+      const ox = (roff ? roff.ox : 0) * S, oy = (roff ? roff.oy : 0) * S;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const bx = ax + ox + i * S, by = ay + oy + j * S; if (bx < 0 || by < 0 || bx + w > W || by + h > Hh) continue; const c = ncc(TUP.u, W, ax, ay, g, W, bx, by, w, h); if (c > mx) mx = c; }
+      out.push(+mx.toFixed(3));
+    }
+    return out;
+  }
+
+  /* ---------- v22.1: frames with their own draw counts, shifts against each character's own reference frame ----------
+   * fr: [{ n: shake draws (12, or 10 / 8 while closing: characters 2-6 / 3-6), c0: first drawn character (0, 1, 2), e: other draws
+   * after its shake before the step (0), rel: [12] the shift of each character axis against that character's reference frame
+   * (null = not read) }], cref: [6] the reference frame of each character (its rel is 0 there).
+   * Positions: frame j's first shake draw is P_j + 1 draws after s0 (the seed before frame 0's shake), P_{j+1} = P_j + n_j + e_j + 1. */
+  function relPos(fr) { const P = [0]; for (let j = 0; j + 1 < fr.length; j++) P.push(P[j] + fr[j].n + (fr[j].e || 0) + 1); return P; }
+  const drawIdx = (f, P, j, c, a) => (c < f.c0 || c >= f.c0 + f.n / 2 ? -1 : P[j] + 2 * (c - f.c0) + a + 1);
+  function AC(n) { let a = 1, c = 0; for (let i = 0; i < n; i++) { a = Math.imul(a, MUL) >>> 0; c = (Math.imul(c, MUL) + 1) >>> 0; } return [a, c]; }
+  /* -> { abs: [{ a, c, b }], pairs: [{ a1, c1, a2, c2 }], bits: info estimate } */
+  function relCons(fr, cref) {
+    const P = relPos(fr), abs = [], pairs = []; let info = 0;
+    for (let c = 0; c < 6; c++) for (let a = 0; a < 2; a++) {
+      const i = 2 * c + a, r = cref[c]; if (r == null || r >= fr.length) continue; const ir = drawIdx(fr[r], P, r, c, a); if (ir < 0) continue;
+      const obs = []; for (let j = 0; j < fr.length; j++) { if (j === r) continue; const v = fr[j].rel[i]; const ij = drawIdx(fr[j], P, j, c, a); if (v == null || ij < 0) continue; obs.push([ij, v]); }
+      if (!obs.length) continue;
+      const up = obs.some(o => o[1] === 1), dn = obs.some(o => o[1] === -1); if (up && dn) continue;     // both ways: a misread, the axis is dropped
+      if (up || dn) { const br = up ? 0 : 1; { const [x, y] = AC(ir); abs.push({ a: x, c: y, b: br }); } for (const [ij, v] of obs) { const [x, y] = AC(ij); abs.push({ a: x, c: y, b: br + v }); } info += 1 + obs.length; }
+      else { const [x1, y1] = AC(ir); for (const [ij] of obs) { const [x2, y2] = AC(ij); pairs.push({ a1: x1, c1: y1, a2: x2, c2: y2 }); info += 1; } }
+    }
+    return { abs, pairs, info };
+  }
+  /* exact: s0 through the frames (rejection redraws included) -> { miss, n, seeds: [seed before each frame's shake], refBits } */
+  function relCheck(s0, fr, cref) {
+    let s = s0 >>> 0; const bits = [], seeds = [];
+    for (let j = 0; j < fr.length; j++) { seeds.push(s); const [b, se] = shakeBits(s, fr[j].n); bits.push(b); s = se; for (let k = 0; k <= (fr[j].e || 0); k++) s = adv(s); }
+    const bitAt = (j, c, a) => { const f = fr[j]; if (c < f.c0 || c >= f.c0 + f.n / 2) return null; return bits[j][2 * (c - f.c0) + a]; };
+    let miss = 0, n = 0; const refBits = new Array(12).fill(null);
+    for (let c = 0; c < 6; c++) for (let a = 0; a < 2; a++) { const r = cref[c]; if (r == null || r >= fr.length) continue; const br = bitAt(r, c, a); if (br == null) continue; refBits[2 * c + a] = br;
+      for (let j = 0; j < fr.length; j++) { const v = fr[j].rel[2 * c + a], bj = bitAt(j, c, a); if (j === r || v == null || bj == null) continue; n++; if (bj - br !== v) miss++; } }
+    return { miss, n, seeds, end: s, refBits };
+  }
+  /* JS fallback search (the page uses the WebAssembly kernel) */
+  function relSearch(cons, lo, hi, cap) {
+    const A = cons.abs, Pp = cons.pairs, out = [], INV = 1 / SHAKE_DIV, bit = u => ((u * INV) | 0) & 1;
+    for (let x = lo; x < hi; x++) { const s0 = x >>> 0; let ok = true;
+      for (const q of A) if (bit((Math.imul(q.a, s0) + q.c) >>> 0) !== q.b) { ok = false; break; }
+      if (ok) for (const q of Pp) if (bit((Math.imul(q.a1, s0) + q.c1) >>> 0) !== bit((Math.imul(q.a2, s0) + q.c2) >>> 0)) { ok = false; break; }
+      if (ok) { out.push(s0); if (out.length >= (cap || 256)) break; } }
+    return out;
+  }
+
+  const API = { relPos, relCons, relCheck, relSearch, charPresence, PRESENT, worldNew, worldRow, worldReady, DROPS, RG, CHARS, CY, toGray, ncc, msgDetect, msgMeasure, adv, rint, shakeBits, holdRow, msgRun, fastSpeech, battleState, textSafe, shakeCons, shakeSearch, shakeCheck, shiftsToBits, trackNext, holdScan, holdPick, holdBest,
     SHAKE_DIV, SHAKE_AFTER_A, BURST, DRIP_K, LOAD_MIN, TEXT_AT, TEXT_N, TEXT_P1, TEXT_SPAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.BLMSG = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -29,90 +29,143 @@
   /* ---------- 2. per game frame ---------- */
   function sampleGray() {
     const p = P(); if (!p || !p.gameBox) return null; const gb = p.gameBox(), R = BM.RG;
-    const box = { x: gb.x + R.gx / 320 * gb.w, y: gb.y + R.gy / 240 * gb.h, w: R.gw / 320 * gb.w, h: R.gh / 240 * gb.h };
+    const box = { x: gb.x + R.box.x / 320 * gb.w, y: gb.y + R.box.y / 240 * gb.h, w: R.box.w / 320 * gb.w, h: R.box.h / 240 * gb.h };
     const px = p.sample(box, W, H); return px && px.length >= W * H * 4 ? BM.toGray(px, W * H) : null;
   }
   function changed(a, b) { if (!b) return true; let s = 0, n = 0; for (let i = 0; i < a.length; i += 7) { s += Math.abs(a[i] - b[i]); n++; } return s / n >= 1.0; }
-  /* one capture frame: g (gray region) at page time t */
+  /* one capture frame: g (gray region) at page time t.
+   * v22.1: the frame list starts at the first picture with all 6 characters drawn (each matches the template's, NCC >= 0.85: the
+   * printing is over) and that picture is every character's reference; a character fading or cut off by the closing box (its
+   * template NCC under 0.6) is not read on that frame (the 17:38:49 clip: a faded ゲ read one pixel off) */
+  const FULL = 0.85, GONE_AFTER = 6;
   function onFrame(t, g) {
     if (!g || !TMPL) return;
     if (!changed(g, X.last)) return; X.last = g;
-    const det = BM.msgDetect(g, TMPL), up = det.score >= 0.6;
-    if (X.st === 'off' || X.st === 'gone' || X.st === 'released') {
-      if (det.score < 0.8) return;
-      Object.assign(X, { st: 'reading', ref: g, roff: det, seenAt: t, fr: [], tries: new Set(), lock: null, world: null, wHist: [], plan: null, scan: null, release: null, down: 0 });
-      slog('blMsgSeen', { score: +det.score.toFixed(3), ox: det.ox, oy: det.oy });
+    const det = BM.msgDetect(g, TMPL);
+    const idle = X.st === 'off' || X.st === 'gone' || X.st === 'released' || X.st === 'carried';
+    if (idle) { X.wBest = Math.max(X.wBest || -1, det.score);
+      if (!X.wAt || t - X.wAt > 5000) { if (X.wAt) slog('blMsgWatch', { best: +X.wBest.toFixed(3), st: X.st }); X.wAt = t; X.wBest = -1; } }
+    if (idle && det.score < 0.6) return;
+    const pr = BM.charPresence(g, TMPL, det);
+    if (idle) {
+      if (pr.some(x => x < FULL)) return;
+      Object.assign(X, { st: 'reading', ref: g, roff: det, seenAt: t, fr: [], tries: new Set(), lock: null, cands: null, world: null, wHist: [], plan: null, scan: null, release: null, down: 0, goneSearch: false });
+      slog('blMsgSeen', { score: +det.score.toFixed(3), ox: det.ox, oy: det.oy, pres: pr });
     }
-    // while locked the closing box is still read (it fades and narrows: the release shows as 10 then 8 characters drawn)
-    if (!up) { X.down = (X.down || 0) + 1; if (X.st === 'reading' || X.down > 10) { gone(t); return; } if (X.st !== 'locked') return; } else X.down = 0;
-    const m = BM.msgMeasure(g, X.ref, det, X.roff); onRel(t, m.rel, m.ok);
+    const any = pr.filter(x => x >= BM.PRESENT).length;
+    if (any < 2) { X.down = (X.down || 0) + 1; if (X.down >= GONE_AFTER) gone(t); return; }
+    X.down = 0;
+    const m = BM.msgMeasure(g, X.ref, det, X.roff);
+    pr.forEach((q, k) => { if (q < BM.PRESENT) { m.rel[2 * k] = null; m.rel[2 * k + 1] = null; } });
+    onRel(t, m.rel, pr);
   }
-  /* one game frame's measured shifts (12: c0x, c0y, ... in game px against the reference, null = not read) - the image-free entry */
-  function onRel(t, rel, ok) {
-    if (X.st === 'off') Object.assign(X, { st: 'reading', seenAt: t, fr: [], tries: new Set(), lock: null, world: null, wHist: [], plan: null, scan: null, release: null, down: 0 });
-    X.fr.push({ t, rel, ok });
-    if (X.st === 'reading') tryLock(); else if (X.st === 'locked') track(t, X.fr.length - 1);
+  /* one game frame's measured shifts (12: c0x, c0y, ... in game px against the first full picture, null = not read) - the
+   * image-free entry (tests feed it directly) */
+  function onRel(t, rel, pr) {
+    if (X.st === 'gone' || X.st === 'released' || X.st === 'carried') return;     // (onFrame starts a new read on a new full picture)
+    if (X.st === 'off') Object.assign(X, { st: 'reading', seenAt: t, fr: [], tries: new Set(), lock: null, cands: null, world: null, wHist: [], plan: null, scan: null, release: null, down: 0, goneSearch: false });
+    X.fr.push({ t, rel, pr });
+    if (X.st === 'reading') { if (X.cands) narrow(); else tryLock(); } else if (X.st === 'locked') track(t, X.fr.length - 1);
   }
   /* a frame's 12 bits fit the stream: 10+ bits read and no miss (12 read: one miss allowed) - with fewer bits a gap up to 48 draws
    * would fit by chance */
   const fits = (tn, nk) => nk >= 10 && tn.miss <= (nk >= 12 ? 1 : 0);
-  function bitsAll() { return BM.shiftsToBits(X.fr.map(f => f.rel)); }
+  const bitsFor = (refG, rel) => rel.map((v, i) => (v == null || refG[i] == null ? null : (refG[i] + v === 0 || refG[i] + v === 1 ? refG[i] + v : null)));
+  /* the frames j0 .. j0 + J - 1 as a search window: shifts against frame j0, 12 draws each, no other draw between */
+  function windowFr(j0, J) {
+    const out = []; const r0 = X.fr[j0].rel;
+    for (let j = j0; j < j0 + J && j < X.fr.length; j++) out.push({ n: 12, c0: 0, e: 0, rel: X.fr[j].rel.map((v, i) => { if (v == null || r0[i] == null) return null; const d = v - r0[i]; return Math.abs(d) > 1 ? null : d; }) });
+    return out;
+  }
+  const CREF0 = [0, 0, 0, 0, 0, 0];
 
   /* ---------- 3. the search ---------- */
+  /* held: 4 consecutive frames with enough information -> one search; a coin / drip draw inside the window fits nothing: the next
+   * window. Box gone before a lock (no hold: A pressed or B held at once): every frame read, as 12-draw rows (the release row and
+   * the 3 after it still shake 12), fewer frames if that fits nothing; several seeds left -> all carried to the battle */
   function tryLock() {
     const n = X.fr.length; if (n < 4 || X.searching) return;
-    const bits = bitsAll();
     for (let j0 = n - 4; j0 >= Math.max(0, n - 8); j0--) {
       if (X.tries.has(j0)) continue;
-      const obs = [0, 1, 2, 3].map(k => ({ j: k, bits: bits[j0 + k] })), nb = obs.reduce((a, o) => a + o.bits.filter(x => x != null).length, 0);
-      if (nb < 40) continue;
-      X.tries.add(j0); X.searching = true; const t1 = performance.now();
-      X.msg = 'Message: searching the seed (' + nb + ' bits from 4 frames)…';
-      search(obs).then(hits => {
-        X.searching = false; if (X.st !== 'reading') return;
-        const bitsNow = bitsAll(), ok = [];
-        for (const s0 of hits) { const r = followFrom(s0, j0, bitsNow); if (r && r.miss <= 1) ok.push(r); }
-        slog('blMsgSearch', { j0, bits: nb, hits: hits.length, fit: ok.length, ms: Math.round(performance.now() - t1), frames: X.fr.length });
-        if (ok.length === 1) lockOn(ok[0], j0);
-        else { X.msg = ok.length ? 'Message: ' + ok.length + ' seeds fit: reading on.' : 'Message: no seed fit these 4 frames (a coin or drip draw between them?): trying the next ones.'; tryLock(); }
-      });
+      const fr = windowFr(j0, 4), cons = BM.relCons(fr, CREF0);
+      if (cons.info < 36 || cons.abs.length < 4) continue;
+      X.tries.add(j0); runSearch(fr, cons, j0, 'held');
       return;
     }
     X.msg = 'Message: reading the shake (' + n + ' frames)…';
   }
-  /* a seed s0 before frame j0's shake, followed over every frame seen since (BLMSG.trackNext) -> { s0, j0, rows, miss } */
-  function followFrom(s0, j0, bits) {
-    let s = s0 >>> 0, miss = 0, row = 0; const rows = [{ j: j0, row: 0, s, ext: 0 }];
-    { const [b] = BM.shakeBits(s, 12); bits[j0].forEach((x, i) => { if (x != null && x !== b[i]) miss++; }); }
-    for (let j = j0 + 1; j < bits.length; j++) {
-      const nk = bits[j].filter(x => x != null).length; if (nk < 6) continue;
-      const se = BM.shakeBits(s, 12)[1], tn = BM.trackNext(se, bits[j], 1);
+  function goneSearch(J) {
+    if (X.searching || !X.fr.length) return; J = Math.min(J || X.fr.length, X.fr.length);
+    const fr = windowFr(0, J), cons = BM.relCons(fr, CREF0);
+    if (cons.abs.length + cons.pairs.length < 8) { X.st = 'gone'; X.msg = 'Message: closed after ' + X.fr.length + ' frames, too little shake read for a seed (hold it a moment: 4 frames are enough).'; slog('blMsgShort', { frames: X.fr.length, info: cons.info }); show(); return; }
+    X.goneSearch = J; runSearch(fr, cons, 0, 'gone');
+  }
+  function runSearch(fr, cons, j0, why) {
+    X.searching = true; const t1 = performance.now(), info = cons.info;
+    X.msg = 'Message: searching the seed (' + fr.length + ' frames, ~' + info + ' bits)…'; show();
+    search(cons).then(hits => {
+      X.searching = false;
+      const ok = hits.filter(s0 => BM.relCheck(s0, fr, CREF0).miss === 0);
+      // every seed that fits: its bits at frame j0 give each axis's bit on the reference picture (frame 0)
+      const cands = []; for (const s0 of ok) { const r = BM.relCheck(s0, fr, CREF0), rel0 = X.fr[j0].rel, refG = r.refBits.map((b, i) => (b == null || rel0[i] == null ? null : b - rel0[i]));
+        // the box gone: the window is every frame read (closing frames have too few bits to follow one by one): its own rows
+        if (why === 'gone') { cands.push({ s0, j0, refG, miss: 0, rows: r.seeds.map((sd, k) => ({ j: j0 + k, row: k, s: sd, ext: 0, t: X.fr[j0 + k].t })) }); continue; }
+        const f = followFrom(s0, j0, refG); if (f && f.miss <= 1) cands.push(Object.assign(f, { refG })); }
+      slog('blMsgSearch', { why, j0, frames: fr.length, info, abs: cons.abs.length, pairs: cons.pairs.length, hits: hits.length, fit: cands.length, ms: Math.round(performance.now() - t1), seen: X.fr.length });
+      if (why === 'gone') {
+        if (!cands.length) { if (X.goneSearch > 3) return goneSearch(X.goneSearch - 1); X.st = 'gone'; X.msg = 'Message: no seed fits the frames read.'; show(); return; }
+        if (cands.length > 64) { X.st = 'gone'; X.msg = 'Message: ' + cands.length + ' seeds fit (too few frames): not carried.'; show(); return; }
+        X.cands = cands; releasedMulti(); return;
+      }
+      if (X.st !== 'reading') return;
+      if (cands.length === 1) lockOn(cands[0], j0);
+      else if (cands.length) { X.cands = cands; X.msg = 'Message: ' + cands.length + ' seeds fit: the next frames pick one.'; narrow(); }
+      else { X.msg = 'Message: no seed fit these 4 frames (a coin or drip draw between them?): trying the next ones.'; tryLock(); }
+    });
+  }
+  // several seeds while the box is still up: each followed over the new frames, the misfits dropped
+  function narrow() {
+    const C = X.cands; if (!C || X.searching) return;
+    const keep = []; for (const c of C) { const f = followFrom(c.s0, c.j0, c.refG); if (f && f.miss <= 1) keep.push(Object.assign(f, { refG: c.refG })); }
+    X.cands = keep;
+    if (keep.length === 1) { X.cands = null; lockOn(keep[0], keep[0].j0); }
+    else if (!keep.length) { X.cands = null; X.msg = 'Message: the seeds left fit no new frame: reading again.'; tryLock(); }
+  }
+  /* a seed s0 before frame j0's shake, followed over every frame seen since -> { s0, j0, rows, miss } */
+  function followFrom(s0, j0, refG) {
+    let s = s0 >>> 0, miss = 0, row = 0; const rows = [{ j: j0, row: 0, s, ext: 0, t: X.fr[j0].t }];
+    { const [b] = BM.shakeBits(s, 12); bitsFor(refG, X.fr[j0].rel).forEach((x, i) => { if (x != null && x !== b[i]) miss++; }); }
+    for (let j = j0 + 1; j < X.fr.length; j++) {
+      const bits = bitsFor(refG, X.fr[j].rel), nk = bits.filter(x => x != null).length; if (nk < 6) continue;
+      const se = BM.shakeBits(s, 12)[1], tn = BM.trackNext(se, bits, 1);
       if (!fits(tn, nk)) return { s0, j0, rows, miss: miss + tn.miss + 2, bad: j };
-      const adv = 1 + Math.floor(tn.extra / 13), ext = tn.extra % 13; row += adv; s = tn.s; miss += tn.miss; rows.push({ j, row, s, ext, skip: adv - 1 });
+      const adv = 1 + Math.floor(tn.extra / 13), ext = tn.extra % 13; row += adv; s = tn.s; miss += tn.miss; rows.push({ j, row, s, ext, skip: adv - 1, t: X.fr[j].t });
     }
     return { s0, j0, rows, miss };
   }
   function stopWorkers() { X.workers.forEach(w => { try { w.terminate(); } catch (e) {} }); X.workers = []; }
   const WSRC = 'let K=null;function inst(b64){const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);K=new WebAssembly.Instance(new WebAssembly.Module(u),{}).exports;}'
-    + 'self.onmessage=e=>{const d=e.data;if(!K)inst(d.wasm);const M=new Uint32Array(K.memory.buffer),n=d.A.length,a=K.ptrA()/4,c=K.ptrC()/4,bb=K.ptrB()/4,o=K.ptrOut()/4;'
-    + 'for(let i=0;i<n;i++){M[a+i]=d.A[i]>>>0;M[c+i]=d.C[i]>>>0;M[bb+i]=d.B[i];}const hits=[];let lo=d.lo,left=d.count;'
-    + 'while(left>0){const k=Math.min(left,1<<24),m=K.scan(lo>>>0,k,n,1024);for(let i=0;i<m;i++)hits.push(M[o+i]>>>0);lo+=k;left-=k;}self.postMessage(hits);};';
-  /* all 2^32 seeds over N workers (WebAssembly; without it, BLMSG.shakeSearch in this thread, slower) -> hits (unchecked) */
-  function search(obs) {
-    const cons = BM.shakeCons(obs, null), A = cons.abs.map(x => x.a >>> 0), C = cons.abs.map(x => x.c >>> 0), B = cons.abs.map(x => x.b);
-    if (!G.BLMSG_WASM || typeof Worker === 'undefined' || typeof Blob === 'undefined') return Promise.resolve(BM.shakeSearch(cons, 0, 4294967296, 256));
+    + 'self.onmessage=e=>{const d=e.data;if(!K)inst(d.wasm);const M=new Uint32Array(K.memory.buffer),n=d.A.length,np=d.P1A.length;'
+    + 'const put=(p,a)=>{const o=p/4;for(let i=0;i<a.length;i++)M[o+i]=a[i]>>>0;};put(K.ptrA(),d.A);put(K.ptrC(),d.C);put(K.ptrB(),d.B);put(K.ptrP1A(),d.P1A);put(K.ptrP1C(),d.P1C);put(K.ptrP2A(),d.P2A);put(K.ptrP2C(),d.P2C);'
+    + 'const o=K.ptrOut()/4,hits=[];let lo=d.lo,left=d.count;'
+    + 'while(left>0){const k=Math.min(left,1<<24),m=n>=4?K.scan(lo>>>0,k,n,np,1024):K.scanp(lo>>>0,k,n,np,1024);for(let i=0;i<m;i++)hits.push(M[o+i]>>>0);lo+=k;left-=k;}self.postMessage(hits);};';
+  /* all 2^32 seeds over N workers (WebAssembly; without it, BLMSG.relSearch in this thread, slower) -> hits (unchecked) */
+  function search(cons) {
+    const A = cons.abs.map(x => x.a >>> 0), C = cons.abs.map(x => x.c >>> 0), B = cons.abs.map(x => x.b);
+    const P1A = cons.pairs.map(x => x.a1 >>> 0), P1C = cons.pairs.map(x => x.c1 >>> 0), P2A = cons.pairs.map(x => x.a2 >>> 0), P2C = cons.pairs.map(x => x.c2 >>> 0);
+    if (!G.BLMSG_WASM || typeof Worker === 'undefined' || typeof Blob === 'undefined') return Promise.resolve(BM.relSearch(cons, 0, 4294967296, 1024));
     const n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1)), span = Math.ceil(4294967296 / n);
     const url = URL.createObjectURL(new Blob([WSRC], { type: 'text/javascript' }));
     stopWorkers();
     return new Promise(res => { const out = []; let left = n;
       const fin = () => { if (--left === 0) { stopWorkers(); URL.revokeObjectURL(url); res(out); } };
       for (let i = 0; i < n; i++) { const w = new Worker(url); X.workers.push(w); w.onmessage = e => { out.push(...e.data); fin(); }; w.onerror = () => fin();
-        const lo = i * span, count = Math.min(span, 4294967296 - lo); w.postMessage({ wasm: G.BLMSG_WASM, A, C, B, lo, count }); } });
+        const lo = i * span, count = Math.min(span, 4294967296 - lo); w.postMessage({ wasm: G.BLMSG_WASM, A, C, B, P1A, P1C, P2A, P2C, lo, count }); } });
   }
 
   /* ---------- 4. tracking, the world, the plan ---------- */
   function lockOn(r, j0) {
-    X.st = 'locked'; X.lock = { s0: r.s0, j0, rows: r.rows, t0: X.fr[j0].t };
+    X.st = 'locked'; X.lock = { s0: r.s0, j0, rows: r.rows, t0: X.fr[j0].t, refG: r.refG };
     X.world = BM.worldNew();
     for (let k = 0; k + 1 < r.rows.length; k++) worldStep(r.rows[k], r.rows[k + 1]);
     X.msg = 'Message: seed found ' + hex(r.s0) + ' (frame ' + j0 + ', ' + X.fr.length + ' frames read).';
@@ -134,16 +187,15 @@
     (X.wHist = X.wHist || []).push({ row: b.row, W: X.world }); if (X.wHist.length > 40) X.wHist.shift();     // the world at the start of row b
   }
   function track(t, j) {
-    const L = X.lock, last = L.rows[L.rows.length - 1], bits = bitsAll(), nk = bits[j].filter(x => x != null).length;
-    if (nk < 6) return;     // an unreadable picture (the box gone or covered): no row
-    if (bits[j][0] == null && bits[j][1] == null) { const rel = closing(last, bits[j]); if (rel) { released(rel, t); return; } }     // ゲ not drawn: the closing box
-    const se = BM.shakeBits(last.s, 12)[1], tn = BM.trackNext(se, bits[j], 1);
+    const L = X.lock, last = L.rows[L.rows.length - 1], bits = bitsFor(L.refG, X.fr[j].rel), nk = bits.filter(x => x != null).length;
+    if (nk < 6) return;     // an unreadable picture (the box fading or covered): no row
+    if (bits[0] == null && bits[1] == null) { const rel = closing(last, bits); if (rel) { released(rel, t); return; } }     // ゲ not drawn: the closing box
+    const se = BM.shakeBits(last.s, 12)[1], tn = BM.trackNext(se, bits, 1);
     if (fits(tn, nk)) {
       const adv = 1 + Math.floor(tn.extra / 13), ext = tn.extra % 13, row = { j, row: last.row + adv, s: tn.s, ext, skip: adv - 1, t };
       L.rows.push(row); worldStep(last, row); L.fails = 0; plan(t); return;
     }
-    // the closing box: 10 characters drawn (2..6) 4 rows after the release, 8 (3..6) 5 rows after
-    const rel = closing(last, bits[j]);
+    const rel = closing(last, bits);
     if (rel) { released(rel, t); return; }
     L.fails = (L.fails || 0) + 1; slog('blMsgTrackMiss', { j, miss: tn.miss, fails: L.fails });
     if (L.fails >= 3) { reset('Message: lost the shake (3 frames fit nothing): reading again.'); X.st = 'off'; }
@@ -154,7 +206,7 @@
       for (const [nd, c0, back] of [[10, 1, 4], [8, 2, 5]]) for (let e = 0; e <= 2; e++) {     // (e: a coin / drip draw before the step)
         let t = s; for (let i = 0; i <= e; i++) t = BM.adv(t); const [bb] = BM.shakeBits(t, nd); let miss = 0, n = 0;
         for (let i = 0; i < nd; i++) { const x = b[2 * c0 + i]; if (x != null) { n++; if (x !== bb[i]) miss++; } }
-        if (n >= 8 && miss === 0) { const row = last.row + 1 + k; return { row, A: row - back, nd }; }
+        if (n >= 6 && miss === 0) { const row = last.row + 1 + k; return { row, A: row - back, nd }; }
       }
       s = BM.shakeBits(BM.adv(s), 12)[1];
     }
@@ -216,25 +268,46 @@
     show();
   }
   /* the battle's stream place at row B (after the intro text) for each release row A0..A1 and load phase -> the Blooper read's anchor
-   * window (bl_charge.js __hcBl.onMessage). last: the last tracked row (its seed before its shake); rows after it are full shakes */
-  function carry(A0, A1, last, w) {
-    const L = X.lock, n0 = place(L.s0, last.s); if (n0 == null) return;
+   * window (bl_charge.js __hcBl.onMessage). base: a tracked row at or before A0 (its seed before its shake); later rows full shakes */
+  function carryOne(s0, base, A0, A1, w) {
+    const n0 = place(s0, base.s); if (n0 == null) return null;
     const out = [];
     for (let A = A0; A <= A1; A++) {
-      let sA = last.s, nA = n0; for (let r = last.row; r < A; r++) { const s2 = BM.adv(BM.shakeBits(sA, 12)[1]); nA += place(sA, s2, 64); sA = s2; }
+      let sA = base.s, nA = n0; for (let r = base.row; r < A; r++) { const s2 = BM.adv(BM.shakeBits(sA, 12)[1]); nA += place(sA, s2, 64); sA = s2; }
       for (let ph = 0; ph < 3; ph++) { let Lr = A + BM.LOAD_MIN; while ((Lr - ph) % 3 !== 0) Lr++; const B0 = Lr + BM.TEXT_AT + BM.TEXT_SPAN;
         const st = { s: sA, A, cn: w ? w.cn : A + 1000000, drips: w ? w.dr.slice() : [] }, r = BM.msgRun(st, { L: Lr, speech: BM.fastSpeech(Lr), upto: B0 - 1 });
         const k = place(sA, r.s, 4000); if (k != null) out.push({ A, ph, Lr, B0, n: nA + k }); } }
-    if (!out.length) return;
+    if (!out.length) return null;
     // every phase at the earliest B0: a later B0 is that many steps on
     const B0 = Math.min(...out.map(o => o.B0)), ns = out.map(o => o.n - (o.B0 - B0)), nMin = Math.min(...ns), nMax = Math.max(...ns);
     const span = nMax - nMin + (w ? 4 : 12 + Math.ceil((B0 - A0) / 24));     // without the world: the coin and the drips between A and B unknown
-    const c = rowClock(), o = { seed: L.s0 >>> 0, t0: c.t0, rate: c.rate, F: B0, n: nMin - 1, span, phases: out };
-    X.carry = o; slog('blMsgCarry', { A0, A1, B0, nMin, nMax, span, world: !!w, phases: out.map(x => [x.A, x.ph, x.Lr - x.A, x.n]) });
+    return { seed: s0 >>> 0, F: B0, n: nMin - 1, span, phases: out };
+  }
+  function carry(A0, A1, last, w) {
+    const L = X.lock, c = rowClock(), o = carryOne(L.s0, last, A0, A1, w); if (!o) return;
+    Object.assign(o, { t0: c.t0, rate: c.rate }); X.carry = o;
+    slog('blMsgCarry', { A0, A1, B0: o.F, n: o.n, span: o.span, world: !!w, phases: o.phases.map(x => [x.A, x.ph, x.Lr - x.A, x.n]) });
     if (G.__hcBl && typeof G.__hcBl.onMessage === 'function') G.__hcBl.onMessage(o);
   }
+  /* v22.1: the box closed before one seed was left (no hold): every seed that fits is carried; its rows from the first full picture
+   * are its own rows 0..; the release row is one of the last 4 read (rows A..A+3 still shake 12) */
+  function releasedMulti() {
+    const C = X.cands; X.cands = null; X.st = 'carried'; const t0 = X.fr[0].t, rate = RATE(), multi = [];
+    for (const c of C) { const last = c.rows[c.rows.length - 1], base = c.rows[0]; const o = carryOne(c.s0, base, Math.max(0, last.row - 3), last.row, null); if (o) multi.push(Object.assign(o, { t0: t0 - c.rows[0].row * rate, rate })); }
+    X.carry = { multi };
+    slog('blMsgCarry', { multi: multi.length, seeds: multi.slice(0, 8).map(o => hex(o.seed)), B0: multi.length ? multi[0].F : null, span: multi.length ? multi[0].span : null, frames: X.fr.length });
+    X.msg = 'Message read without a hold: ' + (multi.length === 1 ? 'seed ' + hex(multi[0].seed) : multi.length + ' seeds fit') + ', carried to the battle: the first coin shines on Mario\'s menu pick the place.';
+    if (multi.length && G.__hcBl && typeof G.__hcBl.onMessage === 'function') G.__hcBl.onMessage(multi.length === 1 ? Object.assign({}, multi[0]) : { multi, t0, rate, seed: multi[0].seed, F: multi[0].F, n: multi[0].n, span: multi[0].span });
+    show();
+  }
   function place(s0, s1, max) { let s = s0 >>> 0, k = 0; const M = max || 200000; while (s !== (s1 >>> 0) && k < M) { s = BM.adv(s); k++; } return s === (s1 >>> 0) ? k : null; }
-  function gone(t) { if (X.st === 'locked' && X.lock) { slog('blMsgGone', { rows: X.lock.rows.length }); const last = X.lock.rows[X.lock.rows.length - 1]; released({ A: last.row, est: true }, t); } else if (X.st === 'reading') { X.st = 'off'; X.msg = 'Message: gone before a seed was found (hold it longer: about 1 s is enough).'; } }
+  function gone(t) {
+    if (X.st === 'locked' && X.lock) { slog('blMsgGone', { rows: X.lock.rows.length }); const last = X.lock.rows[X.lock.rows.length - 1]; released({ A: last.row, est: true }, t); return; }
+    if (X.st !== 'reading' || X.goneSearch) return;
+    slog('blMsgGone', { frames: X.fr.length, cands: X.cands ? X.cands.length : null, searching: X.searching });
+    if (X.cands && X.cands.length) { stopWorkers(); X.searching = false; releasedMulti(); return; }
+    stopWorkers(); X.searching = false; X.st = 'reading'; goneSearch();
+  }
   function show() { const h = HC(); if (h && h.hcShow) h.hcShow(); }
 
   /* ---------- page hooks ---------- */
@@ -264,6 +337,7 @@
       const w2 = document.createElement('label'); w2.className = 'f'; w2.innerHTML = 'Battle look-ahead (s)<input id="hc-blmsg-win" type="number" min="2" max="60" step="1" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(w2, dm.parentNode);
       const cb = document.getElementById('hc-blmsg'), hs = document.getElementById('hc-blmsg-hold'), ws = document.getElementById('hc-blmsg-win');
       const v = LS('cfg') || {}; X.on = v.on !== false; X.holdS = v.hold || 20; X.winS = v.win || 10; cb.checked = X.on; hs.value = X.holdS; ws.value = X.winS;
+      slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS, why: 'load', tmpl: !!TMPL, wasm: !!G.BLMSG_WASM });
       const save = () => { X.on = cb.checked; X.holdS = Math.max(5, Math.min(60, +hs.value || 20)); X.winS = Math.max(2, Math.min(60, +ws.value || 10)); LS('cfg', { on: X.on, hold: X.holdS, win: X.winS }); if (X.plan) X.plan.stale = true; slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS }); };
       cb.addEventListener('change', () => { save(); if (!X.on) reset(''); }); hs.addEventListener('change', save); ws.addEventListener('change', save);
       setInterval(() => { const b = boss() === 'blooper'; lab.hidden = h.hidden = w2.hidden = !b; }, 500);

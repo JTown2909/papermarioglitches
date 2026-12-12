@@ -1089,3 +1089,34 @@ the template detection under another capture calibration (+-4 game px searched).
 Files: `bl_msg.js` (model, search, world, planner, picture), `bl_msg_live.js` (page), `bl_msg_tmpl.b64`, `shake_kernel/` (C + wasm),
 `bl_charge.js` (onMessage, the anchor span), `hc_count.js` (HOLD / release in the countdown), `build_hc.py`; test
 `test_high_caps_hc22.js` (fixtures `hc22_msg_traces.json`, `hc22_clip1654.json`, `hc22_clip1638.json`: numbers only).
+
+## v22.1 (12-12 17:36 / 17:38 console: "did it read" - the message read never started; then the no-hold case)
+
+**Why v22 never read:** the text region was sampled through the page's game-raster map (`chgMap`: capture x = 3.2637 x + 272.82,
+y = 3.3221 y - 31.09 in its 320 x 240 space) at the coordinates of v22's own clip map (3.031 x + 310, 3 y), so the page looked 27 px
+up-left of the text at 8% too large a scale; the template scored 0.52 at the edge of its search, the reader stayed off, and nothing
+was logged. The node tests fed the pictures straight in and never went through that map. Now `RG.box` is the same region in the
+page's raster space (`test_high_caps_hc221.js` 1 and 3a: a 1280x720 picture with the message where the console clips have it,
+through the page's real capture path: NCC 0.996). `blMsgCfg` is logged at load and `blMsgWatch` (the best template score) every 5 s
+while Blooper is picked and nothing is read, so a silent miss shows in the log.
+
+**Reading, rebuilt on the 3 console clips (17:36 held, 17:38:08 held, 17:38:49 no hold), numbers in `fixtures/hc221_clips.json`:**
+- The frame list starts at the first picture with all 6 characters drawn (each >= 0.85 NCC against the template's): v22 took the
+  first picture over 0.8 overall, while ソ-ー were still printing (17:36), and every later frame read those characters wrong.
+- A character under 0.6 NCC (fading, cut off by the closing box) is not read on that frame (17:38:49: a faded ゲ read one pixel off).
+- The search uses shifts between frames directly (`relCons`: a character that moved gives both bits, one that did not gives an
+  equality pair; the kernel takes pairs too) instead of needing both levels seen per character.
+- Held: the first 4 full frames give one seed on both held clips (47-48 bits), the overlay's; tracked over every later frame
+  (161 / 39) with 0 misses. In the page (headless, 3 workers) 17:36 locked 20 s after the box appeared (the search takes ~14 s
+  there; ~4 s a seed-quarter per thread here).
+- **No hold** (B held, the box closes at once): the box shakes on 6 rows but only the first 4 are readable (12 draws each; the 10 / 8
+  draw rows are too faint). When the box is gone without a lock, every frame read is searched as 12-draw rows: the 17:38:49 clip
+  gives **one seed from its 4 frames (33 bits), the overlay's** (3 frames leave 76). Seeds left (up to 64) are all carried: the
+  release row is one of the last 4 read, each seed with its own window, and the Blooper read's re-find (bl_charge.js) checks every
+  carried seed's window on the battle's first shines; one place left picks the seed. The search takes ~5-16 s after the box closes,
+  well inside the battle start (~7 s) and the intro text.
+
+**Max mode:** no new beep series while the status bar is hidden (17:41 console, a 22 cap: Max beeped d 3376 1.5 s into the bounce);
+logged as `hcMaxHidden`.
+
+Not verified on console: the carry and the battle confirm (no clip yet runs from the message through the battle's first shines).

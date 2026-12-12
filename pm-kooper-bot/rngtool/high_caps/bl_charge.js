@@ -37,7 +37,7 @@
   const core = () => G.__hcBlCore || null;
   function resetCh(why, keepReader) {
     BLX.attacks = []; BLX.attMsg = '';
-    BLX.ch = null; BLX.lk = null; BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.anchor = null; BLX.fails = 0; BLX.ph = null; BLX.after = false; BLX.lkLo = null; BLX.lkTaps = 0; BLX.qOff = null; BLX.hid0 = null; BLX.msg = why || '';
+    BLX.ch = null; BLX.multi = null; BLX.lk = null; BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.anchor = null; BLX.fails = 0; BLX.ph = null; BLX.after = false; BLX.lkLo = null; BLX.lkTaps = 0; BLX.qOff = null; BLX.hid0 = null; BLX.msg = why || '';
     if (keepReader) return; const c = core(); if (c) { const C = c.CHG(); if (C.prof && C.prof.id === 'bl' && C.state !== 'idle') c.reset('blooper ' + (why || 'reset')); }
   }
   /* turn 2: shines (taps, ms) -> the seeds before the first tapped shine's draw that fit the pattern, on the stream from the rays */
@@ -104,9 +104,11 @@
     resetCh('', true); BLX.plus = [];
     BLX.ch = { seed: o.seed >>> 0, qs: null, t0: o.t0, rate: o.rate, at: nowMs(), msg: true };
     BLX.anchor = { F: o.F, n: o.n, hide: false, span: o.span, msg: true }; BLX.ph = 'next'; G.hcxSetLock('blooper', null);
+    // v22.1: several seeds carried (the message closed at once): each its own stream, clock and window; the shines pick one
+    BLX.multi = o.multi && o.multi.length > 1 ? o.multi.map(m => ({ seed: m.seed >>> 0, t0: m.t0, rate: m.rate, anchor: { F: m.F, n: m.n, hide: false, span: m.span, msg: true } })) : null;
     const d = el('hc-dmg0'), v = blDmg0Now(); if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); }
-    BLX.msg = 'Message read: the battle\'s seed is carried (' + (o.span + 1) + ' places to check).';
-    log('blMsgHandOver', { seed: (o.seed >>> 0).toString(16), F: o.F, n: o.n, span: o.span }); show();
+    BLX.msg = 'Message read: the battle\'s seed is carried (' + (BLX.multi ? BLX.multi.length + ' seeds, ' : '') + (o.span + 1) + ' places each to check).';
+    log('blMsgHandOver', { seed: (o.seed >>> 0).toString(16), F: o.F, n: o.n, span: o.span, multi: BLX.multi ? BLX.multi.length : 0 }); show();
   };
   // the Charge read is used up / stale: the coin-only read (hc_live.js) takes the shines, the Charge reader watches again
   function blChEnd(why, msg) {
@@ -144,7 +146,13 @@
     }
     if (BLX.ph === 't2' && frameOf(BLX.ch, BLX.taps[0]) > BL_T2_MAX_F) return blChEnd('t2 late', 'Turn 2\'s coin was not found within ' + Math.round(BL_T2_MAX_F / 30) + ' s of the Charge: the Charge read is dropped.');
     if (BLX.anchor && frameOf(BLX.ch, BLX.taps[0]) - BLX.anchor.F > BL_STALE_F) return blChEnd('stale', 'No shine fit the Charge\'s stream for ' + Math.round(BL_STALE_F / 30) + '+ s since the last lock: the Charge read is dropped.');
-    const r = blChargeResync(R, BLX.ch, BLX.taps, BLX.visFrom, BLX.ph === 'next' ? BLX.anchor : null);
+    let r = blChargeResync(R, BLX.ch, BLX.taps, BLX.visFrom, BLX.ph === 'next' ? BLX.anchor : null);
+    if (BLX.multi && BLX.ph === 'next') {     // v22.1: every carried seed's window; one place left -> that seed's stream is the read's
+      const all = []; for (const m of BLX.multi) { const q = blChargeResync(R, { seed: m.seed, t0: m.t0, rate: m.rate }, BLX.taps, BLX.visFrom, m.anchor); if (!q.error) q.ns.forEach((n, i) => all.push({ m, n, seed: q.seeds[i], q })); }
+      log('blMsgMultiResync', { taps: BLX.taps.length, n: all.length, seeds: [...new Set(all.map(x => x.m.seed))].length });
+      if (all.length === 1) { const a = all[0]; Object.assign(BLX.ch, { seed: a.m.seed, t0: a.m.t0, rate: a.m.rate }); BLX.anchor = a.m.anchor; BLX.multi = null; r = a.q; }
+      else r = Object.assign({}, r, { seeds: all.map(x => x.seed), ns: all.map(x => x.n) });
+    }
     if (r.error) { restartTaps(t); return; }
     log('blChResync', { F: r.F, pattern: r.pattern, n: r.seeds.length, ns: r.ns.slice(0, 8), ph: BLX.ph, lo: r.lo, hi: r.hi });
     // v17: an attack seen this turn (the Ink / Body slam buttons) checks the places too; one that fits none is ignored

@@ -41,7 +41,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     return { e1, e2, stored: localStorage.getItem('hc-countoff'), ver: $('ver').textContent, t5: typeof window.fb2T5Watch }; });
   ok(r.e1 && r.e1.lag === 115 && r.e1.lagBrowser === 50 && r.e1.countOff === 65, '3. default: browser 50 + offset 65 = 115 ms (hcCount ' + JSON.stringify(r.e1 && { lag: r.e1.lag, b: r.e1.lagBrowser, o: r.e1.countOff }) + ')');
   ok(r.e2 && r.e2.lag === 130 && r.stored === '80', '3. offset set to 80: the next series is drawn +130 ms, kept in hc-countoff');
-  ok(/^v2[1-9]$/.test(r.ver), '3. header ' + r.ver + ' (v21 or later)'); ok(!errs.length, '3. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  ok(/^v2[1-9](\.\d+)?$/.test(r.ver), '3. header ' + r.ver + ' (v21 or later)'); ok(!errs.length, '3. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + e); fails++; done(); });
 function done() { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0); }
