@@ -187,7 +187,17 @@ function fbbTiming(C, P) {
  * waited on the share worker (fbsShares 1.2 / 2.2 s), so for that long the page showed no countdown and an empty strip ("LOCKED / DOUBTFUL -
  * no press" 6 s before T4's press) while the old plan's beeps were still scheduled): the plan whose beeps are still scheduled stays up until
  * the new one replaces it (as fb14KeepIfOrphan after a refine) */
+/* v267 (console 12-12 14:17 T4: the 85% plan on 2224 was frozen 1.06 s before its first beep (v165 fb14PlanFrozen), then a bolt read 0.4 s later
+ * dropped it here - fb14Plan's freeze looks at st.plan, which this had just cleared - and the replan, its earliest beepable frame 2228 already
+ * past 2224, took 2418: the press 6.5 s later, T4 15.9 s after its Charge): within FB14_FREEZE_MS of a Final Bowser T1-T4 plan's first beep the
+ * bolt read's states are kept but the plan is not remade (fb14Tick's stop rule still can stop it). window.__boltReplanFree: v266 */
+function fbbFrozen(P) {
+  if (window.__boltReplanFree || !P || P.prof !== 'fb14' || P.stopped || !P.tPress || typeof FB14_FREEZE_MS !== 'number') return false;
+  const tf = P.tPress - (nBeeps() - 1) * Math.min(num('gapms') || 500, 500), now = performance.now();
+  return tf > now - 50 && tf - now < FB14_FREEZE_MS;
+}
 function fbbReplan() {
+  if (fbbFrozen(st.plan)) { slog('boltReplanFrozen', { target: st.plan.target, msToFirst: Math.round(st.plan.tPress - (nBeeps() - 1) * Math.min(num('gapms') || 500, 500) - performance.now()) }); return; }
   const P = st.plan; st.plan = null; makePlan();
   if (!st.plan && P && !window.__noBoltKeep && typeof beepT !== 'undefined' && beepT.some(t => Math.abs(t - P.tPress) < 2)) { st.plan = P; slog('planKeptBolt', { target: P.target, msToPress: Math.round(P.tPress - performance.now()) }); }
 }

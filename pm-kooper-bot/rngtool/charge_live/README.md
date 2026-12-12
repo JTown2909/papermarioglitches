@@ -7582,6 +7582,42 @@ Test: `test_v266_ub.js [13:36 log]` (the log's numbers; T6's capture replayed an
 1781, planned along the clock: v265 switches to 1781 at frame 1106 as live, v266 keeps 1445 to its press; a near second emptied at 1043 keeps
 1445 where v265 said "No edge").
 
+## v267 (Ultra Boots Final Bowser): 12-12 14:17 on v266 - the T1 fail, and T4's frozen plan dropped by a bolt read
+
+The runner: "this worked with 1 rng fail but felt a lot slower too" (the fail: T1, he confirmed). Page t = video s x 1000 + 69700 (the
+page clock on screen). The log was erased at 70.9 s with one event (a fresh page: no phase 1, no stream).
+
+| Turn | Charge -> lock | lock -> plan | press | result |
+|---|---|---|---|---|
+| T1 | 10.0 s (full search 7.2 s: stage 1 4.3, stage 2 2.3, fit 0.5) | 0.5 s; skip 427 at **56%** (doubt 0.48) | +0.23 (-0.76 at a 100 ms gap's middle: -1.8 .. +0.2) | **Fire Breath, KO, Life Shroom: the fail** |
+| T2 | 5.0 s (v265's history pass after the hit, 2.2 s) | 1.2 s, 75% | -0.26 | ok |
+| T3 | - | 70% | -0.14 | ok |
+| T4 | 3.3 s (narrowed, carried) | 0.3 s, 2224 at 85%; **moved to 2418 (92%) 1 s before its beeps** | -0.34, **15.9 s** after the Charge | ok |
+| T6 | 2.4 s (narrowed) | 4.6 s held on the Strategies screen (v253) | +0.22 | dodged (pLucky 0.70) |
+| T7 | - | 2.6 s look-ahead (667, 71%) | +1.35 ("fails", 0.15 past the edge) 12.5 s after T6's confirm | **7 bounces** (video) |
+
+**The fail (T1) was the plan's odds, not a misread or a wrong seed.** The route followed T1 correctly this time: the T1 Charge on T1's
+Charge step (no stale burst, no bar break before it), Cloud Nine's confirm from its own bar hide (79172), the lock 23ad3fdc at 2.01x
+(fresh, the coin's prior "close"). The seed was right: T2's history pass found T2's seed 921ca377 on 23ad3fdc's stream (2.61x), and 109
+of the carried states - through the Fire Breath KO and the Life Shroom - drew T2's rays (fb14HitFresh). The skip plan gave 56% (57%
+with a perfect press, a 2-frame window), the coin doubting 48% of the states' weight; the read press sat in the window (a 100 ms picture
+gap makes it -1.8 .. +0.2; the page's setup check flagged 42% of frames late, 353 dropped in 20 s). Bowser's Fire Breath hit: the
+44% side.
+
+**Slower: T4.** The 85% plan on 2224 was frozen 1.06 s before its first beep (v165 fb14PlanFrozen); 0.44 s later a bolt read's replan
+(fbbReplan) cleared st.plan before planning, so fb14Plan's freeze saw no plan, and the replan - its earliest beepable frame 2228 already
+past 2224 - took 2418: the press 6.5 s later (15.9 s after the Charge). Since v265 the carried lock's background fresh read lands in time
+(here 145.3 s), and the bolt read that followed (147.4 s) cut the states. **Fix (fbbolt_live.js `fbbFrozen`):** within FB14_FREEZE_MS
+(1.2 s) of a Final Bowser T1-T4 plan's first beep a bolt read keeps its states but does not remake the plan (`boltReplanFrozen`); fb14Tick's
+stop rule can still stop it. `window.__boltReplanFree`: v266.
+
+**Also slower, unchanged:** T1's lock 10.0 s after its Charge (a fresh page: no stream, the full search; the console's stage 1 4.3 s);
+T6's 4.6 s Strategies-screen hold (v253: 48 states at 73-81% until 87%). **The v266 T7 horizon** was set (667) and never in play
+(no fb2T7HorizonKept / Off): T7 took 12.5 s from T6's confirm. The 30-point bar question stays open.
+
+Test: `test_v267_ub.js [14:20 log]` (the log's numbers; the bolt replan inside the freeze kept, v266's move with __boltReplanFree, a
+replan 4 s off unchanged).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*
