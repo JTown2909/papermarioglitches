@@ -5255,3 +5255,30 @@ partners owned (Goombario, Kooper, Bombette) and the current partner, badges own
 S. Jump Charge 0x10C), FP 30 / BP 15, 10 items in the inventory (Mushroom, Fire Flower, Snowman Doll, Thunder Rage, POW Block,
 Pebble, Honey Syrup, Sleepy Sheep, Dizzy Dial, Shooting Star), action commands on; `gRandSeed` (and its copy) written at the start
 of each measured run so actions repeat at chosen seeds. Nothing is written during a measured action.
+
+### First console test of the shake read (12-12 16:38 clip)
+
+**Yes, the shake is readable and it gave the seed** (checked against the clip's on-screen seed overlay), but this clip only had
+4 clean frames, which left 2 candidates; a 5th, partly clipped frame picked the right one.
+
+- **The clip:** 1280x720, 60 fps progressive, the game picture at x 310..1280 (~3.0 capture px per game pixel, crisp, no visible
+  blur); every game frame is on 2 capture frames. Mario walks into the trigger, the box opens over 7 game frames, is fully up for
+  **one** game frame (A pressed at once: the frame draws 20 = 8 other + 12 shake) and closes over 6 more. While closing the text keeps
+  shaking (13, 13, 13 draws), then 5 and 4 characters are drawn (11, 9) as the box narrows. A seed overlay at the bottom shows
+  `gRandSeed` every game frame: the value under a picture is the seed right after that frame's shake draws.
+- **The jitter is plain to see:** each character's shift against the fully-up frame (`shake_measure.py`, NCC per character) sits at
+  0 or +-3 capture px (+-0.5), i.e. whole game pixels, NCC 0.8-0.96 on the first three closing frames.
+- **Mapping (decomp `msg_draw.c`, confirmed on the overlay):** per drawn character, left to right: `rand_int(10000) % 2` added to x,
+  then to y; 12 draws for the 6 characters, then the main-loop step. Aligning the measured shifts to the overlay's stream matched
+  27 of 28 (the miss is ゲ on a frame where the box edge cuts it).
+- **Blind search** (`shake_search.c`, all 2^32 seeds, 1 min on 3 threads; 27 constraints from frames 63 / 65 / 67 vs 61):
+  exact fits **3069c396** and 1d3e81eb (three more with one miss). Frame 69 (characters 2-6 drawn): character 4 moved (0, -1),
+  which 3069c396 predicts and 1d3e81eb does not. **3069c396 is the overlay's truth** (8 draws after f7ae695e; its 12 shake draws
+  end on d24a90ca, the overlay value on that picture). That is the seed at the message; the battle's seed then follows through
+  the battle start (drips, coin and the intro text box timing; not modelled here; the clip ends before the battle).
+- **What would make it certain:** hold the message instead of pressing A at once. Each fully-up frame gives 12 bits and the
+  relative shifts ~1.4 bits each; 6+ held frames (0.2 s) leave one seed with margin, and the live tool keeps checking every later
+  frame. A held box also has no closing motion or clipping. The capture itself needs no change.
+
+Files: `rngtool/ff_map/shake_measure.py` (per-character shifts), `shake_constraints.py` (shifts -> constraints),
+`shake_search.c` (`gcc -O3 -fopenmp`), `shake_clip_1638.json` (overlay seeds, shifts, search result). The clip is not committed.
