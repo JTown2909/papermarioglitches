@@ -52,6 +52,7 @@ const FB14_WAVEB_P = 0.08;
  * narrowed search's fit tolerance on the carried stream (fb1Stage2) */
 // v178 (e2e a7000001 live: T2's Charge read at 754, the true frame 757 outside +-2; the carried lock held no true state and beeped 94%): +-3
 // v179 (d7000004 T2: the Charge read on 826, the true frame 830; v178's a7000001 T2 757 for 754: both late of the read): -4 .. +5
+const fb14RefineW = () => Math.max(1, Math.min(3, typeof chgWorkerCount === 'function' ? chgWorkerCount() : 3));     // v265: fb14Refine1's fit split
 const FB14_CHGD = [[-4, 0.015], [-3, 0.035], [-2, 0.075], [-1, 0.19], [0, 0.34], [1, 0.19], [2, 0.08], [3, 0.045], [4, 0.02], [5, 0.01]], FB14_NTOL = 0.03;
 const FB14_BLIND = { 1: 0.495, 2: 0.495, 3: 0.495, 4: 0.39 };
 // the Peach Beam confirm -> the T6 Charge's rays frame 0: random numbers drawn = frames + this (t5_steps.py: Close Call
@@ -865,14 +866,26 @@ const FB14_GAPNEW = 35000; let fb14BarGone = 0;
 function fb14GapCheck(t, present) {
   if (!present) { if (!fb14BarGone) fb14BarGone = t; return; }
   const g = fb14BarGone ? t - fb14BarGone : 0; fb14BarGone = 0;
-  if (g < FB14_GAPNEW || !isRoute()) return;
-  const s = RT()[routeStep], c1 = RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'charge');
-  if (!s || c1 < 0 || !(s.fb14 || s.fb5 || s.turn === 'fb2_pb' || s.turn === 'fb2_k')) return;
-  if (!(FB14.lastBurst || FB14.t0 != null || FB14.stream)) return;      // nothing of a Final Bowser attempt yet
-  if (routeStep === c1 && !FB14.on && FB14.t0 == null) return;
-  slog('fb14NewAttempt', { from: routeStep, why: 'bar gone', gapMs: Math.round(g) }); fb14Reset('new attempt'); setStep(c1);
-  if (typeof CHG !== 'undefined' && !['search', 'maps', 'armed', 'capture', 'idle'].includes(CHG.state)) chgReset();
+  fb14GapNew(g, 'bar gone');
 }
+function fb14GapNew(g, why) {
+  if (g < FB14_GAPNEW || !isRoute()) return false;
+  const s = RT()[routeStep], c1 = RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'charge');
+  if (!s || c1 < 0 || !(s.fb14 || s.fb5 || s.turn === 'fb2_pb' || s.turn === 'fb2_k')) return false;
+  if (!(FB14.lastBurst || FB14.t0 != null || FB14.stream)) return false;      // nothing of a Final Bowser attempt yet
+  if (routeStep === c1 && !FB14.on && FB14.t0 == null && !FB14.lastBurst) return false;
+  slog('fb14NewAttempt', { from: routeStep, why, gapMs: Math.round(g) }); fb14Reset('new attempt'); setStep(c1);
+  if (typeof CHG !== 'undefined' && !['search', 'maps', 'armed', 'capture', 'idle'].includes(CHG.state)) chgReset();
+  return true;
+}
+/* v265 (console 12-12 12:34, Ultra Boots, phase 1 not followed by the page: the Star Beam's flash 0.25-1 s after its menu closed read as Phase 2
+ * T1's Super Charge on T1's Charge step, the route moved to Cloud Nine's with a T1 burst kept; the phase change then hid the status bar 45.4 s,
+ * but the coin box - fb14GapCheck's "bar" - was seen inside it, so no new attempt: the real T1 Super Charge's menu hide was taken for Cloud
+ * Nine's confirm (fb14CloudNineByBar) and its burst for T2's Charge - T1's lock read as T2's, no Cloud Nine skip beep, "T2" beeps during
+ * Bowser's T1 turn, T2's own Charge "the same turn"): the status bar's own break (fbp1_live.js fbBarBreak, every route, v263) of FB14_GAPNEW or
+ * more is a new attempt too. It comes on the bar's next hide - the Charge menu's, before its burst - so that burst is T1's.
+ * window.__fb14NoBrkNew: the coin box only, as v264 */
+function fb14BreakNew(back, gapMs) { if (window.__fb14NoBrkNew) return false; return fb14GapNew(gapMs, 'status-bar break'); }
 /* v110 (gg): a burst that moved the route from a lever step and is then judged no Charge (charge_live.js chargeFalseTrigger) moves
  * it back, with the last burst as it was */
 const FB14_NEWATTEMPT1 = 60000, FB14_JELLY_MS = 3000;
@@ -2061,14 +2074,18 @@ async function fb14Joint(res, maps, one) {
   const scoreOf = async (ch, dM) => { const B = new Uint8Array(keys.length * 20); keys.forEach((k, i) => { for (let j = 0; j < 20; j++) B[i * 20 + j] = +k[mod20(ch.M + dM + 13 + j)]; });
     const r = await one(ch.maps, [{ type: 'cscore', a: ch.a, hyps: ch.hyps, cands: B }]); return Array.from(r[0].out, x => x - ch.best); };
   const sp = new Float64Array(keys.length);
-  for (const ch of prev) (await scoreOf(ch, 0)).forEach((x, i) => { sp[i] += x; });
+  // v265: the earlier Charges' scores and this one's three frames in parallel workers (each its own; v264 and before one after another, 1.7-2.3 s
+  // on the 12-12 T4 locks); the same sums, taken in the same order
+  const DM = [0, -1, 1], par = !window.__fb14JointSeq, tj = performance.now();
+  const prevSc = par ? await Promise.all(prev.map(ch => scoreOf(ch, 0))) : null, curSc = par ? await Promise.all(DM.map(dM => scoreOf(cur, dM))) : null;
+  for (let j = 0; j < prev.length; j++) (par ? prevSc[j] : await scoreOf(prev[j], 0)).forEach((x, i) => { sp[i] += x; });
   // this Charge's confirm on the clock is good to a frame (the trigger picture): each of M - 1, M, M + 1 is tried
   let bestD = 0, bestMx = -1e30, bestS = null;
-  for (const dM of [0, -1, 1]) { const sc = await scoreOf(cur, dM), S = sc.map((x, i) => x + sp[i]); let mx = -Infinity; for (let i = 0; i < S.length; i++) if (S[i] > mx) mx = S[i];     // v235: no spread (19:21 log: 'Maximum call stack size exceeded' on a big key set)
+  for (let jd = 0; jd < DM.length; jd++) { const dM = DM[jd], sc = par ? curSc[jd] : await scoreOf(cur, dM), S = sc.map((x, i) => x + sp[i]); let mx = -Infinity; for (let i = 0; i < S.length; i++) if (S[i] > mx) mx = S[i];     // v235: no spread (19:21 log: 'Maximum call stack size exceeded' on a big key set)
      if (mx > bestMx + 1e-6) { bestMx = mx; bestD = dM; bestS = S; } }
   const keep = new Map(); keys.forEach((k, i) => { if (bestS[i] >= bestMx - FB14_JTOL * tot) keep.set(k, bestS[i] - bestMx); });
   if (keep.size > 64) { const top = [...keep.entries()].sort((x, y) => y[1] - x[1]).slice(0, 64); keep.clear(); for (const [k, v] of top) keep.set(k, v); }
-  slog('fb14Joint', { charges: prev.length + 1, cands: keys.length, kept: keep.size, best: Math.round(bestMx), dM: bestD });
+  slog('fb14Joint', { charges: prev.length + 1, cands: keys.length, kept: keep.size, best: Math.round(bestMx), dM: bestD, ms: Math.round(performance.now() - tj), par });
   if (window.__fb14truthAura) { const i = keys.indexOf(window.__fb14truthAura); slog('fb14JointTruth', { inCands: i >= 0, rel: i >= 0 ? Math.round(bestS[i] - bestMx) : null, tot: Math.round(tot), perCharge: i >= 0 ? Math.round(bestS[i] - sp[i]) + ' / ' + Math.round(sp[i]) : null }); }
   return { cur, keep, tot, dM: bestD };
 }
@@ -2089,11 +2106,16 @@ async function fb14Refine1(res, G, o) {
       w.onerror = e => { w.terminate(); reject(new Error(e.message || 'worker')); };
       w.postMessage({ type: 'init', mod: chgSearch.mod, S: maps.S, C: maps.C, N: CHG_N, ND: CHG_ND, K: 16, pat: fb2Patterns().bytes });
     });
+    // v265 (console 12-12 12:39 T2: the carried lock's background fresh read - FB14_CARRY_FRESH - ran its 20000-fit list on one worker, ~12 s
+    // under the plans' load, and came in 1.4 s before the press, held; T4's fresh locks 1.7-2.3 s of placement / fit / joint after the search):
+    // a fit message here is split over fb14RefineW() workers as the search's (v264 fb1hSplit: the same list), the joint's scores in parallel
+    const oneFit = async (maps, msg) => { const K = window.__fb14RefineOne ? 1 : fb14RefineW(); if (K === 1) return (await one(maps, [msg]))[0];
+      const rs = await Promise.all(Array.from({ length: K }, (_, k) => one(maps, [Object.assign({}, msg, { parts: K, part: k })]).then(r => r[0]))); return fb1hMerge(rs, K); };
     const t0 = performance.now(), sc = { 0: top.sc }, alt = {};
     // v92 (e2e 5eed0fb2 T2 on the stream: trigger -> plan 9 s, 2.8 s of it this re-read): a stream lock chose its placement
     // in the window's own search (as placed, then one frame early: no console read was late), so it is not re-read here
     if (res.stream) { slog('fb14Placement', { kept: res.stream.shift || 0, skipped: 'stream' }); res.placeScores = sc; const maps = await chgMapsA(G, CHG.cen, CHG_N); let out = res;
-      if (out.fb1 && out.fb1.hyps && out.fb1.hyps.light) { const r = await one(maps, [{ type: 'fb1h', s0: top.seed, tol: FB14_NTOL, max: 20000 }]); out = Object.assign({}, out, { fb1: Object.assign({}, out.fb1, { hyps: r[0] }) }); }
+      if (out.fb1 && out.fb1.hyps && out.fb1.hyps.light) { const r = await oneFit(maps, { type: 'fb1h', s0: top.seed, tol: FB14_NTOL, max: 20000 }); out = Object.assign({}, out, { fb1: Object.assign({}, out.fb1, { hyps: r }) }); }
       if (quiet('joint')) return null;
       out.maps0 = maps; out.joint = await fb14Joint(out, maps, one).catch(e => { slog('fb14JointError', { msg: String(e && e.message || e) }); return null; }); return out; }
     // v99 (e2e 1234abcd T1 on this machine: the placement 3.05 s, the plan 0.1 s after the patient runner's 12 s): the two
@@ -2106,7 +2128,7 @@ async function fb14Refine1(res, G, o) {
     res.placeScores = sc;
     let out = res, maps = best ? alt[best] : await chgMapsA(G, CHG.cen, CHG_N);
     if (best) {
-      const r = await one(alt[best], [{ type: 'fb1h', s0: top.seed, tol: FB14_TOL, max: 4000 }]);
+      const r = [await oneFit(alt[best], { type: 'fb1h', s0: top.seed, tol: FB14_TOL, max: 4000 })];
       if (CHG.trig) { CHG.trig.t += best * FRAME; CHG.trig.n = (CHG.trig.n || 3) - best; }     // the trigger picture was frame 3 - best
       res.trigT += best * FRAME;
       if (CHG.info) CHG.info.placementShift = best;     // v134 (console 20:36 T4: the reader was reset for the next Charge during this re-read; the TypeError dropped the placement and the full fit list, no T4 lock)
@@ -2114,7 +2136,7 @@ async function fb14Refine1(res, G, o) {
     }
     // v92: a narrowed (carried) read sent only the fits' end seeds (fb1h light: 0.6 s, not 4 s); its rays matched none of
     // the carried states, so the fresh fits need the whole list now
-    if (out.fb1 && out.fb1.hyps && out.fb1.hyps.light) { const r = await one(maps, [{ type: 'fb1h', s0: top.seed, tol: FB14_NTOL, max: 20000 }]); out = Object.assign({}, out, { fb1: Object.assign({}, out.fb1, { hyps: r[0] }) }); }
+    if (out.fb1 && out.fb1.hyps && out.fb1.hyps.light) { const r = await oneFit(maps, { type: 'fb1h', s0: top.seed, tol: FB14_NTOL, max: 20000 }); out = Object.assign({}, out, { fb1: Object.assign({}, out.fb1, { hyps: r }) }); }
     if (quiet('joint')) return null;
     out.maps0 = maps; out.joint = CHG.prof && CHG.prof.id === 'fbp1' ? null : await fb14Joint(out, maps, one).catch(e => { slog('fb14JointError', { msg: String(e && e.message || e) }); return null; });     // v132: no joint fit for Phase 1 (phase 2's Charges are another fight)
     return out;
@@ -2164,13 +2186,16 @@ function fb1hViews(r) {     // v264: a fit message's flat alternatives (charge_l
   for (const h of r.hy) { if (h.a0 == null) continue; const L = new Array(h.na); for (let i = 0; i < h.na; i++) L[i] = U.subarray((h.a0 + i) * 20, (h.a0 + i + 1) * 20); h.alts = L; h.altSc = S.subarray(h.a0, h.a0 + h.na); delete h.a0; delete h.na; }
   delete r.altU; delete r.altS; return r;
 }
+function fb1hMerge(rs, K) {     // v265: the K parts' fits back in their order (fb1hSplit, fb14Refine1's oneFit)
+  const n = rs[0].nCut || 0, hy = new Array(n);
+  rs.forEach((r, k) => r.hy.forEach((h, i) => { hy[k + K * i] = h; }));
+  return Object.assign({}, rs[0], { hy: hy.filter(Boolean), parts: K, ms: rs.map(r => r.ms) });
+}
 async function fb1hSplit(W, call, msg) {
   const K = window.__fb1hOne ? 1 : Math.max(1, W.length);
   if (K === 1) return fb1hViews(await call(W[0], msg, 'fb1h'));
   const rs = (await Promise.all(W.slice(0, K).map((w, k) => call(w, Object.assign({}, msg, { parts: K, part: k }), 'fb1h')))).map(fb1hViews);
-  const n = rs[0].nCut || 0, hy = new Array(n);
-  rs.forEach((r, k) => r.hy.forEach((h, i) => { hy[k + K * i] = h; }));
-  return Object.assign({}, rs[0], { hy: hy.filter(Boolean), parts: K, ms: rs.map(r => r.ms) });
+  return fb1hMerge(rs, K);
 }
 async function fb1Hyps(W, call, best, times, narrow) {
   const t4 = performance.now(), all = best ? [best] : [];

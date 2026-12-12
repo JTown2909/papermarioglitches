@@ -847,11 +847,21 @@ if (window.__chgDebug) {
       const nb = R ? (R.brks || 0) : SW.tt != null && CHG.trig && typeof fbBreaksSince === 'function' && !window.__fbsNoBrk ? fbBreaksSince(SW.tt, CHG.trig.t) : 0;
       if (!(R && R.histFirst) && (hs == null || hs < FBH_TWINK_S || nb >= 2)) { if (!R) slog('fbStreamSkipped', { hi: SW.hi, sec: hs != null ? +hs.toFixed(1) : null, brks: nb, why: nb >= 2 ? nb + ' status-bar breaks since Phase 1\'s lock (saves loaded): the full search first (the history window, then the whole window, after it if it does not lock)' : 'Phase 1 to Phase 2 in under ' + FBH_TWINK_S + ' s (Twink skipped?): the full search first (the history window, then the whole window, after it if it does not lock)' }); SWlate = SW; SW = null; }
       else { SWlate = SW; SW = Object.assign({}, SW, { histOnly: true }); } }
-    if (SW && SW.how !== 'p1' && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {     /* v187: Phase 1's stream goes first on Phase 2 T1 (11-29 14:39: the full search failed, the window locks in ~3 s) */ slog('fbStreamSkipped', { hi: SW.hi, why: 'past the in-fight window: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
+    // v265 (console 12-12 12:34 / 12:39, Ultra Boots T4 after T2's / T3's KO and Life Shroom: the window skipped - after a hit, and on 12:39 past
+    // FBS_HI too (T2 -> T4 57 s, hi 10169) - so the full search, 5.1 s, then the placement / fit / joint, 2.4 s: the lock 9.2 / 9.4 s after the
+    // Charge. A hit breaks the carry, not the RNG's stream: the window's gap-history pass (v119, ~1000 seeds) locks both T4 reads, 19a866ac in
+    // ~4 s and 22c0b73b in ~2 s on this machine against 5.4 / 7.0 s for the v264 order, and a stream lock skips the placement re-read): an
+    // in-fight window (T2 / T4) that would be skipped for either reason has its history pass first (histOnly, as Phase 1's v195), then the full
+    // search, then the whole window (SWlate) as before. window.__fbsNoHist265: v264 (skipped)
+    const histFirst = SW0 => { if (window.__fbsNoHist265 || !SW0 || SW0.how === 'p1' || typeof fbHistCands !== 'function') return null; const R = CHG.replay, hs = R ? R.histSec : SW0.tt != null && CHG.trig ? (CHG.trig.t - SW0.tt) / 1000 : null;
+      const HW = hs != null && !(R && R.hist === false) ? fbHistCands(SW0, hs, R && Array.isArray(R.hist) ? R.hist : null) : null; return HW ? Object.assign({}, SW0, { histOnly: true }) : null; };
+    if (SW && SW.how !== 'p1' && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI && histFirst(SW)) { slog('fbStreamHistFirst', { hi: SW.hi, why: 'past the in-fight window: its gap-history pass first, then the full search, then the whole window' }); SWlate = SW; SW = histFirst(SW); }
+    if (SW && !SW.histOnly && SW.how !== 'p1' && (CHG.replay ? CHG.replay.lateStream : !CHG.replay) && typeof FBS_HI === 'number' && (SW.hi || 0) > FBS_HI) {     /* v187: Phase 1's stream goes first on Phase 2 T1 (11-29 14:39: the full search failed, the window locks in ~3 s) */ slog('fbStreamSkipped', { hi: SW.hi, why: 'past the in-fight window: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
     // v153 (console 11-25 17:14 T4 after T3's hit: the stream from T2's lock took 7.3 s, the full search ~3 s): after a hit with no fresh lock
     // since, the stream is not searched (nor the weak window below)
-    const noStream = !CHG.replay && chgP().id === 'fb1' && typeof fb14AfterHitFull === 'function' && fb14AfterHitFull();
-    if (SW && noStream) { slog('fbStreamSkipped', { hi: SW.hi, why: 'after a hit: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
+    const noStream = chgP().id === 'fb1' && (CHG.replay ? !!CHG.replay.afterHit : typeof fb14AfterHitFull === 'function' && fb14AfterHitFull());     // (v265: replays may say afterHit)
+    if (SW && noStream && !SW.histOnly && histFirst(SW)) { slog('fbStreamHistFirst', { hi: SW.hi, why: 'after a hit: the window\'s gap-history pass first (a hit breaks the carry, not the stream), then the full search, then the whole window' }); SWlate = SW; SW = histFirst(SW); }
+    else if (SW && noStream && !SW.histOnly) { slog('fbStreamSkipped', { hi: SW.hi, why: 'after a hit: the full search is sooner (the window after it if it does not lock)' }); SWlate = SW; SW = null; }
     if (CHG.rec && cands) CHG.rec.cands = cands;
     if (CHG.rec && SW) CHG.rec.stream = { seed: (SW.seed >>> 0).toString(16).padStart(8, '0'), lo: FBS_LO, hi: SW.hi || FBS_HI };
     const near = a => { const S = new Set(); let x = a >>> 0, y = a >>> 0; for (let k = 0; k <= 48; k++) { S.add(x); S.add(y); x = chgFwd(x, 1); y = chgBack(y, 1); } return S; };

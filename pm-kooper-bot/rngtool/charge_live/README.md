@@ -7466,6 +7466,71 @@ Test: `test_v264_ub.js [12-10 16:17 log]` (the log's numbers; the T1 capture rep
 confirmed on 501.12: the plan call old / new, the rows; the attack watch across a gap; the close across a 167 ms gap in the frame callback,
 both orders; FB2_UB_PB and the replayed states' bounces around 983-984).
 
+## v265 (Ultra Boots Final Bowser): 12-12 12:34 and 12:39, phase 2 on v264, checked against their videos
+
+The runner: 12:34 "it seems like the beginning got worse but the end got better?"; 12:39 "t2 and t4 were not acceptable. way to slow. turns 6
+and 7 seems to be working amazing now though. the 95% life shroom was odd too." Both recordings show the page and the input display; page t =
+video s x 1000 + 254165 (12:34) / + 525630 (12:39), lined up on the status bar's first hide / return. Neither log has phase 1: 12:34's was erased
+at 248.6 s with 23 events and no capture (the page did not follow phase 1), 12:39's at 527.4 s, 2 s before phase 2's bar came back.
+
+| Run | Turn | The page (log) | The game (video) | Result |
+|---|---|---|---|---|
+| 12:34 | T1 | Super Charge menu hide 262398 (8.2 s) taken for **Cloud Nine's confirm**, its burst (262907) for **T2's Charge**: route T1 -> T2; the lock (98b0f571) 11.9 s after the Charge, as T2's; no skip plan; "T2" beeps (611, 69%) at 282.5 s, during Bowser's T1 turn | Super Charge, Cloud Nine, message box (20.8 s) skipped blind; Bowser's Claw missed | no T1 beep |
+| | T2 | its Charge (283791) "the same turn": the stream lock 4.0 s after it; 848 -> 969 (90%, window 966-971); close 294798 read +0.55 | Do Nothing; Fire Breath, 10 -> 0, Life Shroom | fail (p 0.81) |
+| | T3 | Jelly; 1768 (79%, 3 frames) 2.1 s before the press; +1.78 | Do Nothing; Fire Breath missed | ok |
+| | T4 | Charge 329911 (75.7 s): window skipped (after a hit), full search 5.1 s + 2.4 s: lock **9.2 s** after the Charge; 2539 -> 2520 (68%); -0.42 | Do Nothing; no hit, 10 HP into T5 | ok |
+| | T6 | narrow lock 3.8 s; 267 (89%); -0.21; pLucky 0.78 | Fire Breath dodged ("Lucky") | ok |
+| | T7 | 807 (pbD 1, pp7 0.90) 3.8 s before the press; +1.45 ("fails", 0.95 off the edge) | 6 bounces (15 -> 10) | ok |
+| 12:39 | T1 | Charge 531097; window past FBS_HI, full search 4.5 s; lock 6.9 s after; skip 397; +0.32 | skip on the beep; Fire Breath missed | ok |
+| | T2 | Charge 552418 (26.8 s): narrowed carried lock **3.2 s** after; coin doubt 0.886 -> 54%, "No edge (coin)" 560.3-565.4 s, DOUBTFUL; 94% at 565.9 (13.5 s after the Charge), 96% (1178) at 567.3; +0.5 | ~15 s on the Strategies box (28-44 s); Fire Breath, KO, **Life Shroom** | fail (p 0.90): the "95%" |
+| | T3 | Jelly; 1931 (82%) 1.8 s before; +1.36 (edge) | Fire Breath, KO, Life Shroom | fail (p 0.80) |
+| | T4 | Charge 612787 (87.2 s): window past FBS_HI and after a hit: full search 5.1 s + 2.5 s: lock **9.4 s** after; 2902 (100%); +1.23 | Do Nothing; no hit | ok |
+| | T6 | narrow lock 3.5 s; 200 (97%); -0.02; pLucky 0.73 | Fire Breath dodged | ok |
+| | T7 | 553 (pbD 1, pp7 0.99) 2.2 s before; +0.19 across a 166 ms gap ("about", not learned) | 6 bounces | ok |
+
+**The end got better (kept as is):** T6 / T7 on both runs: reads exact, the T7 plan 2-4 s before the press (no freeze: v264's fb2PBRow), FB2_UB_PB's
+frame later gave 6 bounces twice (12:34's +1.45 "fails" judged against the planned frame still bounced 6: the judge's "fails" means outside the
+window). Nothing in fb2 is changed.
+
+**12:34 T1 (the beginning): a stale T1 burst survived the phase change.** The Star Beam's flash, 0.25-1 s after its menu closed, had been read as
+Phase 2 T1's Super Charge (no phase 1 on the page, so no FBP1_HOLD) and the route sat on Cloud Nine's step with that burst kept. The phase change
+hid the bar 45.4 s (barBreak), but fb14GapCheck (v91, the "bar gone" new attempt at 35 s) watches the coin box frame by frame and a flicker inside
+the cutscene (one at 260.4 s, fb14PlanHeld goneMs 315) cut the gap short: no new attempt. So the real T1 Super Charge's menu hide passed
+fb14CloudNineByBar (on T1's lever, a T1 burst > 2.5 s back) and its burst the lever's "next Charge" move (more than 8 s, under 60 s after the stale
+one). Not a v263 / v264 change: the fit split worked (the fit 0.9 s; v264's T1 4.3 s), the break rule for the full search did not apply (no Phase 1
+lock) and fbnbRouteOn is Normal Boots only. T1's search was still 9.0 s, 5.6 of them stage 1 (replayed here 3.4-3.6 s, T4's capture 2.4-2.6 s: the
+console's load). **Fix:** the status bar's own break (fbBarBreak, v263; a hide counts only after the bar was up 600 ms, so flickers do not cut it)
+of FB14_GAPNEW (35 s) or more is a new attempt too (`fb14BreakNew` -> `fb14GapNew`, the same checks as fb14GapCheck): the route goes to T1's Charge
+step with the attempt dropped, on the hide that ends the break - T1's Charge menu's, before its burst - so the burst is T1's. `window.__fb14NoBrkNew`:
+v264.
+
+**T4 (both runs): the stream window skipped after a hit.** After T2's (12:34) / T3's (12:39) KO the window from T2's lock was skipped (v153: "after
+a hit the full search is sooner"; 12:39 also past FBS_HI, T2 -> T4 57 s), so the full search (5.1 s) and then the placement / fit / joint (2.4 s).
+A hit breaks the carry, not the RNG stream, and the window's gap-history pass (v119, ~1000 seeds) is cheap: replayed with each log's own gap
+history, it locks both T4 reads (19a866ac in ~4.1 s, 22c0b73b in ~2.1 s) against 5.4 / 7.0 s for the v264 order on this machine, and a stream lock
+skips the placement re-read. **Fix:** an in-fight window (T2 / T4) that would be skipped after a hit or past FBS_HI has its history pass first
+(`histOnly`, as Phase 1's v195), then the full search, then the whole window (SWlate) as before (`fbStreamHistFirst`; `window.__fbsNoHist265`: v264).
+
+**12:39 T2 (too slow, then "95%" and a Life Shroom).** The narrowed carried lock was quick (3.2 s), but the coin disagreed with most of the carried
+states (doubt 0.886, fb14CoinWarn): 54%, then "No edge (coin)" and DOUBTFUL for 5 s while the bolts cut the states down. Its background fresh read
+(FB14_CARRY_FRESH, v177: this Charge's fresh fits beside the carry) ran its 20000-fit list on ONE worker - v264's fit split covered the search's
+fit, not fb14Refine's - and took 13.2 s under the plans' load, so it reached its joint 0.9 s before the press and was held (fb14FreshQuiet). The
+94-96% plan was made only on the surviving carried states (119); Bowser breathed fire and KO'd Mario: the Life Shroom. **The 95% is the T2 Do
+Nothing plan's own number** (pp 0.943-0.959 shown as 94% / 90% on video at 41.5 / 43 s), not a Life Shroom estimate: no page number is a Life
+Shroom chance. It was optimistic because the carry it stood on had been coin-doubtful for 10 s and its fresh check never arrived. (This session's
+T2 / T3 Do Nothing plans by calRecord: 0.81 fail, 0.75 ok, 0.90 fail, 0.80 fail; with the three older logs on this machine 6 of 10 against a mean
+0.81 - suggestive, not settled; the model is not changed.) **Fixes:** fb14Refine1 splits its fit messages over `fb14RefineW()` (3) workers as v264's
+fb1hSplit (`fb1hMerge`; the same list: the 12:39 T2 replay's 20000 fits identical, 10.6 s -> 4.5 s here; `window.__fb14RefineOne`: one worker), and
+fb14Joint scores the earlier Charges and this one's three frames in parallel workers (the same sums in the same order: 12:34's T1 + T4 joint
+identical, 0.94 -> 0.56 s; `window.__fb14JointSeq`). The fresh fits now land ~5 s after a carried lock, well before the quiet window.
+
+Not changed: T6 / T7, the T1 search's stage 1 (load), the Do Nothing model (no seed watch to say whether T2 / T3's misses are the model's).
+test_v264 #4 ("the T7 plan on the same frame ... 1.000 frame sooner") is timing-flaky on v264 itself (12 / 31 frames on 2 of 3 runs here): the two
+plans are made at different moments.
+
+Test: `test_v265_ub.js [12:34 log] [12:39 log]` (both logs' numbers; the 12:34 T1 sequence with a coin flicker, v265 and v264; a 28 s break moves
+nothing; the T4 history pass on both captures against v264; the T2 background fit split / one worker; the joint parallel / one by one; FB2_UB_PB).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

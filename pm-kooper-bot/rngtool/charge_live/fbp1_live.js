@@ -33,7 +33,7 @@ const fbp1StepI = k => RT().findIndex(x => x[k]);
 var FBB_GAP_MS = 20000, FBBRK = { last: null, at: [] };
 function fbBarBreak(t, upMs) {
   const back = t - (upMs || 0);
-  if (FBBRK.last != null && back - FBBRK.last >= FBB_GAP_MS) { FBBRK.at.push(back); if (FBBRK.at.length > 50) FBBRK.at.shift(); slog('barBreak', { at: Math.round(back), gapMs: Math.round(back - FBBRK.last) }); }
+  if (FBBRK.last != null && back - FBBRK.last >= FBB_GAP_MS) { FBBRK.at.push(back); if (FBBRK.at.length > 50) FBBRK.at.shift(); slog('barBreak', { at: Math.round(back), gapMs: Math.round(back - FBBRK.last) }); if (typeof fb14BreakNew === 'function') fb14BreakNew(back, back - FBBRK.last); }     // v265: a new Final Bowser attempt (fb14_live.js)
   FBBRK.last = t;
 }
 /* the breaks whose bar came back after t0 (and by t) */
