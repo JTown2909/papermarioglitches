@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v18'`; v17 and v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v19'`; v18, v17 and v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -968,3 +968,19 @@ a 6th turn finishes, worth half); the status shows Mario's HP / FP (fields, toss
 cannot be paid, whether a 6th turn is fatal or possible, and when the last turn could afford a Power Bounce; **Turn done** takes what
 was actually done (Mario did / Sushie did; a different Mario action swaps with its later place in the route), updates Lakilester's HP
 and Mario's HP / FP, drops the lock and shows **RE-READ** on the next bounce turn (status and countdown). Logged: `lakiTurnDone`.
+
+## v19 (14:26 console, the runner: "the beep is not off, but the prompt on screen definitely is")
+Video 14:26:06 (the page is in the OBS layout) and log 14:26:31, the 21+ series (tPress 301909 ms, 3 beeps 500 ms apart). The page
+clock and the countdown's own PRESS A frame put page time = video time + 293.08 s. The beeps were heard (audio onsets) at 7.936 /
+8.434 / ~8.93 s, i.e. 111 / 109 / ~105 ms after their scheduled times; the countdown's dots lit at 7.833 / 8.333 / 8.83 s and PRESS A
+at ~8.825 s - exactly the schedule, so **101-110 ms before each beep was heard**. Cause: the countdown drew the beeps' scheduled
+times on performance.now; `shared/beeps.js` schedules a beep at context time page/1000 + beepOff, and the speaker plays it the output
+latency later. ChargeTime draws its own count number the same way (st.plan.tPress, no audio latency) and its strip with the runner's
+Visual offset; on this video High Caps' strip marker crossed the now-line ~150 ms after the scheduled press (pressT(d - 0.5), without
+the Beep offset), close to the heard last beep.
+**Fix** (`hc_count.js`, `hc_core.js` `__hcPage.audioClock`): the countdown reads the beeps' own audio clock (the engine's `ac` and
+`beepOff`, the ones ChargeTime's beeps use): the lag of a beep scheduled at page time t is pT - 1000 cT + 1000 beepOff from the
+context's output timestamp (else outputLatency + baseLatency), the median of the last 20 samples (4 a second), clamped to 0..400 ms;
+each series is drawn with the lag at its start (dots, number, PRESS A all moved by it; the beeps are unchanged), and `hcCount` logs it.
+With the video's lag the dots land -3 / -1 / +3 ms from the heard beeps (`test_high_caps_hc19.js`); on the runner's machine the lag is
+what its browser reports - the next log's `hcCount.lag` says what it was.

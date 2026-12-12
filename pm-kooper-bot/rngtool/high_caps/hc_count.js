@@ -29,7 +29,21 @@
     const inWin = counts[R] >= K && e >= lo && e <= hi;
     return { e, got, lo, hi, inWin, clipped: Math.abs(Math.round(off)) > R };
   }
-  const API = { countState, pressOff, pressRead };
+  /* v19 (14:26 console video, the runner: "the beep is not off, but the prompt on screen definitely is"): the countdown drew the beeps'
+   * scheduled times on performance.now, but a beep is heard later by the audio output's latency (beeps.js schedules the context time
+   * perfMs / 1000 + beepOff; the speaker plays it outputLatency later): the dots lit 101-110 ms before each beep on the video, PRESS A
+   * ~110 ms before the last one. The lag of a beep scheduled at perfMs: the output timestamp maps context time c to performance time
+   * pT + 1000 (c - cT), so heard = perfMs + pT - 1000 cT + 1000 off (off = the engine's beepOff: context minus page clock). Without an
+   * output timestamp: outputLatency + baseLatency. Clamped to 0..400 ms. */
+  function audioLagFrom(c) {
+    if (!c || c.state !== 'running') return null; let L = null;
+    if (c.ts && c.ts.performanceTime > 0 && c.ts.contextTime > 0 && c.off != null) L = c.ts.performanceTime - 1000 * c.ts.contextTime + 1000 * c.off;
+    else if (c.out != null || c.base != null) L = 1000 * ((+c.out || 0) + (+c.base || 0));
+    return L == null || !Number.isFinite(L) ? null : Math.max(0, Math.min(400, L));
+  }
+  // the countdown for a series as heard: the beats and the press moved by the lag the series was started with
+  function heardState(S, now) { const lag = (S && S.lag) || 0; return S ? countState(Object.assign({}, S, { tPress: S.tPress + lag }), now) : null; }
+  const API = { countState, heardState, audioLagFrom, pressOff, pressRead };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCCOUNT = API;
 
@@ -37,7 +51,9 @@
   const $ = id => document.getElementById(id), HC = () => G.__hc, P = () => G.__hcPage;
   const slog = (e, d) => { const p = P(); if (p) p.slog(e, d); };
   const R = 4;
-  const C = G.HCCNT = { read: null, seriesSeen: null };
+  const C = G.HCCNT = { read: null, seriesSeen: null, lags: [], lag: 0 };
+  // the audio lag, sampled 4 times a second (median of the last 20): what each new series is drawn with
+  function sampleLag() { const p = P(); const L = p && p.audioClock ? audioLagFrom(p.audioClock()) : null; if (L == null) return; C.lags.push(L); if (C.lags.length > 20) C.lags.shift(); const s = C.lags.slice().sort((a, b) => a - b); C.lag = s[s.length >> 1]; }
   function boss() { const h = HC(); return h ? h.hcBoss() : ''; }
   function locked(id) { const L = G.HCX && G.HCX[id]; return !!(L && L.cands && L.cands.length) || (id === 'fb2' && typeof FB2 !== 'undefined' && FB2.t7); }
   // the plan the beeps are for: Max's target, else Route test's plan (hc_live.js)
@@ -99,14 +115,15 @@
   }
   function tick() {
     const e = el(); if (!e) return;
-    const id = boss(), now = performance.now(), S = G.__hcBeepSeries || null, cs = countState(S, now);
-    if (S && S !== C.seriesSeen) { C.seriesSeen = S; C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null }); }
+    const id = boss(), now = performance.now(), S = G.__hcBeepSeries || null;
+    if (S && S !== C.seriesSeen) { C.seriesSeen = S; if (S.lag == null) S.lag = Math.round(C.lag || 0); C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null, lag: S.lag, lags: C.lags.length }); }
+    const cs = heardState(S, now);
     let cls, big, beats = '', l1, l2;
     if (cs && !cs.over) {
       cls = cs.left <= 0.05 ? 'now' : 'on'; big = cs.left > 0 ? cs.left.toFixed(1) : 'A';
       beats = cs.beats.map((t, i) => '<i class="' + (i === cs.beats.length - 1 ? 'last ' : '') + (i < cs.done ? 'done' : '') + '"></i>').join('');
       const pl = C.plan; l1 = (cls === 'now' ? 'PRESS A' : 'Press A on the last beep') + (pl ? ' · ' + pl.K + '+ on frame ' + pl.d : '');
-      l2 = 'Beat ' + Math.min(cs.done, cs.beats.length) + ' of ' + cs.beats.length + ' · ' + (S.g / 1000).toFixed(2) + ' s apart · the same schedule as the beeps';
+      l2 = 'Beat ' + Math.min(cs.done, cs.beats.length) + ' of ' + cs.beats.length + ' · ' + (S.g / 1000).toFixed(2) + ' s apart · drawn as heard (audio +' + (S.lag || 0) + ' ms)';
     } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';
       // v17 (12-12 13:06 phase 2: "no lock, 4 cap, 2 charges"): Bowser's aura read locked, the plain Super Charge read did not - say so here
       if (id === 'laki' && G.LAKIR && G.LAKIR.on && G.LAKIR.deadline && G.LAKIR.reread && typeof G.lakiParseRoute === 'function' && (G.lakiParseRoute(G.LAKIR.text)[G.LAKIR.turn - 1] || {}).m === 'B') { big = 'RE-READ'; l1 = 'New bounce turn: re-read the flowers now (stay on Mario\'s menu).'; l2 = 'Nothing carries from the last bounce turn.'; }
@@ -136,5 +153,6 @@
     attempt('open');
     const loop = () => { try { tick(); } catch (x) {} (G.requestAnimationFrame || (f => setTimeout(f, 33)))(loop); }; loop();
     setInterval(() => { try { tick(); } catch (x) {} }, 100);     // (a hidden tab stops requestAnimationFrame)
+    setInterval(() => { try { sampleLag(); } catch (x) {} }, 250);
   }, 0);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -145,6 +145,10 @@ function hcSample(b, w, h) { if (!HC_SCV) return sample(b, w, h); if (HC_SCV.wid
 if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => hcSample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => { n = n || nBeeps(); g = g || num('gapms'); const r = playBeeps(t, n, g);     // v17: the series the beeps play is the one the countdown shows (hc_count.js): one schedule, both read it
     if (r !== false) window.__hcBeepSeries = { tPress: t, n, g, t1: t - (n - 1) * g, made: performance.now() }; return r; },
   cancelBeeps: o => { const r = cancelBeeps(o); if (r !== false) window.__hcBeepSeries = null; return r; },
+  // v19: the beeps' own audio clock (shared/beeps.js: ac, beepOff - the engine's, as ChargeTime schedules its beeps) for the countdown to
+  // draw when the beeps are heard: the output timestamp maps the context's time to performance.now at the speaker
+  audioClock: () => { try { if (typeof ac === 'undefined' || !ac) return null; const ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
+    return { state: ac.state, cur: ac.currentTime, now: performance.now(), off: ac.state === 'running' ? beepOff(ac) : null, ts: ts ? { contextTime: ts.contextTime, performanceTime: ts.performanceTime } : null, out: ac.outputLatency, base: ac.baseLatency }; } catch (e) { return null; } },
   slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn, consoleRate: () => consoleRate(),
   boltOnset: (kind, F) => (typeof fbbOnset === 'function' ? fbbOnset(kind, F) : false) };
 /* the page engine's phase 2 T7 plan, overridden for High Caps' Super Charge read (charge_live/fb2_live.js: window.__fb2Override) */
