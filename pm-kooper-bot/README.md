@@ -5449,6 +5449,65 @@ waits) and the battle start, so the read pins the seed at the line and the battl
 stretch (as `ff_map` did for Blooper); the bold lines are the last text before the battle, which keeps that stretch shortest.
 "During" lines (Goomba Bros, Koopa Bros, Jr. Troopa's transform, Twink) re-lock mid-fight at a known script point.
 
+### 7. Carrying the read to the first menu: Final Bowser phase 1 done, Jr. Troopa / Duplighosts started
+
+Goal: carry a seed read from the shaking line to the state the Charge Timer starts from at the battle's first Mario menu,
+in its own format (`pmrng_core.js`: the seed just before the menu frame's draws + the frame of the next status-bar coin
+draw), so the line can replace or shorten the Charge-ray read.
+
+**Final Bowser phase 1, `MSG_CH8_0082` (kkj_25): exact, verified.** `carry_fb1.py` (model), `fb1_spec.json` (fitted
+constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (end-to-end).
+- Draws, in game ticks counted from the first shaking frame R (one tick a frame in the field; the battle load packs a few
+  ticks into some frames). Every tick: [shake block] [scripts / effects / speech] [coin if due] [step].
+  - Shake: 2 per printed shaking glyph while page 1 prints (the growth is in the spec), 38 while it is held, 38 for 4 more
+    ticks after the A that closes it (A1), then 0.
+  - Speech blips (`rand_int(15)`, one per printed glyph): page 1 from R, page 2 from A1, `MSG_CH8_0083` from A2. All fixed
+    *if the page prints by itself* (see the mashing note below).
+  - Arena lightning: one `rand(359)` every 5 ticks (phase P5) and bolt + `RandInt(7)` + bolt every 30 (phase P30), until
+    TM - 46 ticks.
+  - Battle start: Bowser's `RandInt(100)` and 2 bolts at TM - 43, then bolts at TM - 38, TM - 8 and TM - 3.
+  - The status-bar coin (`rand_int(100)`) on its 24 / 48-tick schedule, simulated from the seed.
+  - The battle loads on a 3-tick grid: TM - A3 is 109, 110 or 111 ticks. TM is 2 ticks more than the menu's frame
+    number, because the load packs 2 extra ticks into its frames.
+- The page has to know:
+  - the seed (from the read);
+  - P5, P30 and the next coin tick, from the read's own gaps between shake blocks (`phases_from_gaps`). A bolt adds 1, a
+    pair 3, the coin 1. About 30 held frames include a pair, so the phases come out unique; with fewer frames, carry the
+    6 P30 candidates and let the first coin shine choose;
+  - A1, A2, A3: the A presses that close page 1, page 2 and 0083. They show as the box closing, or on the input display;
+  - the menu frame, which picks one of the 3 load lengths.
+- **Checks:**
+  - **13 of 13** debug-core logs reproduce gRandSeed before the menu frame and the next coin tick exactly. The model was
+    fitted on 3 of them. The 13 runs cover 4 seeds, A3 shifted over 9 frames (all 3 load lengths) and A1 / A2 delays of
+    5-40 frames.
+  - End to end: seed 0badc0de, A 35 / 12 / 6 frames after each page is ready. Rendered frames 66-98 of page 1 went
+    through the synthetic 1280x720 capture and `shake_read` (19 glyphs, 1254 absolute bits), then `shake_search2`
+    (one seed 86b47fc0, ~29 s), then `phases_from_gaps` (one candidate: P5 4, P30 4, coin at tick 82), then the carry.
+    Result: **ef2c1a60 = the emulator's gRandSeed before the first menu frame** (next coin +6).
+- **Mashing:** an A (or holding B) while a page prints sets print-quickly (12 glyphs a tick). That moves the speech blips,
+  and on page 1 the shake growth, so the carry above assumes the runner lets each page finish and then presses A once.
+  With the real per-tick printing given (`check --observed`) the same model is exact on two mashed runs (A every 4 / 7
+  frames). So the missing piece is a print-quickly simulator, which needs the frame of the first A or B on each page.
+  Mashing saves about 130 ticks (4.3 s) over letting the pages print here, so it matters. Until then, letting the 3
+  pages print costs about 4 s.
+- **On screen** (1280x720, picture at x 310, 3 px per game px): page 1's shaking line "おおお...っ!" is the bubble's top
+  line, about x 482-1100, y 60-95 (game x 57-262, y 20-31), 19 glyphs. Lines 2-3 do not shake.
+
+**Jr. Troopa (`MSG_CH8_005A`, kpa_83) and the Duplighosts (`MSG_CH8_002B`, kpa_53):**
+- States: `sm_mkstate.py`, DIAGNOSTIC writes as listed:
+  - kpa_83: story 94, Bombette out. The door guard's scene runs on entry; with A mashed, 005A appears at frame 424 and the
+    menu at 505 frames after it.
+  - kpa_53: story 94 and GF_KPA53_Met_PeachImposter (0x61A) set. Walk to x 725, hammer: the hits give 002A, **002B**,
+    002C and 002D, then battle 0x2402 and its first menu 388 frames after 002B appears.
+- The scene flows are confirmed on the normal core. **The debug core (rand_int call-site logging) slows to a crawl in both
+  rooms** (it stalled at the 005B screen message and at the Duplighost battle start; no frame in 6+ min), so the per-tick
+  logs these models are fitted from are missing.
+- Next: log each frame's LCG advances on the normal core, plus the status-bar coin's draw frames. The coin's HUD element
+  sits on the `HES_StatusCoin` RandomRestart op (0x80108780) the frame before each coin draw, so its readPos gives the coin
+  frames. Then fit `carry_gen.py` (the generic version of the Final Bowser model: segments anchored on the closing A /
+  hammer B presses, a battle tail anchored on the menu tick, optional periodic ambient draws such as kpa_53's torches,
+  12 draws every 50 ticks) and run the same end-to-end check.
+
 ### Files (`rngtool/shake_map/`)
 
 | file | what |
@@ -5463,6 +5522,7 @@ stretch (as `ff_map` did for Blooper); the bold lines are the last text before t
 | `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range |
 | `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
 | `verify_results.json` | the emulator measurements and search results above |
+| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `carry_gen.py`, `sm_mkstate.py` | the carry to the first menu (section 7) |
 | `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`
