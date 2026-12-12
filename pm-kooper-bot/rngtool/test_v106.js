@@ -101,7 +101,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const after = { slog: V.SLOG.map(e => e.ev), caps: T.CHG_CAPS.length, lever: localStorage.getItem('tot-fb14press-v93'), settings: localStorage.getItem('tot-settings') === set0 };
     let asked = 0; window.confirm = () => { asked++; return false; }; V.SLOG.push({ t: 2, ev: 'y' }); const e = document.getElementById('erase-log'); e.click(); const armed = e.textContent + (asked ? ' (asked)' : '');
     return { name: V.logFileName(d), bs, n0, after, armed, second: V.SLOG.map(e => e.ev) }; });
-  ok(ui.name === 'pm-rng-log-2026-11-14_10-10-55.json', '7. the saved log is named in local time like the OBS clips: ' + ui.name);
+  ok(/^ChargeTime-v\d+-2026-11-14_10-10-55\.json$/.test(ui.name), '7. the saved log is named in local time like the OBS clips, the tool and version first (v265): ' + ui.name);
   ok(ui.bs.join() === 'dl-log:Download session log,reset:Reset seed,erase-log:Erase log', '8. buttons: ' + ui.bs.join(' | '));
   ok(ui.after.slog.join() === 'logErased' && ui.after.caps === 0 && ui.after.lever === '[1,2]' && ui.after.settings, '8. Erase log: the log and the kept Charge reads go (left: ' + ui.after.slog.join() + '), settings and press corrections stay');
   ok(ui.armed === 'Log erased ✓' && ui.second.join() === 'logErased', '8. v109: one click erases at once, no confirm dialog, the button says so (' + ui.armed + ')');

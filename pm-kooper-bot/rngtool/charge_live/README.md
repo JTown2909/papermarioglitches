@@ -7528,7 +7528,14 @@ Not changed: T6 / T7, the T1 search's stage 1 (load), the Do Nothing model (no s
 test_v264 #4 ("the T7 plan on the same frame ... 1.000 frame sooner") is timing-flaky on v264 itself (12 / 31 frames on 2 of 3 runs here): the two
 plans are made at different moments.
 
-Test: `test_v265_ub.js [12:34 log] [12:39 log]` (both logs' numbers; the 12:34 T1 sequence with a coin flicker, v265 and v264; a 28 s break moves
+**The log says the tool first (the runner, v265):** the saved session log's first key is `"tool": "ChargeTime"`, its `"page"` is
+`"ChargeTime v265"` (was `"v264"`) and the file is `ChargeTime-v265-<date>_<time>.json` (was `pm-rng-log-...`). `TOOL` is a build-time constant
+in page_template.html and the writer's `tool` a literal, so a build from the same template (High Caps' build_hc.py) sets its own; a build
+whose `VERSION` already names its tool keeps `"page"` as `VERSION` and its own file name hook. Readers take every form: `logPageVersion`
+("v264", "ChargeTime v265", "High Caps v16", "HighCaps v17" -> the "vNN"); the tests' log checks compare old logs' own "page" values only.
+test_v106 #7 takes the new name. (A v264 comment in fb2_live.js named the other tool and failed test_high_caps_fb2 #1: reworded.)
+
+Test: `test_v265_ub.js [12:34 log] [12:39 log]` (both logs' numbers; 6. the log's tool / page / file name; the 12:34 T1 sequence with a coin flicker, v265 and v264; a 28 s break moves
 nothing; the T4 history pass on both captures against v264; the T2 background fit split / one worker; the joint parallel / one by one; FB2_UB_PB).
 
 ## High Caps (page of its own, built from this one)

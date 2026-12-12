@@ -110,6 +110,16 @@ const load = f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : n
   // ---- 5. T6 / T7 unchanged
   { const r = JSON.parse(await ev(`(() => { const sv = CHG.trig; CHG.trig = { t: 100000, hideT: 99550 }; const o = { pb: fb2PbD(), d0: fb2D0(), pbN: typeof FB2_UB_PB !== 'undefined' ? FB2_UB_PB : null }; CHG.trig = sv; return JSON.stringify(o); })()`));
     ok(r.pb === 1 && r.d0 === 1, '5. FB2_UB_PB / FB2_UB_D0 as v264: ' + JSON.stringify(r)); }
+  // ---- 6. the log says the tool first (the runner, v265): "tool" the first key, "page" "ChargeTime v265", the file ChargeTime-v265-<date>_<time>.json
+  { const lg = await p.evaluate(() => { const o = []; const B = window.Blob; window.Blob = function (parts, opt) { o.push(parts.join('')); return new B(parts, opt); };
+      let name = null; const a0 = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { name = this.download; };
+      try { window.__tot.v111.ev('downloadLog()'); } finally { window.Blob = B; HTMLAnchorElement.prototype.click = a0; }
+      const j = o.length ? JSON.parse(o[o.length - 1]) : null, pv = window.__tot.v111.ev('logPageVersion');
+      return { name, keys: j ? Object.keys(j).slice(0, 4) : null, tool: j && j.tool, page: j && j.page, olds: ['v264', 'ChargeTime v265', 'High Caps v16', 'HighCaps v17', ''].map(pv) }; });
+    const V = await ev('VERSION');
+    ok(lg.keys && lg.keys[0] === 'tool' && lg.tool === 'ChargeTime' && lg.page === 'ChargeTime ' + V && lg.keys.join() === 'tool,version,page,saved', '6. the log: ' + JSON.stringify(lg.keys) + ', tool "' + lg.tool + '", page "' + lg.page + '"');
+    ok(new RegExp('^ChargeTime-' + V + '-\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d\\.json$').test(lg.name || ''), '6. file name ' + lg.name);
+    ok(lg.olds.join() === 'v264,v265,v16,v17,', '6. logPageVersion reads every form: ' + JSON.stringify(lg.olds)); }
   ok(!errs.length, 'no page errors ' + errs.join(' | ').slice(0, 300));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);
 })();

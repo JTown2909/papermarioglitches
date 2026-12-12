@@ -574,7 +574,7 @@ const fb2D0 = () => {
  * read 595.53 + FB2_UB_D0 = 596.53: +1.47), 12-09 17:26's capped T7 (read 896.18 on 895-896, 4 bounces) fits 897 / 898, and this one 985 /
  * 986: the T7 / backup T8 target A is planned and read FB2_UB_PB frames later on the page's clock (its beeps that much sooner, the read that
  * much later), on top of FB2_UB_D0, which T6's Do Nothing (exact on the 17:09 seed watch) keeps alone. Ultra Boots, live (a trigger with its
- * bar hide, as FB2_UB_D0), not under an override (High Caps). window.__fb2UbPb sets it (0 = v263). */
+ * bar hide, as FB2_UB_D0), not under an override (__fb2Override). window.__fb2UbPb sets it (0 = v263). */
 const FB2_UB_PB = 1;
 const fb2PbD = () => { const T = typeof CHG !== 'undefined' && CHG.trig; if (!T || T.hideT == null || fb2Nbg() || fb2Ovr()) return 0; return typeof window !== 'undefined' && window.__fb2UbPb != null ? +window.__fb2UbPb : FB2_UB_PB; };
 const fb2Pic = t => 16 + fb2D0() + (t - CHG.trig.t) / fb2Rate();                  // logic frame shown by a picture at time t (lag 0)
