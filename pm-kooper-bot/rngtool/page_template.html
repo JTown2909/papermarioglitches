@@ -2117,7 +2117,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v269';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v270';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2818,6 +2818,9 @@ function applyProfile() {
         const capPick = tu.phase === 'Phase 2:' && bootsNow() !== 'normal' ? p1CapPickHtml() : '';
         const ph = capPick + (tu.phase ? '<li class="rphase" style="list-style:none; margin:4px 0 0 -1.4em; font-style:italic; color:var(--muted)">' + tu.phase + '</li>' : '');
         const fbK = tu.fbnbT && typeof fbnbKey === 'function' ? fbnbKey() : null;     // v262: the Normal Boots Goombario Final Bowser turn the page counts
+        // v270 (the runner: "why can i not select t2, t3 of phase 1, and t1 of phase 2?"): those turns share the holding step; each line is a chip that picks the turn (fb2_live.js fbnbPick)
+        const fbPick = tu.fbnbT && typeof fbnbPick === 'function' && typeof fbnbRouteOn === 'function' && fbnbRouteOn() ? ' data-fbnbt="' + tu.fbnbT + '"' : '';
+        if (!tu.steps.length && fbPick) { const on = fbK === tu.fbnbT; return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + starSpan(false, '') + '<span' + fbPick + ' class="chip' + (on ? ' on' : '') + '"' + (on ? ' aria-current="step"' : '') + ' title="' + (on ? 'The turn the page is on (counted off the status bar). ' : '') + 'Click if the game is on this turn: the page follows the turns from it" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (on ? '; font-weight:700' : '') + '">' + tu.text + (on ? ' ◀ now' : '') + '</span></li>'; }
         if (!tu.steps.length && fbK && fbK === tu.fbnbT) return ph + '<li style="list-style:none; margin-left:-1.4em"><span class="chip on" aria-current="step" title="The turn the page is on (counted off the status bar; nothing to click here)" style="display:block; margin:2px 4px 2px 0; border-radius:10px; font-weight:700; cursor:default">' + tu.text + ' ◀ now</span></li>';
         if (!tu.steps.length) return ph + (tu.timed ? '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + starSpan(true, 'RNG-manipulated turn (not beeped yet: untested)') + '<span style="flex:1 1 auto; min-width:0" title="' + esc(tu.untested || '') + '">' + tu.text + '</span></li>' : '<li style="list-style:none; margin-left:-1.4em">' + tu.text + '</li>');
         const i0 = k; k += tu.steps.length; const cur = routeStep >= i0 && routeStep < k && !(fbK && fbK !== '1.1' && fbK !== '0.1');
@@ -2825,7 +2828,7 @@ function applyProfile() {
         const timed = !!tu.star || tu.steps.some(s => !!s.prof || s.timed || s.fbp1pb || s.fb14role === 'lever' || s.turn === 'fb2_k' || s.turn === 'fb2_pb'), star = '<span class="rngstar" aria-hidden="true" title="' + (tu.steps.some(s => s.timed && s.nomodel) ? 'RNG-manipulated turn (not beeped yet: untested)' : 'RNG-manipulated: the page beeps this turn') + '" style="flex:0 0 1.1em; width:1.1em; line-height:1.6; color:var(--gold)">' + (timed ? '★' : '') + '</span>';
         // v110 (the runner's screenshot: a long step wrapped and the star sat on a line of its own above the box): each turn is a
         // no-wrap flex row, the star (or the same blank spacer) a fixed column, the box takes the rest and wraps inside itself
-        return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + star + '<span data-i="' + i0 + '" class="chip' + (cur ? ' on' : '') + '" title="' + esc(tu.steps.map((s, j) => s.label + (s.optional ? ' (optional)' : '')).join('\n')) + '" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (cur ? '; font-weight:700' : '') + '">' + tu.text + '</span></li>';
+        return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + star + '<span data-i="' + i0 + '"' + fbPick + ' class="chip' + (cur ? ' on' : '') + '" title="' + esc(tu.steps.map((s, j) => s.label + (s.optional ? ' (optional)' : '')).join('\n')) + '" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (cur ? '; font-weight:700' : '') + '">' + tu.text + '</span></li>';
       }).join('')).join('');
   } else {
     $('target-label').textContent = P.id === 'timeout' ? "Time Out's Hand on Hallway" : "Bombette's do-nothing menu";
@@ -2858,6 +2861,7 @@ function p1CapPickHtml() { const v = $('s-fbp1cap').value; const row = (val, txt
   return '<li class="p1cap" style="list-style:none; margin:4px 0 0 -1.4em"><div class="bootspick" role="radiogroup" aria-label="Phase 1 T2 Power Bounce cap" style="margin:0" title="Phase 1 T2 Power Bounce cap: a 4 or 5 cap needs 6+ on Phase 2 T7 (then Spiny Flip), a 3 cap needs 7">' +
     row('5', 'Phase 1 bounce: 4 / 5 cap (T7 needs 6+)') + row('34', 'Phase 1 bounce: 3 cap (T7 needs 7)') + '</div></li>'; }
 $('route-list').addEventListener('click', e => { const cp = e.target.closest('[data-p1cap]'); if (cp) { const sel = $('s-fbp1cap'); if (sel.value !== cp.dataset.p1cap) { sel.value = cp.dataset.p1cap; sel.dispatchEvent(new Event('change')); } document.querySelectorAll('[data-p1cap]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.p1cap === sel.value))); return; }
+  const fp = e.target.closest('[data-fbnbt]'); if (fp && typeof fbnbPick === 'function' && fbnbPick(fp.dataset.fbnbt)) return;     // v270: a Normal Boots Goombario Final Bowser turn picked
   const li = e.target.closest('[data-i]'); if (li) userStep(+li.dataset.i); });
 $('route-prev').onclick = () => userStep(routeStep - 1); $('route-next').onclick = () => userStep(routeStep + 1); $('route-reset').onclick = () => userStep(0);
 document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !isRoute()) return; if (e.key === '[') userStep(routeStep - 1); else if (e.key === ']') userStep(routeStep + 1); });

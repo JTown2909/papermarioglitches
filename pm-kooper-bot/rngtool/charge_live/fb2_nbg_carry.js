@@ -12,17 +12,27 @@ function fb2NbgWin(sec) {
   if (!(sec >= FB2_NBG_SEC[0] && sec <= FB2_NBG_SEC[1])) return null;
   return [Math.max(1, Math.round(FB2_NBG_RATE[0] * sec - FB2_NBG_PAD[0])), Math.round(FB2_NBG_RATE[1] * sec + FB2_NBG_PAD[1])];
 }
+/* v270 (console 12-12 16:01: phase 2 T2's Super Charge was searched first in the window after phase 1 T1's lock, 90.8 s back across the
+ * phase change - the practice ROM's warp, a status-bar break of 20.8 s - and missed (2.5 s), then the full search; the kept read locks
+ * c7515b2a on the full search alone): a status-bar break since the last lock (the phase change, a save loaded) leaves its stream - the
+ * full search goes first. window.__nbgCarryBrk: v269 (the window whatever the breaks) */
+function fb2NbgBrk() {
+  if (window.__nbgCarryBrk || typeof fbBreaksSince !== 'function' || !FB2_T6 || !CHG.trig) return false;
+  const n = fbBreaksSince(FB2_T6.t, CHG.trig.t); if (!n) return false;
+  if (fb2NbgBrk.logged !== CHG.trig.t) { fb2NbgBrk.logged = CHG.trig.t; slog('fb2NbgCandsBreak', { from: (FB2_T6.seed >>> 0).toString(16).padStart(8, '0'), sec: +((CHG.trig.t - FB2_T6.t) / 1000).toFixed(2), brks: n }); }
+  return true;
+}
 // (the early stage 1 is skipped when this window will be searched first, as T6's narrowed read skips it)
 function fb2NbgCarryOn() {
   const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep];
   if (!z || !z.nbg || z.turn !== 'fb2_k' || z.nbgCarry || window.__noNbgCarry || typeof FB2_T6 === 'undefined' || !FB2_T6 || !CHG.trig) return false;
-  return !!fb2NbgWin((CHG.trig.t - FB2_T6.t) / 1000);
+  return !!fb2NbgWin((CHG.trig.t - FB2_T6.t) / 1000) && !fb2NbgBrk();
 }
 function fb2NbgCands() {
   const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep];
   if (!z || !z.nbg || z.turn !== 'fb2_k' || z.nbgCarry || window.__noNbgCarry) return null;     // (__noNbgCarry: tests)
   if (typeof FB2_T6 === 'undefined' || !FB2_T6 || !CHG.trig) return null;
-  const sec = (CHG.trig.t - FB2_T6.t) / 1000, w = fb2NbgWin(sec); if (!w) return null;
+  const sec = (CHG.trig.t - FB2_T6.t) / 1000, w = fb2NbgWin(sec); if (!w || fb2NbgBrk()) return null;
   const out = []; let x = FB2_T6.seed >>> 0; for (let i = 0; i < w[0]; i++) x = fbAdv(x);
   for (let n = w[0]; n <= w[1]; n++) { out.push(x >>> 0); x = fbAdv(x); }
   slog('fb2NbgCands', { from: (FB2_T6.seed >>> 0).toString(16).padStart(8, '0'), sec: +sec.toFixed(2), lo: w[0], hi: w[1], cands: out.length, turn: z.nbg });

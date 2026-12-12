@@ -962,7 +962,13 @@ const FBNB_P2_NCC = 0.6;
  * window.__fbnbNoResync turns the re-synchronising moves off (the count still runs). */
 const FBNB_GAP_MS = 20000, FBNB_P2_HIDES = 2, FBNB_TURN_UP_MS = 5000, FBNB_MOVE_HIDES = 2, FBNB_SC_MS = 1500, FBNB_DUE_MS = 2000,
   FBNB = {};
-const FBNB0 = () => ({ last: null, hides: 0, gapAt: null, p1At: null, t1At: null, turn: 0, p2At: null, moveT: null, ph: 0, mh: null, pt: null, sc: null, scHide: null, scStep: null, tent: false, moved: false, resync: null, lastUp: null });
+const FBNB0 = () => ({ last: null, hides: 0, gapAt: null, p1At: null, t1At: null, turn: 0, p2At: null, moveT: null, ph: 0, mh: null, pt: null, sc: null, scHide: null, scStep: null, tent: false, moved: false, resync: null, lastUp: null, pend: false });
+/* v270 (console 12-12 16:01 on v268, the practice ROM: the bar came back for phase 2 and the runner opened the practice menu 0.6 s later to set
+ * HP / FP; that hide was counted as phase 2 T1's 1st (the Peach Beam's), the Peach Beam's as Goombario's T1 Charge, and the route went to T2
+ * a hide early - T2's Super Charge then read as T3's, T3's as T4's, T4's menu as the Jelly's): a hide with the bar up under FBNB_MENU_MIN_MS
+ * while phase 2 T1 is counted (the 1st after a break, or the holding step waiting for its 2nd) is no menu of a turn (fbnbShortHide; every
+ * logged menu after a break had the bar up 1.6 s or more). window.__fbnbNoShortHide (or __fbnbV268) counts it as v268. */
+const FBNB_MENU_MIN_MS = 1000;
 function fbnbReset() { for (const k of Object.keys(FBNB)) delete FBNB[k]; Object.assign(FBNB, FBNB0()); fbnbShow(); }
 Object.assign(FBNB, FBNB0());
 const FBNB_TURNS = { 1: ['T1: Charge; Do Nothing', 'T2: Bounce x3; Do Nothing', 'T3: Star Beam'],
@@ -1013,7 +1019,13 @@ function fbnbBar(t, upMs) {
   const from = t - (upMs || 0); let brk = false;
   const gapMs = FBNB.last != null ? from - FBNB.last : 0;
   if (FBNB.last != null && gapMs >= FBNB_GAP_MS) { FBNB.hides = 0; FBNB.gapAt = from; brk = true; slog('fbnbBreak', { at: Math.round(from), gapMs: Math.round(gapMs) }); }
-  FBNB.last = t; FBNB.lastUp = upMs || 0; FBNB.hides++;
+  FBNB.last = t; FBNB.lastUp = upMs || 0;
+  const s = fbnbS(), p2t1 = brk || (s && s.fbnbP1 && (FBNB.ph === 0 || FBNB.ph === 2) && FBNB.turn === 1 && FBNB.gapAt != null && !FBNB.moved);
+  if (p2t1 && (upMs || 0) < FBNB_MENU_MIN_MS && !window.__fbnbNoShortHide && !window.__fbnbV268) {     // v270: not a turn's menu (the practice menu, a flicker)
+    slog('fbnbShortHide', { at: Math.round(t), upMs: Math.round(upMs || 0), hides: FBNB.hides, brk });
+    if (brk) fbnbTrack(t, upMs || 0, brk, gapMs);     // (the break itself still counts: the phase change / T1 again)
+    fbnbMsg(); fbnbShow(); return; }
+  FBNB.hides++;
   fbnbTrack(t, upMs || 0, brk, gapMs);
   fbnbMsg(); fbnbShow();
 }
@@ -1023,7 +1035,7 @@ function fbnbTrack(t, upMs, brk, gapMs) {
   const z = s && s.nbg && s.nb ? s : null, hold = !!(s && s.fbnbP1);
   if (brk) {
     const was = FBNB.ph;
-    Object.assign(FBNB, { mh: t, pt: null, sc: null, tent: false, moved: false, moveT: null, turn: 1 });
+    Object.assign(FBNB, { mh: t, pt: null, sc: null, tent: false, moved: false, moveT: null, turn: 1, pend: false });
     if (was === 1) { FBNB.ph = 2; FBNB.p2At = FBNB.gapAt; slog('fbnbTurn', { phase: 2, turn: 1, at: Math.round(FBNB.gapAt), sinceT1Ms: FBNB.t1At != null ? Math.round(FBNB.gapAt - FBNB.t1At) : null }); }
     else { FBNB.ph = 0; FBNB.p2At = FBNB.gapAt; slog('fbnbTurn', { phase: 0, turn: 1, at: Math.round(FBNB.gapAt), why: was === 2 ? 'a break in phase 2: a save loaded' : 'a break: the fight starts (or a save loaded)' }); }
     if (z && jh >= 0) fbnbGo(jh, was === 1 ? 'the phase change' : 'no status bar for ' + Math.round((gapMs || 0) / 1000) + ' s (a save loaded): T1 again', t);
@@ -1042,6 +1054,8 @@ function fbnbTrack(t, upMs, brk, gapMs) {
       if (typeof render === 'function') render(); }
     return; }
   if (FBNB.ph === 1) {
+    // v270: a phase 1 turn picked by hand with the bar up: the next hide is still that turn's (its menu, or Goombario's after it)
+    if (FBNB.pend) { FBNB.pend = false; if (upMs >= FBNB_TURN_UP_MS || FBNB.turn <= 1) FBNB.mh = t; else FBNB.pt = t; slog('fbnbPickHide', { at: Math.round(t), upMs: Math.round(upMs), phase: 1, turn: FBNB.turn }); return; }
     if (upMs >= FBNB_TURN_UP_MS) { FBNB.turn++; FBNB.mh = t; FBNB.pt = null; FBNB.sc = null; slog('fbnbTurn', { phase: 1, turn: FBNB.turn, at: Math.round(t), upMs: Math.round(upMs) }); }
     else FBNB.pt = t;
     return; }
@@ -1057,6 +1071,14 @@ function fbnbTrack(t, upMs, brk, gapMs) {
   if (scHere && upMs < FBNB_TURN_UP_MS) { FBNB.pt = t; if (FBNB.tent) { FBNB.tent = false; slog('fbnbTentOk', { at: Math.round(t) }); } }
   const gch = (z.nbgMove === 'charge' || z.nbgMove === 'headbonk') && !z.nbgCarry, dn = z.nbgMove === 'donothing' && !z.nbgCarry, nxt = routeStep + 1;
   if (!(gch || dn) || !RT()[nxt] || typeof FB2 === 'undefined' || typeof CHG === 'undefined' || FB2.box || FB2.boxPend || FB2.pObs != null) return;
+  // v270 (console 12-12 16:01: the route moved to T2 a hide early - on the Peach Beam's - so Goombario's T1 Charge hide was taken for Mario's
+  // T2 menu and Mario's real T2 menu, after Bowser's turn, for Goombario's T2 Charge: T2's Super Charge then read as T3's): Goombario acts right
+  // after Mario, before Bowser, so a hide after Bowser's turn (bar up FBNB_TURN_UP_MS+) with no read on the turn is Mario's menu, not his: the
+  // "menu" seen before it was not this turn's. The route stays and this hide is the turn's menu (fbnbMenuAgain). window.__fbnbNoMenuAgain:
+  // v268 (the turn moved on).
+  if (gch && FB2.nbgMenuSeen && (!CHG.trig || CHG.trig.fal) && !['capture', 'maps', 'search', 'locked', 'nolock', 'failed'].includes(CHG.state) && upMs >= FBNB_TURN_UP_MS && !fbnbPlanDue(t) && !window.__fbnbNoMenuAgain && !window.__fbnbV268) {
+    slog('fbnbMenuAgain', { at: Math.round(t), upMs: Math.round(upMs), step: routeStep, turn: z.nbg });
+    FBNB.moveT = null; FBNB.pt = null; st.msg = 'Phase 2 T' + z.nbg + ': this menu came after Bowser\'s turn, so it is T' + z.nbg + '\'s (the hide before it was Goombario\'s last turn).'; if (typeof render === 'function') render(); return; }
   // T2-T4 with no read on the turn: Mario's menu was seen (fb2NbgMenuHide), so this hide is Goombario's: the turn is done
   if (gch && FB2.nbgMenuSeen && (!CHG.trig || CHG.trig.fal) && !['capture', 'maps', 'search', 'locked', 'nolock', 'failed'].includes(CHG.state)) {
     slog('fbnbTurnNoRead', { at: Math.round(t), upMs: Math.round(upMs), from: routeStep, to: nxt, turn: z.nbg });
@@ -1118,6 +1140,25 @@ function fbnbClick(i) {
   const z = typeof isRoute === 'function' && isRoute() && RT()[i]; if (!z) return;
   if (z.nbg && z.nb) { Object.assign(FBNB, { ph: 2, turn: z.nbg, tent: false, pt: null, moved: true }); slog('fbnbClick', { to: i, ph: 2, turn: z.nbg }); }
   else if (z.fbnbP1) { if (FBNB.ph === 2) Object.assign(FBNB, { turn: 1, moved: false, tent: false, hides: Math.min(FBNB.hides, 1) }); slog('fbnbClick', { to: i, ph: FBNB.ph, turn: FBNB.turn }); }
+}
+/* v270 (the runner: "why can i not select t2, t3 of phase 1, and t1 of phase 2?"): phase 1 T1-T3 and phase 2 T1 share the holding step, so
+ * their route lines had nothing to click. Each is a chip now (page_template.html, data-fbnbt '1.1' / '1.2' / '1.3' / '2.1'): a pick puts the
+ * route on the holding step and the count on that turn. Picked with the status bar up (a menu open, or Bowser's turn before it), the next
+ * hide is still the picked turn's (its menu, or Goombario's hide after it: FBNB.pend; phase 2 T1: its 2 hides to come); picked with the bar
+ * hidden (the turn's action playing), the next menu is the next turn's (phase 2 T1: the Peach Beam's hide done, Goombario's next moves to T2). */
+function fbnbPick(key) {
+  const m = /^([12])\.(\d+)$/.exec(String(key || '')); if (!m || !(typeof isRoute === 'function' && isRoute())) return false;
+  const ph = +m[1], n = +m[2], jh = fbnbHoldIdx(); if (jh < 0) return false;
+  const up = typeof V !== 'undefined' && !!V.hudUp;
+  if (routeStep !== jh) { if (typeof userStep === 'function') userStep(jh); else setStep(jh); }
+  Object.assign(FBNB, { ph, turn: n, tent: false, pt: null, sc: null, moved: false, moveT: null, mh: null, resync: null, pend: ph === 1 && up });
+  if (ph === 1) { FBNB.p2At = null; if (n === 1) FBNB.t1At = null; }
+  else { FBNB.hides = up ? 0 : 1; if (FBNB.gapAt == null) FBNB.gapAt = FBNB.last != null ? FBNB.last : 0; }
+  cancelBeeps(); if (st.plan && st.plan.prof === 'fb2') st.plan = null;
+  if (typeof chgReset === 'function' && typeof CHG !== 'undefined' && !['idle', 'armed', 'capture', 'maps', 'search'].includes(CHG.state)) chgReset('turn picked by hand');
+  slog('fbnbPick', { key: ph + '.' + n, up, step: routeStep });
+  st.msg = 'Picked ' + fbnbTurnText(fbnbNow()) + ': the page follows the turns from here (no need to click again).';
+  fbnbShow(); if (typeof applyProfile === 'function') applyProfile(); else if (typeof render === 'function') render(); return true;
 }
 /* v208: a new Normal Boots Goombario Close Call turn: a fresh Super Charge read (the last turn's attack shares stay for the flags) */
 function fb2NbgEnter(was, now) {

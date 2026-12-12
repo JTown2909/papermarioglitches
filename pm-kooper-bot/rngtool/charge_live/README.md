@@ -7771,6 +7771,73 @@ video frame 3600 to the end; the truth in `fixtures/v269_watch.json`.
 
 Test: `test_v269_ub.js` (the stream and its Fire Breath lag; T6 / T7 truth against the log; FB2_UB_PB 0).
 
+## v270 (Normal Boots Goombario Final Bowser): 12-12 16:01 on v268 - the turns lost at phase 2 T1; phase 1 T2 / T3 and phase 2 T1 can be picked
+
+The runner: "why doesnt it know how to track normal boots turns yet? why can i not select t2, t3 of phase 1, and t1 of phase 2?" The log
+(`ChargeTime-v268-2026-12-12_16-04-02`, erased at 50231; its hides, bursts and reads in `fixtures/v270_nb.json`) and the video
+2026-12-12 16-01-34 (page t = video s x 1000 + 51550, the page clock on screen: 61.5 at 10 s, 111.6 at 60 s). Settings: boots normal,
+fbnbroute goomba, nbgwave 5, fbp1cap 5. The practice ROM: the phase change is its warp, and the runner set HP / FP in its menu.
+
+| t (video s) | the game | v268 (route step, "Final Bowser now:") | followed? |
+|---|---|---|---|
+| 53464 (1.9) | phase 1 T1 Super Charge menu (FP 15 -> 11) | its read (55565) moved the route to phase 2 T2, "Phase 2 T2: Charge; Charge ?" (tentative: 3 hides counted before the erase, no break seen) | no (tentative) |
+| ~56-63 | Goombario's Do Nothing (no hide), Fire Breath 10 -> 1 | phase 2 T2 ?, the read locked 6aec66b4 (as T2's) | no |
+| 64064 (12.5) | phase 1 T2 Multibounce menu (bar up 7.9 s) | `fbnbResync` "phase 1 after all": holding step, "Phase 1 T2: Bounce x3; Do Nothing" | yes, from here |
+| 69814 (18.3) | Goombario's Do Nothing (up 1.95 s) | phase 1 T2 | yes |
+| 79880 (28.3) | phase 1 T3 Star Beam menu (up 9.5 s); the Star Beam's bursts 91-101 s gated (fbnbNotSC) | "Phase 1 T3: Star Beam" | yes |
+| 100681 (49.1) | phase 2 starts (the warp; bar back after 20.8 s) | | |
+| 101314 (49.8) | the practice menu opened 0.63 s later (HP / FP set; bar hidden 13.8 s) | the break: "Phase 2 T1: Peach Beam; Charge", this hide counted as T1's 1st | yes (miscounted) |
+| 118297 (66.7) | **phase 2 T1 Peach Beam menu** | taken for Goombario's T1 Charge (the 2nd hide): route on **T2** | **lost here** |
+| 134297 (82.7) | Goombario's T1 Charge | taken for Mario's T2 menu (fb2NbgMenuHide) | no |
+| 144230 (92.7) | **T2 Super Charge menu** (after Bowser's turn, up 7.4 s; burst 144743) | taken for Goombario's T2 hide (fbnbTurnNoRead): route on **T3**; the burst read as T3's (no lock) | no (one ahead) |
+| 148464 (96.9) | Goombario's T2 Charge | taken for his T3 confirm (held, then 158148: route on **T4**) | no |
+| 169497 (118.0) | T3 Super Charge menu (burst 170059) | read as T4's (no lock) | no |
+| 173813 (122.3) | Goombario's T3 Charge | taken for his T4 Headbonk: route on **T5** (Repel Gel) | no |
+| 186563 (135.0) | T4 Super Charge menu | taken for the Repel Gel's A ("no T4 states"); no reader on the item step, so no read | no |
+| 190897 (139.3) | Goombario's T4 Headbonk | taken for an item A | no |
+
+**Why it lost track.** Phase 2 T1 has no Super Charge, so v261 / v262 move to T2 on the 2nd hide after the phase change (the Peach Beam's
+menu, then Goombario's Charge). Here the runner opened the practice menu 0.63 s after the bar came back. That hide was counted as the
+Peach Beam's, so the move came one hide early. From then on each turn was one ahead: Goombario's T1 hide read as Mario's T2 menu, Mario's
+T2 menu after Bowser's turn read as Goombario's, T2's Super Charge read as T3's, and so on. No v265-v268 Ultra Boots change was involved.
+fb14BreakNew needs an fb14 step, which this route does not have. The break was 20.8 s, under FB14_GAPNEW. fbnbRouteOn was on. The cause is
+the hide count alone.
+**Phase 1 T1** went to phase 2 T2 tentatively because the page had counted 3 hides with no break before the erase. That is the v262 design,
+and it put itself right at T2's menu.
+
+**Why phase 1 T2 / T3 and phase 2 T1 could not be selected.** These turns have no step of their own (`steps: []` in ENDGAME_NB_FBG). They
+share the holding step with T1, so their route lines were plain text, with "nothing to click here" in the highlight's title. Only the T1
+line (the holding step's chip) and phase 2 T2+ were clickable. This depends on the boots only in that ENDGAME_NB_FBG is the Normal Boots
+Goombario route (boots normal, fbnbroute goomba).
+
+**Fixes**
+- **A hide under FBNB_MENU_MIN_MS (1 s) of bar while phase 2 T1 is counted is no turn's menu** (fb2_live.js fbnbBar, `fbnbShortHide`).
+  This covers the 1st hide after a break, and the holding step waiting for its 2nd. Every logged menu after a break had the bar up 1.6 s
+  or more. The break itself still counts (the phase change / T1 again). If a real menu is that quick, the move comes on T2's own menu
+  hide instead (the v261 fallback). `window.__fbnbNoShortHide`: v269.
+- **A hide after Bowser's turn is Mario's menu** (fbnbTrack, `fbnbMenuAgain`). Goombario acts right after Mario, before Bowser. So on a
+  T2-T4 step with "Mario's menu" seen and no read on the turn, a hide with the bar up FBNB_TURN_UP_MS (5 s) or more is that turn's menu,
+  and the route stays. It no longer moves on (fbnbTurnNoRead). This alone puts this log right at T2's menu. `window.__fbnbNoMenuAgain`:
+  v269. `window.__fbnbV268` turns both off.
+- **The turn picker** (page_template.html route list, fb2_live.js `fbnbPick`). On the Normal Boots Goombario route, phase 1 T1 / T2 / T3
+  and phase 2 T1 are chips (`data-fbnbt`). A pick puts the route on the holding step (a userStep), sets the count on that turn, drops the
+  read and plans left from another turn, and logs `fbnbPick`. Picked with the status bar up (a menu open, or Bowser's turn before it), the
+  next hide is still the picked turn's: its menu, or Goombario's hide after it (FBNB.pend; phase 2 T1: 2 hides to come). Picked with the
+  bar hidden (the turn's action playing), the next menu is the next turn's (phase 2 T1: Goombario's hide moves to T2). The current turn's
+  chip shows "◀ now". Clicks on phase 2 T2+ are unchanged (fbnbClick).
+- **Phase 2's first Super Charge read after a status-bar break skips the carried window** (fb2_nbg_carry.js `fb2NbgBrk`,
+  `fb2NbgCandsBreak`). T2's read here searched the window after phase 1 T1's lock first: 90.8 s back, across the warp. It missed (2.5 s),
+  and so did the full search and the compact redo live. A save or a warp leaves the stream, so the full search goes first.
+  `window.__nbgCarryBrk`: v269. The kept T2 read (`001797109389058`) locks c7515b2a (5587, 3.71x) when replayed on the full search here.
+  The live full search's best was 2068 under the page's load (setup check: 20% of frames late). That miss is not explained.
+
+Not changed: Ultra Boots (fbnbRouteOn off: no chips, no tracker), fb2 / T6 / T7, phase 2 T5+ moves.
+
+Test: `test_v270_nb.js`. It covers: 1. this log replayed from its stale count and a fresh one, with reads off and on (every hide's turn
+as the video has it, the practice-menu hide, the move on Goombario's T1 Charge, T2 / T3's Super Charges on their own steps); 2. v268
+with `__fbnbV268`, and the menu-after-Bowser rule alone; 3. the picker; 5. the carried window across a break; 6. the 12-09 14:52 shape
+(README v261's table); 4. Ultra Boots. test_v261 / test_v262 skip: their logs are no longer on this machine.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*
