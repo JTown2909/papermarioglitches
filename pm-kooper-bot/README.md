@@ -4917,3 +4917,49 @@ Other overlap sources from the brief:
 
 Neither can reach a Toad Town, Mt. Rugged or Yoshi Village seed without a map load, and a map load resets the count.
 For the seeds, only the Forever Forest Sushie method works.
+
+## Lakilester riding vs. the input counter: no −1 (decomp + 590 JP cases)
+
+The runner suspected that riding Lakilester and opening the item / pause / partner menu (or switching partners)
+around a battle's fade-in unbalances the counter the way Sushie does. **It doesn't**, in the decomp or in the
+emulator.
+
+**Decomp (`world/partner/lakilester.c`).** Lakilester's lock is tracked by `LockingPlayerInput`, with `MountState`
+alongside it (JP BSS: 0x802BFE94 / 0x802BFE9C; US 0x802BFF04 / 0x802BFF0C).
+- Every path that sets `MountState` ≠ NONE takes the lock first, or already holds it:
+  - mount: `RIDE_STATE_MOUNT_1`;
+  - resume after a battle: `post_battle` takes one lock; the resume branch takes another only if
+    `LockingPlayerInput` is false;
+  - map entry: `EnterMap` takes and releases its own, and `MOUNT_1` takes the ride lock.
+- `pre_battle` releases when `MountState` ≠ NONE. Unlike Sushie's, the "riding" flag here always means a lock is
+  held, so that release always pays back a real lock.
+- `pre_battle` leaves `LockingPlayerInput` true, but that only stops the resume from locking twice.
+- A partner switch mid-battle leaves both flags stale in the unloaded overlay. Lakilester's `init` (run whenever he
+  becomes the partner again) clears both. Sushie's `IsRiding` is stale while she is still the partner; nothing like
+  that happens here.
+- Switching away in the C-right menu while riding runs `PutAway`, which dismounts and releases once (only if
+  `LockingPlayerInput`).
+- During the battle fade-in the counter is already held by the encounter, so no menu can open. A menu opened in the 3
+  frames before the touch (world menu DELAY) cancels itself and releases its own lock when the count rises.
+- The only imbalance found is the other sign: a battle that starts after `DISMOUNT_3` has set `MountState` = NONE but
+  before `FINISH` releases. `pre_battle` then skips the release and the ability script is killed, leaving +1 (Mario
+  frozen). Decomp only, not reproduced.
+
+**Emulator (`ff_laki.py`, `data/ff_seed/laki.jsonl`).**
+- Setup (forced): from the mim_04 riding-inside state, battle 1 with a switch to Goombario and Run Away (count 0, on
+  foot in the ring), then Lakilester marked recruited in PlayerData. Inputs from there: C-right → Lakilester, C-down
+  to ride.
+- Each case rides at the Forest Fuzzy (the touch starts the encounter at frame 36).
+
+| tested | cases | minimum count seen |
+|---|---|---|
+| before / at the touch: at every frame offset −14 … +4 from the touch, C-right → Goombario / Kooper / Sushie / Lakilester (stay), C-left (closed with B), Start-Start, B, C-down | 152 + 150 random combinations | 0 |
+| in battle: Run Away, with or without a switch to Goombario / Kooper / Bombette first | (all) | 0 |
+| after the field is back: 0, 1, 2, 3, 5, 8, 10–12, 20, 30, 40 frames later, C-right → Goombario / Lakilester / Sushie, Start-Start, C-down, B, C-left | 288 | 0 |
+
+The count never went below 0 in any of the 590 cases (579 of them had the battle). The end-of-case counts in the file
+include the lock taken by the Fuzzy's next encounter, so they can't be read as "stuck" values. No new −1, so no video.
+
+**Seed rooms.** Lakilester can be ridden on land in any room (including mac_02 and iwa_02, which have no gates), but
+riding him does not make a −1, so it can't stand in for Sushie. A Toad Town or Mt. Rugged dupe still needs a −1 made
+inside that room, and none of the known sources (Sushie's stale `IsRiding`, the kzn_03 spring B) is available there.
