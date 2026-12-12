@@ -4830,3 +4830,90 @@ partner:
 - jan_03 (Jade Jungle, Seed 4) and mac_02 have no enemies.
 
 **Video:** none, because no new working source was found.
+
+## Correction: the Mt. Lavalava "2nd spring" also makes −1 (kzn_03), and the relay-script re-audit
+
+The runner was right. My counter audit marked springs as balanced, but it judged each script on its own. **kzn_03
+(Mt. Lavalava, ch5) splits one lock across two springs:**
+- `EVS_UseSpringA` (ScriptSpring at (160, 30, 350)) does `DisablePlayerInput(true)` and **never releases**. It
+  launches Mario (`PlayerJump` to (335, 290, 360)) onto
+- `EVS_UseSpringB` (a ScriptSpring floating in mid-air at (335, 265, 360)), which **never takes** a lock but ends
+  with `DisablePlayerInput(false)`.
+
+Used as designed, A takes and B pays back. **Fall onto B without using A, and only B's release runs: count −1 with
+input on**, the same state the Sushie method makes. The ScriptSpring entity (`entity/SimpleSpring.c`
+`entity_ScriptSpring_idle`) starts the bound script on any floor touch, wherever Mario came from. My first audit
+listed `kzn_03 EVS_UseSpringB` among the scripts with more releases than takes, but filed it with the "taken by a
+preceding scene" cases. That was wrong: here the release side can be reached on its own.
+
+**How to fall onto spring B.** It floats above the y = 20 floor, south of the y = 470 platform (kzn_03 entry 2).
+- A wall (y 470–570) runs along the platform's south edge at z = 300 for x ≥ 290. At the platform's west end
+  (x ≈ 288, z ≈ 276) Mario can walk off south.
+- While falling, hold east (world yaw 90). He drifts onto B, B throws him back onto the platform at (350, 470, 219),
+  and its script's release brings the count to −1 (frame 107).
+- Of the drop points and stick angles tried (x 276/282/288 × yaw 90/120/135/150), only x 288 + yaw 90 hit the spring.
+  The others land on the floor below.
+
+**Verified in JP** (`ff_spring.py`, `data/ff_seed/spring_kzn03.json`).
+- Setup by RAM: warp to kzn_03 entry 2, Goombario, `GB_StoryProgress` = 29 (`STORY_CH5_SMASHED_ULTRA_BLOCK`, so
+  Kolorado stands on the platform). Everything after that is controller input.
+
+| frame | state |
+|---|---|
+| 45 | off the edge, falling, count 0 |
+| 63 | lands on spring B (action 38 USE_SPRING, y 290), count 0: B takes nothing |
+| 106 | B's jump ends on the platform |
+| 107 | `DisablePlayerInput(false)`: **count −1, input on** |
+| at Kolorado | Start, Start, A (held 2 frames) as the pause screen closes |
+| | the talk runs (encounter TALK) with count 0 and input on: Mario runs 238 units during it, off the platform to y 20 |
+| talk end | count back to −1 |
+
+So the pause gap gives the same control during a talk as in the Sushie method.
+
+**Video:** `videos/kzn03_spring_minus1_real.mp4` (game audio; caption: input count, input on/off, PAUSED, action,
+encounter state). Made with `ff_av.py --spring`.
+
+### Seed rooms
+
+The −1 never survives a map load (`player_reset_data`), so it must be made in the seed NPC's room.
+
+| seed room | spring or relay script in the room? | result |
+|---|---|---|
+| mac_02 (Toad Town, Seed 1) | none | no −1 possible |
+| iwa_02 (Mt. Rugged, Seed 2) | none (the springs are in iwa_03 / iwa_04) | no −1 from scripts. The Sushie method would need Sushie ridden in. |
+| mim_04 (Forever Forest, Seed 3) | none | only the Sushie method |
+| jan_03 (Yoshi Village, Seed 4) | its spring (`EVS_UseSpring`) takes and releases in the same script: balanced | no −1 |
+
+**Kolorado's Seed 4 (jan_03) can't be duped this way even with control.** His script runs `EVT_GIVE_KEY_REWARD`
+(AddKeyItem) and then `Set(GF_JAN03_Gift_MagicalSeed4, true)` straight after, with no `SpeakToPlayer` in between,
+so no map load can fall between them. It also needs the Volcano Vase, and the trade sets the story to
+`STORY_CH5_TRADED_VASE_FOR_SEED`.
+
+### Re-audit: scripts that take a lock in one script and release it in another (`data/ff_seed/relay_scripts.json`)
+
+I listed, per map, every `EvtScript` with more releases than takes ("release side") next to the scripts in that map
+with more takes than releases ("take side"), with what starts each one. 51 map folders have a release-side script.
+
+| class | maps | can the release side run without its take? |
+|---|---|---|
+| **entity relay** | **kzn_03** SpringA → SpringB | **yes**: fall onto B. **Confirmed −1.** |
+| switch → area flag → scene | isk_03/06/12 drain sand, isk_07/09 stairs | no: only the switch scripts (which take) set those area flags. Pressing a switch twice could only give +1 (frozen). |
+| scene → scripted boss battle → defeat script | kmr_04, kmr_11, nok_04, nok_11, tik_01/02/08 (Blooper), kgr_02, flo_11, arn_07, sam_03/05/08, kpa_53, pra_13/32, omo_12 | only if the boss could be fought without its opening scene. These battles start from the scene's own script, so no (decomp; not tested). |
+| scene → Exec'd sub-script | kpa_134 water levels, nok_04 tree, obk_07 phonograph, hos_00, sam_06, dgb_00 | no: the take side Execs the release side |
+| one script with branches (each path releases once) | rooms.c doors, dgb_11 spring (guarded by `AF_DGB_03`), sam_11 roof (guarded by an input check), kmr_20, mac_00/01, flo_00, hos_06, sam_10, kkj_12/18, kpa_81/82, omo_05, mgm_01, iwa_04 Buzzar, jan_01/jan_22 Kolorado (the release answers a lock taken in a defeat script) | balanced by path (reviewed in the decomp, not run) |
+
+Other overlap sources from the brief:
+- Springs and spring entities: SimpleSpring takes in its idle callback and releases 5 frames later from its own
+  entity script. ScriptSprings only run their scripts. Every other spring script in the game takes and releases
+  itself; only kzn_03 splits the pair.
+- Blocks, switches, Tweesters, spinning flowers, item pickups, conveyors, Ultra Stone: no extra release (C-code
+  table in the previous section).
+- Only release-side scripts can push the count negative. A trigger that fires twice on a balanced script just takes
+  and releases twice.
+
+**Verdict:** two in-game ways to −1 are now known:
+- the Sushie stale-`IsRiding` battle release (mim_04 and any room with enemies);
+- **the kzn_03 spring B fall** (kzn_03 only).
+
+Neither can reach a Toad Town, Mt. Rugged or Yoshi Village seed without a map load, and a map load resets the count.
+For the seeds, only the Forever Forest Sushie method works.

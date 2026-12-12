@@ -1,0 +1,1577 @@
+{
+ "area_jan/jan_01": {
+  "take": [
+   {
+    "script": "N(EVS_NpcDefeat_JungleFuzzyBoss)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_JungleFuzzyBoss)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcIdle_Kolorado)",
+    "file": "npc.c",
+    "takes": 2,
+    "releases": 3,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_Kolorado)))"
+    ]
+   }
+  ]
+ },
+ "area_jan/jan_22": {
+  "take": [
+   {
+    "script": "N(EVS_NpcDefeat_SpearGuy)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_SpearGuy)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcIdle_Kolorado_HeldCaptive)",
+    "file": "npc.c",
+    "takes": 3,
+    "releases": 4,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_Kolorado_HeldCaptive)))"
+    ]
+   }
+  ]
+ },
+ "area_pra/pra_32": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_CrystalKingAppears)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_Scene_CrystalKingAppears)))"
+    ]
+   },
+   {
+    "script": "N(EVS_SpawnStarCard)",
+    "file": "main.c",
+    "takes": 2,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_SpawnStarCard))"
+    ]
+   },
+   {
+    "script": "N(EVS_RespawnStarCard)",
+    "file": "main.c",
+    "takes": 2,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_RespawnStarCard))"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoors_pra_40_1)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_pra_40_1)), TRIGGER_WALL_PRESS_A, COLLIDER_deilittw, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_BossDefeated)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_Scene_BossDefeated)))"
+    ]
+   }
+  ]
+ },
+ "area_pra/pra_13": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_ImpostersCaught)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_Scene_ImpostersCaught)))"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoors_pra_02_2)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_pra_02_2)), TRIGGER_WALL_PRESS_A, COLLIDER_deilittsw, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoors_pra_02_3)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_pra_02_3)), TRIGGER_WALL_PRESS_A, COLLIDER_deilittnw, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_DefeatImposters)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_Scene_DefeatImposters)))"
+    ]
+   }
+  ]
+ },
+ "area_mgm/mgm_01": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_ManageMinigame)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "Exec(N(EVS_ManageMinigame))"
+    ]
+   }
+  ]
+ },
+ "dead/area_flo/flo_11": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_LakituAmbush)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_LakituAmbush))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Lakitu_01)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_Lakitu_01)))"
+    ]
+   }
+  ]
+ },
+ "dead/area_flo/flo_00": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_SunReturns)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_SunReturns))"
+    ]
+   },
+   {
+    "script": "N(EVS_Scene_Epilogue)",
+    "file": "epilogue.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_Epilogue))"
+    ]
+   },
+   {
+    "script": "N(EVS_Exit_Beanstalk)",
+    "file": "beanstalk.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Exit_Beanstalk)), TRIGGER_FLOOR_TOUCH, COLLIDER_o240, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_Wisterwood_Exit)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Wisterwood_Exit))",
+     "Exec(N(EVS_Wisterwood_Exit))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Interact_Wisterwood)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 3,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Interact_Wisterwood)), TRIGGER_WALL_PRESS_A, COLLIDER_deilittn, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_BeanPatch_ItemPrompt)",
+    "file": "beanstalk.c",
+    "takes": 1,
+    "releases": 3,
+    "used_by": [
+     "ExecWait(N(EVS_BeanPatch_ItemPrompt))"
+    ]
+   }
+  ]
+ },
+ "area_isk/isk_03": {
+  "take": [
+   {
+    "script": "N(EVS_OnTouch_DrainSwitch)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_DrainSwitch)), TRIGGER_FLOOR_TOUCH, COLLIDER_o1990, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_DrainSand)",
+    "file": "sand.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Scene_DrainSand)), TRIGGER_AREA_FLAG_SET, AF_ISK03_SandSwitchActivated, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_isk/isk_09": {
+  "take": [
+   {
+    "script": "N(EVS_OnTouch_BlueSwitchCenter)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_BlueSwitchCenter)), TRIGGER_FLOOR_TOUCH, COLLIDER_o2096, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_OnTouch_BlueSwitchMidLeft)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_BlueSwitchMidLeft)), TRIGGER_FLOOR_TOUCH, COLLIDER_o2099, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_OnTouch_BlueSwitchTopLeft)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_BlueSwitchTopLeft)), TRIGGER_FLOOR_TOUCH, COLLIDER_o2102, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_OnTouch_RedSwitch)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_RedSwitch)), TRIGGER_FLOOR_TOUCH, COLLIDER_o2105, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_FlipBlueStairs)",
+    "file": "stairs.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_FlipBlueStairs)), TRIGGER_AREA_FLAG_SET, AF_ISK09_FlippingBlueStairs, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_FlipRedStairs)",
+    "file": "stairs.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_FlipRedStairs)), TRIGGER_AREA_FLAG_SET, AF_ISK09_FlippingRedStairs, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_isk/isk_06": {
+  "take": [
+   {
+    "script": "N(EVS_OnTouch_DrainSwitch)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_DrainSwitch)), TRIGGER_FLOOR_TOUCH, COLLIDER_o2091, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_DrainSand)",
+    "file": "sand.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Scene_DrainSand)), TRIGGER_AREA_FLAG_SET, AF_ISK06_SandSwitchActivated, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_isk/isk_07": {
+  "take": [
+   {
+    "script": "N(EVS_OnTouch_StairSwitch)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_StairSwitch)), TRIGGER_FLOOR_TOUCH, COLLIDER_o2022, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_FlipRedStairs)",
+    "file": "stairs.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_FlipRedStairs)), TRIGGER_AREA_FLAG_SET, AF_ISK07_FlippingRedStairs, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_isk/isk_12": {
+  "take": [
+   {
+    "script": "N(EVS_OnTouch_DrainSwitch)",
+    "file": "switch.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_OnTouch_DrainSwitch)), TRIGGER_FLOOR_TOUCH, COLLIDER_o2059, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_DrainSand)",
+    "file": "sand.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Scene_DrainSand)), TRIGGER_AREA_FLAG_SET, AF_ISK12_SandSwitchActivated, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_kgr/kgr_02": {
+  "take": [
+   {
+    "script": "N(EVS_NpcHit_Fuzzipede)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     ".onHit = &N(EVS_NpcHit_Fuzzipede),"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Fuzzipede)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     ".onDefeat = &N(EVS_NpcDefeat_Fuzzipede),"
+    ]
+   }
+  ]
+ },
+ "area_arn/arn_07": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_TubbaRelents)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_Scene_TubbaRelents))"
+    ]
+   },
+   {
+    "script": "N(EVS_SpawnStarCard)",
+    "file": "main.c",
+    "takes": 2,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_SpawnStarCard))"
+    ]
+   },
+   {
+    "script": "N(EVS_RespawnStarCard)",
+    "file": "main.c",
+    "takes": 2,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_RespawnStarCard))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_BossDefeated)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_Scene_BossDefeated))"
+    ]
+   }
+  ]
+ },
+ "area_flo/flo_11": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_LakituAmbush)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_LakituAmbush))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Lakitu_01)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_Lakitu_01)))"
+    ]
+   }
+  ]
+ },
+ "area_flo/flo_00": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_SunReturns)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_SunReturns))"
+    ]
+   },
+   {
+    "script": "N(EVS_Scene_Epilogue)",
+    "file": "epilogue.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_Epilogue))"
+    ]
+   },
+   {
+    "script": "N(EVS_Exit_Beanstalk)",
+    "file": "beanstalk.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Exit_Beanstalk)), TRIGGER_FLOOR_TOUCH, COLLIDER_o240, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_Wisterwood_Exit)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Wisterwood_Exit))",
+     "Exec(N(EVS_Wisterwood_Exit))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Interact_Wisterwood)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 3,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Interact_Wisterwood)), TRIGGER_WALL_PRESS_A, COLLIDER_deilittn, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_BeanPatch_ItemPrompt)",
+    "file": "beanstalk.c",
+    "takes": 1,
+    "releases": 3,
+    "used_by": [
+     "ExecWait(N(EVS_BeanPatch_ItemPrompt))"
+    ]
+   }
+  ]
+ },
+ "common/entity": {
+  "take": [
+   {
+    "script": "N(EVS_Pipe_ExitVertical)",
+    "file": "Pipe.inc.c",
+    "takes": 2,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_Pipe_ExitVertical)) \\",
+     "ExecWait(N(EVS_Pipe_ExitVertical_Impl))"
+    ]
+   },
+   {
+    "script": "N(EVS_Pipe_ExitHorizontal)",
+    "file": "Pipe.inc.c",
+    "takes": 2,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_Pipe_ExitHorizontal)) \\"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(SuperBlock_OnHit)",
+    "file": "SuperBlock.inc.c",
+    "takes": 1,
+    "releases": 4,
+    "used_by": [
+     "Call(AssignScript, Ref(N(SuperBlock_OnHit)))"
+    ]
+   }
+  ]
+ },
+ "area_kkj/kkj_12": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_NpcInteract_Koopatrol_02)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "Call(BindNpcInteract, NPC_SELF, Ref(N(EVS_NpcInteract_Koopatrol_02)))"
+    ]
+   }
+  ]
+ },
+ "area_kkj/kkj_18": {
+  "take": [
+   {
+    "script": "N(EVS_ExitDoor_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_0)), TRIGGER_WALL_PRESS_A, COLLIDER_ttw, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_JudgeCake)",
+    "file": "gourmet.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "ExecWait(N(EVS_Scene_JudgeCake))"
+    ]
+   }
+  ]
+ },
+ "area_mac/mac_00/npc": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_TheMaster_InteractImpl)",
+    "file": "dojo_members.inc.c",
+    "takes": 1,
+    "releases": 5,
+    "used_by": [
+     "Exec(N(EVS_TheMaster_InteractImpl))"
+    ]
+   }
+  ]
+ },
+ "area_mac/mac_01": {
+  "take": [
+   {
+    "script": "N(EVS_ExitDoors_osr_01_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_osr_01_0)), TRIGGER_WALL_PRESS_A, COLLIDER_deilitn, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_QuickChange_CheckForPound)",
+    "file": "npc.c",
+    "takes": 2,
+    "releases": 3,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_QuickChange_CheckForPound)), TRIGGER_FLOOR_TOUCH, COLLIDER_dr_yuka, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_MerlonShooAway)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "ExecWait(N(EVS_MerlonShooAway))"
+    ]
+   }
+  ]
+ },
+ "area_mac/mac_01/npc": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_Merlon_GiveHint)",
+    "file": "read_fortune.inc.c",
+    "takes": 1,
+    "releases": 3,
+    "used_by": []
+   }
+  ]
+ },
+ "area_omo/omo_05": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_NpcInteract_GourmetGuy)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "Call(BindNpcInteract, NPC_SELF, Ref(N(EVS_NpcInteract_GourmetGuy)))"
+    ]
+   }
+  ]
+ },
+ "area_omo/omo_12": {
+  "take": [
+   {
+    "script": "N(EVS_EnterScene)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_EnterScene))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_ReleaseWatt)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "Call(BindNpcHit, NPC_SELF, Ref(N(EVS_Scene_ReleaseWatt)))"
+    ]
+   },
+   {
+    "script": "N(EVS_NpcDefeat_BigLanternGhost)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_BigLanternGhost)))"
+    ]
+   }
+  ]
+ },
+ "area_kpa/kpa_82": {
+  "take": [
+   {
+    "script": "N(EVS_ExitDoors_kpa_61_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_kpa_61_0)), TRIGGER_WALL_PRESS_A, COLLIDER_o166, 1, 0)",
+     "BindTrigger(Ref(N(EVS_ExitDoors_kpa_61_0)), TRIGGER_WALL_PRESS_A, COLLIDER_o166, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcIdle_Door)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_Door)))"
+    ]
+   }
+  ]
+ },
+ "area_kpa/kpa_53": {
+  "take": [
+   {
+    "script": "N(EVS_NpcAI_Duplighost_Caught)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcAI, NPC_Duplighost, Ref(N(EVS_NpcAI_Duplighost_Caught)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Duplighost)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_Duplighost)))"
+    ]
+   }
+  ]
+ },
+ "area_kpa/kpa_134": {
+  "take": [
+   {
+    "script": "N(EVS_SetupLowerChain)",
+    "file": "chains.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_SetupLowerChain))"
+    ]
+   },
+   {
+    "script": "N(EVS_SetupUpperChain)",
+    "file": "chains.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_SetupUpperChain))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_LowerWaterLevel0)",
+    "file": "chains.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_LowerWaterLevel0))"
+    ]
+   },
+   {
+    "script": "N(EVS_RaiseWaterLevel1)",
+    "file": "chains.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_RaiseWaterLevel1))"
+    ]
+   },
+   {
+    "script": "N(EVS_LowerWaterLevel1)",
+    "file": "chains.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_LowerWaterLevel1))"
+    ]
+   },
+   {
+    "script": "N(EVS_RaiseWaterLevel2)",
+    "file": "chains.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_RaiseWaterLevel2))"
+    ]
+   }
+  ]
+ },
+ "area_kpa/kpa_81": {
+  "take": [
+   {
+    "script": "N(EVS_ExitDoors_kpa_32_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_kpa_32_0)), TRIGGER_WALL_PRESS_A, COLLIDER_o166, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcIdle_Door)",
+    "file": "npc.c",
+    "takes": 5,
+    "releases": 6,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_Door)))"
+    ]
+   }
+  ]
+ },
+ "area_kzn/kzn_03": {
+  "take": [
+   {
+    "script": "N(EVS_UseSpringA)",
+    "file": "entity.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(AssignScript, Ref(N(EVS_UseSpringA)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_UseSpringB)",
+    "file": "entity.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(AssignScript, Ref(N(EVS_UseSpringB)))"
+    ]
+   }
+  ]
+ },
+ "area_hos/hos_00": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_Wishing)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_Wishing))"
+    ]
+   },
+   {
+    "script": "N(EVS_Scene_MeetingTwink)",
+    "file": "scenes.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_MeetingTwink))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_TwinkDeparts)",
+    "file": "scenes.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_Scene_TwinkDeparts))"
+    ]
+   }
+  ]
+ },
+ "area_hos/hos_06": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_AskForHint)",
+    "file": "merluvlee.c",
+    "takes": 1,
+    "releases": 4,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_AskForHint)), TRIGGER_WALL_PRESS_A, COLLIDER_o224, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_sam/sam_10": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_ItemPrompt_StarStoneSocket)",
+    "file": "stairs.c",
+    "takes": 1,
+    "releases": 4,
+    "used_by": [
+     "BindPadlock(Ref(N(EVS_ItemPrompt_StarStoneSocket)), TRIGGER_WALL_PRESS_A, COLLIDER_o61, Ref(N(StarSt"
+    ]
+   }
+  ]
+ },
+ "area_sam/sam_11": {
+  "take": [
+   {
+    "script": "N(EVS_NpcInit_Kolorado)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     ".init = &N(EVS_NpcInit_Kolorado),"
+    ]
+   },
+   {
+    "script": "N(EVS_DamageFrozenPond_Before)",
+    "file": "pond.c",
+    "takes": 2,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_DamageFrozenPond_Before))",
+     "ExecWait(N(EVS_DamageFrozenPond_Before))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_TouchFloor_LeftRoof)",
+    "file": "entity.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_TouchFloor_LeftRoof)), TRIGGER_FLOOR_TOUCH, COLLIDER_g_yuki2, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_sam/sam_05": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_MonstarAppears)",
+    "file": "scenes.c",
+    "takes": 2,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_Scene_MonstarAppears))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_MonstarDefeated)",
+    "file": "scenes.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_Scene_MonstarDefeated))"
+    ]
+   }
+  ]
+ },
+ "area_sam/sam_06": {
+  "take": [
+   {
+    "script": "N(EVS_RoomListener_MerleHouse)",
+    "file": "rooms.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Ref(N(EVS_RoomListener_MerleHouse)),"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_Merle_OneLastThing)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_Scene_Merle_OneLastThing))"
+    ]
+   }
+  ]
+ },
+ "area_sam/sam_03": {
+  "take": [
+   {
+    "script": "N(EVS_NpcIdle_JrTroopa)",
+    "file": "npc1.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_JrTroopa)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_JrTroopa)",
+    "file": "npc1.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_JrTroopa)))"
+    ]
+   }
+  ]
+ },
+ "area_sam/sam_08": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_HitFakeKooper)",
+    "file": "scenes.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_Scene_HitFakeKooper))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Duplighost)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_Duplighost)))"
+    ]
+   }
+  ]
+ },
+ "area_tik/tik_01": {
+  "take": [
+   {
+    "script": "N(EVS_NpcIdle_Blooper)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_Blooper)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Blooper)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_Blooper)))"
+    ]
+   }
+  ]
+ },
+ "area_tik/tik_02": {
+  "take": [
+   {
+    "script": "N(EVS_NpcIdle_Blooper)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_Blooper)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Blooper)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_Blooper)))"
+    ]
+   }
+  ]
+ },
+ "area_tik/tik_08": {
+  "take": [
+   {
+    "script": "N(EVS_NpcIdle_Blooper)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_Blooper)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_Blooper)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_Blooper)))"
+    ]
+   }
+  ]
+ },
+ "script_api": {
+  "take": [
+   {
+    "script": "ExitWalk",
+    "file": "enter_exit.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": []
+   }
+  ],
+  "release": [
+   {
+    "script": "EVS_EnterRoomDoor",
+    "file": "rooms.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "bind_trigger_1(&EVS_EnterRoomDoor, TRIGGER_WALL_PRESS_A, colliderID, 0, (s32) room, 3);"
+    ]
+   },
+   {
+    "script": "EVS_ExitRoomDoor",
+    "file": "rooms.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "bind_trigger_1(&EVS_ExitRoomDoor, TRIGGER_WALL_PUSH, triggerColliderID, 1, (s32) room, 3);",
+     "bind_trigger_1(&EVS_ExitRoomDoor, TRIGGER_WALL_PRESS_A, triggerColliderID, 1, (s32) room, 3);"
+    ]
+   }
+  ]
+ },
+ "area_dgb/dgb_00": {
+  "take": [
+   {
+    "script": "N(EVS_Scene_BoosApproachManor)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_Scene_BoosApproachManor))"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoors_dgb_01_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_dgb_01_0)), TRIGGER_WALL_PRESS_A, COLLIDER_deiliwt, 1, 0)",
+     "BindTrigger(Ref(N(EVS_ExitDoors_dgb_01_0)), TRIGGER_WALL_PRESS_A, COLLIDER_deiliwt, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_EscapeFromTubba)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_Scene_EscapeFromTubba))"
+    ]
+   }
+  ]
+ },
+ "area_dgb/dgb_11": {
+  "take": [
+   {
+    "script": "N(EVS_ExitDoor_dgb_02_3)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_dgb_02_3)), TRIGGER_WALL_PRESS_A, COLLIDER_deilits, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_UseSpring)",
+    "file": "entity.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "Call(AssignScript, Ref(N(EVS_UseSpring)))"
+    ]
+   }
+  ]
+ },
+ "area_kmr/kmr_04": {
+  "take": [
+   {
+    "script": "N(EVS_NpcAI_Goompa)",
+    "file": "npc.c",
+    "takes": 2,
+    "releases": 1,
+    "used_by": [
+     ".ai = &N(EVS_NpcAI_Goompa),"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_JrTroopa)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_JrTroopa)))"
+    ]
+   }
+  ]
+ },
+ "area_kmr/kmr_11": {
+  "take": [
+   {
+    "script": "N(EVS_NpcIdle_GoombaKing)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_GoombaKing)))"
+    ]
+   },
+   {
+    "script": "N(EVS_Scene_MeetGoombaKing_Impl)",
+    "file": "scenes.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_MeetGoombaKing_Impl))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_GoombaKing)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_GoombaKing)))"
+    ]
+   }
+  ]
+ },
+ "area_kmr/kmr_20": {
+  "take": [
+   {
+    "script": "N(EVS_Player_EnterPipe_Epilogue)",
+    "file": "npc_epilogue.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_Player_EnterPipe_Epilogue))"
+    ]
+   },
+   {
+    "script": "N(EVS_Scene_BeginEpilogue)",
+    "file": "npc_epilogue.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_BeginEpilogue))"
+    ]
+   },
+   {
+    "script": "N(EVS_Player_EnterPipe_Intro)",
+    "file": "npc_intro.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_Player_EnterPipe_Intro))"
+    ]
+   },
+   {
+    "script": "N(EVS_Scene_BeginGame)",
+    "file": "npc_intro.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_Scene_BeginGame))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_UseBed)",
+    "file": "bed.c",
+    "takes": 1,
+    "releases": 3,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_UseBed)), TRIGGER_WALL_PRESS_A, COLLIDER_o352, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_Inspect_Letters)",
+    "file": "documents.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Inspect_Letters)), TRIGGER_WALL_PRESS_A, COLLIDER_o251, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_Inspect_LuigisDiary)",
+    "file": "documents.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_Inspect_LuigisDiary)), TRIGGER_WALL_PRESS_A, COLLIDER_o240, 1, 0)"
+    ]
+   }
+  ]
+ },
+ "area_iwa/iwa_04": {
+  "take": [],
+  "release": [
+   {
+    "script": "N(EVS_NpcAI_Buzzar)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     ".ai = &N(EVS_NpcAI_Buzzar),"
+    ]
+   }
+  ]
+ },
+ "area_obk/obk_07": {
+  "take": [
+   {
+    "script": "N(EVS_ExitDoors_obk_01_3)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_obk_01_3)), TRIGGER_WALL_PRESS_A, COLLIDER_tt1, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_PlayPhonograph)",
+    "file": "phonograph.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_PlayPhonograph))"
+    ]
+   }
+  ]
+ },
+ "area_obk/obk_01": {
+  "take": [
+   {
+    "script": "N(EVS_ExitDoors_mim_11_2)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoors_mim_11_2)), TRIGGER_WALL_PRESS_A, COLLIDER_tt1, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoor_obk_02_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_obk_02_0)), TRIGGER_WALL_PRESS_A, COLLIDER_tt2, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoor_obk_05_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_obk_05_0)), TRIGGER_WALL_PRESS_A, COLLIDER_tt3, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoor_obk_07_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_obk_07_0)), TRIGGER_WALL_PRESS_A, COLLIDER_tt4, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoor_obk_08_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_obk_08_0)), TRIGGER_WALL_PRESS_A, COLLIDER_tt5, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoor_obk_09_0)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_obk_09_0)), TRIGGER_WALL_PRESS_A, COLLIDER_tt6, 1, 0)"
+    ]
+   },
+   {
+    "script": "N(EVS_ExitDoor_obk_09_1)",
+    "file": "main.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "BindTrigger(Ref(N(EVS_ExitDoor_obk_09_1)), TRIGGER_WALL_PRESS_A, COLLIDER_tt6_1, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_LaunchFromCouch_GrabChandelier)",
+    "file": "chandelier.c",
+    "takes": 1,
+    "releases": 2,
+    "used_by": [
+     "BindPadlock(Ref(N(EVS_LaunchFromCouch_GrabChandelier)), TRIGGER_FLOOR_TOUCH, COLLIDER_o567, Ref(N(It"
+    ]
+   }
+  ]
+ },
+ "area_nok/nok_04": {
+  "take": [
+   {
+    "script": "N(EVS_FuzzyBoss_TauntFromTree)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Exec(N(EVS_FuzzyBoss_TauntFromTree))",
+     "Exec(N(EVS_FuzzyBoss_TauntFromTree))"
+    ]
+   },
+   {
+    "script": "N(EVS_Scene_HideInTree)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_Scene_HideInTree)))"
+    ]
+   },
+   {
+    "script": "N(EVS_HitTree)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "ExecWait(N(EVS_HitTree_Correct))",
+     "ExecWait(N(EVS_HitTree_Wrong))",
+     "BindTrigger(Ref(N(EVS_HitTree)), TRIGGER_WALL_HAMMER, COLLIDER_o59, 1, 0)"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_Scene_ShuffleFuzzyPositions)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Exec(N(EVS_Scene_ShuffleFuzzyPositions))",
+     "Exec(N(EVS_Scene_ShuffleFuzzyPositions))",
+     "Exec(N(EVS_Scene_ShuffleFuzzyPositions))"
+    ]
+   },
+   {
+    "script": "N(EVS_NpcDefeat_FuzzyBoss)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_BossFuzzy, Ref(N(EVS_NpcDefeat_FuzzyBoss)))"
+    ]
+   },
+   {
+    "script": "N(EVS_HitTree_Correct)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "ExecWait(N(EVS_HitTree_Correct))"
+    ]
+   }
+  ]
+ },
+ "area_nok/nok_11": {
+  "take": [
+   {
+    "script": "N(EVS_NpcIdle_JrTroopa_01)",
+    "file": "npc.c",
+    "takes": 1,
+    "releases": 0,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_JrTroopa_01)))"
+    ]
+   }
+  ],
+  "release": [
+   {
+    "script": "N(EVS_NpcDefeat_JrTroopa_01)",
+    "file": "npc.c",
+    "takes": 0,
+    "releases": 1,
+    "used_by": [
+     "Call(BindNpcDefeat, NPC_SELF, Ref(N(EVS_NpcDefeat_JrTroopa_01)))"
+    ]
+   },
+   {
+    "script": "N(EVS_NpcIdle_KentCKoopa_01)",
+    "file": "npc.c",
+    "takes": 3,
+    "releases": 4,
+    "used_by": [
+     "Call(BindNpcIdle, NPC_SELF, Ref(N(EVS_NpcIdle_KentCKoopa_01)))"
+    ]
+   }
+  ]
+ }
+}
