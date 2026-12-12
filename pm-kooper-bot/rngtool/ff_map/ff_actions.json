@@ -1,0 +1,1449 @@
+{
+ "_about": "Build ff_actions.json (per-action draw counts) from the measurement logs / JSONs in OUT (default /tmp/claude-0/pm/ff/out).",
+ "fps": 30.0,
+ "model": "rand_int sites other than the per-frame step (main_loop rand_int(1)) and the status-bar coin (rand_int(100) every 24 frames, 48 after a value >= 70); draws = those calls; frames = confirm -> end state (battle) or the action span.",
+ "baseline_idle": {
+  "ff_bl_menu": {
+   "frames": 1800,
+   "adv_per_frame": [
+    1.0317,
+    1.0306,
+    1.0311
+   ],
+   "adv_per_s": 30.93,
+   "sites": [
+    {
+     "step(1)": 1800,
+     "coin(100)": 57
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 55
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 56
+    }
+   ]
+  },
+  "ff_tik01": {
+   "frames": 1800,
+   "adv_per_frame": [
+    1.0506,
+    1.0494,
+    1.0494
+   ],
+   "adv_per_s": 31.49,
+   "sites": [
+    {
+     "step(1)": 1800,
+     "coin(100)": 59,
+     "evt_RandInt(200)": 32
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 58,
+     "evt_RandInt(200)": 31
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 57,
+     "evt_RandInt(200)": 32
+    }
+   ]
+  },
+  "ff_tik01_bomb": {
+   "frames": 1800,
+   "adv_per_frame": [
+    1.0506,
+    1.0494,
+    1.0494
+   ],
+   "adv_per_s": 31.49,
+   "sites": [
+    {
+     "step(1)": 1800,
+     "coin(100)": 59,
+     "evt_RandInt(200)": 32
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 58,
+     "evt_RandInt(200)": 31
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 57,
+     "evt_RandInt(200)": 32
+    }
+   ]
+  },
+  "ff_tik06": {
+   "frames": 1800,
+   "adv_per_frame": [
+    1.0461,
+    1.0444,
+    1.0467
+   ],
+   "adv_per_s": 31.37,
+   "sites": [
+    {
+     "step(1)": 1800,
+     "coin(100)": 56,
+     "evt_RandInt(200)": 27
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 55,
+     "evt_RandInt(200)": 25
+    },
+    {
+     "step(1)": 1800,
+     "coin(100)": 59,
+     "evt_RandInt(200)": 25
+    }
+   ]
+  }
+ },
+ "world": {
+  "jump_x10": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "hammer_x10": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "hammer_wall": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "jump_then_hammer": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "spin_dash_walk": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 3288,
+   "draws_max": 3288,
+   "fixed": true,
+   "frames": 300,
+   "draws_per_s": 328.8,
+   "draw_frames": [
+    23,
+    299
+   ],
+   "sites": {
+    "msg_play_speech_sound+b8(15)": 6,
+    "8012ffd0(10000)": 1641,
+    "8012fff0(10000)": 1641
+   },
+   "note": "walked into Blooper's trigger: the intro message (see blooper_intro_message)"
+  },
+  "spin_x10": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 6,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "walk_60f": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 3144,
+   "draws_max": 3144,
+   "fixed": true,
+   "frames": 300,
+   "draws_per_s": 314.4,
+   "draw_frames": [
+    35,
+    299
+   ],
+   "sites": {
+    "msg_play_speech_sound+b8(15)": 6,
+    "8012ffd0(10000)": 1569,
+    "8012fff0(10000)": 1569
+   },
+   "note": "walked into Blooper's trigger: the intro message (see blooper_intro_message)"
+  },
+  "run_turns": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 31,
+   "draws_max": 31,
+   "fixed": true,
+   "frames": 27,
+   "draws_per_s": 34.4,
+   "draw_frames": [
+    24,
+    26
+   ],
+   "sites": {
+    "hud_element_update+a80(4)": 1,
+    "802bb7e8(255)": 12,
+    "802bb7fc(5)": 12,
+    "evt_RandInt(173)": 2,
+    "evt_RandInt(84)": 2,
+    "evt_RandInt(103)": 1,
+    "evt_RandInt(182)": 1
+   },
+   "note": "ran out of the east exit: tik_06 map load (3 drips placed: RandInt 173/84/103/182) + 802bb7e8/802bb7fc x12"
+  },
+  "kooper_cdown": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": "no shell toss happened in this state (0 draws)"
+  },
+  "pause_unpause": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "pause_10s": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "item_menu_open_close": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "partner_menu_open_close": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "partner_swap": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "use_mushroom": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 108,
+   "draws_max": 108,
+   "fixed": true,
+   "frames": 160,
+   "draws_per_s": 20.2,
+   "draw_frames": [
+    72,
+    159
+   ],
+   "sites": {
+    "fx:sparkles+194(60000)": 36,
+    "fx:sparkles+1b8(60000)": 36,
+    "fx:stars_shimmer+170(359)": 12,
+    "fx:stars_shimmer+368(10)": 12,
+    "fx:stars_shimmer+398(10)": 12
+   },
+   "note": ""
+  },
+  "room_tik01_to_tik06": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 31,
+   "draws_max": 31,
+   "fixed": true,
+   "frames": 27,
+   "draws_per_s": 34.4,
+   "draw_frames": [
+    24,
+    26
+   ],
+   "sites": {
+    "hud_element_update+a80(4)": 1,
+    "802bb7e8(255)": 12,
+    "802bb7fc(5)": 12,
+    "evt_RandInt(173)": 2,
+    "evt_RandInt(84)": 2,
+    "evt_RandInt(103)": 1,
+    "evt_RandInt(182)": 1
+   },
+   "note": ""
+  },
+  "room_tik06_to_tik01": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": "did not leave tik_06 (walked against the west wall): not a room change"
+  },
+  "save_block_tik06": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 4,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": "the Save Block was not reached by the script; the decomp SavePoint entity has no rand_int (0 expected, +1 speech draw per printed character of the save prompt)"
+  },
+  "jump": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "hammer_air": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "spin_dash": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "goombario_cdown": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 40,
+   "draws_max": 40,
+   "fixed": true,
+   "frames": 63,
+   "draws_per_s": 19.0,
+   "draw_frames": [
+    13,
+    62
+   ],
+   "sites": {
+    "msg_play_speech_sound+b8(15)": 40
+   },
+   "note": "Goombario's field tattle text: 1 msg_play_speech_sound rand_int(15) per printed character"
+  },
+  "bombette_cdown": {
+   "context": "overworld tik_01/tik_06",
+   "runs": 7,
+   "draws_min": 2,
+   "draws_max": 2,
+   "fixed": true,
+   "frames": 89,
+   "draws_per_s": 0.7,
+   "draw_frames": [
+    84,
+    88
+   ],
+   "sites": {
+    "fx:recover@8304(360)": 1,
+    "802bdfe4(360)": 1
+   },
+   "note": ""
+  },
+  "pause_menu": {
+   "context": "tik_01, paused 270 frames",
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "note": "the step and the coin keep running while paused; nothing else",
+   "runs": [
+    {
+     "seed": "12345678",
+     "frames": 270,
+     "adv": 287,
+     "sites": {
+      "step(1)": 270,
+      "coin(100)": 17
+     }
+    },
+    {
+     "seed": "9abcdef0",
+     "frames": 270,
+     "adv": 286,
+     "sites": {
+      "step(1)": 270,
+      "coin(100)": 16
+     }
+    }
+   ]
+  },
+  "map_load_tik01": {
+   "context": "arrival in tik_01 (warped exit)",
+   "note": "drips placed: RandInt(485), RandInt(140) and the first wait RandInt(200) per drip (4 drips), item entities ~25 (varies by 2)",
+   "runs": [
+    {
+     "seed": "12345678",
+     "frames": 129,
+     "arrive": 38,
+     "sites": {
+      "8012ffd0(10000)": 321,
+      "8012fff0(10000)": 321,
+      "step(1)": 135,
+      "update_item_entities+68(100)": 20,
+      "msg_play_speech_sound+b8(15)": 6,
+      "evt_RandInt(485)": 4,
+      "evt_RandInt(140)": 4,
+      "evt_RandInt(200)": 4,
+      "coin(100)": 4,
+      "update_item_entities+8c(16)": 3,
+      "update_item_entities+a0(16)": 3,
+      "hud_element_update+a80(4)": 1
+     }
+    },
+    {
+     "seed": "9abcdef0",
+     "frames": 129,
+     "arrive": 38,
+     "sites": {
+      "8012ffd0(10000)": 321,
+      "8012fff0(10000)": 321,
+      "step(1)": 135,
+      "update_item_entities+68(100)": 20,
+      "msg_play_speech_sound+b8(15)": 6,
+      "evt_RandInt(485)": 4,
+      "evt_RandInt(140)": 4,
+      "evt_RandInt(200)": 4,
+      "coin(100)": 3,
+      "update_item_entities+8c(16)": 2,
+      "update_item_entities+a0(16)": 2,
+      "hud_element_update+a80(4)": 1
+     }
+    }
+   ]
+  }
+ },
+ "battle": {
+  "menu_idle_300f": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 9,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "charge": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 9,
+   "draws_min": 110,
+   "draws_max": 117,
+   "fixed": false,
+   "frames": 154,
+   "draws_per_s": 22.8,
+   "draw_frames": [
+    13,
+    60
+   ],
+   "sites": {
+    "fx:energy_in_out+160(360)": 2,
+    "fx:energy_in_out+2c8(10)": 20,
+    "fx:energy_in_out+624(10)": 20,
+    "fx:energy_in_out+838(359)": 75
+   },
+   "note": "energy_in_out rays: count varies with the seed (109-117), deterministic for a seed + frame (the page models it)"
+  },
+  "super_charge": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 9,
+   "draws_min": 111,
+   "draws_max": 116,
+   "fixed": false,
+   "frames": 154,
+   "draws_per_s": 22.6,
+   "draw_frames": [
+    13,
+    60
+   ],
+   "sites": {
+    "fx:energy_in_out+160(360)": 2,
+    "fx:energy_in_out+2c8(10)": 20,
+    "fx:energy_in_out+624(10)": 20,
+    "fx:energy_in_out+838(359)": 71
+   },
+   "note": "as the Charge (111-116)"
+  },
+  "power_bounce_no_ac": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 9,
+   "draws_min": 6,
+   "draws_max": 6,
+   "fixed": true,
+   "frames": 108,
+   "draws_per_s": 1.7,
+   "draw_frames": [
+    53,
+    53
+   ],
+   "sites": {
+    "firework(359)": 6
+   },
+   "note": ""
+  },
+  "enemy_turn_after_jump": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 6,
+   "draws_min": 15,
+   "draws_max": 15,
+   "fixed": true,
+   "frames": 361,
+   "draws_per_s": 1.2,
+   "draw_frames": [
+    54,
+    269
+   ],
+   "sites": {
+    "firework(359)": 14,
+    "evt_RandInt(100)": 1
+   },
+   "note": "Mario Jump (6) + partner Do Nothing + Blooper's turn (8 stars on Mario + 1 evt RandInt(100)); frames vary 357-361"
+  },
+  "jump_noac": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 6,
+   "draws_max": 6,
+   "fixed": true,
+   "frames": 109,
+   "draws_per_s": 1.7,
+   "draw_frames": [
+    54,
+    54
+   ],
+   "sites": {
+    "firework(359)": 6
+   },
+   "note": ""
+  },
+  "jump_ac": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 6,
+   "draws_max": 6,
+   "fixed": true,
+   "frames": 102,
+   "draws_per_s": 1.8,
+   "draw_frames": [
+    46,
+    46
+   ],
+   "sites": {
+    "firework(359)": 6
+   },
+   "note": ""
+  },
+  "item_mushroom": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 36,
+   "draws_max": 36,
+   "fixed": true,
+   "frames": 154,
+   "draws_per_s": 7.0,
+   "draw_frames": [
+    118,
+    118
+   ],
+   "sites": {
+    "fx:stars_shimmer+170(359)": 12,
+    "fx:stars_shimmer+368(10)": 12,
+    "fx:stars_shimmer+398(10)": 12
+   },
+   "note": ""
+  },
+  "item_fire_flower": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": 245,
+   "draws_per_s": 0.0,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "item_snowman_doll": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 914,
+   "draws_max": 914,
+   "fixed": true,
+   "frames": 326,
+   "draws_per_s": 84.1,
+   "draw_frames": [
+    51,
+    291
+   ],
+   "sites": {
+    "evt_RandInt(300)": 45,
+    "evt_RandInt(50)": 45,
+    "fx:snowman_doll+5ec(60)": 20,
+    "fx:snowman_doll+61c(100)": 20,
+    "fx:misc_particles+478(60)": 180,
+    "fx:misc_particles+4cc(100)": 180,
+    "fx:misc_particles+54c(10)": 180,
+    "fx:misc_particles+584(10)": 180,
+    "fx:sparkles+194(30000)": 16,
+    "fx:sparkles+1b8(30000)": 16,
+    "fx:sparkles+320(359)": 16,
+    "fx:sparkles+36c(50)": 8,
+    "firework(359)": 8
+   },
+   "note": ""
+  },
+  "item_thunder_rage": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 1,
+   "draws_max": 1,
+   "fixed": true,
+   "frames": 141,
+   "draws_per_s": 0.2,
+   "draw_frames": [
+    61,
+    61
+   ],
+   "sites": {
+    "802a1444(2)": 1
+   },
+   "note": ""
+  },
+  "item_pow_block": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 6,
+   "draws_max": 6,
+   "fixed": true,
+   "frames": 144,
+   "draws_per_s": 1.2,
+   "draw_frames": [
+    94,
+    94
+   ],
+   "sites": {
+    "firework(359)": 6
+   },
+   "note": ""
+  },
+  "item_pebble": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 6,
+   "draws_max": 6,
+   "fixed": true,
+   "frames": 86,
+   "draws_per_s": 2.1,
+   "draw_frames": [
+    53,
+    53
+   ],
+   "sites": {
+    "firework(359)": 6
+   },
+   "note": ""
+  },
+  "item_honey_syrup": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 30,
+   "draws_max": 30,
+   "fixed": true,
+   "frames": 154,
+   "draws_per_s": 5.8,
+   "draw_frames": [
+    118,
+    118
+   ],
+   "sites": {
+    "fx:stars_shimmer+170(359)": 10,
+    "fx:stars_shimmer+368(10)": 10,
+    "fx:stars_shimmer+398(10)": 10
+   },
+   "note": ""
+  },
+  "item_sleepy_sheep": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 49,
+   "draws_max": 51,
+   "fixed": false,
+   "frames": 348,
+   "draws_per_s": 4.4,
+   "draw_frames": [
+    88,
+    221
+   ],
+   "sites": {
+    "802a162c(9)": 44,
+    "802a15b4(110)": 2,
+    "802a15b4(100)": 1,
+    "802a15b4(90)": 1,
+    "802a15b4(85)": 1,
+    "802a15b4(70)": 1,
+    "80266de4(100)": 1
+   },
+   "note": "varies (49-51)"
+  },
+  "item_dizzy_dial": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 1,
+   "draws_max": 1,
+   "fixed": true,
+   "frames": 259,
+   "draws_per_s": 0.1,
+   "draw_frames": [
+    132,
+    132
+   ],
+   "sites": {
+    "80266de4(100)": 1
+   },
+   "note": ""
+  },
+  "item_shooting_star": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 120,
+   "draws_max": 120,
+   "fixed": true,
+   "frames": 207,
+   "draws_per_s": 17.4,
+   "draw_frames": [
+    41,
+    136
+   ],
+   "sites": {
+    "802a1264(200)": 20,
+    "802a1270(40)": 20,
+    "802a12d4(100)": 5,
+    "802a12f0(100)": 5,
+    "802a130c(10)": 5,
+    "fx:star+e8(255)": 5,
+    "fx:star+f8(103)": 1,
+    "802a128c(100)": 15,
+    "802a12a8(100)": 15,
+    "802a12c4(10)": 15,
+    "fx:star+f8(231)": 1,
+    "fx:star+f8(139)": 1,
+    "fx:star+f8(2)": 1,
+    "fx:star+f8(37)": 1,
+    "firework(359)": 10
+   },
+   "note": ""
+  },
+  "goombario_headbonk_noac": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 9,
+   "draws_min": 6,
+   "draws_max": 6,
+   "fixed": true,
+   "frames": 107,
+   "draws_per_s": 1.7,
+   "draw_frames": [
+    55,
+    55
+   ],
+   "sites": {
+    "firework(359)": 6
+   },
+   "note": ""
+  },
+  "goombario_headbonk_ac": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 6,
+   "draws_max": 6,
+   "fixed": true,
+   "frames": 107,
+   "draws_per_s": 1.7,
+   "draw_frames": [
+    55,
+    55
+   ],
+   "sites": {
+    "firework(359)": 6
+   },
+   "note": "the A mash did not land the command here (1 damage, as no AC)"
+  },
+  "goombario_tattle": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 95,
+   "draws_max": 95,
+   "fixed": true,
+   "frames": 265,
+   "draws_per_s": 10.8,
+   "draw_frames": [
+    41,
+    181
+   ],
+   "sites": {
+    "msg_play_speech_sound+b8(15)": 95
+   },
+   "note": ""
+  },
+  "partner_do_nothing": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": 32,
+   "draws_per_s": 0.0,
+   "draw_frames": null,
+   "sites": {},
+   "note": ""
+  },
+  "mario_do_nothing": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": "Strategies 2nd entry did not end the turn in this state (no draws)"
+  },
+  "browse_menus": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": "no draws"
+  },
+  "change_member": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 3,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": 53,
+   "draws_per_s": 0.0,
+   "draw_frames": null,
+   "sites": {},
+   "note": "partner Change Member: no draws"
+  },
+  "target_screen_in_out_x5": {
+   "context": "Blooper battle, from Mario's menu",
+   "runs": 9,
+   "draws_min": 0,
+   "draws_max": 0,
+   "fixed": true,
+   "frames": null,
+   "draws_per_s": null,
+   "draw_frames": null,
+   "sites": {},
+   "note": "no draws"
+  }
+ },
+ "blooper_intro_message": {
+  "context": "tik_01: Blooper's message box (6 shaking characters) from Mario crossing x < 200 until A",
+  "draws_per_frame_full": 12,
+  "adv_per_frame_full": 13,
+  "adv_per_s": 390,
+  "printing_frames": [
+   2,
+   4,
+   6,
+   8,
+   10,
+   12
+  ],
+  "site": "msg_draw.c char shake: rand_int(10000) % 2 for x and for y per character",
+  "holds": [
+   {
+    "seed": "12345678",
+    "hold": 1,
+    "message_adv": 4,
+    "message_sites": {
+     "8012ffd0(10000)": 1,
+     "8012fff0(10000)": 1,
+     "msg_play_speech_sound+b8(15)": 1,
+     "step(1)": 1
+    }
+   },
+   {
+    "seed": "12345678",
+    "hold": 30,
+    "message_adv": 367,
+    "message_sites": {
+     "8012ffd0(10000)": 165,
+     "8012fff0(10000)": 165,
+     "msg_play_speech_sound+b8(15)": 5,
+     "step(1)": 30,
+     "evt_RandInt(200)": 1,
+     "coin(100)": 1
+    }
+   },
+   {
+    "seed": "12345678",
+    "hold": 90,
+    "message_adv": 1150,
+    "message_sites": {
+     "8012ffd0(10000)": 525,
+     "8012fff0(10000)": 525,
+     "msg_play_speech_sound+b8(15)": 5,
+     "step(1)": 90,
+     "evt_RandInt(200)": 3,
+     "coin(100)": 2
+    }
+   },
+   {
+    "seed": "12345678",
+    "hold": 300,
+    "message_adv": 3890,
+    "message_sites": {
+     "8012ffd0(10000)": 1785,
+     "8012fff0(10000)": 1785,
+     "msg_play_speech_sound+b8(15)": 5,
+     "step(1)": 300,
+     "evt_RandInt(200)": 7,
+     "coin(100)": 8
+    }
+   },
+   {
+    "seed": "9abcdef0",
+    "hold": 1,
+    "message_adv": 4,
+    "message_sites": {
+     "8012ffd0(10000)": 1,
+     "8012fff0(10000)": 1,
+     "msg_play_speech_sound+b8(15)": 1,
+     "step(1)": 1
+    }
+   },
+   {
+    "seed": "9abcdef0",
+    "hold": 30,
+    "message_adv": 367,
+    "message_sites": {
+     "8012ffd0(10000)": 165,
+     "8012fff0(10000)": 165,
+     "msg_play_speech_sound+b8(15)": 5,
+     "step(1)": 30,
+     "evt_RandInt(200)": 1,
+     "coin(100)": 1
+    }
+   },
+   {
+    "seed": "9abcdef0",
+    "hold": 90,
+    "message_adv": 1150,
+    "message_sites": {
+     "8012ffd0(10000)": 525,
+     "8012fff0(10000)": 525,
+     "msg_play_speech_sound+b8(15)": 5,
+     "step(1)": 90,
+     "evt_RandInt(200)": 3,
+     "coin(100)": 2
+    }
+   },
+   {
+    "seed": "9abcdef0",
+    "hold": 300,
+    "message_adv": 3891,
+    "message_sites": {
+     "8012ffd0(10000)": 1785,
+     "8012fff0(10000)": 1785,
+     "msg_play_speech_sound+b8(15)": 5,
+     "step(1)": 300,
+     "evt_RandInt(200)": 8,
+     "coin(100)": 8
+    }
+   }
+  ],
+  "after_A": {
+   "fixed_draws": {
+    "shake while closing (33 frames x 2)": 66,
+    "speech (85 characters)": 85,
+    "evt RandInt(100)": 5
+   },
+   "note": "plus the step every frame and the coin / drips; A -> first menu 213-216 frames with fast mashing, 267 frames at A every 15, 387 at every 45 (the battle intro text box closes on the runner's A)"
+  },
+  "fixed": true,
+  "text_cadence": [
+   {
+    "cadence": 3,
+    "A_to_menu": 216,
+    "adv": 390,
+    "sites": {
+     "8012ffd0(10000)": 33,
+     "8012fff0(10000)": 33,
+     "step(1)": 218,
+     "coin(100)": 8,
+     "evt_RandInt(200)": 8,
+     "evt_RandInt(100)": 5,
+     "msg_play_speech_sound+b8(15)": 85
+    }
+   },
+   {
+    "cadence": 15,
+    "A_to_menu": 267,
+    "adv": 441,
+    "sites": {
+     "8012ffd0(10000)": 33,
+     "8012fff0(10000)": 33,
+     "step(1)": 269,
+     "coin(100)": 8,
+     "evt_RandInt(200)": 8,
+     "evt_RandInt(100)": 5,
+     "msg_play_speech_sound+b8(15)": 85
+    }
+   },
+   {
+    "cadence": 45,
+    "A_to_menu": 387,
+    "adv": 565,
+    "sites": {
+     "8012ffd0(10000)": 33,
+     "8012fff0(10000)": 33,
+     "step(1)": 389,
+     "coin(100)": 12,
+     "evt_RandInt(200)": 8,
+     "evt_RandInt(100)": 5,
+     "msg_play_speech_sound+b8(15)": 85
+    }
+   },
+   {
+    "cadence": 2,
+    "A_to_menu": 215,
+    "adv": 387,
+    "sites": {
+     "8012ffd0(10000)": 33,
+     "8012fff0(10000)": 33,
+     "step(1)": 217,
+     "coin(100)": 8,
+     "evt_RandInt(200)": 6,
+     "evt_RandInt(100)": 5,
+     "msg_play_speech_sound+b8(15)": 85
+    }
+   },
+   {
+    "cadence": 4,
+    "A_to_menu": 219,
+    "adv": 391,
+    "sites": {
+     "8012ffd0(10000)": 33,
+     "8012fff0(10000)": 33,
+     "step(1)": 221,
+     "coin(100)": 8,
+     "evt_RandInt(200)": 6,
+     "evt_RandInt(100)": 5,
+     "msg_play_speech_sound+b8(15)": 85
+    }
+   },
+   {
+    "cadence": 6,
+    "A_to_menu": 231,
+    "adv": 404,
+    "sites": {
+     "8012ffd0(10000)": 33,
+     "8012fff0(10000)": 33,
+     "step(1)": 233,
+     "coin(100)": 9,
+     "evt_RandInt(200)": 6,
+     "evt_RandInt(100)": 5,
+     "msg_play_speech_sound+b8(15)": 85
+    }
+   }
+  ],
+  "hold_check": {
+   "note": "seed at Mario's first menu vs hold length (normal core, A mashed every 2 frames): +13.2 draws per hold frame; menu 213 / 215 frames after A by mash phase",
+   "rows": [
+    {
+     "H": 60,
+     "m0": 36,
+     "menu_after_A": 213,
+     "seed": "8ac4b0cf",
+     "dist_from_H0": 0
+    },
+    {
+     "H": 61,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "d6e3e5c0",
+     "dist_from_H0": 13
+    },
+    {
+     "H": 62,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "290aaeb0",
+     "dist_from_H0": 29
+    },
+    {
+     "H": 63,
+     "m0": 36,
+     "menu_after_A": 213,
+     "seed": "683cd9ce",
+     "dist_from_H0": 39
+    },
+    {
+     "H": 64,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "5a3db6f9",
+     "dist_from_H0": 54
+    },
+    {
+     "H": 65,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "3f6a3c9d",
+     "dist_from_H0": 66
+    },
+    {
+     "H": 66,
+     "m0": 36,
+     "menu_after_A": 213,
+     "seed": "e20c6180",
+     "dist_from_H0": 77
+    },
+    {
+     "H": 67,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "0338ba70",
+     "dist_from_H0": 93
+    },
+    {
+     "H": 68,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "fc5ce573",
+     "dist_from_H0": 108
+    },
+    {
+     "H": 69,
+     "m0": 36,
+     "menu_after_A": 213,
+     "seed": "5f10060b",
+     "dist_from_H0": 116
+    },
+    {
+     "H": 70,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "09760e48",
+     "dist_from_H0": 133
+    },
+    {
+     "H": 71,
+     "m0": 36,
+     "menu_after_A": 215,
+     "seed": "74265c1c",
+     "dist_from_H0": 145
+    }
+   ]
+  }
+ },
+ "simulations": {
+  "cover_1000": [
+   "# cover dmg0 1 states 60 press window 600 frames offsets 0..1000 step 1 (1001 offsets)",
+   "# K P(best>=K) mean_pairs>=K",
+   " 14 1.000 78858.13",
+   " 15 1.000 38250.52",
+   " 16 1.000 16702.57",
+   " 17 1.000 6376.80",
+   " 18 1.000 2167.93",
+   " 19 1.000 646.18",
+   " 20 0.967 176.33",
+   " 21 0.583 44.77",
+   " 22 0.133 5.20"
+  ],
+  "cover_5000": [
+   "# cover dmg0 1 states 30 press window 600 frames offsets 0..5000 step 1 (5001 offsets)",
+   "# K P(best>=K) mean_pairs>=K",
+   " 14 1.000 403185.00",
+   " 15 1.000 198658.33",
+   " 16 1.000 88058.73",
+   " 17 1.000 34232.80",
+   " 18 1.000 12092.87",
+   " 19 1.000 3780.63",
+   " 20 1.000 1092.50",
+   " 21 0.967 253.40",
+   " 22 0.567 51.17",
+   " 23 0.200 9.80",
+   " 24 0.033 2.33"
+  ],
+  "hold_150_5400": [
+   "# cover dmg0 1 states 60 press window 150 frames offsets 0..5400 step 12 (451 offsets)",
+   "# K P(best>=K) mean_pairs>=K",
+   " 14 1.000 9051.67",
+   " 15 1.000 4436.57",
+   " 16 1.000 1948.77",
+   " 17 1.000 756.10",
+   " 18 1.000 260.42",
+   " 19 1.000 80.75",
+   " 20 1.000 21.90",
+   " 21 0.833 5.57",
+   " 22 0.317 1.03",
+   " 23 0.133 0.32",
+   " 24 0.033 0.10"
+  ],
+  "hold_300_3600": [
+   "# cover dmg0 1 states 60 press window 300 frames offsets 0..3600 step 12 (301 offsets)",
+   "# K P(best>=K) mean_pairs>=K",
+   " 14 1.000 12008.23",
+   " 15 1.000 5852.47",
+   " 16 1.000 2569.35",
+   " 17 1.000 983.17",
+   " 18 1.000 339.62",
+   " 19 1.000 102.52",
+   " 20 1.000 29.45",
+   " 21 0.883 7.10",
+   " 22 0.317 1.02",
+   " 23 0.083 0.17",
+   " 24 0.017 0.02"
+  ],
+  "hold_450_1800": [
+   "# cover dmg0 1 states 60 press window 450 frames offsets 0..1800 step 12 (151 offsets)",
+   "# K P(best>=K) mean_pairs>=K",
+   " 14 1.000 9013.52",
+   " 15 1.000 4390.87",
+   " 16 1.000 1920.97",
+   " 17 1.000 733.90",
+   " 18 1.000 247.75",
+   " 19 1.000 72.77",
+   " 20 0.967 18.92",
+   " 21 0.600 4.68",
+   " 22 0.150 0.52"
+  ],
+  "hold_900_10800": [
+   "# cover dmg0 1 states 60 press window 900 frames offsets 0..10800 step 12 (901 offsets)",
+   "# K P(best>=K) mean_pairs>=K",
+   " 14 1.000 107826.08",
+   " 15 1.000 52477.05",
+   " 16 1.000 22965.92",
+   " 17 1.000 8825.37",
+   " 18 1.000 3038.12",
+   " 19 1.000 928.87",
+   " 20 1.000 261.07",
+   " 21 0.983 65.43",
+   " 22 0.750 13.42",
+   " 23 0.283 2.83",
+   " 24 0.083 0.52"
+  ],
+  "planstat_long": [
+   "18 hold+wait: found 40/40 median 0.5 s | wait only: found 40/40 median 4.3 s",
+   "19 hold+wait: found 40/40 median 1.2 s | wait only: found 36/40 median 21.4 s",
+   "20 hold+wait: found 40/40 median 3.5 s | wait only: found 18/40 median - s",
+   "21 hold+wait: found 40/40 median 8.2 s | wait only: found 7/40 median - s",
+   "22 hold+wait: found 40/40 median 17.5 s | wait only: found 2/40 median - s",
+   "23 hold+wait: found 34/40 median 95.4 s | wait only: found 1/40 median - s",
+   "24 hold+wait: found 14/40 median - s | wait only: found 0/40 median - s",
+   "25 hold+wait: found 4/40 median - s | wait only: found 0/40 median - s"
+  ],
+  "rare_1": [
+   "# rare dmg0 1 states 2000 horizon 54000 frames; frames 108002000",
+   "# K p_frame exact P(next>=K|>=K) mean_run found med_wait_s",
+   " 10 7.916e-01 7.916e-01 0.801 5.03 2000 0.0",
+   " 11 5.956e-01 5.957e-01 0.614 2.59 2000 0.0",
+   " 12 4.009e-01 4.010e-01 0.425 1.74 2000 0.0",
+   " 13 2.422e-01 2.422e-01 0.269 1.37 2000 0.1",
+   " 14 1.319e-01 1.319e-01 0.158 1.19 2000 0.2",
+   " 15 6.398e-02 6.399e-02 0.086 1.09 2000 0.4",
+   " 16 2.786e-02 2.788e-02 0.045 1.05 2000 0.9",
+   " 17 1.077e-02 1.076e-02 0.024 1.02 2000 2.6",
+   " 18 3.733e-03 3.730e-03 0.012 1.01 2000 7.2",
+   " 19 1.151e-03 1.145e-03 0.007 1.01 2000 22.4",
+   " 20 3.198e-04 3.174e-04 0.004 1.00 2000 74.3",
+   " 21 7.903e-05 7.856e-05 0.002 1.00 1971 308.3",
+   " 22 1.721e-05 1.711e-05 0.001 1.00 1203 1342.7",
+   " 23 3.296e-06 3.219e-06 0.000 1.00 321 -",
+   " 24 7.129e-07 5.419e-07 0.000 1.00 73 -",
+   " 25 1.018e-07 8.047e-08 0.000 1.00 10 -",
+   " 26 3.704e-08 1.036e-08 0.000 1.00 4 -"
+  ],
+  "rare_10": [
+   "# rare dmg0 10 states 2000 horizon 54000 frames; frames 108002000",
+   "# K p_frame exact P(next>=K|>=K) mean_run found med_wait_s",
+   " 10 7.916e-01 7.916e-01 0.801 5.03 2000 0.0",
+   " 11 5.956e-01 5.957e-01 0.614 2.59 2000 0.0",
+   " 12 4.010e-01 4.010e-01 0.425 1.74 2000 0.0",
+   " 13 2.422e-01 2.422e-01 0.269 1.37 2000 0.1",
+   " 14 1.319e-01 1.319e-01 0.158 1.19 2000 0.2",
+   " 15 6.399e-02 6.399e-02 0.086 1.09 2000 0.4",
+   " 16 2.787e-02 2.788e-02 0.045 1.05 2000 0.8",
+   " 17 1.075e-02 1.076e-02 0.024 1.02 2000 2.5",
+   " 18 3.722e-03 3.730e-03 0.013 1.01 2000 7.0",
+   " 19 1.137e-03 1.145e-03 0.007 1.01 2000 22.0",
+   " 20 3.142e-04 3.174e-04 0.004 1.00 2000 80.0",
+   " 21 7.793e-05 7.856e-05 0.003 1.00 1956 311.3",
+   " 22 1.679e-05 1.711e-05 0.002 1.00 1178 1407.8",
+   " 23 3.139e-06 3.219e-06 0.000 1.00 306 -",
+   " 24 4.630e-07 5.419e-07 0.000 1.00 50 -",
+   " 25 1.018e-07 8.047e-08 0.000 1.00 11 -"
+  ],
+  "rare_3": [
+   "# rare dmg0 3 states 2000 horizon 54000 frames; frames 108002000",
+   "# K p_frame exact P(next>=K|>=K) mean_run found med_wait_s",
+   " 10 7.916e-01 7.916e-01 0.801 5.03 2000 0.0",
+   " 11 5.956e-01 5.957e-01 0.613 2.59 2000 0.0",
+   " 12 4.010e-01 4.010e-01 0.425 1.74 2000 0.0",
+   " 13 2.422e-01 2.422e-01 0.269 1.37 2000 0.1",
+   " 14 1.319e-01 1.319e-01 0.158 1.19 2000 0.2",
+   " 15 6.399e-02 6.399e-02 0.086 1.09 2000 0.4",
+   " 16 2.789e-02 2.788e-02 0.045 1.05 2000 0.8",
+   " 17 1.077e-02 1.076e-02 0.024 1.02 2000 2.4",
+   " 18 3.735e-03 3.730e-03 0.013 1.01 2000 7.1",
+   " 19 1.150e-03 1.145e-03 0.007 1.01 2000 22.8",
+   " 20 3.182e-04 3.174e-04 0.004 1.00 2000 76.1",
+   " 21 7.688e-05 7.856e-05 0.002 1.00 1973 304.9",
+   " 22 1.668e-05 1.711e-05 0.001 1.00 1182 1386.8",
+   " 23 3.287e-06 3.219e-06 0.000 1.00 322 -",
+   " 24 5.555e-07 5.419e-07 0.000 1.00 59 -",
+   " 25 1.018e-07 8.047e-08 0.000 1.00 11 -",
+   " 26 9.259e-09 1.036e-08 0.000 1.00 1 -"
+  ],
+  "rare_4": [
+   "# rare dmg0 4 states 2000 horizon 54000 frames; frames 108002000",
+   "# K p_frame exact P(next>=K|>=K) mean_run found med_wait_s",
+   " 10 7.916e-01 7.916e-01 0.801 5.03 2000 0.0",
+   " 11 5.956e-01 5.957e-01 0.614 2.59 2000 0.0",
+   " 12 4.010e-01 4.010e-01 0.425 1.74 2000 0.0",
+   " 13 2.422e-01 2.422e-01 0.269 1.37 2000 0.1",
+   " 14 1.319e-01 1.319e-01 0.158 1.19 2000 0.2",
+   " 15 6.400e-02 6.399e-02 0.086 1.09 2000 0.4",
+   " 16 2.790e-02 2.788e-02 0.045 1.05 2000 0.9",
+   " 17 1.077e-02 1.076e-02 0.024 1.02 2000 2.6",
+   " 18 3.735e-03 3.730e-03 0.013 1.01 2000 7.4",
+   " 19 1.143e-03 1.145e-03 0.007 1.01 2000 23.7",
+   " 20 3.171e-04 3.174e-04 0.004 1.00 2000 79.7",
+   " 21 7.843e-05 7.856e-05 0.002 1.00 1971 309.9",
+   " 22 1.740e-05 1.711e-05 0.000 1.00 1197 1383.8",
+   " 23 3.333e-06 3.219e-06 0.000 1.00 330 -",
+   " 24 5.370e-07 5.419e-07 0.000 1.00 54 -",
+   " 25 9.259e-08 8.047e-08 0.000 1.00 8 -"
+  ],
+  "rare_7": [
+   "# rare dmg0 7 states 2000 horizon 54000 frames; frames 108002000",
+   "# K p_frame exact P(next>=K|>=K) mean_run found med_wait_s",
+   " 10 7.916e-01 7.916e-01 0.801 5.03 2000 0.0",
+   " 11 5.957e-01 5.957e-01 0.614 2.59 2000 0.0",
+   " 12 4.010e-01 4.010e-01 0.425 1.74 2000 0.0",
+   " 13 2.422e-01 2.422e-01 0.269 1.37 2000 0.1",
+   " 14 1.319e-01 1.319e-01 0.158 1.19 2000 0.2",
+   " 15 6.399e-02 6.399e-02 0.086 1.09 2000 0.4",
+   " 16 2.788e-02 2.788e-02 0.045 1.05 2000 0.9",
+   " 17 1.077e-02 1.076e-02 0.023 1.02 2000 2.5",
+   " 18 3.735e-03 3.730e-03 0.013 1.01 2000 6.6",
+   " 19 1.143e-03 1.145e-03 0.007 1.01 2000 20.9",
+   " 20 3.177e-04 3.174e-04 0.004 1.00 2000 76.9",
+   " 21 7.792e-05 7.856e-05 0.002 1.00 1968 305.2",
+   " 22 1.710e-05 1.711e-05 0.001 1.00 1193 1375.2",
+   " 23 3.454e-06 3.219e-06 0.000 1.00 336 -",
+   " 24 5.833e-07 5.419e-07 0.000 1.00 59 -",
+   " 25 7.407e-08 8.047e-08 0.000 1.00 8 -"
+  ]
+ }
+}

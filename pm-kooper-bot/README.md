@@ -5104,3 +5104,154 @@ extra turn); it only plans 9 then 10 at Best chance 0.3 (14.5%).
 5. Mario's HP / FP track (10 / 10, toss 4 or 3 guarded, Whacka +25), to flag when a 6th turn would be fatal and when T5
    can afford a Power Bounce.
 6. A clear "re-read now" on the T4 menu (a fresh flowers lock after Lakilester's toss), since nothing carries from T2.
+
+## RNG fast-forward map (for high Power Bounce caps on Blooper)
+
+**Question.** Blooper's Power Bounce cap is set by the one global LCG stream (JP `gRandSeed` 0x800743F0). Waiting walks the
+stream at the game's base rate, so a rare cap is minutes to days away. Can actions burn draws fast and predictably enough to bring
+a >= 25 cap within ~20 s? **Answer: no action does that.** The only big burner is Blooper's own intro message (12 draws a frame,
+12.6x the base rate, held as long as you like), and it is before the battle, so it only pays with a pre-battle seed read. With that
+read a 20 s budget gives about **21-22** (vs about 19 by waiting); >= 25 would need about 37 minutes of holding. In battle nothing
+beats waiting by much. Details, measurements and the planner below; files in `rngtool/ff_map/`.
+
+### 1. How rare the target is (Blooper, Power Bounce chance 90)
+
+Per frame (one target-A frame, any locked state): P(>= K) = prod_{k=0..K-3} min(1, (c_k + 1) / 101), c_0 = 180,
+c_{k+1} = floor(c_k * 90 / 100) (`powerbounce/blmodel.py`). `ff_cover rare` (2000 random states x 30 min each, blmodel's rules)
+matches the product and gives the waits and the runs:
+
+| K | per frame | P(within 20 s of waiting) | median wait | 90% wait | P(next frame also >= K) |
+|---|---|---|---|---|---|
+| 18+ | 1 in 268 | 89% | 6 s | 21 s | 1.2% |
+| 19+ | 1 in 873 | 50% | 20 s | 67 s | 0.7% |
+| 20+ | 1 in 3,151 | 17% | 73 s | 4 min | 0.4% |
+| 21+ | 1 in 12,729 | 4.6% | 5 min | 16 min | 0.2% |
+| 22+ | 1 in 58,436 | 1.0% | 23 min | 75 min | ~0.1% |
+| 23+ | 1 in 310,632 | 0.19% | 2.0 h | 6.6 h | - |
+| 24+ | 1 in 1.85 million | 0.03% | 12 h | 39 h | - |
+| 25+ | 1 in 12.4 million | 0.005% | 3 days | 11 days | - |
+| 26+ | 1 in 97 million | | 26 days | 86 days | |
+| 27+ | 1 in 886 million | | 8 months | 2 years | |
+| 28+ | 1 in 9.0 billion | | 7 years | 22 years | |
+| 30+ | 1 in 1.27 trillion | | 930 years | 3,100 years | |
+
+- **Damage does not change the odds.** First hit 1 / 3 (Charge) / 4 (Super Charge) / 7 / 10 (stacked Super Charges): the same
+  per-frame rates within noise (`rare_1/3/4/7/10.txt`). Damage only changes the star draws per hit (6 / 8 / 10 / 11), so it moves
+  *which* frames are good, not how many.
+- **Damage does cap the count through the kill** (Blooper 30 HP; the chain stops when he dies): first hit 1 dies on bounce 30,
+  Charge (3, 2, 1, ...) on 27, **one Super Charge (4, 3, 2, 1, ...) on 24**, two Super Charges (7, 6, ...) on 9. Any partner damage
+  first takes one more off. So a 25+ needs no Super Charge.
+- **High frames come alone.** A >= 20 frame's neighbour is >= 20 only 0.4% of the time (mean run 1.00 frames), so a high cap is one
+  exact frame: the runner's fitted press spread puts the press on it 38% of the time (`high_caps` tables).
+
+So reaching K by choice needs about 1/p(K) *distinct* stream states within reach: 58k for 22, 311k for 23, 12.4M for 25.
+
+### 2. Baseline draws per frame (emulator, debug core, 1800 frames x 3 seeds, `ff_idle.py`)
+
+| Where | LCG advances per frame | per second (30 fps) | What draws |
+|---|---|---|---|
+| tik_01 (Blooper's room), idle | 1.050 | 31.5 | the step (main_loop `rand_int(1)`, every frame), the status-bar coin (1 per 24 / 48 frames), 4 drips (`RandInt(200)` per drop) |
+| tik_06 (sewer entrance), idle | 1.046 | 31.4 | step, coin, 3 drips |
+| Blooper battle, Mario's menu | 1.031 | 30.9 | step and coin only (also the target screen; `powerbounce/README.md`) |
+
+The sewer drips (`area_tik/common/DripVolumes.inc.c`) draw once per drop (`RandInt(200)` + 50 frames of wait, then a 60-frame fall):
+about 1 draw per 56 frames in tik_01. The flowing water is texture panning: no draws. The pause menu keeps the step and the coin and
+adds nothing.
+
+### 3. The action catalogue (`ff_world.py`, `ff_battle.py`, `ff_intro.py`; `ff_actions.json`)
+
+Each action was run at 2-4 seeds and 2-3 start delays; "draws" counts the `rand_int` calls other than the step and the coin (call
+sites logged by the debug core), "time" is the confirm to the end of the action. Extra draws per second is what the action adds on
+top of the base ~31 / s.
+
+| Rank | Action | Draws | Time | Extra / s | Fixed? | Notes |
+|---|---|---|---|---|---|---|
+| 1 | **Blooper's intro message, held** (tik_01, before the battle) | **12 per frame** | as long as held | **360** | yes, exactly linear (30 / 90 / 300-frame holds) | 6 shaking characters: `msg_draw.c` jitters each one by `rand_int(10000) % 2` in x and y every frame. Then A -> first menu adds 66 (shake while closing) + 85 (speech) + 5 fixed, plus ~213-216 frames of step / coin / drips with fast mashing (267 at A every 15 frames) |
+| 2 | Snowman Doll (battle item) | 914 | 10.9 s | 84 | yes | ends Mario's turn; 6 damage |
+| 3 | Charge / Super Charge (Jump badges) | 110-117 / 111-116 | 5.1 s (draws over 1.6 s) | 22 | count varies with the seed (energy_in_out rays), deterministic per seed + frame | ends the turn; +2 / +3 (see the kill caps) |
+| 4 | Overworld Mushroom (C-left) | 108 | 5.3 s | 20 | yes | sparkles 72 + stars 36 |
+| 5 | Goombario C-down (field tattle) | 40 | 2.1 s | 19 | yes | 1 speech draw (`rand_int(15)`) per printed character |
+| 6 | Shooting Star (battle) | 120 | 6.9 s | 17 | yes | ends the turn |
+| 7 | Goombario Tattle (battle, partner first: Z) | 95 | 8.8 s | 11 | yes | **same turn** (back to Mario's menu); speech per character |
+| 8 | Room loads | tik_06: 31, tik_01: ~38 | ~1 s | - | tik_01 varies by ~2 | drips placed (2 per drop) + their first wait, a few item-entity draws |
+| 9 | Mushroom / Honey Syrup / Sleepy Sheep (battle) | 36 / 30 / 49-51 | 5-11 s | 4-7 | Sheep varies | end the turn |
+| 10 | Jump, Power Bounce hit, Goombario Headbonk, POW Block, Pebble | 6 each (1-2 damage) | 3-5 s | ~1.7 | yes | stars of one hit (8 for 3-4 damage, 10 for 5-8, 11 for 9+) |
+| 11 | Blooper's turn (attack on Mario) | 9 | ~8 s | ~1 | yes | 8 hit stars + 1 AI `RandInt(100)`; frames 357-361 |
+| - | Thunder Rage, Dizzy Dial / Fire Flower / Bombette field blast | 1 / 1 / 0 / 2 | | 0 | | |
+| - | Jump, landing, hammer (air, wall, after a jump), spin dash (still / x10), walking, running, turning | 0 | | 0 | | no dust or impact effect here draws |
+| - | Pause, item / partner menus, partner swap (field or battle Change Member), battle menu browsing, Power Bounce target screen in/out x5, partner Do Nothing | 0 | | 0 | | the step and coin carry on |
+
+Not available on Blooper: Bombette's and Kooper's moves and the hammer (he floats: no target), fleeing (boss). No hazard or
+enemy in tik_06 / tik_01 to take damage from (Blooper's attack is row 11). The Save Block in tik_06 was not reached by the script;
+the decomp's SavePoint entity has no `rand_int` (its prompt adds 1 speech draw per character).
+
+### 4. What a fast-forward actually buys
+
+A blind fast-forward buys nothing: an unknown jump of the stream leaves you at an equally random place. A fast-forward pays only
+after a lock, when a solver picks *how far* to jump so that a known good state lands inside the waiting window. The value is the
+number of distinct (stream position, coin phase) states the choices can reach in the time budget:
+
+- `ff_cover cover` (offsets 0..X taken just before the press window, coin phase unchanged): with a 20 s press window, X = 0 (plain
+  waiting) gives P(best >= 20) 15%, >= 21 5%; X up to 48 gives 68% / 29%; up to 200: 79% / 40% / 13% (>= 22); up to 1000: 97% / 58% / 13%;
+  up to 5000: 100% / 97% / 57% / 20% (>= 23). About 9 distinct states per extra position (the coin phase).
+- **Same-turn battle actions are too small.** One partner-first Goombario action timed in any coin interval (`ff_cover act`):
+  Headbonk (6 draws) moves P(>= 20 in 20 s) from 14% to 21%; Tattle (95 draws, 265 frames) is worse than waiting (it eats the window).
+  Mario's own fast-forwards (items, Charge) end his turn, and the partner's and Blooper's turns before the next menu need a fresh
+  lock; the Snowman Doll's 914 draws are worth about 30 s of waiting and cost an item, a turn and 4 damage.
+- **The message hold is the one that scales.** Holding the message H extra frames shifts the battle's whole stream by 13.2 H
+  (checked at Mario's first menu: `ff_hold_check.py`, 12 holds: 13, 29, 39, 54, ... draws). With a 20 s budget split between holding
+  and waiting (`hold_*.txt`): 15 s hold + 5 s wait: P(>= 21) 83%, >= 22 32%, >= 23 13%, >= 24 3%; 10 + 10 s: 88% / 32% / 8%;
+  30 + 30 s: >= 22 75%, >= 23 28%, >= 24 8%. Soonest plan per cap with perfect execution (`ff_cover plan`, 40-60 random states,
+  hold up to 4 min, wait up to 1 min; time = hold + wait beyond the minimum): **>= 20 median 3.5 s, >= 21 8 s, >= 22 18 s, >= 23
+  95 s** (found in 85% of states within 5 min), >= 24 found in 35%, >= 25 in 10% (wait alone: >= 22 in 2 of 40).
+- **>= 25 is out of reach in ~20 s.** It needs ~8.6M distinct states = ~860k stream positions = ~37 min of holding the message;
+  no other measured action comes within 30x of the message's rate.
+
+### 5. Recommended plan (feasibility, not built)
+
+1. **Read the seed before the battle from the message itself.** Its 6 characters jitter by 1 pixel in x and y every frame from the
+   stream (`rand_int(10000) % 2`, 12 bits a frame, in a fixed order: char 1 x, char 1 y, ... char 6 y, then the step; measured).
+   Three full frames (36 bits) fix the seed; every later frame checks it and shows any extra draw (a coin or a drip) as a shift, so
+   the lock tracks the coin phase and the 4 drip timers live through the hold (all 4 drips have dropped once within ~10 s). Fallback
+   read: the drips (each drop shows `RandInt(200)` + 50 and its placement). **Not verified:** whether a 1-pixel jitter survives the
+   S-Video capture (the glyphs are large and high-contrast, the shift is 2 capture pixels at 640x480).
+2. **Plan while holding** (`ff_cover plan` logic in the page: from the tracked state, every release frame H and target frame d;
+   0.1 s natively for 15 s of holds x 20 s of presses): pick the soonest plan with the wanted cap and good chance under the press
+   spread, avoiding a Super Charge if K >= 25 (kill on bounce 24).
+3. **Beep the release (A).** The jitter keeps going for ~5 frames while the box closes (66 draws), so the tool sees the frame
+   actually used and re-plans if it was off.
+4. **The battle intro text box** closes on the runner's A: its frame moves everything after it (213 / 215 frames with mashing by
+   phase, 267 at one press per half second), so either beep that A too or plan only on targets that stay good for close frames
+   +-2. The first menu's coin shines then confirm the exact state in a window of a few hundred draws (estimate: 1-2 shines, a few seconds
+   instead of the ~40 s cold coin lock).
+5. **Beep the target-screen A** as High Caps does now.
+
+**Estimate.** In a 20 s budget the plan exists for >= 21 in ~85% of fights and >= 22 in ~32% (vs 5% / 1% by waiting); each
+planned exact press is on time ~38% (the runner's spread), so a planned 22 lands in roughly 1 in 10-25 attempts and a miss falls
+back to the window's own best (~19-20). With a 60 s budget >= 23 has a plan in ~28% of fights. The work: a jitter reader (vision),
+a 2^32 seed search on 36 bits (worker / wasm, like the coin search), the planner, and two extra beeps; the Blooper model and the
+in-battle coin lock already exist.
+
+**Without a pre-battle read** the best is the current High Caps Max mode: wait on the target screen (19 in ~20 s median, 20 in
+~73 s); nothing in the battle is worth doing first.
+
+### Files (`rngtool/ff_map/`) and how they were run
+
+Run from a work dir with the repo's `*.py`, `harness.so`, `pm-jp.z64` and `states/` (here `/tmp/claude-0/pm/ff`, symlinks),
+`M64P_DBG=1 PYTHONPATH=.` (debug core: call-site logging). States are made by `ff_mkstate.py` from `states/nok14_start_goombario.st`.
+
+- `fflib.py`: logging stepper (seed before / after, LCG advances, every `rand_int` with its call site named from the decomp's symbol
+  lists: JP functions, effect overlays by their US names), the warp and player setup.
+- `ff_mkstate.py MAP ENTRY OUT [battle] [PARTNER]`: tik_01 / tik_06 world states and the Blooper first-menu state.
+- `ff_idle.py`, `ff_world.py`, `ff_battle.py`, `ff_intro.py`, `ff_intro_text.py`, `ff_pause_load.py`: the measurements above.
+- `ff_hold_check.py` (normal core): menu seed vs hold length.
+- `ff_cover.c` (`gcc -O2 -pthread`): `rare` (rarity / runs), `cover` (offset ranges), `act` (one same-turn partner action),
+  `plan` (the hold planner prototype; drips not modelled, the intro block fixed at 215 frames + 156 draws).
+- `ff_data.py` -> `ff_actions.json`: per-action draw counts (min / max over runs, frames, draws per second, fixed or not, call
+  sites, notes), the baselines, the message hold data and the simulation outputs.
+
+**Forced RAM writes (setup only, DIAGNOSTIC):** nok_14's exit retargeted to tik_01 / tik_06 (map name + entry), story byte 20,
+partners owned (Goombario, Kooper, Bombette) and the current partner, badges owned and equipped (Power Bounce 0xE4, Charge 0x10A,
+S. Jump Charge 0x10C), FP 30 / BP 15, 10 items in the inventory (Mushroom, Fire Flower, Snowman Doll, Thunder Rage, POW Block,
+Pebble, Honey Syrup, Sleepy Sheep, Dizzy Dial, Shooting Star), action commands on; `gRandSeed` (and its copy) written at the start
+of each measured run so actions repeat at chosen seeds. Nothing is written during a measured action.
