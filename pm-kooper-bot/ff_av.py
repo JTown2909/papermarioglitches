@@ -8,7 +8,7 @@ Run: PM_TMP=/dev/shm/pmbot/ffvid DISPLAY=:93 M64P_DATA=/usr/share/games/mupen64p
 --mac02 records ff_mac02_check.run instead (Toad Town Bub-ulb with inputDisabledCount -1 written in RAM).
 Without M64P_GFX nothing is captured (the RAM log still runs)."""
 import sys, os, json, subprocess
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageGrab
 import seed_av
 from seed_av import FD
 import ff_dupe
@@ -30,8 +30,8 @@ class FFRec(seed_av.Rec):
         if self.mac: s['flag'], s['seeds'] = seed_flag(e), n_seeds(e)
         s['tag'] = self.note; s['t'] = self.vis / 60; s['i'] = len(self.log); s['b'] = b
         self.log.append(s)
-        if self.on:
-            subprocess.run(['import', '-window', 'root', os.path.join(self.raw, 's%05d.png' % s['i'])], check=True)
+        if self.on:   # PIL's XCB grab of the Xvfb root window (same picture as `import -window root`, ~25x faster)
+            ImageGrab.grab(xdisplay=os.environ['DISPLAY']).save(os.path.join(self.raw, 's%05d.png' % s['i']), compress_level=1)
         return s
 
     def caption(self, s, title):
@@ -75,7 +75,7 @@ if __name__ == '__main__':
         e.load(ff_dupe.START_STATE)
     rec = FFRec(e, os.path.join(os.environ.get('PM_TMP', '/dev/shm/pmbot/ffvid'), 'raw')); rec.mac = mac; rec.begin()
     res = mod.run(e, lambda b, x, y: rec.step(b, x, y), note=lambda t: setattr(rec, 'note', t))
-    print({k: (short(v) if isinstance(v, dict) else v) for k, v in res.items()})
+    print({k: (short(v) if isinstance(v, dict) and 'y' in v else v) for k, v in res.items()})
     os.makedirs('/dev/shm/seedruns', exist_ok=True)
     json.dump(dict(log=rec.log), open('/dev/shm/seedruns/' + os.path.basename(out) + '.log.json', 'w'), default=str)
     rec.finish(out, 'Toad Town Bub-ulb, input count -1 FORCED in RAM (diagnostic)' if mac else

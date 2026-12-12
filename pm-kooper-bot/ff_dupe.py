@@ -10,7 +10,7 @@ Phases (all controller input, camera-aware stick):
      enable_player_input() for a disable that no longer exists; the switch clears partnerActionState.
      After the flee PlayerStatus.inputDisabledCount = -1 (input works: the 0x2000 flag is clear).
   3  run the ring clockwise and up the ramp to Bub-ulb (no gate, no loading zone: either would undo the -1)
-  4  Start (pause), Start (close the pause screen), A on the 1st-3rd world frame after the pause screen is gone.
+  4  Start (pause), Start (close the pause screen), A held 2 frames from the 2nd world frame after the pause screen.
      With the -1, the pause screen's own enable brings the count to 0 while WorldMenuState is still in its 10-frame
      UNPAUSE wait (PS_FLAG_PAUSED set): A is read, check_conversation_trigger() starts the talk (hitType) but
      PAUSED blocks the TALK action, so the same A is a jump.  Then the UNPAUSE wait ends with enable_player_input():
@@ -28,8 +28,9 @@ KEY = ('mode', 'map', 'x', 'y', 'z', 'act', 'cnt', 'psf', 'enc', 'sub', 'hit', '
        'seeds', 'bst')
 
 
-def pause_trick(e, step, a_frame=1, close=START):
-    """Start, 45 frames, close the pause screen, then A on the a_frame-th frame of world mode with the count at 0"""
+def pause_trick(e, step, a_frame=1, close=START, hold=2):
+    """Start, 45 frames, close the pause screen, then A (held `hold` frames: a 1-frame press is not read on some
+    frames, see ff_window.py) starting a_frame frames after world mode is back"""
     step(START, 0, 0)
     for i in range(45): step(0, 0, 0)
     step(close, 0, 0)
@@ -38,7 +39,7 @@ def pause_trick(e, step, a_frame=1, close=START):
             break
         step(0, 0, 0)
     for i in range(a_frame - 1): step(0, 0, 0)
-    step(A, 0, 0)
+    for i in range(hold): step(A, 0, 0)
 
 
 def collect_first_seed(e, step, cap=900):

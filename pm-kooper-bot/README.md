@@ -4606,18 +4606,18 @@ frames later does `WORLD_MENU_STATE_UNPAUSE` do −1 and clear `PS_FLAG_PAUSED` 
 | 1144–1159 | fled: `partnerActionState` 0, **count −1**, input on |
 | 1494 | Start: count 0, PAUSED, input off |
 | 1544 | pause screen gone: **count 0, PAUSED, input on** (gap) |
-| 1545 | A: JUMP (action 3), hitType CONVERSATION |
+| 1545 | A (held 2 frames): JUMP (action 3), hitType CONVERSATION |
 | 1546 | conversation starts: count 1, encounter 4 |
 | 1548 | UNPAUSE wait ends: **count 0, input on, encounter 4** |
 | 1592 | 000F up (Mario free) |
-| 1880 | AddKeyItem: seeds 1, flag 0, box 0010 |
-| 2156–2203 | north gate script (count 1 → 0), 0010 still up |
-| 2263 | exit → mim_05 with 0010 up, flag 0 |
-| 2280 | map load: encounter 0, script gone, flag 0, seeds 1 |
-| 2339 | back in mim_04 (count 0, partner state reset by the load) |
-| 2695 | normal talk: count 1, input off |
-| 2875 | AddKeyItem: **seeds 2** |
-| 2927 | Set: flag 1 |
+| 1881 | AddKeyItem: seeds 1, flag 0, box 0010 |
+| 2157–2204 | north gate script (count 1 → 0), 0010 still up |
+| 2264 | exit → mim_05 with 0010 up, flag 0 |
+| 2281 | map load: encounter 0, script gone, flag 0, seeds 1 |
+| 2340 | back in mim_04 (count 0, partner state reset by the load) |
+| 2696 | normal talk: count 1, input off |
+| 2876 | AddKeyItem: **seeds 2** |
+| 2928 | Set: flag 1 |
 
 **Timing of the A** (`ff_window.py`, `data/ff_seed/window.json`):
 - A held 2 frames gives control during the talk when it starts 3–6 game frames after the button that closes the pause
@@ -4703,3 +4703,5 @@ Leaving and coming back for a third seed does not work with this setup:
 
 **Video** (real inputs after the setup state, game audio, caption bar):
 - `videos/ff_bubulb_seed_dupe_real.mp4`: the whole run, from riding into the Fuzzy to two seeds held.
+- `videos/ff_mac02_forced_minus1_diagnostic.mp4` (`ff_av.py --mac02`): Toad Town Bub-ulb with the count set to −1 by RAM write
+  (diagnostic; the rest is input): control during the talk, out through `deilis` with 0087 up, back, second Magical Seed 1.
