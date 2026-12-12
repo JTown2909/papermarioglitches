@@ -5282,3 +5282,143 @@ of each measured run so actions repeat at chosen seeds. Nothing is written durin
 
 Files: `rngtool/ff_map/shake_measure.py` (per-character shifts), `shake_constraints.py` (shifts -> constraints),
 `shake_search.c` (`gcc -O3 -fopenmp`), `shake_clip_1638.json` (overlay seeds, shifts, search result). The clip is not committed.
+
+## Every RNG text shake in the game (seed reads without Charge)
+
+**Question (runner):** where else does text shake like Blooper's "ゲッソーッ!", so the seed can be read without a Charge?
+**Answer:** 201 JP messages shake (206 use any RNG text effect), plus the First Strike banners. Every shaking glyph on screen
+gives 2 bits a frame; most route-relevant lines have 13-27 glyphs, so **1-3 frames of a held line pin the seed** (Blooper's 6
+glyphs need 3-6). Files in `rngtool/shake_map/`; the list is `shake_messages.json`.
+
+### 1. Which text effects draw RNG (decomp `msg_draw.c`, same code in JP)
+
+| Effect (markup) | Draws per drawn glyph per frame | What it does | Readable bits |
+|---|---|---|---|
+| **Shake** `[Shake]` | **2**: `rand_int(10000) % 2` added to x, then y | 0/+1 game px jitter | **2 per glyph** (whole game px, ~3 capture px) |
+| SizeJitter `[SizeJitter]` | 1: `rand_int(10000) % 101` -> scale 0.75..1.25 (not under PrintRising/Growing) | glyph size | ~log2(101) in theory, hard to measure; 5 messages, none on the route |
+| Blur `[Blur dir]` | 5 copies x (1 for x or y, 2 for xy): `rand_int(10000) % 3 - 1` | 5 faint offset copies | mixed into one blur, not separable; 2 messages (kzn_20 Kolorado, kzn_11 tattle) |
+| Wave, GlobalWave, SizeWave, Rainbow, GlobalRainbow, RisePrint, GrowPrint, DropShadow | 0 | cosine of a frame counter / scale steps / colour from `effectFrameCounter / 3` or `gGameStatus.frameCounter / 3` | no seed information |
+| NoiseOutline, Static, DitherFade | 0 | RDP combiner noise / alpha dither (hardware noise, not `rand_int`) | none |
+
+Order: glyphs in print order, each x then y; only glyphs inside the window clip draw (scrolled-away pages and clipped edges do
+not), and the effect stays on across `[Next]` until `[/Shake]`. The JP return addresses are `8012ffd0` (x) and `8012fff0` (y).
+Also checked outside the message system: damage numbers (`damage_indicator`), Nice/Good popups (`attack_result_text`),
+`stat_change`, `chapter_change`, battle popups (`popup_messages.c`), menus and HUD numbers: **no RNG**. The only HUD randomness is
+the coin / Star Point HUD scripts (`hs_RandomRestart`, the known coin shine) and the star-shimmer colours (`status_star_shimmer.c`);
+`msg_play_speech_sound` draws `rand_int(15)` per printed character (volume only, inaudible as a read).
+
+### 2. The list (`shake_messages.json`, `msg_fx_scan.py` + `build_list.py`)
+
+`msg_fx_scan.py` decodes the JP archive (ROM 0x1D40000, 51 sections, 8762 messages) with the decomp's own charset tables
+(`tools/splat_ext/pm_msg.py`, splat stubbed) and names (`msg_jp.yaml`), counts per page the glyphs drawn with each effect, and
+greps `src/` for where each message is used. Per page the JSON gives shaking glyphs, draws per frame, who ends the page
+(player A / script / fixed time), and frames for a unique seed (>= 40 bits): *known layout* (glyph rest positions learnt once,
+absolute bits) and *relative* (shifts between frames only, 2N(F - 2^(1-F)) bits). Spread: Koopa Village favours (60, Kolo
+Koopa's KootFavors), Toad Town (30), chapter scripts (CH0-CH8: 89), Peach (5), map tattles (8), First Strike (3), Outro (3).
+
+Route-relevant ones (JP text; G = shaking glyphs on the page; F = frames for the seed, known layout / relative):
+
+| Message | Where / when | G | F | Ends | Emulator |
+|---|---|---|---|---|---|
+| `MSG_MGM_0000` "ゲッソーッ!" | Blooper intro, tik_01 / tik_02 (Electro) / tik_08 (Super), ShowMessageAtScreenPos(160,40) | 6 | 4 / 5 | A (hold) | 12 draws/frame; render read -> exact seed |
+| `MSG_Menus_EnemyFirstStrike` "せんせいこうげきを うけた!" | **any encounter the enemy first-strikes** (not with Chill Out), banner during the battle-start fade | 13 | 2 / 3 | fixed ~40 frames | nok_13: 40 frames x 26 draws; render read -> exact seed |
+| `MSG_Menus_PlayerFirstStrike` / `PartnerFirstStrike` "せんせいこうげき せいこう!!" | any jump / hammer / partner first strike | 14 | 2 / 2 | fixed ~40 frames | same path (not run) |
+| `MSG_CH8_0082` Bowser "おおお...っ! カメックババよ!" | kkj_25, after Kammy turns the machine on, **right before Final Bowser phase 1** | 19 | 2 / 2 | A (hold) | 38 draws/frame |
+| `MSG_CH8_0094` Twink "お お おまえなんか こわくないぞ...!" | Peach vs Kammy battle, Peach's first turn (**between FB phase 1 and 2**) | 18 | 2 / 2 | A (hold) | 36/frame; render read from 2 frames -> exact seed |
+| `MSG_CH8_005A` Jr. Troopa "うおおお...っ!! / マリオっ 見つけたゼー" | kpa_83, **right before the last Jr. Troopa fight**, fixed screen pos (0,150); both pages shake | 19, 17 | 2 / 2 | A (hold) | 38 / 34 per frame |
+| `MSG_CH8_005E` Jr. Troopa "スーパーパワーアーーーップ!!" | the Jr. Troopa battle, his flying transform (mid-fight), page 2 | 15 | 2 / 2 | A (hold) | 30/frame |
+| `MSG_CH8_002B` fake Peach "いやぁ~ん! やめて~~っ!! クッパさまぁ~~~っ!!!" | **Duplighost room kpa_53**, hitting the fake Peach the 2nd time (again while x < 270) | 27 | 1 / 2 | A (hold) | 54/frame |
+| `MSG_CH8_0007` Bowser "...ガッハッハッハ..." (page 5) | kpa_17 trap-door jail (if the route falls in) | 18 | 2 / 2 | A (hold) | 36/frame |
+| `MSG_CH8_0063` guard, page 4 | kpa_83 after the Jr. Troopa fight | 15 | 2 / 2 | A (hold) | 30/frame |
+| `MSG_CH8_0018`, `001A` Koopatrols | kpa_16 ambush, before its battle | 11-14 | 2 / 2 | A (hold) | - |
+| `MSG_CH8_003F`, `0043` | kpa_82 Bowser-door quiz / Black Shy Guy squad | 17-18 | 2 / 2 | A (hold) | - |
+| `MSG_MapTattle_kpa_62` "ううう" | Goombario field tattle (C-down) in kpa_60 / kpa_62, any time | 4 | 5 / 6 | A (hold) | - |
+| `MSG_CH6_00A8` Lakilulu "あたしの だいじな人を うばわないで~!!!" | flo_13, **after** the Lakilester battle | 25 | 1 / 2 | script: ~15 frames (EndSpeech) | - |
+| `MSG_CH7_016B` Crystal King (3 pages) / `MSG_CH7_0162` | pra_32 before his battle / pra_19 | 25-42 / 5 | 1 / 2 | A (hold) | 50/66/84 per frame |
+
+Nothing shakes in Final Bowser's own battles, Hallway Bowser's battle, the Duplighost battles, the Star Spirits' lines or the
+Lakilester battle. **The save prompt's colour text does not draw RNG** (section 5).
+
+### 3. Ranking for the runner's fights
+
+1. **First Strike banners (anywhere).** 26-28 bits a frame for ~40 frames at a fixed screen position; 2 frames are enough. It is
+   free whenever the route already gets (or takes) a first strike, and it reads the seed *during the battle-start fade*, so the
+   battle then starts from a known seed: only the fixed battle-load draws and the first menu's frame lie between. Not holdable, but
+   40 frames is plenty. Best general-purpose read; worth mapping which route encounters first-strike.
+2. **Jr. Troopa: `MSG_CH8_005A` before the fight** (19 + 17 glyphs, held as long as wanted, fixed screen position) and
+   `MSG_CH8_005E` mid-fight (15 glyphs, held). 005A replaces the Charge-ray lock for the start of the fight; what lies between it
+   and the first menu is the rest of the cutscene (text-advance frames, then the battle start), which needs a draw model like the
+   Blooper battle start (`ff_map`, 213-216 frames / ~156 fixed draws there). 005E gives a fresh lock in the middle of the fight
+   at no cost (he always says it), right before his flying phase.
+3. **Final Bowser phase 1: `MSG_CH8_0082`** (19 glyphs, held) is the last text before phase 1. Between it and the battle: page 2
+   (A), Wait(40), Bowser's walk, `MSG_CH8_0083` (A), the arena's lightning scripts and the battle start; usable once that stretch
+   has a per-frame draw model (`fb_aura` / `fb2_route` already model the lightning in battle). Until then it gives a check, not a
+   replacement, for the turn-1 Charge read.
+4. **Between phase 1 and 2: `MSG_CH8_0094`** (Twink, 18 glyphs, held) at the start of the Peach vs Kammy battle; then the Kammy
+   fight, the Kammy-defeated scene (Star Spirits' lines, no shake) and phase 2's start follow, all long and input-dependent: a
+   read here helps the Kammy fight itself; for phase 2 the in-battle reads stay.
+5. **Duplighost room kpa_53: `MSG_CH8_002B`** (27 glyphs, 1-2 frames) costs one extra hit on the fake Peach (~2-3 s; the 2nd hit
+   says it). Read in the room, then the room's torches / step to the Duplighost fight (the torch rooms are modelled in
+   `rngtool/README.md`).
+6. **Blooper** (known): 6 glyphs, 4-6 frames held. **Lakilester:** nothing before the battle shakes; Lakilulu's line is after it.
+7. Goombario's kpa_60/62 map tattle (4 glyphs) is an on-demand read in those rooms (C-down, ~2 s + holding 5-6 frames), only
+   with Goombario out.
+
+Time cost: none for 1 (when a first strike happens anyway), 2, 3, 4 (the lines are always shown; holding 2-3 frames = 0.1 s);
+5 costs a hit; 7 costs a tattle.
+
+### 4. Verified in the emulator (JP, `pm-jp.z64`)
+
+- **Draws per frame** (debug core, `msg_probe.py`: the line substituted for Blooper's in tik_01's trigger script, held, A to page):
+  every tested page draws exactly 2 x its shaking glyphs a frame while fully printed (`verify_results.json`): MGM_0000 12,
+  CH8_0094 36, CH8_005A 38 then 34 (page 2 keeps shaking), CH8_0082 38 (page 2: 0), CH8_005E 30 (page 2), CH8_002B 54, CH8_0007 36
+  (page 5), CH8_0063 30, CH1_0109 28, CH7_016B 50/66/84, CH6_00A8 50. While printing the count grows by 2 per printed glyph;
+  while the box closes it drops as glyphs leave the clip. In tik_01 the shake block is the first thing drawn in the frame, then
+  the step (and drips / coin).
+- **First Strike** (`fs_probe.py`, nok_13 Koopa walk-in, enemy first strike): 40 frames with shake draws: 14, 20, then 26 x 38
+  (13 glyphs); the frame also has the step and item-entity sparkle draws (6-10) before the shake block.
+- **Rendered read -> seed** (glide64 frames -> `synth_capture.py`: 1280x720, picture 960x720 at x 310, 3 capture px per game
+  px, Gaussian blur 0.9 px, noise sigma 4 -> `shake_read.py` -> `shake_search2` over all 2^32 seeds, ~25 s on 3 threads):
+  - CH8_0094, 16 frames: 18 glyphs found by the reader itself (pieces that move together), 576 absolute bits, **one seed
+    979810b9 = gRandSeed right before that frame's shake block**. With the layout learnt from that read, **2 frames** (58
+    constraints) and 3 frames also give only 979810b9.
+  - Enemy First Strike banner (white text on blue, THR -125), 29 frames: 13 glyphs, **one seed c7d52bea** = the true stream
+    (6 sparkle draws into frame 111, then its 26 shake draws; the grab shows the previous frame during the fade).
+  - Blooper, 22 frames, no substitution: **one seed bacec0c6** = gRandSeed before the frame's shake block.
+- **Forced RAM writes (setup only, DIAGNOSTIC):** `gRandSeed` (+ copy) at the start of a run; the message id argument of
+  tik_01's `ShowMessageAtScreenPos(MSG_MGM_0000, 160, 40)` call (0x80242c08) replaced to draw another line in a real bubble.
+  Nothing written while measuring. Not tested on console: lines other than Blooper's; the reader assumes the box does not move
+  while read (true for held lines; the First Strike banner is still from its 6th frame).
+
+### 5. The save prompt's colour text (runner's clip 12-12 17:04)
+
+The clip shows the Save Block prompt "セーブしますか?" with the choice box "セーブする / しない". The prompt itself has no effect;
+the *selected option* gets `GLOBAL_RAINBOW | GLOBAL_WAVE | DROP_SHADOW` from `msg_draw.c` (current option of a choice). Rainbow
+colour = `abs(glyph index - gGameStatus.frameCounter / 3) % 10`, the wave = cosine of `gMsgGlobalWaveCounter`: **both are frame
+counters, no `rand_int`, so the colours carry no seed information.** At most they show `frameCounter / 3 mod 10` (a clock that
+changes every 3 game frames), which could help pair 60 fps capture frames to game frames, nothing more. The seed overlay in the
+clip keeps advancing by the normal step / coin draws during the prompt.
+
+**The stars, music notes and fire flowers behind the prompt are preset too.** They are the inspect-window background texture
+`ui/msg/background.png` (one 64x64 I4 tile: stars, notes, flowers), drawn by `msg_draw_frame` (MSG_STYLE_INSPECT) as a wrapping
+textured rectangle with texture offset (`gMsgBGScrollAmtX`, `gMsgBGScrollAmtY`); `msg.c` adds +12 / -12 (1/32 texel units:
+0.375 texel) to them every frame, wrapping at 2048 (64 texels, ~171 frames). Fixed pattern, fixed diagonal drift, no `rand_int`:
+no seed information (only another frame clock).
+
+### Files (`rngtool/shake_map/`)
+
+| file | what |
+|---|---|
+| `msg_fx_scan.py ROM OUT [DECOMP]` | decode the JP archive, find every message with Shake / SizeJitter / Blur, count per page, where used |
+| `build_list.py SCAN OUT` | -> `shake_messages.json` (+ context notes, who ends each page, frames for a seed) |
+| `msg_probe.py OUT HOLD [SEED] [MSG] [PRESSES]` | debug core: per-frame draws of a held line (MSG substituted into tik_01's trigger) |
+| `fs_probe.py OUT MODE` | debug core: First Strike banner draws (nok_13 Koopa) |
+| `shake_render.py`, `fs_render.py` | glide64 renders + gRandSeed after each frame (truth) |
+| `synth_capture.py IN OUT` | emulator frames -> synthetic 1280x720 capture |
+| `shake_read.py DIR F0 F1 OUT BOX [PX THR R NS LAYOUT]` | layout-free reader: pieces -> glyphs (common motion), shifts -> absolute bits / constraints |
+| `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range |
+| `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
+| `verify_results.json` | the emulator measurements and search results above |
+
+Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`
+for the probes; renders need `DISPLAY`, `M64P_DATA=/usr/share/games/mupen64plus`, `M64P_GFX=...glide64mk2.so`.
