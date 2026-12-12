@@ -576,8 +576,12 @@ const fb2D0 = () => {
  * read 595.53 + FB2_UB_D0 = 596.53: +1.47), 12-09 17:26's capped T7 (read 896.18 on 895-896, 4 bounces) fits 897 / 898, and this one 985 /
  * 986: the T7 / backup T8 target A is planned and read FB2_UB_PB frames later on the page's clock (its beeps that much sooner, the read that
  * much later), on top of FB2_UB_D0, which T6's Do Nothing (exact on the 17:09 seed watch) keeps alone. Ultra Boots, live (a trigger with its
- * bar hide, as FB2_UB_D0), not under an override (__fb2Override). window.__fb2UbPb sets it (0 = v263). */
-const FB2_UB_PB = 1;
+ * bar hide, as FB2_UB_D0), not under an override (__fb2Override). window.__fb2UbPb sets it (0 = v263).
+ * v269 (console 12-12 15:43, a second seed-watch fight: T6 exact (true P 258, read 257.81 with FB2_UB_D0), T7 true d 808 against a read of
+ * 810.45 with this frame = 809.45 without it: -1.45, the other side of v258's +1.47; the true state gives 5 on 808, 6 on 809 / 810, so the
+ * beeps one frame sooner put the press on the 5): back to 0. The eight logged T7s weigh k = -1 (no frame) over k = 0 (this frame)
+ * (test_t7_cases.js); the offset moves +-1.5 frames from fight to fight, around 0. */
+const FB2_UB_PB = 0;
 const fb2PbD = () => { const T = typeof CHG !== 'undefined' && CHG.trig; if (!T || T.hideT == null || fb2Nbg() || fb2Ovr()) return 0; return typeof window !== 'undefined' && window.__fb2UbPb != null ? +window.__fb2UbPb : FB2_UB_PB; };
 const fb2Pic = t => 16 + fb2D0() + (t - CHG.trig.t) / fb2Rate();                  // logic frame shown by a picture at time t (lag 0)
 // the press for logic frame k: as Time Out's (zwPlan: 4.7 frames before the picture of that frame, minus the capture

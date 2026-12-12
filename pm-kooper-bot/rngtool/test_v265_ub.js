@@ -109,7 +109,7 @@ const load = f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : n
 
   // ---- 5. T6 / T7 unchanged
   { const r = JSON.parse(await ev(`(() => { const sv = CHG.trig; CHG.trig = { t: 100000, hideT: 99550 }; const o = { pb: fb2PbD(), d0: fb2D0(), pbN: typeof FB2_UB_PB !== 'undefined' ? FB2_UB_PB : null }; CHG.trig = sv; return JSON.stringify(o); })()`));
-    ok(r.pb === 1 && r.d0 === 1, '5. FB2_UB_PB / FB2_UB_D0 as v264: ' + JSON.stringify(r)); }
+    ok(r.pb === (r.pbN === 0 ? 0 : 1) && r.d0 === 1, '5. FB2_UB_PB (v269: 0) / FB2_UB_D0 as v264: ' + JSON.stringify(r)); }
   // ---- 6. the log says the tool first (the runner, v265): "tool" the first key, "page" "ChargeTime v265", the file ChargeTime-v265-<date>_<time>.json
   { const lg = await p.evaluate(() => { const o = []; const B = window.Blob; window.Blob = function (parts, opt) { o.push(parts.join('')); return new B(parts, opt); };
       let name = null; const a0 = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { name = this.download; };

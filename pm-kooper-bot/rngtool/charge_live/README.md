@@ -7740,6 +7740,37 @@ gives the true T6 seed frame and the true target A frame, and settles it.
 
 Not changed: the page. Kept: `fb2_route/t7trace.py`, `t7check.py`, `t7js_prep.py`, `fixtures/t7_emu_pb.json`, `test_t7_emu_pb.js`.
 
+## v269 (Ultra Boots Final Bowser): 12-12 15:43 on v268 with the seed watch - T7's frame back to the T6 clock (FB2_UB_PB 0)
+
+The runner's v268 fight with fp's gRandSeed watch on screen: "the rng address may be skipping frames when bowser uses his fire attack.
+everything was good except for any extra waiting time ... t7 had a 5 cap into a fluke win by a random close call into a 5 cap".
+The watch read with `tools/seedwatch_follow.py` (crop 270x28 at 866,691, x0 5, pitch 26; frame 3600 read by eye b1f13ad4), from
+video frame 3600 to the end; the truth in `fixtures/v269_watch.json`.
+
+- **No skipped RNG.** Every seed on the watch is one LCG stream. The few big jumps after T6 are single misread frames: the seeds on
+  either side bridge in 3 steps. During Bowser's Fire Breath (T6, game frames ~327-396) the display trails the stream by up to 5 steps
+  and then matches the model exactly again at 397: fp's display is late while the Fire Breath draws, and the RNG itself is not.
+- **T6:** the lock 0e7966d9 (q 8, 5.48x) is the seed before the first sparkle creation. The watch follows s48 4b33cb05 (nc 69, phases 81 /
+  111) from frame 61. Bowser acts at E 271 (Fire Breath, dodged), so true P = 258. The page planned 258 and read 257.81: -0.19 with
+  FB2_UB_D0 1 (v258's watch: +0.07). The T6 clock is right.
+- **T7 (first Power Bounce):** the watch jumps 11 draws at video 7488 = frame 853, so target A was d = 808. The page planned 810 with
+  FB2_UB_PB 1 (beeps one frame sooner) and read 810.45, which is 809.45 on the T6 clock alone. True - read: -1.45 here and +1.47 on
+  v258's watch. The true state gives 6 on 806, 3 on 807, 5 on 808, 6 on 809 / 810 and 4 on 811. The press sat on the beeps (dEdge 0.05),
+  one frame before the plan's frame. Without v264's frame the same press would have landed on 809 (6).
+- **All the T7s since v264** (`test_t7_cases.js`, now with this run): the outcomes weigh k = -1 against the read (= no FB2_UB_PB:
+  log-likelihood -11.39) over k = 0 (FB2_UB_PB 1: -15.13); k = -2 scores -11.12. No single k makes every outcome likely: the T7 offset
+  moves about +-1.5 frames from fight to fight around 0, while T6 stays within 0.2 in both watch fights. So the variation builds up
+  between T6 and T7 (~550 frames, ~18 s). It is not explained here: the video's frame line (2.0102 video frames per game frame) would put
+  this console at 33.50 ms only if the capture clock is the browser's.
+- **Fix:** `FB2_UB_PB = 0` (`window.__fb2UbPb = 1` brings v264-v268 back). FB2_UB_D0 stays 1.
+- **The extra waiting:** T7's menu was at frame 460 (page ~145.0 s), and the true state had 6+ from 519 / 520. On the T7 menu, the lucky
+  Fire Breath states (832 of 1024) give the best plan only ~15-19% (`fb2PlanT7` from 470-700: 526, 558, 595, ...). Until the states
+  narrow, nothing is worth beeping. The three bolt reads in the wait all failed ("frames": too few pictures; states 1181), so the first
+  plan came at 150.1 s: the look-ahead's 688 (39%) -> 810 (69%, 4.7 s on). The press came ~11 s after the menu. The wait comes from the
+  states not narrowing, not from the clock.
+
+Test: `test_v269_ub.js` (the stream and its Fire Breath lag; T6 / T7 truth against the log; FB2_UB_PB 0).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

@@ -113,7 +113,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     const r = JSON.parse(await ev(`(() => { const sv = CHG.trig, out = {}; const was = $('s-boots').value;
       CHG.trig = { t: 100000, hideT: 99550 }; out.ub = fb2PbD(); out.d0 = fb2D0(); window.__fb2UbPb = 0; out.off = fb2PbD(); window.__fb2UbPb = undefined;
       CHG.trig = { t: 100000 }; out.noHide = fb2PbD(); CHG.trig = sv; return JSON.stringify(out); })()`));
-    ok(r.ub === 1 && r.d0 === 1 && r.off === 0 && r.noHide === 0, '4. FB2_UB_PB ' + r.ub + ' on a live Ultra Boots trigger (FB2_UB_D0 ' + r.d0 + ' beside it); window.__fb2UbPb = 0: ' + r.off + '; replays (no bar hide): ' + r.noHide);
+    ok(r.ub === 0 && r.d0 === 1 && r.off === 0 && r.noHide === 0, '4. FB2_UB_PB ' + r.ub + ' (v269: 0) on a live Ultra Boots trigger (FB2_UB_D0 ' + r.d0 + ' beside it); window.__fb2UbPb = 0: ' + r.off + '; replays (no bar hide): ' + r.noHide);
   }
   if (Lg) {
     const q = await newPage(Object.assign({}, S0)), cap = Lg.chargeCaptures.find(c => c.prof === 'fb2');

@@ -2,14 +2,15 @@
  * candidates and confirmed on its live read, then every lucky Fire Breath state's bounces at the T7 read frame + k (k -3..4); and the T6 capture
  * searched in full without the candidates (is the T6 seed right?). Prints the tables and checks what the README states:
  *  - 14:49 (4 bounces): the full search locks the live seed e2dd064d at 4x: the T6 seed was right;
- *  - no single frame offset k makes every outcome likely (FB2_UB_PB alone does not explain the 3 / 4 caps);
+ *  - no single frame offset k makes every outcome likely (FB2_UB_PB alone does not explain the 3 / 4 caps; v269 adds 15:43, the seed-watch
+ *    fight: k -1 = no FB2_UB_PB scores over k 0);
  *  - 14:31's T6 capture does not lock when replayed (its stored pictures).
  * Diagnostic (slow, ~3 min): node test_t7_cases.js   (exit 77 when the logs are not on this machine) */
 'use strict';
 const PAGE = process.env.PAGE || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';
 const fs = require('fs'), U = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/';
 const RUNS = [['12:34', '43668a23-pm-rng-log-2026-12-12_12-37-17.json', 6], ['12:39', 'c522a49f-pm-rng-log-2026-12-12_12-41-46.json', 6], ['13:33', '1d85ba8b-ChargeTime-v265-2026-12-12_13-36-29.json', 6],
-  ['14:17', 'd422918c-ChargeTime-v266-2026-12-12_14-20-20.json', 7], ['14:31', '00342ec8-ChargeTime-v267-2026-12-12_14-34-09.json', 3], ['14:49', 'a3f7ed94-ChargeTime-v268-2026-12-12_14-51-39.json', 4], ['12-10', '4440b2c4-pm-rng-log-2026-12-10_16-17-40.json', 4]];
+  ['14:17', 'd422918c-ChargeTime-v266-2026-12-12_14-20-20.json', 7], ['14:31', '00342ec8-ChargeTime-v267-2026-12-12_14-34-09.json', 3], ['14:49', 'a3f7ed94-ChargeTime-v268-2026-12-12_14-51-39.json', 4], ['12-10', '4440b2c4-pm-rng-log-2026-12-10_16-17-40.json', 4], ['15:43', '9ded28f4-ChargeTime-v268-2026-12-12_15-43-31.json', 5]];
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; }; const OUT = {};
 (async () => { if (RUNS.some(r => !fs.existsSync(U + r[1])) || !fs.existsSync(PAGE)) { console.log('(skipped: logs or page not on this machine)'); process.exit(77); }
   const { chromium } = require('playwright'), b = await chromium.launch();
