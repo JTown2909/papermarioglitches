@@ -4526,3 +4526,180 @@ The runner's correction: the text storage has to be made the way their clip make
 **Videos** (real inputs only after the setup; game audio and the caption bar):
 - `videos/seed_ts_toad_sign_storage_lzs_real.mp4`: A every 8 frames.
 - `videos/seed_ts_toad_sign_storage_lzs_closest_real.mp4`: A every 4 frames from frame 84; Set with 0087 up, exit fires 2 frames later.
+
+## Forever Forest (mim_04): Bub-ulb seed dupe with Sushie + Fuzzy battles + pause, reproduced in JP
+
+The runner's method (Forever Forest Bub-ulb, which gives Magical Seed 3, item 0x2D, flag `GF_MIM04_Gift_MagicalSeed3`
+= GameFlag(0x3A2)): enter the room riding Sushie on land, touch the Fuzzy and run away, touch it again, in that
+battle switch partners on the partner's turn and run away with Mario, then at Bub-ulb pause, unpause and press A as
+the pause screen closes, so Mario jumps while the talk starts.
+
+**Verdict:** it works in JP, and the reason is an input-lock counter that ends at **−1**.
+- The two battles make `PlayerStatus.inputDisabledCount` = −1 (Sushie's stale riding flag pays back an input lock that
+  no longer exists).
+- With −1, the pause screen's own `enable_player_input()` clears the input-off flag while `PS_FLAG_PAUSED` is still
+  set. The A in those 3–4 frames starts the talk without the TALK action (so it is a jump instead), and the
+  pause menu's last `enable_player_input()` then cancels the conversation's lock. **Mario has control for the whole
+  talk.**
+- In the emulator, control alone does not make a second seed (`ff_random_talk.py`: 160 runs of random A/stick input
+  for 600 frames after the trick, never more than 1 seed; 159 end with flag 1, 1 was still talking). The second seed comes from **leaving the room while the last message (0010) is still open**:
+  the seed is already added, the map load kills the script before `Set(GF_MIM04_Gift_MagicalSeed3)`, and on return
+  Bub-ulb gives the seed again. Reproduced end to end with real inputs: **2 Magical Seed 3 held, flag 1**.
+- I could not reproduce step 1 as stated (riding Sushie into the ring of mim_04). See "Forced setup" below.
+
+### Why it works (pmret/papermario decomp, checked in RAM)
+
+**1. The counter.** `disable_player_input()` sets `PS_FLAG_INPUT_DISABLED` (0x2000) and does count++.
+`enable_player_input()` does count−− and clears the flag **only when the count reaches exactly 0** (77480.c).
+
+**2. Battle 1 (riding).** Riding Sushie holds one input lock (`disable_player_input()` when she is mounted; count 1).
+- Encounter start: +1 (count 2). Sushie's `pre_battle` (sushie.c) sees `IsRiding` and calls `enable_player_input()`
+  (count 1), sets `shouldResumeAbility`, IDLE.
+- After the flee: −1 (count 0). Sushie's `post_battle` calls `partner_use_ability()`, but `UseAbility` needs a dock
+  wall to mount, so on land it returns at once.
+- Result: Mario walks on foot, `partnerActionState` is still USE (1), `actingPartner` Sushie, and Sushie's
+  `IsRiding` is **still true** (only her dismount code and `init` clear it). Enemies can't see Mario (Sushie
+  "hiding" in `basic_ai_check_player_dist`), and he can't talk or pause (`check_conversation_trigger` and
+  `can_open_world_menu` refuse while `partnerActionState` ≠ NONE).
+
+**3. Battle 2 (on foot, the "encounter again").** Encounter start: +1 (count 1). Sushie's `pre_battle` runs again,
+`IsRiding` is still true, so it calls `enable_player_input()` again (count 0, RAM frame 534 below).
+- **The partner switch** goes through `partner_init_after_battle()`: `partnerActionState` = NONE,
+  `shouldResumeAbility` = false. Without it Mario stays in the "ghost Sushie" state and can't talk
+  (`two_battles_no_switch` below).
+- After the flee: −1 → **count −1**. The input-off flag stays clear, so Mario plays normally.
+
+**4. The pause.** The pause has two nested locks: `WorldMenuState` DELAY does +1 and sets `PS_FLAG_PAUSED`; the pause
+screen (`state_init_pause`) does +1. On the way out, the pause screen does −1 (`state_step_unpause` case 4). Only 10
+frames later does `WORLD_MENU_STATE_UNPAUSE` do −1 and clear `PS_FLAG_PAUSED` (world/menus.c).
+- Balanced (0): 0 → 1 → 2 → 1 → 0. The flag stays set until the very end, so nothing can happen in between.
+- At −1: −1 → 0 → 1 → **0: the flag clears while `PS_FLAG_PAUSED` is still set** → −1.
+- An A in that gap: the IDLE update calls `check_conversation_trigger()` (input is on), which sets
+  `gCurrentEncounter.hitType` = CONVERSATION. But `set_action_state(TALK)` is skipped because of `PS_FLAG_PAUSED`
+  (7E9D0.c), so the IDLE action turns the same A into a **jump**.
+- Next frame, `update_encounters_neutral` starts the conversation: +1 (count 1, flag set).
+- Two frames later the UNPAUSE wait ends: −1 → **count 0, flag cleared, during the conversation**. Mario can run,
+  jump, use gates and exits while Bub-ulb's script runs.
+
+**5. The dupe.** Bub-ulb's script (mim_04/npc.c): `IfEq(flag, false)` → pop-up, `Wait(45)` → `SpeakToPlayer(000F)`
+→ `EVT_GIVE_KEY_REWARD` (`ShowGotItem`, then `AddKeyItem`: the seed) → `SpeakToPlayer(0010)` →
+`Set(GF_MIM04_Gift_MagicalSeed3)`.
+- Mario pages 000F, and A dismisses the popup (AddKeyItem: 1 seed, flag 0, 0010 up).
+- He runs to the north gate. In JP, 0010 has at least two pages: the gate's A turns its page (window state 5 → 6)
+  instead of closing it.
+- `EVS_UseGate` moves him out. The exit (`EVT_EXIT_WALK`, not suspended: it starts after the conversation's
+  `suspend_all_group`) loads mim_05.
+- `load_map_by_IDs` clears the script list: the interact script dies inside `SpeakToPlayer(0010)`, before the Set.
+- mim_05's south exit is in the same corridor, so Mario walks straight back into mim_04 (flag still 0) and talks
+  normally: second seed.
+
+**RAM timeline** (`ff_dupe.py`, game frames from the riding start state; `data/ff_seed/ff_dupe_timeline.json`):
+
+| frame | state |
+|---|---|
+| 86 | battle 1 starts riding: count 2 |
+| 127 | in battle: count 1 (Sushie `pre_battle` enable) |
+| 447 | fled: count 0, on foot, partner Sushie, `partnerActionState` 1 |
+| 493 | battle 2 (on foot): count 1 |
+| 534 | in battle: **count 0** (Sushie `pre_battle` again, `IsRiding` stale) |
+| 738 | Change Member: partner Goombario |
+| 1144–1159 | fled: `partnerActionState` 0, **count −1**, input on |
+| 1494 | Start: count 0, PAUSED, input off |
+| 1544 | pause screen gone: **count 0, PAUSED, input on** (gap) |
+| 1545 | A: JUMP (action 3), hitType CONVERSATION |
+| 1546 | conversation starts: count 1, encounter 4 |
+| 1548 | UNPAUSE wait ends: **count 0, input on, encounter 4** |
+| 1592 | 000F up (Mario free) |
+| 1880 | AddKeyItem: seeds 1, flag 0, box 0010 |
+| 2156–2203 | north gate script (count 1 → 0), 0010 still up |
+| 2263 | exit → mim_05 with 0010 up, flag 0 |
+| 2280 | map load: encounter 0, script gone, flag 0, seeds 1 |
+| 2339 | back in mim_04 (count 0, partner state reset by the load) |
+| 2695 | normal talk: count 1, input off |
+| 2875 | AddKeyItem: **seeds 2** |
+| 2927 | Set: flag 1 |
+
+**Timing of the A** (`ff_window.py`, `data/ff_seed/window.json`):
+- A held 2 frames gives control during the talk when it starts 3–6 game frames after the button that closes the pause
+  screen (Start or B, same result). That is the 3–4 world frames with count 0 and `PS_FLAG_PAUSED`.
+- A 1-frame press misses on some of those frames (the press is not read).
+- From 7 frames on, the A gives a normal talk (input off). From 9 frames on, the count is back at −1.
+
+### Controls (`ff_variants.py`, `data/ff_seed/variants.json`)
+
+| run | result |
+|---|---|
+| switch partner in battle 1 only (really riding) | count 0 after the flee: no imbalance. The pause trick then gives a normal talk (no control, 1 seed, flag 1). |
+| two battles, no switch | count −1, but `partnerActionState` 1: no conversation prompt, A does nothing (can't talk, can't pause) |
+| runner's order | count −1, `partnerActionState` 0 |
+| runner's order, plain A at Bub-ulb (no pause) | 1 seed, flag 1, and afterwards count −1 with the input-off flag **set**: Mario frozen (softlock) |
+| runner's order, then use a gate first | gate script's `DisablePlayerInput(true/false)`: 0 → −1 with the flag set: frozen in the corridor |
+| runner's order, through a loading zone (Mario placed past the gate by RAM write, diagnostic) | count 0 after the map load: `load_map_by_IDs` → `player_reset_data` clears PlayerStatus, so **the −1 never survives a loading zone** |
+| after the full dupe: C-right to Sushie, battle with switch, flee | count 0: Sushie's `init` set `IsRiding` = false when her overlay was set up again |
+
+So the order matters: battle 1 must happen while really riding (it leaves `IsRiding` stuck), and battle 2 must
+happen on foot with Sushie still the partner, with the switch in it. Between battle 2 and Bub-ulb there must be no
+gate, loading zone or other `DisablePlayerInput` pair. The −1 is used up by the dupe talk: the conversation's +1 is
+never paid back, because the conversation is killed.
+
+### Forever Forest vs Toad Town
+
+- **The script is not the difference.** Both are "gift, one more `SpeakToPlayer`, `Set`" (mac_02 has an extra
+  first message 0085; mim_04 opens with the pop-up). Both are checked only when the talk starts.
+- **The difference is the counter.** The Toad Town attempts (text storage, LZS, both together) all ran with the
+  count balanced, so the conversation's lock held until the Set. The Forever Forest method makes the count −1 first.
+  That takes an enemy you can touch twice in the **same room** as Bub-ulb, with no loading zone in between.
+  mim_04 has a Forest Fuzzy (`BTL_MIM_FORMATION_04`) on the ring next to Bub-ulb. mac_02 has no enemies.
+- **Can it be carried to mac_02?** No. Every map load clears PlayerStatus (count back to 0). mac_02 has no battle to
+  make the −1 in place.
+- **Would mac_02 dupe if the −1 were there?** Yes. `ff_mac02_check.py` writes count = −1 in RAM (the only forced
+  step), then uses inputs only: pause trick at Bub-ulb (control during the talk), A through 0085/0086 and the popup,
+  1 seed with 0087 up, then a walk south into `deilis` (mac_03) and back. Talking again gives a **second Magical
+  Seed 1**, flag 1 (`data/ff_seed/mac02_check.json`). So the Toad Town Bub-ulb is only blocked by the missing
+  imbalance.
+
+### Double dupe
+
+Leaving and coming back for a third seed does not work with this setup:
+- After the dupe the count is 0: the dupe talk used up the −1, and the map loads reset PlayerStatus.
+- Mario isn't riding Sushie at that point. He stops riding at battle 1, and Goombario is the partner after battle 2.
+- The pause trick with count 0 gives a normal talk, and Bub-ulb's flag is 1 after the second normal talk.
+- Switching back to Sushie (C-right) and repeating a battle with a switch gives count 0, because `IsRiding` is reset
+  by her `init`.
+- Each extra seed needs a fresh −1, so riding Sushie on land again (a dock: Toad Town mac_00), then both battles in
+  mim_04. One −1 gives one dupe.
+
+### Forced setup (not controller input), and what is not verified
+
+`ff_make_state.py` (start: `make_state_room.py PRA_MAP=mac_00 PRA_AREA=1 PRA_ENTRY=1 PARTNER=7 GB_SET="0=15"`):
+- RAM: warp to mac_00 east entrance with Sushie as partner, `GB_StoryProgress` = 15 (ch5, Sushie joined).
+- RAM: Goombario, Kooper and Bombette marked recruited (someone to switch to).
+- RAM: `hasActionCommands` = 1 (the Lucky Star; without it the Run Away meter never fills and the flee is random).
+- Inputs: the mac_00 east-dock swim on land (recipe A from `sushie_verify.py`).
+- RAM: mac_00's east-exit `GotoMap("mac_01")` is rewritten to `GotoMap("mim_04", 3)`, then Mario rides east into
+  mim_04 still riding (inputs).
+- **RAM: Mario + Sushie are moved from the east corridor (x 460) to just inside the east gate (380, 0), still
+  riding, and `AB_MIM_1` = 1** (the gate state a walk through the gate leaves).
+  - Forest gates are `TRIGGER_WALL_PRESS_A` doors (`COLLIDER_monn/s/e/w`). While riding, Mario's input is off (count
+    1) and `phys_can_player_interact()` is false, so A does nothing at the gate.
+  - The gate also blocks Sushie physically: stopped at x 451 (one gate rotation) or x 431 (the other) on every
+    heading I tried.
+  - The Fuzzy can't come out to the corridor either: it wanders 30 units around (240, −240), and enemies ignore
+    Mario while he rides Sushie.
+  - **How the runner gets into the ring still riding is not reproduced.** Everything after this placement is
+    controller input.
+
+### Files
+
+- `fflib.py`: mim_04 addresses (flag, seed count, encounter/partner/battle state) and helpers. Battle driver (Z,
+  Strategies, Change Member, Run Away mash), camera-aware running, ring routes, gates, Bub-ulb approach.
+- `ff_make_state.py`: the setup above. Writes `/dev/shm/seedstates/ff_mim04_ride_in.st`.
+- `ff_dupe.py`: the full dupe with real inputs, plus the RAM timeline.
+- `ff_variants.py`, `ff_window.py`, `ff_mac02_check.py`, `ff_random_talk.py`: the controls, the A window, the mac_02
+  check, random input during the talk.
+- `ff_av.py`: video with game audio and a caption bar (flag, seeds held, encounter state, input count and on/off,
+  partner).
+- `data/ff_seed/*.json`: numbers only.
+
+**Video** (real inputs after the setup state, game audio, caption bar):
+- `videos/ff_bubulb_seed_dupe_real.mp4`: the whole run, from riding into the Fuzzy to two seeds held.

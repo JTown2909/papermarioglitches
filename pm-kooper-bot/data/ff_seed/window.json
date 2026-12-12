@@ -1,0 +1,778 @@
+[
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 0,
+  "pre": [],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 1,
+  "pre": [
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 2,
+  "pre": [
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 3,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 4,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 5,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 6,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 7,
+  "pre": [
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 8,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 9,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 10,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 11,
+  "pre": [
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 12,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 1,
+  "k": 13,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 0,
+  "pre": [],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 1,
+  "pre": [
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 2,
+  "pre": [
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 3,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 4,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P"
+  ],
+  "act_after_A": 5,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 5,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 6,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 5,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 7,
+  "pre": [
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 5,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 8,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 9,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 10,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 11,
+  "pre": [
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 12,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "Start",
+  "hold": 2,
+  "k": 13,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 0,
+  "pre": [],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 1,
+  "pre": [
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 2,
+  "pre": [
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 3,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 4,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 5,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 6,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 7,
+  "pre": [
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 8,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 9,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 10,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 11,
+  "pre": [
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 12,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 1,
+  "k": 13,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 0,
+  "pre": [],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 1,
+  "pre": [
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 2,
+  "pre": [
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 0,
+  "talk": 0,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 3,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 4,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P"
+  ],
+  "act_after_A": 5,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 5,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 3,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 6,
+  "pre": [
+   "11:1P",
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 5,
+  "talk": 1,
+  "control_during_talk": 1
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 7,
+  "pre": [
+   "11:1P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P"
+  ],
+  "act_after_A": 5,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 8,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 9,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 10,
+  "pre": [
+   "4:0P",
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 11,
+  "pre": [
+   "4:0P",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 12,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ },
+ {
+  "close": "B",
+  "hold": 2,
+  "k": 13,
+  "pre": [
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1",
+   "4:-1"
+  ],
+  "act_after_A": 12,
+  "talk": 1,
+  "control_during_talk": 0
+ }
+]

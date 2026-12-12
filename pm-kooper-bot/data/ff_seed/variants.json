@@ -1,0 +1,351 @@
+{
+ "switch_in_battle1_only": {
+  "after": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 262.6,
+   "y": 0.0,
+   "z": -264.5,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x40008001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  }
+ },
+ "trick_at_0": {
+  "before": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -25.0,
+   "y": 31.9,
+   "z": 24.7,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x42000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  },
+  "control_during_talk": 0,
+  "end": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -25.0,
+   "y": 31.9,
+   "z": 24.7,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x2000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 1,
+   "seeds": 1,
+   "bst": 0
+  }
+ },
+ "two_battles_no_switch": {
+  "after2": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 262.5,
+   "y": 0.0,
+   "z": -238.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x8001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  },
+  "has_conversation_npc": false,
+  "after_A": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -24.9,
+   "y": 31.6,
+   "z": 1.8,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x1",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  }
+ },
+ "runner": {
+  "after1": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 262.6,
+   "y": 0.0,
+   "z": -264.5,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x50008001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 1,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  },
+  "after2": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 262.5,
+   "y": 0.0,
+   "z": -238.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x8001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  }
+ },
+ "plain_talk_at_-1": {
+  "max_seeds": 1,
+  "end_after_holding_stick_60f": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -24.3,
+   "y": 31.9,
+   "z": 25.2,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x2002001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 1,
+   "seeds": 1,
+   "bst": 0
+  }
+ },
+ "gate_at_-1": {
+  "before_gate": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -1.0,
+   "y": 0.0,
+   "z": -379.3,
+   "act": 2,
+   "cnt": -1,
+   "psf": "0x1",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  },
+  "end": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -2.1,
+   "y": 0.0,
+   "z": -477.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x2001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  }
+ },
+ "zone_at_-1": {
+  "placed": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 0.0,
+   "y": 0.0,
+   "z": -500.0,
+   "act": 0,
+   "cnt": -1,
+   "psf": "0x8001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  },
+  "arrived": {
+   "mode": 4,
+   "map": [
+    12,
+    4
+   ],
+   "x": -0.0,
+   "y": 0.0,
+   "z": 530.0,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x1",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 0,
+   "flag": 0,
+   "seeds": 0,
+   "bst": 0
+  }
+ },
+ "resushie_after_dupe": {
+  "dupe_end": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -23.2,
+   "y": 31.8,
+   "z": 22.3,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x2000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 0,
+   "flag": 1,
+   "seeds": 2,
+   "bst": 0
+  },
+  "after_switch_to_sushie": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": -23.2,
+   "y": 31.8,
+   "z": 22.3,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x2000001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 7,
+   "pact": 0,
+   "acting": 0,
+   "flag": 1,
+   "seeds": 2,
+   "bst": 0
+  },
+  "after_battle": {
+   "mode": 4,
+   "map": [
+    12,
+    3
+   ],
+   "x": 187.4,
+   "y": 0.0,
+   "z": -271.1,
+   "act": 0,
+   "cnt": 0,
+   "psf": "0x40008001",
+   "enc": 2,
+   "sub": 0,
+   "hit": 0,
+   "partner": 1,
+   "pact": 0,
+   "acting": 7,
+   "flag": 1,
+   "seeds": 2,
+   "bst": 0
+  }
+ }
+}
