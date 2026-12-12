@@ -155,3 +155,7 @@ if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w,
 if (typeof window !== 'undefined' && HC_PAGE) window.__fb2Override = { dmg0: () => hcDmg0(), goal: () => hcGoal(), hp: () => hcHp(), win: () => hcWin(),
   active: () => hcBoss() === 'fb2', noDn: () => true, standDown: () => !!(window.HCMAX && window.HCMAX.on), auto: (SP, from, W, force) => hcAutoG(SP, from, W, force),
   dist: (SP, d, tot) => hcDist(SP, d, tot), shown: () => hcShow() };
+
+/* v21 (12-12 15:13: an fb2T5Hp line in a Blooper session): the engine's Final Bowser turn-5 HP watcher follows the timer's (hidden) route
+ * step; on the High Caps page it only runs for High Caps' own phase 2 Super Charge mode */
+if (typeof window !== 'undefined' && HC_PAGE && typeof fb2T5Watch === 'function') { const fb2T5Watch0 = fb2T5Watch; fb2T5Watch = function () { if (hcBoss() !== 'fb2') return; return fb2T5Watch0.apply(this, arguments); }; }

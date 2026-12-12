@@ -25,6 +25,7 @@ ok(C.audioLagFrom({ state: 'running', out: 2 }) === 400, '1. clamped to 400 ms')
   const r = await pg.evaluate(async () => {
     const P = window.__hcPage, real = typeof P.audioClock === 'function' ? P.audioClock() : 'missing';
     P.audioClock = () => ({ state: 'running', out: 0.1, base: 0, ts: null });     // a 100 ms output lag
+    try { localStorage.setItem('hc-countoff', '0'); } catch (e) {}     // (v21's countdown offset off: the browser's lag alone)
     await new Promise(r => setTimeout(r, 700));
     const t = performance.now() + 2000; P.playBeeps(t); await new Promise(r => setTimeout(r, 300));
     const S = window.__hcBeepSeries, big = +document.getElementById('hc-count-big').textContent, want = (t + 100 - performance.now()) / 1000;

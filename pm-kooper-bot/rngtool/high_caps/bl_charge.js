@@ -117,6 +117,12 @@
     if (BLX.seeds) {     // locked: keep the seeds the new shine still fits (as the coin-only lock does); the last fitting shine is the anchor
       const pat = R.patternFromTaps(BLX.taps).pattern, keep = BLX.seeds.filter(s => R.matches(s, pat));
       if (keep.length) { BLX.seeds = keep; const lk = G.hcxBlooperLock(R, BLX.taps, keep, fms, vlag()); lk.seeds = keep; G.hcxSetLock('blooper', lk); setAnchor(R); return; }
+      /* v21 (12-12 15:13: the coin detector saw nothing for 15 s - coinNoShine - then the first shine fit no tap pattern and the lock
+       * went, 9.6 s to re-find the same stream): after a detection dropout with the coin in view, keep the lock if the locked stream
+       * has a shine within 3 frames of this one (the missed shines are just missed); the taps start again from it */
+      { const k = BLX.taps.length >= 2 ? blKeepThroughGap(R, t, fms) : null;
+        if (k) { BLX.taps = [t]; BLX.seeds = k.seeds; BLX.lk = { n0: (BLX.lk ? BLX.lk.n0 : 0) }; const lk = G.hcxBlooperLock(R, BLX.taps, k.seeds, fms, vlag()); lk.seeds = k.seeds; G.hcxSetLock('blooper', lk);
+          log('blChGapKept', { at: Math.round(t), quietMs: k.quietMs, df: k.df, seeds: k.seeds.length }); BLX.msg = 'The coin was not read for ' + (k.quietMs / 1000).toFixed(0) + ' s; the shine after it fits the locked seed: kept.'; return; } }
       const confirmed = BLX.taps.length - 1 > (BLX.lkTaps || 0);     // a shine after the lock's own had fit it
       BLX.taps.pop(); setAnchor(R); if (!confirmed && BLX.anchor && BLX.lkLo != null) BLX.anchor.lo0 = BLX.lkLo;
       BLX.seeds = null; BLX.lk = null; BLX.ph = 'next'; G.hcxSetLock('blooper', null);
@@ -139,6 +145,17 @@
     }
     if (r.seeds.length > 1 || BLX.taps.length < BL_MIN_TAPS) { BLX.cands = { taps: BLX.taps.slice(), r }; BLX.msg = r.seeds.length + ' place' + (r.seeds.length > 1 ? 's' : '') + ' on the stream fit: waiting for more shines.'; show(); return; }
     blChLock(r);
+  }
+  /* the lock's states walked to the new shine's draw frame: a shine draw within 3 frames -> the seeds before it. Only after a detection
+   * dropout (the engine's coinNoShine since the last tap, or 12+ s without a tap) and with the coin not hidden since */
+  function blKeepThroughGap(R, t, fms) {
+    const L = G.HCX && G.HCX.blooper, last = BLX.taps[BLX.taps.length - 2]; if (!L || !L.cands || !L.cands.length || BLX.qOff === last) return null;
+    const SL = G.__tot && G.__tot.v106 ? G.__tot.v106.SLOG : [], quietMs = t - last;
+    const drop = SL.slice(-60).some(e => e.ev === 'coinNoShine' && e.t > last) || quietMs > 12000; if (!drop) return null;
+    const F = (t - 6 * L.rate - vlag() - L.t0) / L.rate, dv = Math.floor(0xFFFFFFFF / 1010), adv = s => (Math.imul(s, 0x5D588B65) + 1) >>> 0, seeds = []; let df = null;
+    for (const c of L.cands) { const st = { s: c.s >>> 0, nc: c.nc }; for (let f = c.f0 || 0; f <= F + 3; f++) { if (f === st.nc) { const before = st.s; let v; do { st.s = adv(st.s); v = Math.floor(st.s / dv); } while (v > 1009);
+          const sh = Math.floor(v / 10) >= 70; if (sh && Math.abs(f - F) <= 3) { seeds.push(before); df = +(f - F).toFixed(1); break; } st.nc += sh ? 48 : 24; } st.s = adv(st.s); } }
+    return seeds.length ? { seeds, quietMs: Math.round(quietMs), df } : null;
   }
   function blChLock(r) {
     const fms = FR(), R = Rr(); BLX.cands = null; BLX.fails = 0;
@@ -274,5 +291,5 @@
     rec.F = Fobs; rec.before = before; rec.after = after; rec.contra = contra;
     log('blAttack', { kind, F: Fobs, ph: BLX.ph, before, after, contra, n: BLX.lk ? BLX.lk.n0 : null }); show(); return rec;
   }
-  G.__blCharge = { blDmg0Now, blAttackAt, blAttackFits, blAttackFilter, blAttackWindow, blObserve, BL_SLAM_MAX, BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
+  G.__blCharge = { blKeepThroughGap, blDmg0Now, blAttackAt, blAttackFits, blAttackFilter, blAttackWindow, blObserve, BL_SLAM_MAX, BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
 })(typeof window !== 'undefined' ? window : globalThis);

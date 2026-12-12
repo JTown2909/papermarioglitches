@@ -1005,3 +1005,24 @@ pictures; the read may then be anywhere within half the gap. High Caps now takes
 (and the engine's target-close note, `V.closeUnc`): over 45 ms, the press is not learned (`pressBiasSkipped`), and the after-press
 readout says "? uncertain: a N ms picture gap" when the counts in that range disagree on the cap, else the verdict ("outside the
 planned window" rather than a fail); `hcPress` / `hcPressRead` log `gapMs` and `uncertain`.
+
+## v21 (15:13 console Blooper 20 cap, the runner: "fix any timing thing that might be wrong here")
+**The press:** on the beep - the input display lit A at 4.50 s, the last beep heard at 4.502 s; read +0.13 frames, inside the 20+
+window (frame 2665 only); the offset update 1.75 -> 1.87 (err 1.89) is an ordinary one.
+**Countdown vs heard beeps.** The beeps on the runner's videos are heard 108 (14:26), 113 (14:59) and 119 ms (15:13) after their
+scheduled times while the browser reports 45-50 ms; v20's dots lit 63-70 ms early. A **countdown offset** (ms, default 65, the box's
+damage row, kept in `hc-countoff`) is added to the browser's lag; `hcCount` logs `lag`, `lagBrowser`, `countOff`. With 65 the three
+videos come out -2 / +5 ms. The strip marker already crossed on the heard beep (it is drawn at the target frame, without the Beep
+offset).
+**Other timing in the log.**
+- The first series (d 14557, K 19, first hit 1) was valid: the lock held (the later re-find found the same stream); no press - the
+  runner let it pass (the bar stayed up).
+- The lock loss at 802.5 s was the coin detector reading nothing for 15 s (`coinNoShine`), then a shine that fit no tap pattern: the
+  re-find took 9.6 s for the same stream (22776 = the old anchor + the idle frames). Now a shine after such a dropout (the engine's
+  `coinNoShine` since the last tap, or 12+ s without one, coin not hidden) keeps the lock when the locked stream has a shine within 3
+  frames of it; the taps start again from it (`blChGapKept`), so Max keeps its scan and target.
+- `beepsCancelled n 3` with `hcCapPick` was the last series' played beeps; the Caps table now cancels only a series still to come.
+- `chargeNotSeen "no burst"` after the press is the Charge reader checking the bounce's bar hide (it watches all the time since v20):
+  a correct "no Charge here", harmless.
+- `fb2T5Hp` in a Blooper session: the engine's Final Bowser turn-5 HP watcher followed the timer's hidden route step; on the High Caps
+  page it now runs only in High Caps' phase 2 Super Charge mode.

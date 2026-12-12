@@ -61,6 +61,11 @@
   const R = 4;
   const C = G.HCCNT = { read: null, seriesSeen: null, lags: [], lag: 0 };
   // the audio lag, sampled 4 times a second (median of the last 20): what each new series is drawn with
+  /* v21: what the browser reports is short of what is heard on the runner's setup (videos 14:26 / 14:59 / 15:13: the beeps heard
+   * 108 / 113 / 119 ms after their scheduled times, the browser reporting 45-50 ms): a countdown offset (ms) on top, default 65,
+   * kept in hc-countoff */
+  const COUNT_OFF_DEFAULT = 65;
+  const countOff = () => { try { const v = parseFloat(G.localStorage.getItem('hc-countoff')); return Number.isFinite(v) ? Math.max(-200, Math.min(300, v)) : COUNT_OFF_DEFAULT; } catch (e) { return COUNT_OFF_DEFAULT; } };
   function sampleLag() { const p = P(); const L = p && p.audioClock ? audioLagFrom(p.audioClock()) : null; if (L == null) return; C.lags.push(L); if (C.lags.length > 20) C.lags.shift(); const s = C.lags.slice().sort((a, b) => a - b); C.lag = s[s.length >> 1]; }
   function boss() { const h = HC(); return h ? h.hcBoss() : ''; }
   function locked(id) { const L = G.HCX && G.HCX[id]; return !!(L && L.cands && L.cands.length) || (id === 'fb2' && typeof FB2 !== 'undefined' && FB2.t7); }
@@ -107,8 +112,10 @@
     const strip = $('strip'); const wrap = strip ? strip.closest('.strip-wrap') : null; if (!wrap) return null;
     css(); e = document.createElement('div'); e.id = 'hc-count'; e.className = 'off'; e.setAttribute('role', 'timer'); e.setAttribute('aria-live', 'off');
     e.innerHTML = '<div class="big" id="hc-count-big">–</div><div><div class="beats" id="hc-count-beats"></div><div class="l1" id="hc-count-l1"></div><div class="l2" id="hc-count-l2"></div></div><div class="rd" id="hc-count-rd"></div>'
-      + '<div class="rd" id="hc-count-dmgrow"><span id="hc-count-dmg"></span> <button type="button" id="hc-count-dmgm" title="First hit one less">−</button> <button type="button" id="hc-count-dmgp" title="First hit one more">+</button></div>';
+      + '<div class="rd" id="hc-count-dmgrow"><span id="hc-count-dmg"></span> <button type="button" id="hc-count-dmgm" title="First hit one less">−</button> <button type="button" id="hc-count-dmgp" title="First hit one more">+</button>'
+      + ' · <label title="Moves the dots and PRESS A later (ms) on top of the audio delay the browser reports, so they land on the beep you hear">countdown offset <input id="hc-count-off" type="number" step="5" min="-200" max="300" style="width:4.5em"> ms</label></div>';
     const bump = k => { const d = $('hc-dmg0'); if (!d) return; const was = +d.value || 1, v = Math.max(1, was + k); d.value = v; d.dispatchEvent(new Event('change')); slog('hcDmg0Set', { from: was, to: v, why: 'tap' }); tick(); };
+    { const o = e.querySelector('#hc-count-off'); o.value = countOff(); o.addEventListener('change', () => { const v = parseFloat(o.value); try { G.localStorage.setItem('hc-countoff', String(Number.isFinite(v) ? v : COUNT_OFF_DEFAULT)); } catch (x) {} slog('hcCountOff', { ms: countOff() }); }); }
     e.querySelector('#hc-count-dmgm').addEventListener('click', () => bump(-1)); e.querySelector('#hc-count-dmgp').addEventListener('click', () => bump(1));
     wrap.parentNode.insertBefore(e, wrap); return e;
   }
@@ -136,7 +143,7 @@
   function tick() {
     const e = el(); if (!e) return;
     const id = boss(), now = performance.now(), S = G.__hcBeepSeries || null;
-    if (S && S !== C.seriesSeen) { C.seriesSeen = S; if (S.lag == null) S.lag = Math.round(C.lag || 0); C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null, lag: S.lag, lags: C.lags.length, dmg0: dmg0Now() }); }
+    if (S && S !== C.seriesSeen) { C.seriesSeen = S; if (S.lag == null) { S.lagBrowser = Math.round(C.lag || 0); S.off = countOff(); S.lag = S.lagBrowser + S.off; } C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null, lag: S.lag, lagBrowser: S.lagBrowser, countOff: S.off, lags: C.lags.length, dmg0: dmg0Now() }); }
     const cs = heardState(S, now);
     let cls, big, beats = '', l1, l2;
     if (cs && !cs.over) {

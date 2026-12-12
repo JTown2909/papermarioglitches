@@ -141,7 +141,7 @@
     if (h.hcMode() === 'route') { if (!K) return; const ts = $('hc-target'); if (!ts) return; const v = String(K);
       if (![...ts.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v + '+'; ts.appendChild(o); }
       ts.value = v; ts.dispatchEvent(new Event('change')); }
-    else { G.hcCapPick = K && G.hcCapPick !== K ? K : null; LS('cappick', G.hcCapPick); if (G.HCMAX) { G.HCMAX.target = null; G.HCMAX.beeped = null; G.HCMAX.skipFrom = null; if (P()) P().cancelBeeps({ force: true }); } }
+    else { G.hcCapPick = K && G.hcCapPick !== K ? K : null; LS('cappick', G.hcCapPick); if (G.HCMAX) { G.HCMAX.target = null; G.HCMAX.beeped = null; G.HCMAX.skipFrom = null; if (P() && G.__hcBeepSeries && G.__hcBeepSeries.tPress > performance.now() - 50) P().cancelBeeps({ force: true }); } }     // v21: only a series still to come (the n 3 was the last series' played beeps)
     if (P()) P().slog('hcCapPick', { K, mode: h.hcMode(), boss: h.hcBoss() });
     render(); if (h.hcShow) h.hcShow();
   }
