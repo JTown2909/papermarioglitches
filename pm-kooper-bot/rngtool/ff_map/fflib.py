@@ -128,7 +128,7 @@ ITEMS = [138, 128, 129, 130, 144, 133, 164, 143, 154, 131]   # Mushroom, Fire Fl
 def setup_player(e, partners=(1, 2, 3), cur=1, items=ITEMS):
     """DIAGNOSTIC setup writes: partners, badges, FP/BP, items, action commands"""
     for p in range(1, 12): e.w8(PLAYER_DATA + 0x14 + 8 * p, 0)
-    for p in partners: e.w8(PLAYER_DATA + 0x14 + 8 * p, 1)
+    for p in tuple(partners) + ((cur,) if cur not in partners else ()): e.w8(PLAYER_DATA + 0x14 + 8 * p, 1)
     e.w8(PLAYER_DATA + 0x12, cur)
     e.w8(STORY, 20)
     for i, b in enumerate([0xE4, 0x10A, 0x10C]):

@@ -71,6 +71,7 @@
   function locked(id) { const L = G.HCX && G.HCX[id]; return !!(L && L.cands && L.cands.length) || (id === 'fb2' && typeof FB2 !== 'undefined' && FB2.t7); }
   // the plan the beeps are for: Max's target, else Route test's plan (hc_live.js)
   function planNow() {
+    { const S = G.__hcBeepSeries; if (S && S.hold) return { d: S.hold.A, K: S.hold.K, src: 'hold' }; }     // v22: the message release (bl_msg_live.js)
     const M = G.HCMAX; if (M && M.on && M.target && M.beeped === M.target.d) return { d: M.target.d, K: M.target.K, src: 'max' };
     const pl = G.HCXL && G.HCXL.plan; if (pl && !pl.none && pl.g != null && pl.d != null) return { d: pl.d, K: pl.g, src: 'route' };
     return null;
@@ -149,8 +150,14 @@
     if (cs && !cs.over) {
       cls = cs.left <= 0.05 ? 'now' : 'on'; big = cs.left > 0 ? cs.left.toFixed(1) : 'A';
       beats = cs.beats.map((t, i) => '<i class="' + (i === cs.beats.length - 1 ? 'last ' : '') + (i < cs.done ? 'done' : '') + '"></i>').join('');
-      const pl = C.plan; l1 = (cls === 'now' ? 'PRESS A' : 'Press A on the last beep') + (pl ? ' · ' + pl.K + '+ on frame ' + pl.d : '');
+      const pl = C.plan; l1 = pl && pl.src === 'hold' ? (cls === 'now' ? 'RELEASE A' : 'Release the message (A) on the last beep') + ' · for ' + pl.K + '+ (row ' + pl.d + ')'
+        : (cls === 'now' ? 'PRESS A' : 'Press A on the last beep') + (pl ? ' · ' + pl.K + '+ on frame ' + pl.d : '');
       l2 = 'Beat ' + Math.min(cs.done, cs.beats.length) + ' of ' + cs.beats.length + ' · ' + (S.g / 1000).toFixed(2) + ' s apart · drawn as heard (audio +' + (S.lag || 0) + ' ms)';
+    } else if (id === 'blooper' && G.BLMSGX && G.BLMSGX.on && (G.BLMSGX.st === 'reading' || G.BLMSGX.st === 'locked')) {     // v22: Blooper's message held
+      const Mx = G.BLMSGX, Pl = Mx.plan, last = Mx.lock && Mx.lock.rows[Mx.lock.rows.length - 1]; cls = 'on'; big = 'HOLD';
+      if (Mx.st === 'reading') { l1 = 'Keep holding the message: reading its shake'; l2 = Mx.msg || ''; }
+      else if (Pl && !Pl.none && last) { const sec = Math.max(0, (Pl.tPress != null ? Pl.tPress - now : (Pl.A - last.row) * 33.43) / 1000); big = sec.toFixed(1); l1 = 'Hold… release (A) in ' + sec.toFixed(1) + ' s for ' + Pl.K + '+'; l2 = 'The beeps start about 4 s before the release · then mash A through the intro text'; }
+      else { l1 = 'Seed found: keep holding'; l2 = Mx.scan ? 'Planning the release…' : (Mx.worldMsg ? 'Waiting: ' + Mx.worldMsg : ''); }
     } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';
       // v17 (12-12 13:06 phase 2: "no lock, 4 cap, 2 charges"): Bowser's aura read locked, the plain Super Charge read did not - say so here
       if (id === 'laki' && G.LAKIR && G.LAKIR.on && G.LAKIR.deadline && G.LAKIR.reread && typeof G.lakiParseRoute === 'function' && (G.lakiParseRoute(G.LAKIR.text)[G.LAKIR.turn - 1] || {}).m === 'B') { big = 'RE-READ'; l1 = 'New bounce turn: re-read the flowers now (stay on Mario\'s menu).'; l2 = 'Nothing carries from the last bounce turn.'; }

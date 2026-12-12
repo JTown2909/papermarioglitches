@@ -28,7 +28,8 @@
   const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg3') || 'super', ch: null, taps: [], seeds: null, msg: '' };
   const el = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
   const bossNow = () => { const e = el('hc-boss'); return e ? e.value : ''; };
-  const chargeMode = () => bossNow() === 'blooper' && BLX.mode === 'charge';
+  // v22: a seed carried from Blooper's message (bl_msg_live.js) is confirmed through this read's re-find in either Blooper read mode
+  const chargeMode = () => bossNow() === 'blooper' && (BLX.mode === 'charge' || !!(BLX.ch && BLX.ch.msg));
   const Pg = () => G.__hcPage || null, FR = () => (Pg() ? Pg().FRAME : 1000 / 30), Rr = () => (Pg() ? Pg().R : G.PMRNG);
   const vlag = () => { const e = el('s-vlag'); return e ? +e.value || 0 : 0; };
   const log = (ev, o) => { if (G.__tot && G.__tot.v106 && G.__tot.v106.SLOG) G.__tot.v106.SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, o)); };
@@ -52,7 +53,8 @@
     const lo = Math.max(0, anchor.n + 1 + Fd + Math.floor(Fd / 48) - 1 - m);
     // hc16: an anchor from a lock that no later shine confirmed (lost on its first new shine) may be a false place: the window also
     // reaches back to where that lock's own window started (lo0)
-    return [anchor.lo0 != null ? Math.min(lo, anchor.lo0) : lo, anchor.n + 1 + Fd + Math.ceil(Fd / 24) + m + (anchor.hide ? BL_NEXT_HIDE : BL_NEXT)];
+    // v22: the message's carry knows the battle's place to a few draws (anchor.span), not the BL_NEXT bound of an unseen turn
+    return [anchor.lo0 != null ? Math.min(lo, anchor.lo0) : lo, anchor.n + 1 + Fd + Math.ceil(Fd / 24) + m + (anchor.span != null ? anchor.span : anchor.hide ? BL_NEXT_HIDE : BL_NEXT)];
   }
   function blChargeResync(R, ch, taps, visFrom, anchor) {
     const pt = R.patternFromTaps(taps); if (pt.error) return { error: pt.error };
@@ -94,6 +96,17 @@
       const d = el('hc-dmg0'), v = blDmg0Now(); if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); }
       BLX.msg = 'Charge read: seed ' + seed.toString(16).padStart(8, '0') + '.' + (BLX.plus.length > 1 ? ' Charges held: ' + BLX.plus.length + ' (first hit ' + v + ').' : '') + (was ? ' (A new Charge: the earlier read is replaced.)' : ''); log('blChargeLock', { seed: seed.toString(16), qs, fresh: !!was, charges: BLX.plus.length, dmg0: v }); show();
     }
+  };
+  /* v22: Blooper's message read (bl_msg_live.js) hands over the stream: o = { seed: the seed at its row 0, t0 / rate: its row clock,
+   * F: row B (after the battle's intro text), n: the place there minus 1 (the least over the 3 load phases), span: the places it may be
+   * beyond n }. The battle's first shines are searched from there (blWindow with the anchor), 2 shines lock: no cold search */
+  G.__hcBl.onMessage = function (o) {
+    resetCh('', true); BLX.plus = [];
+    BLX.ch = { seed: o.seed >>> 0, qs: null, t0: o.t0, rate: o.rate, at: nowMs(), msg: true };
+    BLX.anchor = { F: o.F, n: o.n, hide: false, span: o.span, msg: true }; BLX.ph = 'next'; G.hcxSetLock('blooper', null);
+    const d = el('hc-dmg0'), v = blDmg0Now(); if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); }
+    BLX.msg = 'Message read: the battle\'s seed is carried (' + (o.span + 1) + ' places to check).';
+    log('blMsgHandOver', { seed: (o.seed >>> 0).toString(16), F: o.F, n: o.n, span: o.span }); show();
   };
   // the Charge read is used up / stale: the coin-only read (hc_live.js) takes the shines, the Charge reader watches again
   function blChEnd(why, msg) {
@@ -162,7 +175,7 @@
     const turn2 = BLX.ph === 't2';
     BLX.seeds = r.seeds; BLX.lk = { n0: r.ns[0] }; BLX.ph = 'lock'; BLX.lkLo = r.lo; BLX.lkTaps = BLX.taps.length; setAnchor(R);
     const lk = G.hcxBlooperLock(R, BLX.taps, r.seeds, fms, vlag()); lk.seeds = r.seeds; G.hcxSetLock('blooper', lk);
-    BLX.msg = 'Locked: ' + (turn2 ? 'turn 2\'s' : 'the') + ' coin found the seed ' + r.ns[0] + ' steps after the Charge (' + BLX.taps.length + ' shines).'; log('blChLock', { n: r.ns[0], taps: BLX.taps.length, turn2 });
+    BLX.msg = 'Locked: ' + (turn2 ? 'turn 2\'s' : 'the') + ' coin found the seed ' + r.ns[0] + ' steps after ' + (BLX.ch && BLX.ch.msg ? 'Blooper\'s message' : 'the Charge') + ' (' + BLX.taps.length + ' shines).'; log('blChLock', { n: r.ns[0], taps: BLX.taps.length, turn2 });
     rearmReader('locked'); show();
   }
   // ambiguous places: the coin's silence since the last shine rules some out (checked a few times a second)

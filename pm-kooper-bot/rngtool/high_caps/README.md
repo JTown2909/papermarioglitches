@@ -1026,3 +1026,66 @@ offset).
   a correct "no Charge here", harmless.
 - `fb2T5Hp` in a Blooper session: the engine's Final Bowser turn-5 HP watcher followed the timer's hidden route step; on the High Caps
   page it now runs only in High Caps' phase 2 Super Charge mode.
+
+## v22: Blooper's intro message (the shake read, the hold planner, the carry to the battle)
+
+The runner: "HighCaps should track the blooper message too". Blooper's "ゲッソーッ!" box (tik_01, before the battle) shakes its 6
+characters by one game pixel every frame with the RNG: 12 draws a frame (`rand_int(10000) % 2` for x, then y, characters left to
+right; msg_draw.c), held as long as A is not pressed. High Caps now reads it, finds the seed before the battle, plans how long to hold
+it, beeps the release, and hands the battle's seed to the Blooper read so the battle's coin only confirms it.
+
+**What the page does (Blooper picked, "Message read" on - the live row; `bl_msg.js` pure parts, `bl_msg_live.js` page glue):**
+1. Every capture frame it samples the text region (game x 44..252, y 14..68, 3 samples a game px; `__hcPage.sample`); a new game
+   frame when the picture changed (60 fps capture: each game frame shows twice; a held frame for 3 captures is a console lag frame).
+   The box is up when the region matches the stored template (`bl_msg_tmpl.b64`, from the 16:54 clip) with NCC >= 0.6.
+2. Each character's shift against the first full frame: NCC at the 9 shifts (-1, 0, +1 game px in x and y), per axis the best when it
+   wins by 0.02 at NCC >= 0.6 (the box's offset is taken from the first frame only: a per-frame template fit follows the shake itself).
+   An axis seen at both levels gives absolute bits (the lower level is 0): 12 bits a frame.
+3. Seed search: 4 consecutive frames with >= 40 known bits, all 2^32 seeds in up to 6 workers on the WebAssembly kernel
+   (`shake_kernel/shake_kernel.c`, `build_shake_kernel.sh`; ~4 ns a seed: 17 s on one thread here, 6.7 s in the page test's
+   workers); a hit is followed over every frame seen since; one left = locked. A coin / drip draw inside the 4 frames makes the window
+   fit nothing; the next window is tried.
+4. Tracking: each new frame's place (`trackNext`: the smallest gap whose 12 bits fit; 10+ bits and no miss needed, 12 bits one
+   miss); 13 extra draws = a picture the console did not show (16:54 clip: one). The extra draws per row give the world
+   (`worldRow`): the status-bar coin (24 / 48 rows by its value) and the 4 sewer drips (RandInt(200) = v, the drop's next draw
+   v + 122 rows later; 13 of 13 pairs in the traces). Every split of the extras over the rows is a hypothesis; once one world is
+   left with the coin and all 4 drops seen (121-281 rows into a hold in the traces) the hold planner runs.
+5. Hold planner (`holdScan`, in slices): every release row A from 4.8 s on to "Hold up to" (default 20 s); for each, the 3 battle
+   load phases (below) and the bounces over "Battle look-ahead" (default 10 s, from 3 s after the intro text); the highest cap on all
+   3 phases, its soonest release. Only text-safe releases count (below). The countdown says **HOLD / Hold… release (A) in N s for
+   K+**, the beeps come ~4.5 s before (the page's one beep engine; the series carries `hold`, the countdown's last line says
+   "Release the message (A) on the last beep"). The release beep uses the press offset learned for 'blmsg' (`hcPressLearn` with the
+   release rows seen; it starts from Blooper's target-A seed values).
+6. The release: rows A..A+3 still shake 12, A+4 draws 10 (characters 2-6), A+5 8 (3-6) as the box closes: the 10-character frame
+   gives A. The box gone without it: rows last-3..last are all kept. The battle's stream place after the intro text is worked out
+   for each kept release row and load phase and handed to the Blooper read (`bl_charge.js __hcBl.onMessage`: the Charge read's
+   re-find with an anchor and a span of a few places, in either Blooper read mode): on Mario's menu the coin's shines lock it
+   (3 shines in the page test) instead of the ~40 s cold coin lock.
+
+**The message -> battle model (emulator, debug core, `rngtool/ff_map/msg_trace.py`; 12 traces, Goombario and Lakilester, holds 40-475
+rows, text paced 2-45 frames; every row's seed matched by `msgRun` / `holdRow`):** release row A; rows A..A+5 shake 12, 12, 12, 12,
+10, 8, then the world goes on (drips, coin, step) until the battle loads on row L = A + 99..101 - the first row >= A + 99 on a fixed
+phase mod 3 of the console's frame count (30 of 30 runs), unknown to the page, so plans hold on all 3. Rows L and L + 1 draw the step
+twice (a coin on row L before both, on L + 1 between them); the coin's interval over the load is 2 rows short; row L + 5 starts with
+Blooper's stage set-up (RandInt 100, 200 x 4 interleaved, 9 draws); from L + 66 the intro text prints 85 characters (rand_int(15) each):
+7 on page 1 one a row, then pages 2 and 3 after an A each - so **the runner's text paging moves the coin's draws** unless no coin draw
+falls while pages 2-3 print. With A mashed (every 2-5 frames) the text ends by L + 92; a release is text-safe when the coin draws
+nothing on rows L + 73..L + 92, and then the battle state is exact whatever the mash (2 traces checked to the seed). Then the menu: only
+the coin and the step.
+
+**What the planner reaches** (`ff_map`-style simulation over the model: 30 random held states, release in a 15 s window, 10 s battle
+look-ahead): highest cap on all 3 load phases median 21 (>= 20 80%, >= 21 50%, >= 22 7%); the in-battle press spread (38% on time
+for a one-frame cap) still applies after.
+
+**Console evidence:** the 16:54 clip (held 2.75 s, seed overlay): the page's measurement reads 984 of 984 bits, 3 frames (36 bits)
+already leave one seed over all 2^32 (6334c766), tracked over all 82 frames with 0 misses and 14 of 14 overlay values read by eye
+matched (one 13-draw gap: a picture the console skipped). The 16:38 clip (A pressed at once) fits too (3069c396, 4 clean frames).
+
+**Not verified on console (needs a held-message clip with the release, the battle start and the first menu):** the release row
+seen from the closing box (10 characters drawn) on a real capture; the release press timing (the beep vs the row actually used:
+learned from the first releases); the carry and the 3-shine confirm in battle; that the runner can mash the intro text by L + 92;
+the template detection under another capture calibration (+-4 game px searched).
+
+Files: `bl_msg.js` (model, search, world, planner, picture), `bl_msg_live.js` (page), `bl_msg_tmpl.b64`, `shake_kernel/` (C + wasm),
+`bl_charge.js` (onMessage, the anchor span), `hc_count.js` (HOLD / release in the countdown), `build_hc.py`; test
+`test_high_caps_hc22.js` (fixtures `hc22_msg_traces.json`, `hc22_clip1654.json`, `hc22_clip1638.json`: numbers only).

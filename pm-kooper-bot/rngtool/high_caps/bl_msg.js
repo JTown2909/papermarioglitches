@@ -1,0 +1,262 @@
+/* High Caps v22: Blooper's intro message ("ゲッソーッ!", tik_01) - the shake read, the message -> battle model and the hold planner.
+ * Pure parts (node: module.exports; page: window.BLMSG). The page glue is bl_msg_live.js.
+ *
+ * Facts (emulator, debug core, rngtool/ff_map/msg_trace.py traces; console clip 12-12 16:38 with the seed overlay):
+ *  - Each shaking character draws rand_int(10000) % 2 for x, then for y (msg_draw.c MSG_FX_FLAG_SHAKE), characters left to right:
+ *    12 draws a frame once the 6 characters are up (printing: 2, 4, ... 12), then the frame's other draws (a drip RandInt(200), the
+ *    status-bar coin), then the main-loop step. The shake moves a character by 1 game pixel (3 capture px at 1280x720).
+ *  - The release A on row A: rows A..A+5 still shake 12, 12, 12, 12, 10, 8 (66 draws), then the world goes on (step, coin, drips)
+ *    until the battle loads on row L = A + 99..101 (the first row >= A + 99 on a fixed phase mod 3 of the console's frame count: one
+ *    of 3, unknown to the page until the battle's coin confirms it). Rows L and L + 1 draw the step twice; the coin's next row moves 2
+ *    earlier at L; row L + 5 starts with Blooper's stage set-up (RandInt 100, 200, 100, 200, 100, 200, 100, 200, 100); from L + 66 the
+ *    battle intro text prints 85 characters (rand_int(15) each: 7 on page 1 at one a frame, then pages 2 and 3 after an A each);
+ *    then the menu: only the coin and the step.
+ *  - Sewer drips (area_tik DripVolumes): RandInt(200) = v, next draw of that drop v + 122 rows later (fitted: 13 of 13 pairs).
+ *  - Coin: rand_int(100) every 24 rows, 48 after a value >= 70 (as in battle). */
+(function (G) {
+  'use strict';
+  const MUL = 0x5D588B65, M = 0xFFFFFFFF;
+  const adv = s => (Math.imul(s, MUL) + 1) >>> 0;
+  function rint(s, mx) {     // rand_int (src/43F0.c): [s after, value]
+    mx = Math.abs(mx); if (!mx) return [s, 0];
+    const m = mx === 1 ? 1000 : mx === 100 ? 1009 : mx, d = Math.floor(M / (m + 1)) || 1; let v;
+    do { s = adv(s); v = Math.floor(s / d); } while (v > m);
+    return [s, mx === 1 ? (v >= 501 ? 1 : 0) : mx === 100 ? Math.floor(v / 10) : v];
+  }
+  const SHAKE_DIV = Math.floor(M / 10001);     // 429453
+  const SHAKE_AFTER_A = [12, 12, 12, 12, 10, 8], BURST = [100, 200, 100, 200, 100, 200, 100, 200, 100], DRIP_K = 122;
+  const LOAD_MIN = 99, TEXT_AT = 66, TEXT_N = 85, TEXT_P1 = 7;
+  /* 12 shake bits from seed s (the seed before the frame's first shake draw) -> [bits, s after]; n draws (12 when all 6 are up) */
+  function shakeBits(s, n) { const b = []; n = n || 12; for (let i = 0; i < n; i++) { const r = rint(s, 10000); s = r[0]; b.push(r[1] & 1); } return [b, s]; }
+
+  /* ---------- the world from the release on ----------
+   * st: { s: seed at the start of row A (before its shake), A, cn: the coin's next row, drips: [rows of the next drip draws] }
+   * o: { L: load row, speech: row -> count (rand_int(15) draws on that row), upto: last row, rows: true to return every row's seed after }
+   * -> { s, cn, row: upto + 1 (the state at the start of that row), seeds: [...] } */
+  function msgRun(st, o) {
+    let s = st.s >>> 0, cn = st.cn; const dr = (st.drips || []).slice(), L = o.L, out = [];
+    const sp = typeof o.speech === 'function' ? o.speech : (r => (o.speech && o.speech[r]) || 0);
+    for (let r = st.A; r <= o.upto; r++) {
+      const k = r - st.A;
+      if (r < L) {
+        for (let i = 0; i < (SHAKE_AFTER_A[k] || 0); i++) s = rint(s, 10000)[0];
+        for (let j = 0; j < dr.length; j++) if (dr[j] === r) { const x = rint(s, 200); s = x[0]; dr[j] = r + x[1] + DRIP_K; }
+        if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; }
+        s = rint(s, 1)[0];
+      } else if (r === L || r === L + 1) {
+        // the load rows draw the step twice. Row L: the drips, the coin, step, step (emulator 'C . .'); row L + 1: step, the coin, step
+        // ('. C .'). The coin's interval over the load is 2 rows short (a coin on row L itself: the next one 22 / 46 rows on)
+        if (r === L) { for (let j = 0; j < dr.length; j++) if (dr[j] === r) { const x = rint(s, 200); s = x[0]; dr[j] = r + x[1] + DRIP_K; }
+          if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; } s = rint(s, 1)[0]; s = rint(s, 1)[0]; cn -= 2; }
+        else { s = rint(s, 1)[0]; if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; } s = rint(s, 1)[0]; }
+      } else {
+        if (r === L + 5) for (const m of BURST) s = rint(s, m)[0];     // Blooper's stage set-up: the start of row L + 5 (logged at the end of L + 4 or here)
+        for (let i = sp(r); i > 0; i--) s = rint(s, 15)[0];
+        if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; }
+        s = rint(s, 1)[0];
+      }
+      if (o.rows) out.push(s);
+    }
+    return { s, cn, row: o.upto + 1, seeds: out };
+  }
+  /* the text printed fast (A mashed): all 85 draws on row L + 66 + 7 (page 1 printed by then); fine for the bounce plan as long as no
+   * coin draw falls between the text's start and its end (textSafe) */
+  const fastSpeech = L => r => (r >= L + TEXT_AT && r < L + TEXT_AT + TEXT_P1 ? 1 : r === L + TEXT_AT + TEXT_P1 ? TEXT_N - TEXT_P1 : 0);
+  /* the battle state for the bounce model: blBounces(seed at the start of frame 0, d, { coinNext }) with frame 0 = row B0 */
+  function battleState(st, L, B0) { const r = msgRun(st, { L, speech: fastSpeech(L), upto: B0 - 1 }); return { s: r.s, nc: r.cn - B0, row: B0 }; }
+  /* is the battle state independent of how the runner pages through the text? true when the coin draws nothing while pages 2 and 3
+   * print (from L + 73 to L + 66 + TEXT_SPAN: the runner mashes A through it; page 1's 7 characters print one a row by themselves) */
+  const TEXT_SPAN = 27;     // the text mashed (A every 2-5 frames) ends by L + 92 in every trace
+  function textSafe(st, L) {     // no coin draw while the mashed text's pages 2 and 3 print (rows L + 73 .. L + 92); page 1 prints one a row, fixed
+    const r = msgRun(st, { L, speech: fastSpeech(L), upto: L + TEXT_AT + TEXT_P1 - 1 }); let cn = r.cn;
+    while (cn < L + TEXT_AT + TEXT_P1) cn += 24;     // (not reached: msgRun's cn is already past)
+    return !(cn >= L + TEXT_AT + TEXT_P1 && cn < L + TEXT_AT + TEXT_SPAN); }
+
+  /* ---------- the shake read ----------
+   * obs: [{ j, bits: [12 x (0 | 1 | null)] }] absolute bits per observed frame j (frames counted from the first, consecutive game
+   * frames; a frame with a coin / drip draw between it and the next is handled by gaps), eqs: [{ j, i, k }] bit i of frame j equals
+   * bit i of frame k (relative shifts only). The search runs over seeds s0 = the seed before frame 0's first shake draw.
+   * gaps[j] = draws from the end of frame j's shake to frame j+1's (1 = the step only; 2 or 3 with a coin / drip). */
+  function shakeCons(obs, gaps) {
+    // place of frame j's first draw from s0 (in draws), then each constraint as (A, C) with s_i = A * s0 + C, wanted bit
+    const start = [0]; for (let j = 1; j <= Math.max(...obs.map(o => o.j)); j++) start[j] = start[j - 1] + 12 + ((gaps && gaps[j - 1]) || 1);
+    const AC = n => { let a = 1, c = 0; for (let i = 0; i < n; i++) { a = Math.imul(a, MUL) >>> 0; c = (Math.imul(c, MUL) + 1) >>> 0; } return [a, c]; };
+    const abs = [], eqs = [];
+    for (const o of obs) o.bits.forEach((b, i) => { if (b === 0 || b === 1) { const [a, c] = AC(start[o.j] + i + 1); abs.push({ a, c, b }); } });
+    for (const e of (G.__blmEq || [])) void e;
+    return { abs, start, AC };
+  }
+  /* brute force over s0 in [lo, hi): every absolute bit (fast filter, no reject redraw), then the exact check. -> seeds */
+  /* brute force over s0 in [lo, hi): every absolute bit, cheapest first; v = u / 429453 by a float multiply (a seed within 1e-9 of a
+   * step could read the wrong side: every hit is checked exactly by shakeCheck). Kept small and monomorphic for the JIT (~2 ns a seed). */
+  function shakeScan(A, C, Bt, n, lo, hi, out, cap) {
+    // the first 4 bits without branches (a mispredicted branch costs more than the arithmetic), then the rest
+    const INV = 1 / 429453, a0 = A[0], c0 = C[0], a1 = A[1], c1 = C[1], a2 = A[2], c2 = C[2], a3 = A[3], c3 = C[3];
+    const want = Bt[0] | (Bt[1] << 1) | (Bt[2] << 2) | (Bt[3] << 3);
+    for (let x = lo; x < hi; x++) {
+      const m = ((((Math.imul(a0, x) + c0) >>> 0) * INV | 0) & 1) | (((((Math.imul(a1, x) + c1) >>> 0) * INV | 0) & 1) << 1)
+        | (((((Math.imul(a2, x) + c2) >>> 0) * INV | 0) & 1) << 2) | (((((Math.imul(a3, x) + c3) >>> 0) * INV | 0) & 1) << 3);
+      if (m !== want) continue;
+      let i = 4; for (; i < n; i++) if (((((Math.imul(A[i], x) + C[i]) >>> 0) * INV | 0) & 1) !== Bt[i]) break;
+      if (i === n) { out.push(x >>> 0); if (out.length >= cap) return; }
+    }
+  }
+  function shakeSearch(cons, lo, hi, cap) {
+    const n = cons.abs.length, A = new Int32Array(n), C = new Int32Array(n), Bt = new Int32Array(n), out = [];
+    cons.abs.forEach((x, i) => { A[i] = x.a | 0; C[i] = x.c | 0; Bt[i] = x.b; });
+    if (n < 4) return out;
+    // in chunks below 2^31 so the loop index stays a small integer
+    for (let a = lo; a < hi && out.length < (cap || 64); a += 1 << 28) { const b = Math.min(hi, a + (1 << 28));
+      if (a >= 2147483648) { const o2 = []; shakeScan(A, C, Bt, n, a - 4294967296, b - 4294967296, o2, (cap || 64) - out.length); out.push(...o2); }
+      else shakeScan(A, C, Bt, n, a, b, out, cap || 64); }
+    return out;
+  }
+  /* exact check of a seed against observations (rejection redraws included); obs as above, gaps -> misses */
+  function shakeCheck(s0, obs, gaps) {
+    let s = s0 >>> 0, miss = 0, n = 0; const J = Math.max(...obs.map(o => o.j)), byJ = {}; for (const o of obs) byJ[o.j] = o;
+    for (let j = 0; j <= J; j++) { const [b, s1] = shakeBits(s, 12); s = s1; const o = byJ[j];
+      if (o) o.bits.forEach((x, i) => { if (x === 0 || x === 1) { n++; if (x !== b[i]) miss++; } });
+      for (let g = (gaps && gaps[j]) || 1; g > 0; g--) s = adv(s); }
+    return { miss, n };
+  }
+  /* relative shifts (game px, per frame, 12 per frame: null = not measured) -> absolute bits where a char axis showed both levels:
+   * the lower level is 0. Each axis's shifts are against one reference frame, so levels are {0, 1} or {-1, 0} (or one value). */
+  function shiftsToBits(rel) {
+    const n = rel.length, bits = rel.map(() => new Array(12).fill(null));
+    for (let i = 0; i < 12; i++) { const v = rel.map(r => r[i]).filter(x => x != null); if (!v.length) continue;
+      const lo = Math.min(...v), hi = Math.max(...v); if (hi - lo !== 1) continue;
+      for (let j = 0; j < n; j++) if (rel[j][i] != null) bits[j][i] = rel[j][i] - lo; }
+    return bits;
+  }
+  /* tracking: from a locked seed at frame j0 (seed before its shake), which gap (1 = step only, 2, 3: a coin / drip between) fits the
+   * next observed frame's bits best. -> { gap, miss, n, s (seed before that frame's shake) } */
+  /* tracking: from the seed after frame j's shake (sPrevEnd), the next observed frame dj game frames on: the draws between are dj steps,
+   * dj - 1 frames' shakes and any other draws (a coin, a drip, the partner, ...). The smallest gap (draws between the shakes, not
+   * counting the skipped frames' shakes) whose 12 bits match -> { gap, miss, n, s (seed before that frame's shake), extra: gap - dj } */
+  const TRACK_MAX = 48;
+  function trackNext(sPrevEnd, bits, dj, maxGap) {
+    let best = null, s = sPrevEnd; const n = bits.filter(x => x === 0 || x === 1).length;
+    for (let k = 0; k < dj - 1; k++) { s = adv(s); s = shakeBits(s, 12)[1]; }     // (approximate for skipped frames: step then shake)
+    for (let g = 1; g <= (maxGap || TRACK_MAX); g++) {
+      s = adv(s); const [b] = shakeBits(s, 12); let miss = 0; bits.forEach((x, i) => { if ((x === 0 || x === 1) && x !== b[i]) miss++; });
+      if (!best || miss < best.miss) best = { gap: g + (dj - 1), miss, n, s, extra: g - 1 };
+      if (!miss && n >= 10) break;
+    }
+    return best;
+  }
+  /* one held-message row r: 12 shake draws, the drips due, the coin due, the step. c = { s, cn, drips } at the start of row r */
+  function holdRow(c, r) { let s = c.s; for (let i = 0; i < 12; i++) s = rint(s, 10000)[0]; const dr = c.drips.slice(); let cn = c.cn;
+    for (let j = 0; j < dr.length; j++) if (dr[j] === r) { const x = rint(s, 200); s = x[0]; dr[j] = r + x[1] + DRIP_K; }
+    if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; } s = rint(s, 1)[0]; return { s, cn, drips: dr }; }
+
+  /* ---------- the hold planner ----------
+   * From the tracked state at row now (st: { s (seed at the start of row R0, before its shake), A: R0, cn, drips }), for every release
+   * row A in [a0, a1] and each load phase (L = the first row >= A + 99 with (L - ph0) % 3 == 0, ph0 = 0, 1, 2), the battle state at
+   * B0 = L + 66 + TEXT_SPAN, then the bounces for press frames d in [B0 + lead, B0 + lead + W): bounces(s, nc) = the count for a press on
+ * the frame whose start seed is s, the coin due nc frames later (the page's blBounces(s, 0, { coinNext: nc, ... })).
+   * -> per release row: { A, hi: [best cap per phase], d: [its frame per phase], safe } */
+  function holdScan(st, a0, a1, lead, W, bounces, opt) {
+    opt = opt || {}; const out = [], step = opt.step || 1;
+    // walk the held message row by row (12 shake + extras + step), keeping the state at the start of each row
+    let cur = { s: st.s >>> 0, cn: st.cn, drips: (st.drips || []).slice() };
+    for (let r = st.A; r < a0; r++) cur = holdRow(cur, r);
+    for (let A = a0; A <= a1; A++) {
+      if ((A - a0) % step === 0) {
+        const o = { A, hi: [], d: [], safe: [] };
+        for (let ph = 0; ph < 3; ph++) {
+          let L = A + LOAD_MIN; while ((L - ph) % 3 !== 0) L++;
+          const S = { s: cur.s, A, cn: cur.cn, drips: cur.drips }, B0 = L + TEXT_AT + TEXT_SPAN, bs = battleState(S, L, B0);
+          // walk the battle frames (menu / target screen: only the coin and the step) and count each press frame's bounces from there
+          let s = bs.s, nc = bs.nc, hi = 0, dh = null;
+          for (let d = 0; d < lead + W; d++) {
+            if (d >= lead) { const v = bounces(s, nc - d); if (v > hi) { hi = v; dh = d; } }
+            if (d === nc) { const x = rint(s, 100); s = x[0]; nc += x[1] >= 70 ? 48 : 24; } s = adv(s);
+          }
+          o.hi.push(hi); o.d.push(dh == null ? null : B0 + dh); o.safe.push(textSafe(S, L));
+        }
+        out.push(o);
+      }
+      cur = holdRow(cur, A);
+    }
+    return out;
+  }
+  /* pick the release: the soonest row whose cap K holds on at least `need` of the 3 load phases (text-safe ones only) -> { A, K, phases } */
+  function holdPick(scan, K, need) {
+    for (const o of scan) { const n = o.hi.filter((h, i) => h >= K && o.safe[i]).length; if (n >= (need || 1)) return { A: o.A, K, n, hi: o.hi, d: o.d }; }
+    return null;
+  }
+  function holdBest(scan, need) { let best = null; for (const o of scan) { const hs = o.hi.map((h, i) => (o.safe[i] ? h : 0)).sort((a, b) => b - a), k = hs[(need || 1) - 1]; if (!best || k > best.K) best = { A: o.A, K: k, hi: o.hi, d: o.d }; } return best; }
+
+  /* ---------- the world while the message is held: the coin and the 4 sewer drips (tik_01) ----------
+   * Tracking gives, per row r, the extra draws between that row's shake and the next row's (after its 12 shake draws: the drips due,
+   * then the coin due, then the step). A hypothesis { cn: the coin's next row or null (not seen yet), dr: the known drops' next rows,
+   * un: drops not seen yet (4 at the start), r: rows done } explains each row's count: the due ones, plus new ones (a first coin,
+   * a first drop) when there are more; values come from the stream (s = the seed after row r's shake). */
+  const DROPS = 4;
+  function worldNew() { return [{ cn: null, dr: [], un: DROPS }]; }
+  function worldRow(Hs, r, e, s) {
+    const out = [];
+    for (const h of Hs) {
+      const due = h.dr.filter(x => x === r).length, cdue = h.cn === r ? 1 : 0, x = due + cdue;
+      if (e < x) continue;
+      const opts = [];     // [new drops, first coin]
+      const u = e - x;
+      for (let nd = 0; nd <= Math.min(u, h.un); nd++) { const fc = u - nd; if (fc === 0 || (fc === 1 && h.cn == null)) opts.push([nd, fc]); }
+      for (const [nd, fc] of opts) {
+        let t = s; const dr = h.dr.filter(y => y !== r);
+        for (let i = 0; i < due + nd; i++) { const q = rint(t, 200); t = q[0]; dr.push(r + q[1] + DRIP_K); }
+        let cn = h.cn; if (cdue || fc) { const q = rint(t, 100); t = q[0]; cn = r + (q[1] >= 70 ? 48 : 24); }
+        out.push({ cn, dr: dr.sort((a, b) => a - b), un: h.un - nd });
+      }
+    }
+    const seen = new Set(), u = []; for (const h of out) { const k = h.cn + '|' + h.dr.join(',') + '|' + h.un; if (!seen.has(k)) { seen.add(k); u.push(h); } }
+    return u.slice(0, 64);
+  }
+  // one world for the plan: every hypothesis left agrees and nothing is unseen
+  function worldReady(Hs) { if (!Hs.length) return null; const h = Hs[0]; if (h.cn == null || h.un) return null;
+    for (const g of Hs) if (g.cn !== h.cn || g.un || g.dr.join(',') !== h.dr.join(',')) return null; return h; }
+
+  /* ---------- the picture: the text region and the 6 characters ----------
+   * The page samples game x 44..252, y 14..68 (the message's text; ShowMessageAtScreenPos 160, 40) at S = 3 samples per game pixel
+   * (624 x 162, gray). Character boxes in that region (game px, from the 16:38 / 16:54 console clips): ゲ ッ ソ ー ッ ! */
+  const RG = { gx: 44, gy: 14, gw: 208, gh: 54, S: 3 };
+  const CHARS = [[9, 43], [44, 71], [73, 106], [109, 143], [145, 172], [177, 198]], CY = [8, 46];
+  function toGray(px, n) { const g = new Uint8Array(n); for (let i = 0; i < n; i++) g[i] = (px[4 * i] * 77 + px[4 * i + 1] * 150 + px[4 * i + 2] * 29) >> 8; return g; }
+  function ncc(a, aw, ax, ay, b, bw, bx, by, w, h) {
+    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0; const n = w * h;
+    for (let y = 0; y < h; y++) { let ia = (ay + y) * aw + ax, ib = (by + y) * bw + bx;
+      for (let x = 0; x < w; x++, ia++, ib++) { const p = a[ia], q = b[ib]; sa += p; sb += q; saa += p * p; sbb += q * q; sab += p * q; } }
+    const va = saa - sa * sa / n, vb = sbb - sb * sb / n; return va > 0 && vb > 0 ? (sab - sa * sb / n) / Math.sqrt(va * vb) : 0;
+  }
+  /* is the message up? the region (gray, S = 3) at 1 sample a game px against the stored template (tmpl: 208 x 54), offsets +-4 game px
+   * -> { score, ox, oy } (the box's offset in game px against the template's: a slightly different capture calibration) */
+  function msgDetect(g, tmpl) {
+    const W = RG.gw, H = RG.gh, S = RG.S, d = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let t = 0; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) t += g[(y * S + j) * W * S + x * S + i]; d[y * W + x] = t / (S * S); }
+    let best = { score: -1, ox: 0, oy: 0 }; const M = 4;
+    for (let oy = -M; oy <= M; oy++) for (let ox = -M; ox <= M; ox++) { const c = ncc(tmpl, W, M, M, d, W, M + ox, M + oy, W - 2 * M, H - 2 * M); if (c > best.score) best = { score: c, ox, oy }; }
+    return best;
+  }
+  /* each character's shift against the reference picture: NCC over the 9 shifts (-1, 0, +1 game px in x and y) -> per axis the best
+   * shift when it wins by MARGIN and the best NCC >= MINS, else null. roff: the reference's box offset (game px) from msgDetect.
+   * -> { rel: [12: c0x, c0y, c1x, ...], score: [6], ok: number of chars measured } */
+  const MINS = 0.6, MARGIN = 0.02;
+  function msgMeasure(g, ref, off, roff) {
+    const S = RG.S, W = RG.gw * S, rel = [], score = []; let ok = 0; const dX = 0, dY = 0;     // the box does not move while it is up: the detection's per-frame offset follows the shake itself (16:54 clip), so only the reference's is used
+    for (const [x0, x1] of CHARS) {
+      const ax = (x0 + (roff ? roff.ox : 0)) * S + S, ay = (CY[0] + (roff ? roff.oy : 0)) * S + S, w = (x1 - x0) * S - 2 * S, h = (CY[1] - CY[0]) * S - 2 * S;
+      const c = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const bx = ax + dX + i * S, by = ay + dY + j * S;
+        c.push(bx < 0 || by < 0 || bx + w > W || by + h > RG.gh * S || ax < 0 || ay < 0 ? -1 : ncc(ref, W, ax, ay, g, W, bx, by, w, h)); }
+      const mx = Math.max(...c); score.push(+mx.toFixed(3));
+      const pick = arr => { const o = arr.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]); return o[0][0] >= MINS && o[0][0] - o[1][0] >= MARGIN ? o[0][1] - 1 : null; };
+      const bx = pick([0, 1, 2].map(i => Math.max(c[i], c[3 + i], c[6 + i]))), by = pick([0, 1, 2].map(j => Math.max(c[3 * j], c[3 * j + 1], c[3 * j + 2])));
+      rel.push(bx, by); if (bx != null && by != null) ok++;
+    }
+    return { rel, score, ok };
+  }
+
+  const API = { worldNew, worldRow, worldReady, DROPS, RG, CHARS, CY, toGray, ncc, msgDetect, msgMeasure, adv, rint, shakeBits, holdRow, msgRun, fastSpeech, battleState, textSafe, shakeCons, shakeSearch, shakeCheck, shiftsToBits, trackNext, holdScan, holdPick, holdBest,
+    SHAKE_DIV, SHAKE_AFTER_A, BURST, DRIP_K, LOAD_MIN, TEXT_AT, TEXT_N, TEXT_P1, TEXT_SPAN };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.BLMSG = API;
+})(typeof window !== 'undefined' ? window : globalThis);
