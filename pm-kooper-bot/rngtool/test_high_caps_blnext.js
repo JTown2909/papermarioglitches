@@ -59,7 +59,7 @@ const ev = (n, a, b) => SL.filter(x => x.ev === n && (a == null || x.t >= a) && 
 CLOCK = 13000; replay(L1, 128500);
 const locks = ev('blChLock');
 ok(locks.length && locks[0].n === 336 && locks[0].t < 39000, '1. turn 2: the re-find locks 336 as the page did (' + (locks[0] ? 'at ' + (locks[0].t / 1000).toFixed(1) + ' s from ' + locks[0].taps + ' shines' : 'none') + ')');
-ok(resets.some(r => r.why === 'blooper locked' && r.t < 39000), '1. once turn 2 is locked the Charge reader is reset to watch again (a later Charge starts a fresh read)');
+ok(resets.some(r => /^blooper (locked|watch)$/.test(r.why) && r.t < 39000), '1. by turn 2\'s lock the Charge reader is watching again (v20: it always watches - a later Charge starts a fresh read and stacks)');
 ok(ev('blChNext', 52000, 53000).length === 1 && !ev('blChEnd', 0, 128500).length, '1. the coin hidden 10.2 s after the lock (the bounce) moves the read to the next turn (from the lock\'s anchor), it does not end it');
 // the true places: 1132 (53.3 s, before Blooper's attack drew 24 with the coin in view) and the 1380 chain from 60.5 s
 const T3 = shines(L1).filter(t => t >= 60533), trueN = new Set([336, 1132]);
@@ -86,7 +86,7 @@ const nResync2 = ev('blChResync', 258600).length;
 ok(nResync2 <= 1, '2. no endless re-finds (' + nResync2 + ')');
 // a fresh Charge read then starts a clean cycle
 CH.state = 'locked'; CH.prof = { id: 'bl' }; globalThis.__hcBl.onLock(0x12345678, [16, 17, 18], CLOCK - 9000, 33.427);
-ok(BLX.ch && BLX.ch.seed === 0x12345678 && BLX.ph === 't2' && !BLX.anchor && !BLX.after && !BLX.fails && !globalThis.__hcBl.wants(), '2. a new Charge read starts a fresh turn-2 cycle (no anchor, no failures; the reader rests until turn 2 locks)');
+ok(BLX.ch && BLX.ch.seed === 0x12345678 && BLX.ph === 't2' && !BLX.anchor && !BLX.after && !BLX.fails && globalThis.__hcBl.wants(), '2. a new Charge read starts a fresh turn-2 cycle (no anchor, no failures; v20: the reader keeps watching for a stacked Charge)');
 
 // ---- 3. the pure window
 { const B = globalThis.__blCharge, ch = { t0: 0, rate: 33.427 }, w0 = B.blWindow(ch, 211, null), fr = t => Math.round((t - 22020) / 33.427) - 6, w1 = B.blWindow(ch, fr(60533), { F: fr(38899), n: B.tapPlace(336, 'SS.S..S.S'), hide: true });

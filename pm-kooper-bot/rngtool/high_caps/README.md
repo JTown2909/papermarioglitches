@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v19'`; v18, v17 and v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v20'`; v19, v18, v17 and v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -984,3 +984,24 @@ context's output timestamp (else outputLatency + baseLatency), the median of the
 each series is drawn with the lag at its start (dots, number, PRESS A all moved by it; the beeps are unchanged), and `hcCount` logs it.
 With the video's lag the dots land -3 / -1 / +3 ms from the heard beeps (`test_high_caps_hc19.js`); on the runner's machine the lag is
 what its browser reports - the next log's `hcCount.lag` says what it was.
+
+## v20 (14:37 console Blooper, the runner: "only a 10 cap. are the damage numbers influencing the rng?")
+Log 14:41:16, video 14:37:47. **Yes - the damage of each hit changes the random numbers.** Each hit's sparks are drawn by
+`show_damage_fx` (decomp `battle/190B20.c`) -> `fx_firework` (`effects/firework.c`): (intensity * 5 + 20) / 3 + 1 parts, one
+`rand_int(359)` for every part but the first, intensity by the hit's damage: **6 draws below 3, 8 for 3-4, 10 for 5-8, 11 for 9+**
+(blmodel's `nstars`, emulator-matched). So the first hit's damage sets how many numbers every hit draws and moves every later cap
+roll. The damage popup itself (`effects/damage_indicator.c`) draws none.
+**This run:** Super Charge on turn 1 *and* turn 2 (video; FP stays 15/15), so the bounce went 7, 6, 5, 4, 3, 2, 1, 1, 1, 1. The page
+saw only the first Super Charge (its Charge reader rested between a fresh read and its turn-2 lock) and planned with first hit 4.
+The lock was right (1147 on the Charge's stream 171bcc26; 40+ later shines over 145 s all fit it; the first turn-2 lock 868 came from
+shines during Blooper's second attack and was lost and re-found, as designed). Frame 4495 after the lock's last shine (place 1519)
+gives **21 with first hit 4 (the plan) and 10 with first hit 7 - what the game gave**; the press was on 4495 (off -0.36).
+**Fix:** the Charge reader watches all the time; a Charge read that locks before a bounce stacks its damage on the earlier ones
+(`BLX.plus`: first hit = Boots + every Charge held; the bounce clears them, `blDmgAfterBounce`). The countdown box shows the damage
+the plan assumes (first hit, the next hits, the HP limit, the Charges read) with -/+ to correct it in one tap (`hcDmg0Set`), and
+`hcMaxBeep` / `hcCount` log `dmg0` (and the HP). Blooper's HP is not seen by the page: Enemy HP left stays a setting (shown there).
+**Press reads across a picture gap (as Charge Timer v268).** The bar hide that times a press can fall in a gap between the page's
+pictures; the read may then be anywhere within half the gap. High Caps now takes the gap before the hide from its own capture frames
+(and the engine's target-close note, `V.closeUnc`): over 45 ms, the press is not learned (`pressBiasSkipped`), and the after-press
+readout says "? uncertain: a N ms picture gap" when the counts in that range disagree on the cap, else the verdict ("outside the
+planned window" rather than a fail); `hcPress` / `hcPressRead` log `gapMs` and `uncertain`.

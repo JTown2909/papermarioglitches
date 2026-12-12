@@ -43,7 +43,15 @@
   }
   // the countdown for a series as heard: the beats and the press moved by the lag the series was started with
   function heardState(S, now) { const lag = (S && S.lag) || 0; return S ? countState(Object.assign({}, S, { tPress: S.tPress + lag }), now) : null; }
-  const API = { countState, heardState, audioLagFrom, pressOff, pressRead };
+  /* v20 (Charge Timer v268's rule): a press read across a picture gap (> 45 ms) can be anywhere within half the gap of its read; if
+   * the counts in that range do not all agree on reaching K, the readout is "uncertain" (shown as ?), not a verdict.
+   * counts[e + R] for e = -R..R; off and h (half the gap) in frames -> { unc: bool, lo, hi } */
+  function pressGapUnc(counts, R, K, off, h) {
+    const lo = Math.max(-R, Math.round(off - h)), hi = Math.min(R, Math.round(off + h)); let yes = 0, no = 0;
+    for (let e = lo; e <= hi; e++) { if (counts[e + R] >= K) yes++; else no++; }
+    return { unc: yes > 0 && no > 0, lo, hi };
+  }
+  const API = { countState, heardState, audioLagFrom, pressOff, pressRead, pressGapUnc };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCCOUNT = API;
 
@@ -75,8 +83,9 @@
     const pl = C.plan || planNow(); if (!pl) { C.read = { pr, none: true }; return; }
     const off = pressOff(pr.err, pr.bias), counts = countsAround(pl);
     const r = counts && counts.every(v => v != null) ? pressRead(counts, R, pl.K, off) : null;
-    C.read = { pr, pl, off, r, counts };
-    slog('hcPressRead', { boss: pr.boss, d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r ? r.got : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false });
+    const gu = pr.unc && r ? pressGapUnc(counts, R, pl.K, off, pr.unc.gapMs / 2 / (pr.rate || 33.43)) : null;
+    C.read = { pr, pl, off, r, counts, gu };
+    slog('hcPressRead', { boss: pr.boss, d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r ? r.got : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false, gapMs: pr.unc ? pr.unc.gapMs : null, uncertain: !!(gu && gu.unc) });
   };
   function css() {
     if ($('hc-count-css')) return; const st = document.createElement('style'); st.id = 'hc-count-css';
@@ -97,9 +106,19 @@
     let e = $('hc-count'); if (e) return e;
     const strip = $('strip'); const wrap = strip ? strip.closest('.strip-wrap') : null; if (!wrap) return null;
     css(); e = document.createElement('div'); e.id = 'hc-count'; e.className = 'off'; e.setAttribute('role', 'timer'); e.setAttribute('aria-live', 'off');
-    e.innerHTML = '<div class="big" id="hc-count-big">–</div><div><div class="beats" id="hc-count-beats"></div><div class="l1" id="hc-count-l1"></div><div class="l2" id="hc-count-l2"></div></div><div class="rd" id="hc-count-rd"></div>';
+    e.innerHTML = '<div class="big" id="hc-count-big">–</div><div><div class="beats" id="hc-count-beats"></div><div class="l1" id="hc-count-l1"></div><div class="l2" id="hc-count-l2"></div></div><div class="rd" id="hc-count-rd"></div>'
+      + '<div class="rd" id="hc-count-dmgrow"><span id="hc-count-dmg"></span> <button type="button" id="hc-count-dmgm" title="First hit one less">−</button> <button type="button" id="hc-count-dmgp" title="First hit one more">+</button></div>';
+    const bump = k => { const d = $('hc-dmg0'); if (!d) return; const was = +d.value || 1, v = Math.max(1, was + k); d.value = v; d.dispatchEvent(new Event('change')); slog('hcDmg0Set', { from: was, to: v, why: 'tap' }); tick(); };
+    e.querySelector('#hc-count-dmgm').addEventListener('click', () => bump(-1)); e.querySelector('#hc-count-dmgp').addEventListener('click', () => bump(1));
     wrap.parentNode.insertBefore(e, wrap); return e;
   }
+  /* v20 (12-12 14:37: planned with first hit 4, the bounce started at 7 - two Super Charges): the damage the plan assumes, next to it,
+   * one tap to correct (each hit's damage sets how many random numbers its firework draws: show_damage_fx -> fx_firework, 6 / 8 / 10 / 11
+   * for < 3 / < 5 / < 9 / 9+, so a wrong first hit moves every later roll) */
+  const dmg0Now = () => { const h = HC(); return h && h.hcDmg0 ? h.hcDmg0() : null; };
+  function dmgHtml() { const h = HC(); if (!h) return ''; const d0 = h.hcDmg0(), hp = h.hcHp(), seq = []; for (let i = 0; i < 4; i++) seq.push(Math.max(1, d0 - i));
+    const ch = G.BLX && boss() === 'blooper' && G.BLX.plus && G.BLX.plus.length ? ' (' + G.BLX.plus.length + ' Charge' + (G.BLX.plus.length > 1 ? 's' : '') + ' read)' : '';
+    return 'Plan assumes first hit <b>' + d0 + '</b>' + ch + ': ' + seq.join(', ') + ', … · ' + (hp === Infinity ? 'no HP limit' : 'kill at ' + hp + ' HP') + ' · wrong? fix it here:'; }
   const set = (id, h) => { const x = $(id); if (x && x.__h !== h) { x.innerHTML = h; x.__h = h; } };
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function readHtml() {
@@ -107,8 +126,9 @@
     if (c.none) return 'Last press: ' + Math.abs(c.pr.err).toFixed(1) + ' frames ' + (c.pr.err >= 0 ? 'after' : 'before') + ' the last beep (no plan to compare).';
     const lateTxt = Math.abs(c.off) < 0.5 ? 'on time (' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + ' frames)' : Math.abs(c.off).toFixed(1) + ' frames ' + (c.off > 0 ? 'late' : 'early');
     let s = 'Last press: <b class="' + (Math.abs(c.off) < 1.5 ? 'ok' : 'bad') + '">' + lateTxt + '</b> for ' + c.pl.K + '+ on frame ' + c.pl.d;
+    if (c.gu && c.gu.unc) return 'Last press: <b>?</b> uncertain: a ' + c.pr.unc.gapMs + ' ms picture gap - read ' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + ' frames, anywhere from frame ' + (c.pl.d + c.gu.lo) + ' to ' + (c.pl.d + c.gu.hi) + ', and the ' + c.pl.K + '+ window ends inside that (not learned).';
     if (c.r) { const w = c.r.lo === c.r.hi ? 'frame ' + (c.pl.d + c.r.lo) + ' only' : 'frames ' + (c.pl.d + c.r.lo) + '..' + (c.pl.d + c.r.hi);
-      s += ' → frame ' + (c.pl.d + c.r.e) + (c.r.clipped ? ' (or further)' : '') + ': <b class="' + (c.r.got >= c.pl.K ? 'ok' : 'bad') + '">' + c.r.got + '</b> on the lock' + ' · ' + c.pl.K + '+ window ' + w + ' · ' + (c.r.inWin ? 'inside it' : 'outside it'); }
+      s += ' → frame ' + (c.pl.d + c.r.e) + (c.r.clipped ? ' (or further)' : '') + ': <b class="' + (c.r.got >= c.pl.K ? 'ok' : 'bad') + '">' + c.r.got + '</b> on the lock' + ' · ' + c.pl.K + '+ window ' + w + ' · ' + (c.r.inWin ? 'inside it' : 'outside the planned window') + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : ''); }
     if (c.pr.outlier === true) s += ' <small>(far from your usual timing: not learned)</small>';
     const hp = HC() && HC().hcHp(); if (hp === Infinity) s += ' <small>· Enemy HP left is not set: a kill ends the bounce early.</small>';
     return s;
@@ -116,7 +136,7 @@
   function tick() {
     const e = el(); if (!e) return;
     const id = boss(), now = performance.now(), S = G.__hcBeepSeries || null;
-    if (S && S !== C.seriesSeen) { C.seriesSeen = S; if (S.lag == null) S.lag = Math.round(C.lag || 0); C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null, lag: S.lag, lags: C.lags.length }); }
+    if (S && S !== C.seriesSeen) { C.seriesSeen = S; if (S.lag == null) S.lag = Math.round(C.lag || 0); C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null, lag: S.lag, lags: C.lags.length, dmg0: dmg0Now() }); }
     const cs = heardState(S, now);
     let cls, big, beats = '', l1, l2;
     if (cs && !cs.over) {
@@ -133,8 +153,14 @@
       l2 = 'The countdown starts with the beeps (about 4 s before the press).'; }
     if (e.className !== cls) e.className = cls;
     set('hc-count-big', big); set('hc-count-beats', beats); set('hc-count-l1', l1); set('hc-count-l2', l2); set('hc-count-rd', readHtml());
+    { const row = $('hc-count-dmgrow'), show = locked(id) || !!(cs && !cs.over); if (row) row.hidden = !show; if (show) set('hc-count-dmg', dmgHtml()); }
   }
   function reset() { C.read = null; C.plan = null; G.__hcBeepSeries = null; }
+  // the capture's frame times (every hcxFrame), for the gap before the bar hide; the engine's own target-close note (V.closeUnc) too
+  const FT = []; { const o = G.hcxFrame; G.hcxFrame = function (t) { FT.push(t); if (FT.length > 240) FT.shift(); return o ? o.apply(this, arguments) : undefined; }; }
+  G.hcPressGap = tHide => { let prev = null; for (let i = FT.length - 1; i >= 0; i--) if (FT[i] < tHide - 0.5) { prev = FT[i]; break; }
+    let gap = prev != null ? tHide - prev : 0; const V = G.__tot && G.__tot.V; if (V && V.closeUnc && Math.abs(V.closeUnc.t - tHide) < 1500 && performance.now() - V.closeUnc.at < 5000) gap = Math.max(gap, V.closeUnc.gap || 0);
+    return gap > 45 ? { gapMs: Math.round(gap) } : null; };
   /* v17: each saved log says what it is: top-level tool / boss / mode (+ every boss used this session), the boss in the file name
    * (HighCaps-v17-<boss>-<time>.json: build_hc.py hooks the engine's log writer), and an 'attempt' event at each new fight / lock */
   const BOSS_NAME = { blooper: 'blooper', laki: 'laki', fb2c: 'final-bowser-p2', fb2: 'final-bowser-p2-sc' };

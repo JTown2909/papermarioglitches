@@ -55,10 +55,13 @@
     const PV = () => (window.__tot && window.__tot.V) || null;
     const plog = (e, d) => { const P = window.__hcPage; if (P && typeof P.slog === 'function') P.slog(e, d); else if (window.__tot && window.__tot.v106) window.__tot.v106.SLOG.push(Object.assign({ t: Math.round(performance.now()), ev: e }, d)); };
     setInterval(() => { try { wrap(); const V = PV(); if (!V || !V.hudGone || V.hudGone === hide0) return; hide0 = V.hudGone; if (!last || !(V.hudWasUp > 600)) return;
-      const dt = V.hudGone - last.t; if (dt < -400 || dt > 1500) return; const id = last.boss, err = G.hcPressErr(V.hudGone, last.t, last.rate, id), b0 = pbBias(id), b1 = G.hcPressLearn(err, id), lt = last; last = null;
-      G.__hcLastPress = { at: V.hudGone, tBeep: lt.t, err, bias: lt.bias, boss: id, outlier: G.hcPressLastOutlier, rate: lt.rate };
+      const dt = V.hudGone - last.t; if (dt < -400 || dt > 1500) return; const id = last.boss, err = G.hcPressErr(V.hudGone, last.t, last.rate, id), b0 = pbBias(id), lt = last; last = null;
+      // v20 (Charge Timer v268's rule): a bar hide read across a picture gap over 45 ms can be anywhere in that gap - not learned
+      const unc = typeof G.hcPressGap === 'function' ? G.hcPressGap(V.hudGone) : null;
+      const b1 = unc ? b0 : G.hcPressLearn(err, id); if (unc) { G.hcPressLastOutlier = false; plog('pressBiasSkipped', { boss: id, err: +err.toFixed(2), gapMs: unc.gapMs }); }
+      G.__hcLastPress = { at: V.hudGone, tBeep: lt.t, err, bias: lt.bias, boss: id, outlier: G.hcPressLastOutlier, rate: lt.rate, unc };
       if (typeof G.hcOnPress === 'function') G.hcOnPress(G.__hcLastPress);
-      plog('hcPress', { err: +err.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2), dt: Math.round(dt), boss: id, lat: G.hcPressLat(id), outlier: G.hcPressLastOutlier || false }); } catch (e) {} }, 50);
+      plog('hcPress', { err: +err.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2), dt: Math.round(dt), boss: id, lat: G.hcPressLat(id), outlier: G.hcPressLastOutlier || false, gapMs: unc ? unc.gapMs : null }); } catch (e) {} }, 50);
   }
   const laki = Object.assign({ name: 'Lakilester', supported: true, live: true,
     states: () => (HCX.laki ? HCX.laki.cands : []),

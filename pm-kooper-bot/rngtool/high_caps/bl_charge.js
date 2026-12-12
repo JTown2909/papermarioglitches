@@ -23,6 +23,8 @@
    * again (a new Charge starts a fresh read). */
   const BL_NEXT = 300, BL_NEXT_HIDE = 700, BL_FAILS = 4, BL_STALE_F = 1800, BL_T2_MAX_F = 2700, BL_MIN_TAPS = 2, BL_CAP = 512;
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('hc-bl-' + k); localStorage.setItem('hc-bl-' + k, v); } catch (e) { return null; } };
+  const bootsDmg = () => { const b = G.hcBoots ? G.hcBoots() : 'normal'; return { normal: 1, super: 2, ultra: 3 }[b] || 1; };
+  const blDmg0Now = () => Math.max(1, bootsDmg() + (BLX.plus || []).reduce((a, x) => a + x, 0));
   const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg3') || 'super', ch: null, taps: [], seeds: null, msg: '' };
   const el = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
   const bossNow = () => { const e = el('hc-boss'); return e ? e.value : ''; };
@@ -73,7 +75,10 @@
    * a new Charge (another turn, or a new fight) then starts a fresh read. Not between a fresh read and its turn-2 lock (the partner's
    * and Blooper's turns), unless that read went stale. A reader left 'locked' / 'nolock' / 'failed' is reset so it can arm again. */
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const rearmOk = () => !BLX.ch || BLX.ph !== 't2';
+  /* v20 (12-12 14:37 console: Super Charge on turn 1 AND turn 2, the bounce's first hit did 7; the reader rested between the first read
+   * and its turn-2 lock, so the second Charge was never seen and the plan used first hit 4 - the planned 21 frame gives 10 with 7, what
+   * the game did): the reader now watches all the time; a read that locks before any bounce stacks its damage on the earlier one's */
+  const rearmOk = () => true;
   function rearmReader(why) {
     const c = core(); if (!c) return; const C = c.CHG();
     if (['locked', 'nolock', 'failed'].includes(C.state) && (!C.prof || C.prof.id === 'bl' || !C.prof.id)) { c.reset('blooper ' + why); log('blChRearm', { why, was: C.state }); }
@@ -82,10 +87,12 @@
   G.__hcBl = {
     wants: () => chargeMode() && rearmOk(),
     onLock(seed, qs, t0, rate) {
-      const was = BLX.ch; resetCh('', true);     // (the reader is locking right now: not reset)
+      const was = BLX.ch, plus = (BLX.plus || []).slice(); resetCh('', true);     // (the reader is locking right now: not reset)
       BLX.ch = { seed, qs, t0, rate, at: nowMs() }; BLX.ph = 't2'; G.hcxSetLock('blooper', null);
-      const d = el('hc-dmg0'); if (d) { const v = G.hcStratDmg0 ? G.hcStratDmg0('blooper') : 1 + (BLX.chg === 'charge' ? BL_CHG_PLUS : BL_SUPER_PLUS); if (+d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); } }
-      BLX.msg = 'Charge read: seed ' + seed.toString(16).padStart(8, '0') + '.' + (was ? ' (A new Charge: the earlier read is replaced.)' : ''); log('blChargeLock', { seed: seed.toString(16), qs, fresh: !!was }); show();
+      // charges stack until a bounce uses them (blChNext clears them): the first hit is the Boots' damage + every charge held
+      BLX.plus = plus.concat([BLX.chg === 'charge' ? BL_CHG_PLUS : BL_SUPER_PLUS]);
+      const d = el('hc-dmg0'), v = blDmg0Now(); if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); }
+      BLX.msg = 'Charge read: seed ' + seed.toString(16).padStart(8, '0') + '.' + (BLX.plus.length > 1 ? ' Charges held: ' + BLX.plus.length + ' (first hit ' + v + ').' : '') + (was ? ' (A new Charge: the earlier read is replaced.)' : ''); log('blChargeLock', { seed: seed.toString(16), qs, fresh: !!was, charges: BLX.plus.length, dmg0: v }); show();
     }
   };
   // the Charge read is used up / stale: the coin-only read (hc_live.js) takes the shines, the Charge reader watches again
@@ -175,7 +182,7 @@
       if (BLX.seeds || BLX.ph === 'next') {
         if (BLX.seeds) {     // v17 (12-12 12:48 console: the next bounce was planned with the Super Charge's first hit 4; it did 1, 1, ...): the
           // Charge is used up by the bounce, so the next one starts from the Boots' damage (a new Charge read sets it again)
-          const d = el('hc-dmg0'), v0 = G.hcStratDmg0 ? G.hcStratDmg0('blooper') - (BLX.chg === 'charge' ? BL_CHG_PLUS : BL_SUPER_PLUS) : 1, v = Math.max(1, v0);
+          BLX.plus = []; const d = el('hc-dmg0'), v = blDmg0Now();
           if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); log('blDmgAfterBounce', { dmg0: v }); } }
         if (BLX.seeds) { BLX.msg = 'Coin hidden ' + (ms == null ? '' : (ms / 1000).toFixed(1) + ' s ') + 'after the lock (the bounce or another action): the next turn\'s coin finds the seed again from the lock on (or use Charge again).'; log('blChNext', { ms: ms == null ? null : Math.round(ms), anchor: BLX.anchor ? BLX.anchor.n : null }); }
         if (BLX.anchor) BLX.anchor.hide = true; BLX.ph = BLX.anchor ? 'next' : 't2'; BLX.lk = null; G.hcxSetLock('blooper', null);
@@ -214,8 +221,8 @@
       sel.value = BLX.chg; lab.appendChild(sel); dm.parentNode.parentNode.insertBefore(lab, dm.parentNode);
       sel.addEventListener('change', () => { BLX.chg = sel.value; LS('chg3', sel.value); if (G.__hcStratSetDmg) G.__hcStratSetDmg(); resetCh(''); G.hcxSetLock('blooper', null); show(); });
     }
-    const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => resetCh('Reset.'));
-    const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => resetCh(''));
+    const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => { BLX.plus = []; resetCh('Reset.'); });
+    const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => { BLX.plus = []; resetCh(''); });
     if (!el('hc-blatt')) {     // v17: what Blooper did on its turn (one tap; keys I / B)
       const box = document.createElement('div'); box.id = 'hc-blatt'; box.className = 'row'; box.style.cssText = 'gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px';
       box.innerHTML = '<span class="note" style="font-weight:bold" title="Logged for later analysis: the attack cannot narrow the seed with what the page sees (high_caps/README.md, v17)">Blooper attacked with (log only):</span><button type="button" id="hc-blatt-ink" title="Key I">Ink (I)</button><button type="button" id="hc-blatt-slam" title="Key B">Body slam (B)</button><span class="note" id="hc-blatt-msg"></span>';
@@ -267,5 +274,5 @@
     rec.F = Fobs; rec.before = before; rec.after = after; rec.contra = contra;
     log('blAttack', { kind, F: Fobs, ph: BLX.ph, before, after, contra, n: BLX.lk ? BLX.lk.n0 : null }); show(); return rec;
   }
-  G.__blCharge = { blAttackAt, blAttackFits, blAttackFilter, blAttackWindow, blObserve, BL_SLAM_MAX, BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
+  G.__blCharge = { blDmg0Now, blAttackAt, blAttackFits, blAttackFilter, blAttackWindow, blObserve, BL_SLAM_MAX, BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
 })(typeof window !== 'undefined' ? window : globalThis);

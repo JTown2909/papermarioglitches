@@ -165,7 +165,7 @@
     if (T.auto && !MX.done) return;     // hc16: the highest cap is only known once the whole horizon is worked out (no early beep for a lower one)
     /* v17: 'beepsCancelled n 3' before each new series was only the last series' three beeps, already played (shared/beeps.js keeps
      * them in its list): cancel only a series still to come */
-    if (tP - now < 4500) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50) p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), inMs: Math.round(tP - now) }); } }
+    if (tP - now < 4500) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50) p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), inMs: Math.round(tP - now), dmg0: b.ctx.dmg0, hp: b.ctx.hp === Infinity ? 0 : b.ctx.hp }); } }
   }
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   /* hc16: the short target / plan line above the Caps table (#hc-max-out, two lines of fixed height); the table itself (one row per
