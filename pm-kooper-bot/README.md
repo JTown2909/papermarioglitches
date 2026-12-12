@@ -5023,3 +5023,84 @@ encounter state, partner, menu state, Lakilester `MountState` / `LockingPlayerIn
 the encounter frame (found by a dry run inside the same process), the partner popup over the battle fade-in, the
 battle with the menu in HOLD, Run Away, Mario frozen on the field with the popup, B closing it, Lakilester remounting
 (count 1), and the Fuzzy's next encounter. Setup before the recording: Lakilester and a Mushroom forced into the save.
+
+## Spike (Lakilester) No-ACE plan feasibility
+
+**The plan (runner's proposal):** T1 Shooting Star + Squirt / T2 Power Bounce ×10 + Squirt / T3 Whacka's Bump + Squirt /
+T4 Power Bounce ×9 + Squirt / T5 Jump (both stomps) + Belly Flop. Sushie at normal rank, Normal Boots, Power Bounce.
+Analysis only: `spike_plan_odds.js` (uses `rngtool/high_caps/laki_model.js`; the High Caps page is unchanged).
+
+**The fight** (decomp `battle/area/flo2/actor/spike.c`, formation `flo2` 06, stage flo_01, battle 0x1905):
+- Lakilester alone, **50 HP, defence 0**, `powerBounceChance` 75, flying, no idle script, no HP-dependent behaviour.
+- His only move is **Spiny Toss**: always at Mario (`SetTargetActor ACTOR_PLAYER`), **4 damage** (3 guarded), no status,
+  no heal, defend or flee. The "Spiny" is a hidden part of his own actor (`PRT_SPINY_BALL`, no target): no Spiny enemy is ever
+  summoned, so targets never change. He never dodges and nothing he does can make Mario's or Sushie's moves miss.
+- RNG per enemy turn: the hit test (and `RandInt(100)` only on a miss / lucky), effects and damage shards, about 31–38 draws
+  (`rngtool/high_caps/README.md`, `laki_charge.js` carry), plus the background flowers, coin and frame step throughout.
+
+**Damage** (decomp): Shooting Star 6 (`potencyA` 6, ignores defence); Squirt (normal rank, 3 FP) 3 / 4 / 5 by the mash
+(≤ 40 / ≤ 75 / more); Belly Flop 3 with the action command (1 without), 0 FP; Jump on Normal Boots 1 + 1 (the second stomp
+needs the action command), 0 FP; Power Bounce 1 a hit on Normal Boots (3 FP); Whacka's Bump +25 HP / +25 FP.
+
+| Turn | Mario | Sushie | Lakilester HP after |
+|---|---|---|---|
+| 1 | Shooting Star 6 | Squirt 5 | 39 |
+| 2 | Power Bounce 10 | Squirt 5 | 24 |
+| 3 | Whacka's Bump 0 | Squirt 5 | 19 |
+| 4 | Power Bounce 9 | Squirt 5 | 5 |
+| 5 | Jump 1 + 1 | Belly Flop 3 | **0** |
+
+Exactly 50: it works only with every Squirt at 5 (four full mashes), both Jump stomps, the Belly Flop action command and
+19 bounces over T2 + T4 (10 + 9, or any split: T4 can aim at 19 − T2's count). One damage short anywhere means a 6th turn.
+
+**FP and HP (assumed 10 HP / 10 FP, no FP Plus):** FP 10 → T1 Squirt 7 → T2 Power Bounce + Squirt 1 → Whacka 10 (cap) →
+Squirt 7 → T4 1 → T5 has 1 FP, so T5 can only be a 0-FP Jump: that is why "Jump x2" is there. Mario must act first on T3
+(Squirt needs the Whacka's FP). HP: 10 → 6 → 2 (two tosses) → Whacka 10 → 6 → 2, and Lakilester is dead before a fifth toss.
+Guards give 3 a toss (10 → 7 → 4 → 10 → 7 → 4 → 1). A 6th turn survives only with guards (or more max HP). With 12+ max
+FP, T5 could be a Power Bounce instead of the Jump (floor 4, about 7 with a plan) and the plan gets 2+ damage of slack.
+
+**Power Bounce odds** (`node spike_plan_odds.js 1500 7`, 1500 random laki_model states; window = the confirm frames the
+runner can choose from after the lock; Laki's c_k = 150, 112, 84, 63, 47, 35, 26, 19, … so 10 needs rolls 2–7 to pass):
+
+| Press spread | window | P(T2 ≥ 10) | P(T4 ≥ 9) | both (as written) | T2 + T4 ≥ 19, best T2 frame | route mode today (mean, then cap) |
+|---|---|---|---|---|---|---|
+| perfect | 5 s / 10 s / 30 s | 48 / 70 / 97% | 96 / 100 / 100% | 46 / 70 / 97% | 70 / 91 / 100% | same |
+| page fit (sd 0.96) | 5 s / 10 s / 30 s | 19 / 27 / 38% | 42 / 46 / 55% | 7.8 / 12.6 / 21% | 13 / 19 / 30% | 10 / 16 / 27% |
+| uniform ±1 | 5 s / 10 s / 30 s | 17 / 24 / 35% | 40 / 46 / 58% | 6.6 / 11 / 20% | 12 / 18 / 30% | 9 / 15 / 27% |
+| normal sd 1.5 | 5 s / 10 s / 30 s | 13 / 20 / 27% | 31 / 35 / 43% | 4.1 / 6.8 / 12% | 7 / 11 / 18% | 5 / 8 / 15% |
+| uniform ±2 | 5 s / 10 s / 30 s | 11 / 15 / 22% | 26 / 32 / 41% | 2.8 / 4.9 / 9% | 5 / 8 / 15% | 4 / 6 / 12% |
+
+Why the press error dominates: Lakilester's 10+ frames are isolated. The frame next to a 10+ frame is 10+ only 1.1% of the
+time (`caps_tables.json` laki n1; 9+: 3.5%), so the best aimed 10 pays out about P(press lands on that exact frame), 38% with
+the page's fitted spread. Blooper (threshold 90) has long runs of high frames, which is why a planned 19+ there gave a 20 on
+console; that does not carry over to Lakilester (75). Two exact-frame presses in one fight cap the plan near 0.38² ≈ 15%
+(slightly more with long windows, where some 10s have 9+ neighbours).
+
+**Re-reading between T2 and T4:** yes, nothing carries. The flowers keep spawning in every menu, and between the two bounces
+come Sushie's Squirt, Lakilester's toss (31–38 draws), the Whacka's Bump, another Squirt and another toss, none of them
+modelled. The T4 menu needs a fresh flowers-only lock (5 flowers, about 3–7 s, plus 3–6 s search), the same as every bounce
+menu in the current route mode. Each bounce turn therefore costs read + search + the chosen wait on the menu.
+
+**Verdict:** feasible in No-ACE in principle (nothing in the fight breaks it; the FP and HP fit exactly with 10 / 10 and the
+T3 Whacka's Bump), but it is low-odds. With the runner's measured spread and 10 s of look-ahead per bounce turn, the
+kill by T5 is about 13% as written (10 then 9) and about 19% if T4 aims at 19 − T2's count, before any Squirt / Jump / Belly
+Flop / per-bounce A-press misses. A miss usually only costs a 6th turn (Jump + Belly Flop 5, P(T2 + T4 ≥ 14) about 80%
+with mean plans), if Mario survives the 5th toss (guard it). Compare the current route `B+BF, B+BF, B+BF, W+SQ, B+SQ`
+(31 bounces over 4 bounce turns): 49% at 5 s, 59% at 10 s (`lakiRoutePKill`). The time-optimal Route test DP
+(`lakiRouteDP`, 15 s a turn, Best chance 0.4–0.5) does not pick 10 / 9 for this plan at all (it takes ~5 bounces and an
+extra turn); it only plans 9 then 10 at Best chance 0.3 (14.5%).
+
+**What the High Caps page would need for this plan** (not implemented):
+1. Route text for Mario's non-bounce damage: Shooting Star (6), Jump (2 / 1), items. Today it works only as a hack with the
+   Mario damage folded into Sushie's number: `W+11, B+SQ, W+SQ, B+SQ, W+5`.
+2. A T2 goal "maximise P(T2 + T4 ≥ need)" (sum over T2's counts of P(count) × P(T4 cap ≥ need − count) for the T4 table at
+   the same window and spread) instead of the 'mean' goal; +3–6 points over 'mean' in the table above. T4 is already the
+   exact-need cap plan.
+3. LAKI_WAIT / Route test tables for 9 above Best chance 0.5 and for 10–11 (today 10 exists only at 0.3, 11+ is empty), or
+   a Max-mode-style "soonest frame with K" on each bounce turn, and an option to not give up on the kill when FP or Mario's HP
+   forbid the DP's assumed extra turns (its `extra()` assumes a 7-bounce + Squirt turn, which this plan's 1 FP cannot pay).
+4. Per-turn actual damage: a field for Sushie's real Squirt (3 / 4 / 5), Jump (1 / 2) and Belly Flop (1 / 3), so "Turn done"
+   subtracts what happened instead of the route's nominal value (today the HP field must be corrected by hand).
+5. Mario's HP / FP track (10 / 10, toss 4 or 3 guarded, Whacka +25), to flag when a 6th turn would be fatal and when T5
+   can afford a Power Bounce.
+6. A clear "re-read now" on the T4 menu (a fresh flowers lock after Lakilester's toss), since nothing carries from T2.
