@@ -22,7 +22,11 @@ ok(L.cands.length === 1 && L.cands[0].miss === 0, 'a matching flower clears the 
 L = mk(); L.canch = [{}, {}, {}]; for (let i = 13; i < 16; i++) API.hcxLakiPrune1(L, bad(fl[i]), T0, rate);
 ok(L.cands.length === 1, 'with 3 coin anchors, 3 misses in a row still keep it (limit 4)');
 L = mk(); for (let i = 13; i < 16; i++) API.hcxLakiPrune1(L, bad(fl[i]), T0, rate);
-ok(reset === 1, 'without coin anchors, 3 misses in a row drop it (the read starts over)');
+// v17 (12-12 console: the held state was the true one each time it was dropped on 3 misses): the last state is kept, doubtful, and the
+// flowers are searched again; it goes after 7 misses in a row
+ok(reset === 0 && L.cands.length === 1 && L.doubt > 0, 'without coin anchors, 3 misses in a row keep the last state (doubtful), not a reset');
+for (let i = 16; i < 20; i++) API.hcxLakiPrune1(L, bad(fl[i]), T0, rate);
+ok(reset === 1, '7 misses in a row drop it (the read starts over)');
 // the two console logs: every reset there came from one flower after a coin-confirmed lock - most were short tracks (now ignored),
 // the rest one miss each (now 1 of the 3-4 a state may take in a row)
 const fs = require('fs'), U = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/';

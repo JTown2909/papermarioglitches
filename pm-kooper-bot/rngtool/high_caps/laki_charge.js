@@ -35,7 +35,7 @@
   function coinOk(e, ncRays) { if (e.nc48 == null) return true; const d = (((ncRays - e.nc48) % 24) + 24) % 24; return Math.min(d, 24 - d) <= LK_COIN_TOL + 0.5; }
   function lkResync(E, F, obs, coins, opts) {
     opts = opts || {}; const W = opts.win || LK_WIN, TX = opts.TX || 8, TR = opts.TR || 4, chk = G.lakiCheck || (typeof require === 'function' ? require('./laki_search.js').lakiCheck : null);
-    const O = obs, R = O.map(o => o.f - O[0].f), c0 = Math.round(35 + (F - 48) * 7 / 6), c1 = Math.round((F - 48) * 7 / 6), lo = Math.max(0, c1 - W), hi = c0 + W, out = [], seen = new Set();     // (c1: flowers still before Lakilester's turn - the popup, the partner's menu: no attack draws yet)
+    const O = obs, R = O.map(o => o.f - O[0].f), c0 = Math.round(35 + (F - 48) * 7 / 6), c1 = Math.round((F - 48) * 7 / 6), lo = opts.lo != null ? Math.max(0, opts.lo) : Math.max(0, c1 - W), hi = opts.hi != null ? opts.hi : c0 + W, out = [], seen = new Set();     // (v17: opts.lo / hi: the anchored re-find, hc_live.js)     // (c1: flowers still before Lakilester's turn - the popup, the partner's menu: no attack draws yet)
     for (const e of E) { let s = fwd(e.s, lo);
       for (let n = lo; n <= hi; n++, s = adv(s)) for (let ph = 0; ph < 48; ph++) { const c = chk(s, ph, O, R, TX, TR, coins && coins.length ? coins : null);
         if (c && coinOk(e, c.nc + F - O[0].f)) { const k = c.s + ':' + c.nc; if (!seen.has(k)) { seen.add(k); out.push(Object.assign(c, { n, ph })); } } } }

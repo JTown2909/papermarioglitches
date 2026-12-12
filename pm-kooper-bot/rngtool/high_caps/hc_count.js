@@ -1,0 +1,139 @@
+/* High Caps v17: the visual countdown and the after-press readout (the runner, 12-12: "high caps does not have a countdown yet. only
+ * the audio beeps. add it"). Loaded on the High Caps page after hc_max.js; node tests load the pure parts as a module.
+ *
+ * One schedule: the beeps are played by __hcPage.playBeeps (hc_core.js), which records the series it scheduled in
+ * window.__hcBeepSeries = { tPress, n, g, t1 } (the press time and the beep times tPress - (n - 1 - i) * g, the engine's own n and gap)
+ * and clears it when the beeps are cancelled. The countdown only reads that object, so what it shows is what plays: the same press
+ * time (with the Beep offset and the boss's learned press offset already in it, as for the beeps), the same beats. No series, no
+ * countdown: it says NOT LOCKED, or locked and waiting for the plan, never a number of its own.
+ *
+ * After a press (hc_ext.js reads the bar hide after the beeps: G.hcOnPress) the readout says how many frames late or early it was
+ * against the plan (the bar hide's error minus the offset the beeps were moved by), the frame that is, its bounce count on the locked
+ * states, and whether it was inside the plan's window (the frames around the target that still give the cap). It stays until the next
+ * series starts or the read is reset. */
+(function (G) {
+  'use strict';
+  /* ---------- pure parts ---------- */
+  // the countdown at `now` for a series: seconds to the press, which beats have sounded, the beat times
+  function countState(S, now) {
+    if (!S) return null;
+    const beats = []; for (let i = 0; i < S.n; i++) beats.push(S.tPress - (S.n - 1 - i) * S.g);
+    return { left: (S.tPress - now) / 1000, beats, done: beats.filter(t => t <= now).length, over: now > S.tPress + 1500 };
+  }
+  // the press against the plan: frames off (+ = late) from the bar hide's error and the offset the beeps were moved by
+  function pressOff(err, bias) { return err - (bias || 0); }
+  /* counts[e] for e = -R..R around the target (index e + R): the frame pressed, its count, the plan's window (frames whose count >= K) */
+  function pressRead(counts, R, K, off) {
+    const e = Math.max(-R, Math.min(R, Math.round(off))), got = counts[e + R];
+    let lo = 0, hi = 0; while (lo - 1 >= -R && counts[lo - 1 + R] >= K) lo--; while (hi + 1 <= R && counts[hi + 1 + R] >= K) hi++;
+    const inWin = counts[R] >= K && e >= lo && e <= hi;
+    return { e, got, lo, hi, inWin, clipped: Math.abs(Math.round(off)) > R };
+  }
+  const API = { countState, pressOff, pressRead };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
+  G.HCCOUNT = API;
+
+  /* ---------- the page ---------- */
+  const $ = id => document.getElementById(id), HC = () => G.__hc, P = () => G.__hcPage;
+  const slog = (e, d) => { const p = P(); if (p) p.slog(e, d); };
+  const R = 4;
+  const C = G.HCCNT = { read: null, seriesSeen: null };
+  function boss() { const h = HC(); return h ? h.hcBoss() : ''; }
+  function locked(id) { const L = G.HCX && G.HCX[id]; return !!(L && L.cands && L.cands.length) || (id === 'fb2' && typeof FB2 !== 'undefined' && FB2.t7); }
+  // the plan the beeps are for: Max's target, else Route test's plan (hc_live.js)
+  function planNow() {
+    const M = G.HCMAX; if (M && M.on && M.target && M.beeped === M.target.d) return { d: M.target.d, K: M.target.K, src: 'max' };
+    const pl = G.HCXL && G.HCXL.plan; if (pl && !pl.none && pl.g != null && pl.d != null) return { d: pl.d, K: pl.g, src: 'route' };
+    return null;
+  }
+  // the bounce counts on frames d - R .. d + R for the plan's states (Max: its rows, in its numbering; Route test: the boss's model)
+  function countsAround(pl) {
+    const id = boss(), M = G.HCMAX, out = [];
+    if (pl.src === 'max' && M && M.rows && M.rows.length) { const k0 = pl.d - (M.base - 2); let top = 0; M.w.forEach((w, i) => { if (w > M.w[top]) top = i; });
+      for (let e = -R; e <= R; e++) { const v = M.rows[top][k0 + e]; out.push(v === undefined ? null : v); } return out; }
+    const h = HC(), B = h && h.HC_BOSSES[id], S = B && B.states ? B.states() : null; if (!S || !S.length) return null;
+    const top = S.reduce((a, o) => ((o.w || 1) > (a.w || 1) ? o : a), S[0]);
+    for (let e = -R; e <= R; e++) { try { out.push(B.bounces(top, pl.d + e)); } catch (x) { out.push(null); } } return out;
+  }
+  G.hcOnPress = function (pr) {
+    const pl = C.plan || planNow(); if (!pl) { C.read = { pr, none: true }; return; }
+    const off = pressOff(pr.err, pr.bias), counts = countsAround(pl);
+    const r = counts && counts.every(v => v != null) ? pressRead(counts, R, pl.K, off) : null;
+    C.read = { pr, pl, off, r, counts };
+    slog('hcPressRead', { boss: pr.boss, d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r ? r.got : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false });
+  };
+  function css() {
+    if ($('hc-count-css')) return; const st = document.createElement('style'); st.id = 'hc-count-css';
+    st.textContent = '#hc-count { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; min-height: 92px; margin: 8px 0 6px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); background: color-mix(in srgb, var(--ink) 5%, transparent); }\n'
+      + '#hc-count.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }\n'
+      + '#hc-count.now { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, transparent); }\n'
+      + '#hc-count .big { font-family: var(--display); font-variant-numeric: tabular-nums; font-weight: 700; font-size: clamp(2.6rem, 11vw, 4.2rem); line-height: 1; min-width: 3.3ch; text-align: right; color: var(--ink); }\n'
+      + '#hc-count.on .big { color: var(--gold); } #hc-count.now .big { color: var(--good); } #hc-count.off .big { color: var(--muted); font-size: clamp(1.4rem, 5vw, 1.9rem); }\n'
+      + '#hc-count .beats { display: flex; gap: 10px; align-items: center; margin: 2px 0 4px; }\n'
+      + '#hc-count .beats i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--gold); display: inline-block; }\n'
+      + '#hc-count .beats i.last { width: 28px; height: 28px; } #hc-count .beats i.done { background: var(--gold); }\n'
+      + '#hc-count .l1 { font-weight: 700; font-size: 1.05rem; } #hc-count .l2 { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }\n'
+      + '#hc-count .rd { grid-column: 1 / -1; font-size: .95rem; font-variant-numeric: tabular-nums; } #hc-count .rd b.bad { color: var(--warn); } #hc-count .rd b.ok { color: var(--good); }\n'
+      + '@media (max-width: 520px) { #hc-count { grid-template-columns: 1fr; } #hc-count .big { text-align: left; } }\n';
+    document.head.appendChild(st);
+  }
+  function el() {
+    let e = $('hc-count'); if (e) return e;
+    const strip = $('strip'); const wrap = strip ? strip.closest('.strip-wrap') : null; if (!wrap) return null;
+    css(); e = document.createElement('div'); e.id = 'hc-count'; e.className = 'off'; e.setAttribute('role', 'timer'); e.setAttribute('aria-live', 'off');
+    e.innerHTML = '<div class="big" id="hc-count-big">–</div><div><div class="beats" id="hc-count-beats"></div><div class="l1" id="hc-count-l1"></div><div class="l2" id="hc-count-l2"></div></div><div class="rd" id="hc-count-rd"></div>';
+    wrap.parentNode.insertBefore(e, wrap); return e;
+  }
+  const set = (id, h) => { const x = $(id); if (x && x.__h !== h) { x.innerHTML = h; x.__h = h; } };
+  const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function readHtml() {
+    const c = C.read; if (!c) return '';
+    if (c.none) return 'Last press: ' + Math.abs(c.pr.err).toFixed(1) + ' frames ' + (c.pr.err >= 0 ? 'after' : 'before') + ' the last beep (no plan to compare).';
+    const lateTxt = Math.abs(c.off) < 0.5 ? 'on time (' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + ' frames)' : Math.abs(c.off).toFixed(1) + ' frames ' + (c.off > 0 ? 'late' : 'early');
+    let s = 'Last press: <b class="' + (Math.abs(c.off) < 1.5 ? 'ok' : 'bad') + '">' + lateTxt + '</b> for ' + c.pl.K + '+ on frame ' + c.pl.d;
+    if (c.r) { const w = c.r.lo === c.r.hi ? 'frame ' + (c.pl.d + c.r.lo) + ' only' : 'frames ' + (c.pl.d + c.r.lo) + '..' + (c.pl.d + c.r.hi);
+      s += ' → frame ' + (c.pl.d + c.r.e) + (c.r.clipped ? ' (or further)' : '') + ': <b class="' + (c.r.got >= c.pl.K ? 'ok' : 'bad') + '">' + c.r.got + '</b> on the lock' + ' · ' + c.pl.K + '+ window ' + w + ' · ' + (c.r.inWin ? 'inside it' : 'outside it'); }
+    if (c.pr.outlier === true) s += ' <small>(far from your usual timing: not learned)</small>';
+    const hp = HC() && HC().hcHp(); if (hp === Infinity) s += ' <small>· Enemy HP left is not set: a kill ends the bounce early.</small>';
+    return s;
+  }
+  function tick() {
+    const e = el(); if (!e) return;
+    const id = boss(), now = performance.now(), S = G.__hcBeepSeries || null, cs = countState(S, now);
+    if (S && S !== C.seriesSeen) { C.seriesSeen = S; C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null }); }
+    let cls, big, beats = '', l1, l2;
+    if (cs && !cs.over) {
+      cls = cs.left <= 0.05 ? 'now' : 'on'; big = cs.left > 0 ? cs.left.toFixed(1) : 'A';
+      beats = cs.beats.map((t, i) => '<i class="' + (i === cs.beats.length - 1 ? 'last ' : '') + (i < cs.done ? 'done' : '') + '"></i>').join('');
+      const pl = C.plan; l1 = (cls === 'now' ? 'PRESS A' : 'Press A on the last beep') + (pl ? ' · ' + pl.K + '+ on frame ' + pl.d : '');
+      l2 = 'Beat ' + Math.min(cs.done, cs.beats.length) + ' of ' + cs.beats.length + ' · ' + (S.g / 1000).toFixed(2) + ' s apart · the same schedule as the beeps';
+    } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';
+      // v17 (12-12 13:06 phase 2: "no lock, 4 cap, 2 charges"): Bowser's aura read locked, the plain Super Charge read did not - say so here
+      const A = G.__hcAura && G.__hcAura.st; if (A && A.msg && /aura is up/.test(A.msg) && (id === 'fb2' || id === 'fb2c') && performance.now() - A.t < 120000) { big = 'NO PLAN'; l1 = 'Bowser\'s aura is up: no bounce can be planned now.'; l2 = 'Do not bounce on a guess: the cap is luck. See the status.'; } }
+    else { const M = G.HCMAX, T = M && M.on ? M.target : null; cls = 'off'; big = 'LOCKED';
+      l1 = T ? 'Next: ' + T.K + '+ in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : 'Waiting for the plan.';
+      l2 = 'The countdown starts with the beeps (about 4 s before the press).'; }
+    if (e.className !== cls) e.className = cls;
+    set('hc-count-big', big); set('hc-count-beats', beats); set('hc-count-l1', l1); set('hc-count-l2', l2); set('hc-count-rd', readHtml());
+  }
+  function reset() { C.read = null; C.plan = null; G.__hcBeepSeries = null; }
+  /* v17: each saved log says what it is: top-level tool / boss / mode (+ every boss used this session), the boss in the file name
+   * (HighCaps-v17-<boss>-<time>.json: build_hc.py hooks the engine's log writer), and an 'attempt' event at each new fight / lock */
+  const BOSS_NAME = { blooper: 'blooper', laki: 'laki', fb2c: 'final-bowser-p2', fb2: 'final-bowser-p2-sc' };
+  const used = [];
+  const bossName = id => BOSS_NAME[id] || id || 'none';
+  function noteBoss(id) { const n = bossName(id); const i = used.indexOf(n); if (i >= 0) used.splice(i, 1); used.push(n); }
+  G.__hcLogMeta = () => { const id = boss(), h = HC(); noteBoss(id); return { boss: bossName(id), mode: h && h.hcMode ? h.hcMode() : null, bosses: used.slice() }; };
+  // HighCaps-v17-<boss>-<date>_<time>.json (local time, as OBS names its clips)
+  G.__hcLogName = d => { const z = n => String(n).padStart(2, '0'); return 'HighCaps-' + (G.__hcVersion || 'v') + '-' + bossName(boss()) + '-' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '_' + z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds()) + '.json'; };
+  function attempt(why, extra) { const id = boss(), h = HC(); noteBoss(id); slog('attempt', Object.assign({ boss: bossName(id), mode: h && h.hcMode ? h.hcMode() : null, why }, extra || {})); }
+  { const o = G.hcxSetLock; if (typeof o === 'function') G.hcxSetLock = function (id, lock) { const was = G.HCX && G.HCX[id]; const r = o.apply(this, arguments); if (lock && !was) attempt('lock', { lockBoss: bossName(id), states: lock.cands ? lock.cands.length : null }); return r; }; }
+  if (typeof document !== 'undefined') setTimeout(function wire() {
+    if (!G.__hc || !G.__hcPage || !$('strip')) return setTimeout(wire, 200);
+    const rs = $('hc-reset'); if (rs) rs.addEventListener('click', reset);
+    const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { reset(); attempt('boss'); });
+    attempt('open');
+    const loop = () => { try { tick(); } catch (x) {} (G.requestAnimationFrame || (f => setTimeout(f, 33)))(loop); }; loop();
+    setInterval(() => { try { tick(); } catch (x) {} }, 100);     // (a hidden tab stops requestAnimationFrame)
+  }, 0);
+})(typeof window !== 'undefined' ? window : globalThis);

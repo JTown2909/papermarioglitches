@@ -15,24 +15,50 @@
    * bar hide is read (V.hudGone); it comes HC_PRESS_LAT ms after the beep's target time on an on-time press (fitted on those two:
    * 297 / 306 ms at +1.4 / +1.7 frames). The mean of the last 8 errors (each clipped to +-3) moves the beeps earlier. */
   const HC_PRESS_LAT = 250, PB_KEY = 'hc-pressbias-v1', PB_SEED = [1.4, 1.7, 0.96];     // + 12-09 14:35 (bar hide 282 ms after the beep target: +0.96; pressed 153 for 154 with the 1.55 offset)
-  const pbLoad = () => { try { const a = JSON.parse(localStorage.getItem(PB_KEY) || 'null'); return Array.isArray(a) ? a : PB_SEED.slice(); } catch (e) { return PB_SEED.slice(); } };
-  const pbBias = () => { if (G.__hcNoPressBias) return 0; const a = pbLoad().slice(-8); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; };
+  /* v17 (12-12 console, Lakilester 12:50 / 12:51 / 12:53: hcPress +10.8 / +9.03 / +8.65 frames, which pulled the one shared offset from
+   * 1.14 to 1.92 and so moved every later Blooper beep ~0.8 frame early):
+   *  - the bar hide is read later in Lakilester's arena: on the 12:51 video the target screen's name tag goes 314 ms before the page's
+   *    barHide there, 169 ms at Blooper (12:44 video) - the HUD slides off over the bright flowers instead of vanishing over the dark
+   *    wall - so Lakilester's latency is 250 + 145 = 395 ms (HC_PRESS_LAT_BOSS); the three Laki presses read +4.5 / +2.7 / +2.3 then
+   *  - each boss learns its own offset (hc-pressbias-v2-<boss>, seeded from v1's entries that were not clipped at +-3)
+   *  - an outlier (|err| > 4, or > 3 from the boss's median once it has 3) is logged but not learned, unless the last 3 outliers agree
+   *    (same side, within 2 frames: a real change in the runner's timing), then they are learned together */
+  const HC_PRESS_LAT_BOSS = { blooper: 250, laki: 395, fb2c: 250, fb2: 250 }, PB_V2 = 'hc-pressbias-v2-', PB_OUT = 'hc-pressout-v2-';
+  const bossId = b => b || (typeof document !== 'undefined' && document.getElementById('hc-boss') ? document.getElementById('hc-boss').value : (G.__hcBossForBias || 'blooper'));
+  const lsGet = k => { try { const a = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(a) ? a : null; } catch (e) { return null; } };
+  const lsSet = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) {} };
+  const pbLoad = b => { const a = lsGet(PB_V2 + bossId(b)); if (a) return a; const v1 = lsGet(PB_KEY); const s = v1 ? v1.filter(x => Math.abs(x) < 2.999) : null; return s && s.length ? s : PB_SEED.slice(); };
+  const pbBias = b => { if (G.__hcNoPressBias) return 0; const a = pbLoad(b).slice(-8); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; };
+  const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
   G.hcPressBias = pbBias;
-  G.hcPressErr = (hideT, tBeep, rate) => ((hideT - tBeep) - HC_PRESS_LAT) / (rate || 33.43);
-  G.hcPressLearn = err => { const a = pbLoad(); a.push(Math.max(-3, Math.min(3, err))); try { localStorage.setItem(PB_KEY, JSON.stringify(a.slice(-8))); } catch (e) {} return pbBias(); };
-  const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - pbBias()) * HCX[id].rate : 0) });
+  G.hcPressLat = b => HC_PRESS_LAT_BOSS[bossId(b)] || HC_PRESS_LAT;
+  G.hcPressErr = (hideT, tBeep, rate, b) => ((hideT - tBeep) - G.hcPressLat(b)) / (rate || 33.43);
+  /* -> the boss's offset after this press; G.hcPressLastOutlier says whether this one was left out */
+  G.hcPressLearn = (err, b) => {
+    const id = bossId(b), a = pbLoad(id), out = lsGet(PB_OUT + id) || [];
+    const isOut = Math.abs(err) > 4 || (a.length >= 3 && Math.abs(err - median(a.slice(-8))) > 3);
+    G.hcPressLastOutlier = isOut;
+    if (!isOut) { a.push(Math.max(-3, Math.min(3, err))); lsSet(PB_OUT + id, []); }
+    else { out.push(err); const o3 = out.slice(-3);
+      if (o3.length === 3 && o3.every(x => Math.sign(x) === Math.sign(o3[0])) && Math.max(...o3) - Math.min(...o3) <= 2) { o3.forEach(x => a.push(Math.max(-4, Math.min(4, x)))); lsSet(PB_OUT + id, []); G.hcPressLastOutlier = 'learned'; }
+      else lsSet(PB_OUT + id, out.slice(-3)); }
+    lsSet(PB_V2 + id, a.slice(-8)); return pbBias(id);
+  };
+  const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - pbBias(id)) * HCX[id].rate : 0) });
   // watch the beeps and the following bar hide (page only)
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__hcPbWatch) {
     window.__hcPbWatch = true; let last = null, hide0 = 0;
     const wrap = () => { const P = window.__hcPage; if (!P || P.__pbWrapped || typeof P.playBeeps !== 'function') return; const pb0 = P.playBeeps; P.__pbWrapped = true; window.__hcPbWrapped = true;     // (High Caps' beeps all go through __hcPage)
-      P.playBeeps = function (t) { const r = pb0.apply(this, arguments); if (r !== false && typeof t === 'number') last = { t, rate: (HCX.blooper || HCX.laki || {}).rate || 33.43 }; return r; }; };
+      P.playBeeps = function (t) { const r = pb0.apply(this, arguments); if (r !== false && typeof t === 'number') { const id = bossId(); last = { t, rate: (HCX[id] || HCX.blooper || HCX.laki || {}).rate || 33.43, boss: id, bias: pbBias(id) }; } return r; }; };
     // v258 console 12-09 14:35: no hcPress line was ever logged - the page's V and slog live in the page script's own scope, not on the
     // window, so `typeof V` was 'undefined' here and nothing was learned; read them through window.__tot / __hcPage
     const PV = () => (window.__tot && window.__tot.V) || null;
     const plog = (e, d) => { const P = window.__hcPage; if (P && typeof P.slog === 'function') P.slog(e, d); else if (window.__tot && window.__tot.v106) window.__tot.v106.SLOG.push(Object.assign({ t: Math.round(performance.now()), ev: e }, d)); };
     setInterval(() => { try { wrap(); const V = PV(); if (!V || !V.hudGone || V.hudGone === hide0) return; hide0 = V.hudGone; if (!last || !(V.hudWasUp > 600)) return;
-      const dt = V.hudGone - last.t; if (dt < -400 || dt > 1500) return; const err = G.hcPressErr(V.hudGone, last.t, last.rate), b0 = pbBias(), b1 = G.hcPressLearn(err); last = null;
-      plog('hcPress', { err: +err.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2), dt: Math.round(dt) }); } catch (e) {} }, 50);
+      const dt = V.hudGone - last.t; if (dt < -400 || dt > 1500) return; const id = last.boss, err = G.hcPressErr(V.hudGone, last.t, last.rate, id), b0 = pbBias(id), b1 = G.hcPressLearn(err, id), lt = last; last = null;
+      G.__hcLastPress = { at: V.hudGone, tBeep: lt.t, err, bias: lt.bias, boss: id, outlier: G.hcPressLastOutlier, rate: lt.rate };
+      if (typeof G.hcOnPress === 'function') G.hcOnPress(G.__hcLastPress);
+      plog('hcPress', { err: +err.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2), dt: Math.round(dt), boss: id, lat: G.hcPressLat(id), outlier: G.hcPressLastOutlier || false }); } catch (e) {} }, 50);
   }
   const laki = Object.assign({ name: 'Lakilester', supported: true, live: true,
     states: () => (HCX.laki ? HCX.laki.cands : []),

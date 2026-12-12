@@ -74,7 +74,7 @@ ok(ev('blChNext').length === 1 && ev('blChNext')[0].anchor === 929, '1. the coin
     o.cancelOnLost = calls.cancel > c0; o.lostLog = window.__tot.v106.SLOG.some(e => e.ev === 'hcMaxLost'); o.lostLine = $('hc-max-out').textContent;
     P.playBeeps = pb; P.cancelBeeps = cb; return o; });
   console.log('   page: ' + JSON.stringify(r));
-  ok(r.ver === 'v16' && r.headerFirst, '2. the header (High Caps v16) comes before the Hit Line');
+  ok(/^v1[6-9]$/.test(r.ver) && r.headerFirst, '2. the header (High Caps ' + r.ver + ') comes before the Hit Line');
   ok(r.tables === 1 && r.rows[0] === 8 && r.rows[r.rows.length - 1] === 24, '2. the right column is one table, Blooper caps 8+ .. 24+ (median wait up to a day)');
   ok(r.sizes.length === 1, '2. the table and the column keep their size while the scan and the clock run: ' + r.sizes.join(' '));
   ok(r.next.filter(x => /^\d+:\d\d · \d+%$/.test(x)).length >= 8, '2. the Next column shows the soonest frame per cap and its chance: ' + r.next.join(' | '));

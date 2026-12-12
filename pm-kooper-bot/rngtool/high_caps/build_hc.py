@@ -32,9 +32,10 @@ ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidd
     '#hc-side table { width: 100%; }\n'
     '#hc-top { display: none !important; }\n'
     '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) !important; } #hc-side { position: static; max-height: none; } }\n')
-# High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "High Caps vN"
+# High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "HighCaps vN" (v17: the
+# runner wants the tool name first, no space; logs before v17 say "High Caps vN")
 assert t.count("const VERSION = 'v") == 1
-t = t.replace("const VERSION = 'v", "const VERSION = 'High Caps ' + HC_VERSION;   // High Caps (build_hc.py); the timer's own, unused here:\nconst TOT_VERSION = 'v", 1)
+t = t.replace("const VERSION = 'v", "const VERSION = 'HighCaps ' + HC_VERSION;   // High Caps (build_hc.py); the timer's own, unused here:\nconst TOT_VERSION = 'v", 1)
 assert t.count("{ const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }") == 1
 t = t.replace("{ const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }", "{ const e = document.getElementById('ver'); if (e) { e.textContent = HC_VERSION; e.title = 'High Caps version'; } }", 1)
 # the Hit Line (the timeline strip) right under the header (hc16; hc14-hc15 put it above the header), then the High Caps panel
@@ -75,9 +76,21 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          + '(function () { ' + rd('powerbounce', 'blmodel.js').replace("'use strict';", '') + '\nwindow.blBounces = blBounces; window.blPAtLeast = blPAtLeast; })();\n'
          + '(function () { ' + rd('powerbounce', 'fb2model.js').replace("'use strict';", '') + '\nwindow.fb2mBounces = fb2Bounces; window.fb2mLightAt = lightAt; })();\n'
          + rd('high_caps', 'hc_boots.js') + '\n' + rd('high_caps', 'hc_ext.js') + '\n' + rd('high_caps', 'hc_live.js') + '\n' + rd('high_caps', 'laki_route.js') + '\n'
-         + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'laki_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_fb2sc.js') + '\n' + 'window.HCSC_WORKER_SRC = ' + json.dumps(rd('charge_live', 'nbg_model.js') + '\n' + rd('high_caps', 'hc_fb2sc.js')) + ';\n' + rd('high_caps', 'hc_fb2sc_page.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_route.js')
+         + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'laki_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_fb2sc.js') + '\n' + 'window.HCSC_WORKER_SRC = ' + json.dumps(rd('charge_live', 'nbg_model.js') + '\n' + rd('high_caps', 'hc_fb2sc.js')) + ';\n' + rd('high_caps', 'hc_fb2sc_page.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_count.js') + '\n' + rd('high_caps', 'hc_route.js')
          + '\n' + rd('high_caps', 'hc_strip.js')
          + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
+# v17: the saved log says what it is (hc_count.js __hcLogMeta / __hcLogName), High Caps build only: "tool": "HighCaps" as the first key,
+# boss / mode / bosses after "page", the file named HighCaps-v17-<boss>-<date>_<time>.json. Anchored on the log writer's line (the one
+# with events: SLOG) so a change elsewhere in that line (e.g. ChargeTime's own "tool") does not break it
+import re
+i = hc.index('events: SLOG, chargeCaptures'); a = hc.rindex('\n', 0, i) + 1; b = hc.index('\n', i); line = hc[a:b]
+assert line.count('JSON.stringify({') == 1 and line.count('page: VERSION,') == 1, 'log writer anchor'
+line = re.sub(r"tool: '[A-Za-z ]*', ?", '', line)
+line = line.replace('JSON.stringify({', "JSON.stringify({ tool: 'HighCaps',", 1).replace('page: VERSION,', 'page: VERSION, ...(window.__hcLogMeta ? window.__hcLogMeta() : {}),', 1)
+hc = hc[:a] + line + hc[b:]
+LF = 'function logFileName(d) {'
+assert hc.count(LF) == 1, 'log name anchor'
+hc = hc.replace(LF, LF + ' if (window.__hcLogName) return window.__hcLogName(d);', 1)
 assert '</script' not in extra
 hc = hc.rstrip(); assert hc.endswith('</script>')
 extra += "\n{ const r = document.getElementById('reset'), h = document.getElementById('hc-reset'); if (r && h) r.addEventListener('click', () => h.click()); }     // the timer's Reset seed also resets the High Caps read\n"

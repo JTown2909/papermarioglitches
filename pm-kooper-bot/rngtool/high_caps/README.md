@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v16'`; hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v17'`; v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -822,3 +822,81 @@ greyed out and not clickable. Fixed column widths, tabular numerals, 24 px rows:
 size and an opened Facts stays open. Above it, two fixed lines (`#hc-max-out`): the target (`Target 21+ in 0:33 · 42% spread · 100%
 perfect`, BEEPING when the beeps are on) and the aim / scan state (Route test: the plan, or what to do).
 
+
+## v17 (12-12 console runs: Blooper 12:44 / 12:48, Lakilester 12:49 / 12:51 / 12:53 / 12:54)
+Fixture `fixtures/console_1212_hc17.json` (numbers from the six logs), test `test_high_caps_hc17.js`.
+
+**Countdown** (`hc_count.js`; the runner: "high caps does not have a countdown yet. only the audio beeps"). A big countdown in the Hit
+Line, above the strip: seconds to the press, one dot per beep (the last one bigger) lighting as each sounds, "PRESS A" at the press,
+the cap and frame. One schedule: `__hcPage.playBeeps` (hc_core.js) records the series it scheduled (`window.__hcBeepSeries`: the press
+time with the Beep offset and the boss's press offset already in it, the engine's beep count and gap) and `cancelBeeps` clears it; the
+countdown only reads that, so it shows exactly what plays (the test checks it on all 8 beeped plans of the 12-12 logs). No series:
+NOT LOCKED (no seed for the boss) or LOCKED with the next target's ETA - never a number of its own. Reset / a boss change clear it;
+at phone width it stacks.
+
+**After the press**: the readout under the countdown: frames late / early against the plan (the bar hide's error minus the offset the
+beeps were moved by), the frame that is, its count on the lock (Max: its rows; Route test: the boss's model), and the plan's window
+(frames around the target that give the cap) - inside or outside. Logged as `hcPressRead`. It stays until the next series.
+
+**Press offset** (`hc_ext.js`). The Lakilester presses read +10.8 / +9.03 / +8.65 and pulled the one shared offset from 1.14 to 1.92
+(every later beep earlier). On the 12:51 video the target screen's name tag goes 314 ms before the page's barHide there, 169 ms at
+Blooper (12:44 video): over the bright flowers the HUD slides off before the hide is read. Lakilester's latency is now 395 ms (250 at
+Blooper): those presses read +6.5 / +4.7 / +4.3 frames after the beep (+3.2 / +1.2 / +0.6 after the bias). Each boss learns its own
+offset (`hc-pressbias-v2-<boss>`, seeded from v1 without the clipped +3s); |err| > 4, or > 3 from the boss's median, is an outlier,
+logged and not learned, unless the last three outliers agree (same side, within 2 frames). Not checked: whether Lakilester's model
+frame d and Blooper's (blmodel d = the logged A frame + 2) put the A press at the same place relative to the beep - if not, Lakilester's
+beeps are off by that constant; the Laki readouts will show it.
+
+**12:48 Blooper 11 (planned 19).** Rebuilt from the log (the read's anchor 6741 on the Charge's stream 29b1262c, the last shine at
+298615 ms, the beep): the beeped frame is 89 frames after that shine and gives **19 with first hit 4**, the plan. The bounce did 1, 1,
+... (video): the Super Charge was used by the 20-cap bounce, and the page still had first hit 4. With first hit 1 (6 stars a hit, not
+8) frame 89 gives **11**, and the press (+0.9 frames, frame 90) also 11. So the 11 was the stale first-hit damage, not the timing. Fix
+(`bl_charge.js`): the coin hidden after a lock (the bounce) sets First-hit damage back to the Boots' (`blDmgAfterBounce`); a new
+Charge read sets it again. The 12:44 20: frame 77 after the 916 shine gives 20, pressed on time (err 1.13, offset 1.14).
+`beepsCancelled n 3` before each new series was the last series' three already-played beeps (shared/beeps.js keeps them listed);
+Max now cancels only a series still to come. `pS 0.434` is not stale: with one state the soonest frame of a cap is usually one
+where only that frame and one rare neighbour reach it: the press spread's weight of the exact frame (~38%) plus that neighbour's (~5%), 43%. It is the chance with the spread, not a page fault - a 43% target misses more often than not.
+
+**Blooper's attack** (the runner: "blooper has 2 attacks, ink, and body slam. that can pinpoint the seed down further"). Decomp
+(pmret/papermario `src/battle/area/tik2/actor/blooper.c` `EVS_TakeTurn`; the JP ROM has the same script at 0x61357C: GetStatusFlags,
+IfNotFlag SHRINK, `RandInt(100, LVar0)`, `IfLt(LVar0, 50)` SpinDrop else InkBlast): one draw at the start of its turn, `rand_int(100)`
+= `rand_int_internal(1009) / 10` (`src/43F0.c`), body slam when < 50 (the new seed < 2126201500: 49.5%), else ink; shrunk: always body
+slam. No other draw before it in its turn; the attacks' own draws (ink effect, the hit's stars) come after. Super Blooper
+(`super_blooper.c`) has its own rules; not this fight.
+On the page: **Ink (I) / Body slam (B)** buttons under the Blooper settings; each tap is logged (`blAttack`) and checks the places
+held (turn 2's or the re-find's): a place stays if any place its choice draw could be at (after the rays and the partner's turn,
+at least 40 draws before the place, not after the tap's frame) gives that attack; an attack that fits none of the places is ignored
+(warned, nothing dropped). **Measured: no narrowing.** On the 12:44 log (ink, video 14.5 s) it rules out 0 of the 514 places of the 8
+logged re-finds (body slam would also have ruled out 0): the choice draw's place is only known to a window of ~100 places (it
+depends on the runner's menu time and the partner's turn), and one 50/50 bit over W places rules a wrong place out with chance
+0.5^W (W = 1: 50%, 2: 26%, 4: 8%, 8+: 0%). It would need the frame of Blooper's turn start to within a frame or two (not visible to the
+page), or per-attack draw counts (emulator) to narrow the turn-2 window. The taps are logged with the places for that.
+
+**Lakilester** (`hc_live.js`, `laki_charge.js`).
+- 12:50 and 12:53: the one held state was dropped on flower misses and the next search found the same stream again (257 at F 243 and
+  318 at F 294; 444 at F 405 and 944 at F 831 - each 7/6 steps a frame apart): the misses were the reads. The last state is now kept
+  (doubtful, `hcxLakiKeepLast`) and the new flowers are searched again (replace if they find states); it goes after 7 misses in a row.
+  A coin shine on its predicted frame (within 1.5) clears its misses (`hcxLakiConfirm`).
+- 12:54 / 12:55: after the bounce the Super Charge read kept searching turn 2's window (35 + (F - 48) * 7 / 6 +- 26 steps), which
+  cannot hold a later turn: ~20 tries over 30 s, 0 every time. Now the last held state is an anchor (seed, frame, page time) and the new
+  flowers are searched from it first (`hcxLakiAnchor`): every place from 1 step a frame to the idle model's place + 900 (the bounce,
+  Lakilester's attack, the partner), each coin phase, from 4 flowers (Flowers only needed 8). Synthetic (laki_model): 6 of 6 re-found
+  after 80-380 extra draws, 20-45 s later, in <= 40 ms.
+- 9-11 frame press errors: mostly the bar-hide latency (above); the video puts the presses ~3-5 frames after the beep.
+- The battle background of the 12:49 run is not the usual one (the runner); the flower checks there missed as in the other runs.
+
+**12-12 13:06 Final Bowser phase 2 ("no lock, 4 cap, 2 charges").** Log 13:07:14 (the part before was erased) and video. The phase 2
+coin + lightning read never searched (no `hcFb2Search`: the coin was hidden by actions before ~43 bits, and it assumes Mario not
+charged). The Super Charge read (Charge Time's `fb2` profile) found no seed (`chargeNoLock`, compact redo score 1779); the aura check
+(`hcAuraRead`, the phase 1 profile with the Star Rod aura's per-frame draws) **locked** (76a7fb7a, ratio 2.15): Bowser's blue aura was up
+(the video: blue flames on his back the whole time). High Caps' phase 2 models have no aura, so there was no plan and no beeps; the
+bounce at 1412.6 s was unplanned and the 4 was luck. "2 charges": the bounce's first hit showed 6 (Ultra Boots 3, two Charges, Bowser's
+defence 2) - the First-hit damage setting must include both Charges (the star count per hit, 10 at 5+ damage, 8 at 3-4, depends on it);
+the page sets it for one Super Charge. Now: the countdown box says NO PLAN while that aura read is fresh, and the aura message says a
+bounce then is luck. Not done: a phase 2 bounce model with the aura's draws (needs the emulator).
+
+**What a saved log is.** The log's first key is `"tool": "HighCaps"`, `"page"` is `"HighCaps v17"` (tool name first, no space; logs
+before v17 say `"High Caps vNN"`), then `"boss"` (blooper / laki / final-bowser-p2 / final-bowser-p2-sc), `"mode"` and `"bosses"` (every
+boss used in the session, the last one last); an `attempt` event at the page start, each boss change and each new lock. The file is
+`HighCaps-v17-<boss>-<date>_<time>.json`. `build_hc.py` hooks the engine's log writer on its `events: SLOG` line and `logFileName`
+(High Caps build only).

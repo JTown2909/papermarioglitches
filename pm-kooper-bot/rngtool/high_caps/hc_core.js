@@ -106,7 +106,7 @@ function hcOnReadKept(cap) {
       slog('hcAuraRead', { state: r.state, seed: b.seed || null, score: b.score || null, ratio: b.ratio || null, ms: r.ms || null });
       HC_AURA.t = performance.now();
       HC_AURA.msg = r.state === 'locked'
-        ? 'Bowser\'s blue Star Rod aura is up: it uses random numbers every frame, so this Super Charge only reads with the aura counted (seed ' + b.seed + '), and High Caps cannot plan a bounce with the aura up. Remove it first (Peach Beam), then Charge again, or use "coin + lightning" after the Peach Beam.'
+        ? 'Bowser\'s blue Star Rod aura is up: it uses random numbers every frame, so this Super Charge only reads with the aura counted (seed ' + b.seed + '), and High Caps cannot plan a bounce with the aura up (its phase 2 models have no aura): no plan, no beeps - a bounce now is luck. Remove it first (Peach Beam), or wait until it is gone, then Charge again, or use "coin + lightning" with no aura.'
         : 'The Super Charge did not lock (not the aura either). Try again, or use "coin + lightning" with Mario not charged.';
       hcShow();
     }, 300);
@@ -142,7 +142,9 @@ function hcGameBox() { const [SX, OX, SY, OY] = chgMap(); return { x: OX / 1280,
 const HC_SCV = typeof document !== 'undefined' ? document.createElement('canvas') : null;
 function hcSample(b, w, h) { if (!HC_SCV) return sample(b, w, h); if (HC_SCV.width !== w) HC_SCV.width = w; if (HC_SCV.height !== h) HC_SCV.height = h;
   const c = HC_SCV.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, w, h); c.drawImage(V.src || V.video, ...region(b), 0, 0, w, h); return c.getImageData(0, 0, w, h).data; }
-if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => hcSample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => playBeeps(t, n, g), cancelBeeps: o => cancelBeeps(o),
+if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => hcSample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => { n = n || nBeeps(); g = g || num('gapms'); const r = playBeeps(t, n, g);     // v17: the series the beeps play is the one the countdown shows (hc_count.js): one schedule, both read it
+    if (r !== false) window.__hcBeepSeries = { tPress: t, n, g, t1: t - (n - 1) * g, made: performance.now() }; return r; },
+  cancelBeeps: o => { const r = cancelBeeps(o); if (r !== false) window.__hcBeepSeries = null; return r; },
   slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn, consoleRate: () => consoleRate(),
   boltOnset: (kind, F) => (typeof fbbOnset === 'function' ? fbbOnset(kind, F) : false) };
 /* the page engine's phase 2 T7 plan, overridden for High Caps' Super Charge read (charge_live/fb2_live.js: window.__fb2Override) */

@@ -33,6 +33,7 @@
   const show = () => { if (G.__hc && G.__hc.hcShow) G.__hc.hcShow(); };
   const core = () => G.__hcBlCore || null;
   function resetCh(why, keepReader) {
+    BLX.attacks = []; BLX.attMsg = '';
     BLX.ch = null; BLX.lk = null; BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.anchor = null; BLX.fails = 0; BLX.ph = null; BLX.after = false; BLX.lkLo = null; BLX.lkTaps = 0; BLX.qOff = null; BLX.hid0 = null; BLX.msg = why || '';
     if (keepReader) return; const c = core(); if (c) { const C = c.CHG(); if (C.prof && C.prof.id === 'bl' && C.state !== 'idle') c.reset('blooper ' + (why || 'reset')); }
   }
@@ -120,6 +121,10 @@
     const r = blChargeResync(R, BLX.ch, BLX.taps, BLX.visFrom, BLX.ph === 'next' ? BLX.anchor : null);
     if (r.error) { restartTaps(t); return; }
     log('blChResync', { F: r.F, pattern: r.pattern, n: r.seeds.length, ns: r.ns.slice(0, 8), ph: BLX.ph, lo: r.lo, hi: r.hi });
+    // v17: an attack seen this turn (the Ink / Body slam buttons) checks the places too; one that fits none is ignored
+    { const A = (BLX.attacks || []).filter(a => a.at > (BLX.ch.at || 0) - 1000 && a.at < t); const a = A[A.length - 1];
+      if (a && r.seeds.length > 1) { const f = blAttackFilter(BLX.ch.seed, r.ns, r.seeds, a.kind, a.F != null ? a.F : frameOf(BLX.ch, a.at));
+        if (!f.contra && f.removed) { log('blAttackCut', { kind: a.kind, from: r.ns.length, to: f.ns.length }); r.ns = f.ns; r.seeds = f.seeds; } else if (f.contra) log('blAttackContra', { kind: a.kind, n: r.ns.length }); } }
     if (!r.seeds.length) {
       BLX.fails = (BLX.fails || 0) + 1;
       if (BLX.fails >= BL_FAILS) return blChEnd('no fit', BLX.fails + ' re-finds in a row fit nothing on the Charge\'s stream (the fight moved on, or a new fight).');
@@ -168,6 +173,10 @@
   if (oBack) G.hcxCoinBack = function (ms) {
     if (chargeMode() && BLX.ch && (ms == null || ms >= 800)) {
       if (BLX.seeds || BLX.ph === 'next') {
+        if (BLX.seeds) {     // v17 (12-12 12:48 console: the next bounce was planned with the Super Charge's first hit 4; it did 1, 1, ...): the
+          // Charge is used up by the bounce, so the next one starts from the Boots' damage (a new Charge read sets it again)
+          const d = el('hc-dmg0'), v0 = G.hcStratDmg0 ? G.hcStratDmg0('blooper') - (BLX.chg === 'charge' ? BL_CHG_PLUS : BL_SUPER_PLUS) : 1, v = Math.max(1, v0);
+          if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); log('blDmgAfterBounce', { dmg0: v }); } }
         if (BLX.seeds) { BLX.msg = 'Coin hidden ' + (ms == null ? '' : (ms / 1000).toFixed(1) + ' s ') + 'after the lock (the bounce or another action): the next turn\'s coin finds the seed again from the lock on (or use Charge again).'; log('blChNext', { ms: ms == null ? null : Math.round(ms), anchor: BLX.anchor ? BLX.anchor.n : null }); }
         if (BLX.anchor) BLX.anchor.hide = true; BLX.ph = BLX.anchor ? 'next' : 't2'; BLX.lk = null; G.hcxSetLock('blooper', null);
       }
@@ -207,6 +216,56 @@
     }
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => resetCh('Reset.'));
     const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => resetCh(''));
+    if (!el('hc-blatt')) {     // v17: what Blooper did on its turn (one tap; keys I / B)
+      const box = document.createElement('div'); box.id = 'hc-blatt'; box.className = 'row'; box.style.cssText = 'gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px';
+      box.innerHTML = '<span class="note" style="font-weight:bold">Blooper attacked with:</span><button type="button" id="hc-blatt-ink" title="Key I">Ink (I)</button><button type="button" id="hc-blatt-slam" title="Key B">Body slam (B)</button><span class="note" id="hc-blatt-msg"></span>';
+      const st = el('hc-status'); if (st) st.parentNode.insertBefore(box, st);
+      el('hc-blatt-ink').addEventListener('click', () => blObserve('ink')); el('hc-blatt-slam').addEventListener('click', () => blObserve('slam'));
+      document.addEventListener('keydown', e => { if (bossNow() !== 'blooper' || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === 'i' || e.key === 'I') blObserve('ink'); else if (e.key === 'b' || e.key === 'B') blObserve('slam'); });
+      setInterval(() => { box.hidden = bossNow() !== 'blooper'; const m = el('hc-blatt-msg'); if (m && m.textContent !== (BLX.attMsg || '')) m.textContent = BLX.attMsg || ''; }, 300);
+    }
   }, 0);
-  G.__blCharge = { BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
+  /* v17: Blooper's attack (the runner: "blooper has 2 attacks, ink, and body slam. that can pinpoint the seed down further").
+   * Decomp (pmret/papermario src/battle/area/tik2/actor/blooper.c EVS_TakeTurn; JP ROM 0x61357C has the same script: GetStatusFlags,
+   * IfNotFlag SHRINK, Call RandInt(100, LVar0), IfLt(LVar0, 50) ExecWait SpinDrop, Else ExecWait InkBlast): ONE draw at the start of its
+   * turn, rand_int(100) = rand_int_internal(1009) / 10 (src/43F0.c: the new seed / floor(0xFFFFFFFF / 1010), redrawn if >= 1010), body
+   * slam (SpinDrop) when < 50 - the new seed below 500 * 4252403 = 2126201500, 49.5% - else ink (InkBlast). Shrunk: always body slam.
+   * No other draw in TakeTurn before it; the attacks' own draws (ink effect, the hit's stars) come after it.
+   * What it can tell the page: the attack is one bit about the stream place c of that draw. c is the place at Blooper's turn start, which
+   * the page does not see to the frame (it follows the partner's turn, the runner's menu time); every place c in the window it could
+   * be in gives ink or body slam about half the time, so a turn-2 place survives unless no place in its window fits - with a window of
+   * W places a wrong place is ruled out with chance 0.5^W. blAttackFilter applies it exactly (it never rules out the true place), and
+   * the page logs each observation with the places that fit, so the windows can be narrowed from real runs later. */
+  const BL_SLAM_MAX = 500 * Math.floor(0xFFFFFFFF / 1010), BL_REJ = 1010 * Math.floor(0xFFFFFFFF / 1010);
+  const blAttackAt = s => { s = s >>> 0; if (s >= BL_REJ) return null; return s < BL_SLAM_MAX ? 'slam' : 'ink'; };     // s = the seed after the draw
+  /* the window of places for the choice draw: after the rays (114) and the popup / partner's turn (>= 90 frames: steps), and before the
+   * candidate's place by at least the attack's own frames (>= 40), and not after the observation's frame (+ its coin draws, 40 spare) */
+  const BL_C_LO = 114 + 90, BL_C_GAP = 40;
+  function blAttackWindow(n, Fobs) { const hi = Fobs != null ? Math.min(n - BL_C_GAP, Fobs + Math.ceil(Fobs / 24) + 114 + 40) : n - BL_C_GAP; return [BL_C_LO, hi]; }
+  function blAttackFits(seed0, n, kind, Fobs) {
+    const [lo, hi] = blAttackWindow(n, Fobs); if (hi < lo) return { ok: true, w: 0 };     // no room to say anything: kept
+    let s = seed0 >>> 0; for (let i = 0; i <= lo; i++) s = (Math.imul(s, 0x5D588B65) + 1) >>> 0;
+    let fit = 0; for (let p = lo; p <= hi; p++) { if (blAttackAt(s) === kind) fit++; s = (Math.imul(s, 0x5D588B65) + 1) >>> 0; }
+    return { ok: fit > 0, w: hi - lo + 1, fit };
+  }
+  // the turn-2 places ns (and seeds) that the attack leaves; all ruled out -> the observation is ignored (contra)
+  function blAttackFilter(seed0, ns, seeds, kind, Fobs) {
+    const keep = [], keepS = []; ns.forEach((n, i) => { if (blAttackFits(seed0, n, kind, Fobs).ok) { keep.push(n); keepS.push(seeds[i]); } });
+    if (!keep.length) return { ns, seeds, removed: 0, contra: true };
+    return { ns: keep, seeds: keepS, removed: ns.length - keep.length, contra: false };
+  }
+  function blObserve(kind, t) {
+    const ch = BLX.ch; t = t != null ? t : nowMs();
+    const rec = { kind, at: Math.round(t) }; BLX.attacks = (BLX.attacks || []).concat([rec]).slice(-6);
+    if (!ch) { log('blAttack', { kind, ph: null, note: 'no Charge read' }); BLX.attMsg = 'Blooper used ' + (kind === 'ink' ? 'ink' : 'body slam') + ' (noted; no Charge read to check it against).'; show(); return rec; }
+    const Fobs = frameOf(ch, t); let before = null, after = null, contra = false;
+    if (BLX.cands && BLX.cands.r) { const r = BLX.cands.r, f = blAttackFilter(ch.seed, r.ns, r.seeds, kind, Fobs); before = r.ns.length; after = f.ns.length; contra = f.contra;
+      if (!f.contra && f.removed) BLX.cands.r = Object.assign({}, r, { ns: f.ns, seeds: f.seeds }); }
+    else if (BLX.seeds && BLX.lk) { const ok = blAttackFits(ch.seed, BLX.lk.n0, kind, Fobs).ok; before = 1; after = ok ? 1 : 0; contra = !ok; }
+    BLX.attMsg = 'Blooper used ' + (kind === 'ink' ? 'ink' : 'body slam') + ': ' + (before == null ? 'noted (no places held yet; it is checked against the next ones).' : contra ? 'it fits none of the ' + before + ' place' + (before > 1 ? 's' : '') + ' held - ignored (kept them all).' : (before - after) + ' of ' + before + ' place' + (before > 1 ? 's' : '') + ' ruled out, ' + after + ' left.');
+    rec.F = Fobs; rec.before = before; rec.after = after; rec.contra = contra;
+    log('blAttack', { kind, F: Fobs, ph: BLX.ph, before, after, contra, n: BLX.lk ? BLX.lk.n0 : null }); show(); return rec;
+  }
+  G.__blCharge = { blAttackAt, blAttackFits, blAttackFilter, blAttackWindow, blObserve, BL_SLAM_MAX, BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
 })(typeof window !== 'undefined' ? window : globalThis);
