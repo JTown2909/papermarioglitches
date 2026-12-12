@@ -5320,7 +5320,7 @@ Route-relevant ones (JP text; G = shaking glyphs on the page; F = frames for the
 
 | Message | Where / when | G | F | Ends | Emulator |
 |---|---|---|---|---|---|
-| `MSG_MGM_0000` "ゲッソーッ!" | Blooper intro, tik_01 / tik_02 (Electro) / tik_08 (Super), ShowMessageAtScreenPos(160,40) | 6 | 4 / 5 | A (hold) | 12 draws/frame; render read -> exact seed |
+| `MSG_MGM_0000` "ゲッソーッ!" | Blooper intro, tik_01 / tik_02 (Electro) / tik_08 (Super), ShowMessageAtScreenPos(160,40) | 6 | 4 / 4 | A (hold) | 12 draws/frame; render read -> exact seed |
 | `MSG_Menus_EnemyFirstStrike` "せんせいこうげきを うけた!" | **any encounter the enemy first-strikes** (not with Chill Out), banner during the battle-start fade | 13 | 2 / 3 | fixed ~40 frames | nok_13: 40 frames x 26 draws; render read -> exact seed |
 | `MSG_Menus_PlayerFirstStrike` / `PartnerFirstStrike` "せんせいこうげき せいこう!!" | any jump / hammer / partner first strike | 14 | 2 / 2 | fixed ~40 frames | same path (not run) |
 | `MSG_CH8_0082` Bowser "おおお...っ! カメックババよ!" | kkj_25, after Kammy turns the machine on, **right before Final Bowser phase 1** | 19 | 2 / 2 | A (hold) | 38 draws/frame |
@@ -5405,6 +5405,50 @@ textured rectangle with texture offset (`gMsgBGScrollAmtX`, `gMsgBGScrollAmtY`);
 0.375 texel) to them every frame, wrapping at 2048 (64 texels, ~171 frames). Fixed pattern, fixed diagonal drift, no `rand_int`:
 no seed information (only another frame clock).
 
+### 6. Per boss (`boss_shake.json`, `build_boss.py`)
+
+Every battle script that names a shaking message was found by the same grep over all of `src/` (battle areas included). Only four
+fights have shaking lines *inside* the battle: Goomba Bros, Koopa Bros (fake Bowser), the last Jr. Troopa and Peach vs Kammy.
+G = shaking glyphs on the page, F = frames for a unique seed (learnt layout / relative); "held" = the page waits for A.
+
+| Boss | Before the fight | During | After |
+|---|---|---|---|
+| Goomba Bros | - | `CH0_00C0` (13 G, F 2/3, held) / `CH0_00C1` (12 G): the survivor cries when his brother is beaten | `CH0_00C2` kmr_07 (14 G) |
+| Goomba King | `CH0_00D5` overheard scene (6 G, F 4); `CH0_00C6` speech, 3 pages (31/21/37 G, F 1/2); **`CH0_00CA` last line before the battle (16 G, F 2, held)** | - | `CH0_00D8` p3 (19 G), `CH0_00D9` (6 G, auto) |
+| Koopa Bros | - | **`CH1_0109`** fake Bowser tower collapses (14 G, F 2, held) | - |
+| Jr. Troopa ch5 (jan_00) | `CH5_0008` arrival (19 G, held); `CH5_000C` right before the battle (19 G, closes by itself) | - | - |
+| Jr. Troopa final (kpa_83) | **`CH8_005A`** (19 + 17 G, held, fixed screen position) | **`CH8_005E`** flying transform, p2 (15 G, held) | `CH8_0063` p4 (15 G) |
+| Tutankoopa | voice warnings `CH2_00DD`/`DE`/`DF`/`E0`/`E1` in isk_01/04/09/11/19 (18-47 G, held); **`CH2_00E3`** p5 right before the battle (16 G, held); `CH2_00E2` laugh is SizeJitter only (11 glyphs, 1 draw each, scale: not a clean read) | - | - |
+| Tubba Blubba | only chapter scenes: `CH3_00DE` dgb_00 voice (9 G), `CH3_00FA` Yakkey / `CH3_00FF` Parakarry in the bedroom chase (33 / 41 G) | - | - |
+| Big Lantern Ghost | `CH4_004E` laugh (23/20 G), `CH4_004F` (28 G), **`CH4_0050` last line (34 G, F 1/2, held)** | - | - |
+| General Guy | **`CH4_0064`** "とつげき~っ!" right before the battle (7 G, F 3/4, held) | - | - |
+| Putrid Piranhas (jan_15) | `CH5_00BB` idle laugh (9 G, F 3) | - | - |
+| Lava Piranha | `CH5_0102` (18 G), **`CH5_0103` 4 pages, all shake (21/22/37/19 G, held), then StartBossBattle** | - | - |
+| Fuzzipede | **`MAC_Port_009B`** (16 G, held) | - | - |
+| Lakilester | - | - | `CH6_00A8` Lakilulu (25 G, ~15 frames, not held) |
+| Crystal King | **`CH7_016B`** 3 pages (25/33/42 G, held) | - | - |
+| Duplighosts (Crystal Palace) | `CH7_0162` pra_19 copy puzzle, hitting the real partner (10 G) | - | - |
+| Koopatrol ambush (kpa_16) | `CH8_0018` (24 G), **`CH8_001A`** (23 + 9 G, held) | - | - |
+| Anti Guy squad (kpa_82) | `CH8_003F` only if the quiz is answered (no battle) | - | `CH8_0043` p3 (34 G) |
+| Duplighosts (kpa_53) | **`CH8_002B`** fake Peach, 2nd hit (27 G, F 1/2, held) | - | - |
+| Final Bowser phase 1 | **`CH8_0082`** (19 G, held) | - | - |
+| Kammy (Peach), between FB 1 and 2 | - | **`CH8_0094`** Twink, Peach's first turn (18 G, held) | - |
+| The Master (dojo) | `MAC_Gate_0017` first meeting p3 / p7 (12 / 9 G) | - | `MAC_Gate_0041`/`42`/`43` (5-7 G) |
+| Blooper / Electro / Super Blooper | **`MGM_0000`** (6 G, F 4, held) | - | - |
+| Monstar (scene, no battle) | `CH7_00E0`-`00E8` (12-36 G) | | |
+| Bowser's jail trap (kpa_17) | `CH8_0007` p5 (18 G) | | |
+
+**No shaking (or other RNG) text at all:** Bowser in the prologue, Jr. Troopa's prologue / ch1-4 fights, Kent C. Koopa, Buzzar,
+Tubba Blubba's Heart and Tubba Blubba (both battles), Huff N. Puff, Lakilester (before / during), Gulpits and the other minibosses
+not listed, the toy-box Anti Guy, Chan and Lee (and the Master in battle), the Duplighost battles, Hallway Bowser, Final Bowser
+phase 1 and 2 in battle, the Bloopers in battle and the Star Spirits' lines. For those, a First Strike banner is the only text
+read, and only for fights started by touching a world enemy (StartBossBattle cutscene fights start without one).
+
+Between the read and the fight's RNG: for every "before" line it is the rest of the cutscene (other lines' A presses, scripted
+waits) and the battle start, so the read pins the seed at the line and the battle's first menu needs a draw model of that
+stretch (as `ff_map` did for Blooper); the bold lines are the last text before the battle, which keeps that stretch shortest.
+"During" lines (Goomba Bros, Koopa Bros, Jr. Troopa's transform, Twink) re-lock mid-fight at a known script point.
+
 ### Files (`rngtool/shake_map/`)
 
 | file | what |
@@ -5419,6 +5463,7 @@ no seed information (only another frame clock).
 | `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range |
 | `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
 | `verify_results.json` | the emulator measurements and search results above |
+| `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`
 for the probes; renders need `DISPLAY`, `M64P_DATA=/usr/share/games/mupen64plus`, `M64P_GFX=...glide64mk2.so`.
