@@ -16,7 +16,7 @@ ENC_SUBSTATE = 0x8009A5B0     # gEncounterSubState (US 0x8009A5D0 = gEncounterSt
 CUR_ENCOUNTER = 0x800B0EF0    # gCurrentEncounter (EncounterStatus): hitType +0x05, battleOutcome +0x09, cooldown +0x0A
 CUR_PARTNER = PLAYER_DATA + 0x12
 PS_FLAG_PAUSED, PS_FLAG_HAS_CONV_NPC = 0x20, 0x02000000
-WORLD_MENU_STATE = 0x8010CEC0  # WorldMenuState (US 0x8010CD00 + 0x1C0, the gPartnerStatus shift; check)
+WORLD_MENU_STATE = 0x8010CEC0  # WorldMenuState, s16 (US 0x8010CD00 + 0x1C0; confirmed: 0 -> 1 DELAY -> 2 OPEN -> 3 HOLD on C-right)
 PA_FLAG_RIDING_PARTNER = 0x400000
 ACT_NAMES = {0: 'IDLE', 1: 'WALK', 2: 'RUN', 3: 'JUMP', 4: 'BOUNCE', 5: 'HOP', 8: 'FALL', 10: 'LAND', 12: 'TALK',
              26: 'SPIN', 33: 'RIDE'}
@@ -36,7 +36,7 @@ def ff_status(e):
     return dict(map=where(e)[:2], mode=e.s16(GAME_MODE), x=round(p['x'], 1), y=round(p['y'], 1), z=round(p['z'], 1),
                 act=p['action'], cnt=e.s8(PS_INPUT_DISABLED_COUNT), psf=hex(p['flags']),
                 anim=hex(e.u32(PLAYER + 4)), enc=e.s32(ENCOUNTER_STATE), sub=e.s32(ENC_SUBSTATE),
-                hit=e.s8(CUR_ENCOUNTER + 5), cool=e.s8(CUR_ENCOUNTER + 0xA), wms=e.s32(WORLD_MENU_STATE),
+                hit=e.s8(CUR_ENCOUNTER + 5), cool=e.s8(CUR_ENCOUNTER + 0xA), wms=e.s16(WORLD_MENU_STATE),
                 partner=e.s8(CUR_PARTNER), pact=e.s8(PSTAT), acting=e.s8(PSTAT + 3),
                 flag=seed3_flag(e), seeds=n_seed3(e), bst=e.s32(BSTATE), pr=printers(e))
 

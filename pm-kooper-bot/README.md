@@ -4963,3 +4963,63 @@ include the lock taken by the Fuzzy's next encounter, so they can't be read as "
 **Seed rooms.** Lakilester can be ridden on land in any room (including mac_02 and iwa_02, which have no gates), but
 riding him does not make a −1, so it can't stand in for Sushie. A Toad Town or Mt. Rugged dupe still needs a −1 made
 inside that room, and none of the known sources (Sushie's stale `IsRiding`, the kzn_03 spring B) is available there.
+
+## Lakilester: the "battle with the menu still open" state (reproduced), and what it does to the counter
+
+The runner's state is real. **Riding Lakilester, a C-right, C-left or Start press on the exact frame that the touch
+starts the encounter opens the world menu, and the battle starts with it still open.** My previous Lakilester sweep
+missed it: the timing was sound, but none of its runs produced the state.
+
+**Why only that frame (decomp, main_loop.c / partners.c / menus.c).**
+- Each frame runs `update_workers()` before `step_game_mode()`. The partner worker `_use_partner_ability` copies the
+  controller into `gPartnerStatus.pressedButtons` there, early in the frame.
+- Then `state_step_world` runs `update_encounters()`: the touch starts the encounter, which calls
+  `disable_player_input()` and `partner_disable_input()`.
+- Then `update_player()` → `check_input_open_menus()`. While Lakilester (or Sushie/Bow) is the acting partner with
+  `partnerActionState` ≠ NONE, the menu code reads **the partner's** buttons, which were copied before the encounter
+  locked input.
+- `can_open_world_menu()` never looks at the input lock, and Lakilester allows menus while ridden
+  (`world_lakilester_can_dismount`). So the menu opens, and `WorldMenuState` enters DELAY with
+  `OpenMenuDisableCount` = the count **already including the encounter's lock**.
+- The DELAY cancel test (`OpenMenuDisableCount < inputDisabledCount`) therefore never fires. 3 frames later the menu
+  is OPEN, then HOLD (popup) or the pause screen, while the encounter fade-in runs.
+- A press one frame earlier opens DELAY before the touch, and the encounter's lock then cancels it. One frame later,
+  the partner's buttons are already zeroed by `partner_disable_input()`. Sushie (acting) and Bow (hiding) refuse
+  menus, so this is Lakilester only.
+
+**Emulator search (`ff_laki_menu.py`, `data/ff_seed/laki_menu.jsonl`).**
+- Setup: the Lakilester ride state from `ff_laki.py` (Lakilester forced recruited), plus a Mushroom forced into the
+  bag so C-left has a menu.
+- Search: C-right / Start / C-left / Z / B, with press start K = −30 … +30 frames from the encounter frame, held 1, 2
+  or 4 frames (915 cases).
+- A second set, standing still and letting the Fuzzy come in, produced no cases: the Fuzzy never touched Mario.
+- **Hits: exactly K = 0 for C-right, Start and C-left (any hold); nothing else.** Z and B never do it.
+- State (frame 26, the encounter frame): `WorldMenuState` DELAY → OPEN → HOLD, encounter PRE_BATTLE, count 3 (ride
+  + menu + encounter), `PS_FLAG_PAUSED` set.
+- In battle the popup isn't drawn, but `WorldMenuState` stays HOLD and PAUSED stays set (`figures/laki_menu_open_battle.png`
+  shows the partner popup over the battle fade-in).
+- Start instead opens the pause screen during the fade-in. After it closes, the battle continues.
+
+**What it does to the counter (`ff_laki_menu_follow.py`, `data/ff_seed/laki_menu_follow.jsonl`).** From the battle
+start with the C-right or C-left popup still in HOLD, I ran every battle choice × every field choice (90 runs):
+- battle: Run Away, or switch to Goombario / Kooper / Bombette / Sushie, then Run Away;
+- field: B, A, stick down 1–4 + A, wait 300 frames, C-down, Start.
+
+| case | count in / after the battle | result |
+|---|---|---|
+| no switch, field B (cancel) | battle 2 (menu + encounter; Lakilester's `pre_battle` released the ride lock); field 3 (+ `post_battle` re-lock) → B: menu CLOSE −1, encounter −1, Lakilester remounts on the stale `LockingPlayerInput` (no new lock) | **1 = riding, balanced** |
+| no switch, field stick down n + A (pick another partner) | `PutAway` releases the post-battle lock, menu CLOSE, encounter | **balanced** (new partner, count 0, then the Fuzzy's next encounter) |
+| no switch, field wait / A on Lakilester / C-down / Start | the popup stays in HOLD; post-battle never finishes (encounter stays POST_BATTLE); count 3, input off | frozen until B / a pick |
+| **switch partner in battle**, any field choice | the popup can no longer be answered: `WorldMenuState` stays HOLD forever, encounter stays POST_BATTLE, count 2, input off | **softlock (+2)** |
+| Start (pause screen during the fade-in), close it | pause and menu locks paid back; Lakilester released/re-locked through the battle | **balanced** (back to riding, count 1) |
+
+The minimum count over all 90 follow-ups and all 915 search cases is 0. **No −1**: this state only adds locks (and
+can softlock), so it gives no pause-gap talk control and no seed dupe. That includes mac_02 and iwa_02, where
+Lakilester can ride in but the state makes no −1. Not tested: winning the battle (the Lakilester
+`pre_battle`/`post_battle` paths don't depend on the outcome) and C-left item use inside the battle.
+
+**Video:** `videos/laki_menu_open_battle_real.mp4` (game audio; caption: input count, input on/off, PAUSED, action,
+encounter state, partner, menu state, Lakilester `MountState` / `LockingPlayerInput`). It shows: the ride, C-right on
+the encounter frame (found by a dry run inside the same process), the partner popup over the battle fade-in, the
+battle with the menu in HOLD, Run Away, Mario frozen on the field with the popup, B closing it, Lakilester remounting
+(count 1), and the Fuzzy's next encounter. Setup before the recording: Lakilester and a Mushroom forced into the save.

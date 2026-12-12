@@ -1,0 +1,90 @@
+{"menu": "Cr", "battle_switch_ups": null, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x10043001", "wms": 0, "enc": 3, "partner": 8, "pact": 1, "act": 33, "laki": [1, 1]}
+{"menu": "Cr", "battle_switch_ups": null, "field": "A", "min_count": 0, "cnt": 3, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 8, "pact": 0, "act": 0, "laki": [1, 2]}
+{"menu": "Cr", "battle_switch_ups": null, "field": "d1A", "min_count": 0, "cnt": 1, "psf": "0x42001", "wms": 0, "enc": 3, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": null, "field": "d2A", "min_count": 0, "cnt": 1, "psf": "0x42001", "wms": 0, "enc": 3, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": null, "field": "d3A", "min_count": 0, "cnt": 1, "psf": "0x42001", "wms": 0, "enc": 3, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": null, "field": "d4A", "min_count": 0, "cnt": 1, "psf": "0x42001", "wms": 0, "enc": 3, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": null, "field": "wait", "min_count": 0, "cnt": 3, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 8, "pact": 0, "act": 0, "laki": [1, 2]}
+{"menu": "Cr", "battle_switch_ups": null, "field": "Cd", "min_count": 0, "cnt": 3, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 8, "pact": 0, "act": 0, "laki": [1, 2]}
+{"menu": "Cr", "battle_switch_ups": null, "field": "St", "min_count": 0, "cnt": 3, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 8, "pact": 0, "act": 0, "laki": [1, 2]}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 4, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 3, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 2, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cr", "battle_switch_ups": 1, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": null, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x10043001", "wms": 0, "enc": 3, "partner": 8, "pact": 1, "act": 33, "laki": [1, 1]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x10043001", "wms": 0, "enc": 3, "partner": 8, "pact": 1, "act": 33, "laki": [1, 1]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x10043001", "wms": 0, "enc": 3, "partner": 8, "pact": 1, "act": 33, "laki": [1, 1]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x10043001", "wms": 0, "enc": 3, "partner": 8, "pact": 1, "act": 33, "laki": [1, 1]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x10043001", "wms": 0, "enc": 3, "partner": 8, "pact": 1, "act": 33, "laki": [1, 1]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x10043001", "wms": 0, "enc": 3, "partner": 8, "pact": 1, "act": 33, "laki": [1, 1]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "wait", "min_count": 0, "cnt": 3, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 8, "pact": 0, "act": 0, "laki": [1, 2]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "Cd", "min_count": 0, "cnt": 3, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 8, "pact": 0, "act": 0, "laki": [1, 2]}
+{"menu": "Cl", "battle_switch_ups": null, "field": "St", "min_count": 0, "cnt": 3, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 8, "pact": 0, "act": 0, "laki": [1, 2]}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 4, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 1, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 3, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 2, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 2, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 3, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "B", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "d1A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "d2A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "d3A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "d4A", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "wait", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "Cd", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
+{"menu": "Cl", "battle_switch_ups": 1, "field": "St", "min_count": 0, "cnt": 2, "psf": "0x2021", "wms": 3, "enc": 5, "partner": 7, "pact": 0, "act": 0, "laki": null}
