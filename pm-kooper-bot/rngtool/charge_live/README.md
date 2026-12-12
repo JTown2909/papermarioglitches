@@ -7907,6 +7907,53 @@ the follower lost the chain at the first one and locked onto a wrong stream; it 
 
 Test: `test_v272_ub.js`.
 
+## v273 (Ultra Boots Final Bowser): 12-12 17:57 / 18:04 on v272 - the T7 countdown, T6's hold, T1's placement
+
+The runner: "it seems like it got worse at reading charge", "this version very clearly has issues", "t7 does not show a timer countdown
+still". Both videos have the seed watch on screen; every lock of both runs (T1, T2, T4, T6) is the seed the watch shows.
+
+| | 17:57 | 18:04 |
+|---|---|---|
+| T1 | first placement no lock (1.02); retry one frame earlier d0312ce6 at 14.4 s; Cloud Nine confirmed 3.9 s after the Charge, so the skip window had passed: blind, hit, revive | same: no lock (1.00), retry c269d626 at 11.5 s; "skip window over"; hit, revive |
+| T2 | history-first 4.0 s (after the hit) | history-first 5.8 s; 1397 (88%), read 1397.76 |
+| T3 | 1752, read 1751.75 | 1905 (77%), read 1905.8 |
+| T4 | narrow 3.2 s; 2373, read 2372.34 | narrow 3.1 s; 2442 (93%), read 2441.58 |
+| T6 | narrow 3.8 s; 369, read 368.49 | narrow 2.2 s; held 5.4 s (213 at 77%), then 397 at 64%, read 396.91; Claw, dodged |
+| T7 | 871, read 871.75 (outside the window) | "No edge" 4 s (p7 20-26%), then 995 / 996 at 67-90%, read 995.90 |
+
+- **T7 never showed a countdown (since v253).** v253 added a diagnostic call at the end of `fb2PlanT7` with its comment on the same
+  line, and the comment took in the line's last three calls: `fb2Show(); if (cScr == null) render(); return true;`. A T7 / T8 plan
+  set its beeps and `st.plan` but never re-rendered the page. The countdown (`#count`, unhidden only in `render()`) stayed hidden, and
+  the function returned nothing. Split back onto their own line; replayed, the plan now shows its countdown.
+- **T6's hold lost its best frame (17:18 and 18:04).** v253's hold waits on the Strategies screen while the states disagree. Both runs'
+  first frame (74% / 77%) passed during the wait. The bolt reads there told nothing apart, and the plan came 5.5 s later at 55% / 64%.
+  The rechecks came 1-1.5 s apart, not 0.7 s. Now a held frame that may be out of reach by the next recheck (its press within the
+  beep lead + FB2_DN_RECHECK + FB2_DN_LASTMS of now) is planned instead of held (`fb2DnHoldLast`). `window.__fb2DnHoldOld` gives v272.
+- **T1's placement: not new and not a version change; no page change.** Both runs' first T1 placement was one game frame late. The
+  one-frame-earlier retry locked, but 5 s later, after Cloud Nine's skip window. The other 34 fb1 reads with captures logged since 12-10 placed right
+  the first time, and v245 counted 35 T1 re-reads that all locked on this same shift. The burst's levels sit halfway between two
+  frames of the curve: each picture blends two game frames. 18:04's T1 levels (10 15 23 31 38 43) are 16:35's (10 16 24 32 39 44),
+  where the same first placement was right. So no picture tells the two placements apart, and the capture gain doesn't either: the
+  T1 captures replayed with the learned gain set to 0.93 place the same.
+  - The picture gaps around the bursts are a steady 16-17 ms. The setup check's "frames fail" is in every run since 13:33.
+  - The stored factors (v271) are only used in the T1-T4 weighing, not in the Charge search. v265 / v268 / v272 don't touch the read.
+  - Searching both placements at once would double every T1 search: the search already uses all cores but one (`chgWorkerCount`).
+    That would cost more than the one retry it saves.
+- **The 14 beep cancels (18:04) were all harmless.**
+  - 6 were a plan re-made on the same frame 2.4-5.9 s before its press, before the first beep.
+  - 5 cleared a plan whose press had just been read.
+  - 3 were T7's: the same frame re-made, and one plan withdrawn to wait for a better window ("unsure"), 7.6 s before its press.
+  - No beep that had started was cut.
+- **The 5 fb2NoEdge (18:04)** were T7's "edge" lines: windows at 20-26% while the states narrowed, then the 67-90% plan. No state set
+  was empty, and the v272 coin-off path was not involved (the coin fit).
+- **v272's number corrected.** Its test placed the replay's confirm and shines on the time the replay ended, so they drifted a few
+  frames with the machine's load. On the replay's own clock (the trigger picture's time plus the live trigger-to-confirm time) the
+  four 48-frame shines still fit no state, and the coin-off still applies (doubt 0.05). But T7's best window over 12-32 s is 33%, not
+  63%: it says "no edge" for its frames instead of "no state fits". `test_v272_ub.js` now uses that clock.
+- `tools/seedwatch_follow.py` (v272) read both videos with 2 lost frames.
+
+Test: `test_v273_ub.js` (both logs).
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

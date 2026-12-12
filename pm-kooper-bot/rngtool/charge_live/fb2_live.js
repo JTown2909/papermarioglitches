@@ -400,7 +400,7 @@ const FB2_PB_AHEAD = 60, FB2_T7_MAXS = 400, FB2_T7_BUDGET = 25, FB2_T7_GOOD = 0.
  * FB2_T7_GOOD is held while the bolts (every 1-2 s) can still tell the states apart: up to FB2_T7_WAITMS after T6's outcome was seen,
  * then the edge rule as before */
 const FB2_T7_SURE = 0.85, FB2_T7_WAITMS = 35000;
-const FB2_DN_SURE = 0.85, FB2_DN_GOOD = 0.8, FB2_DN_WAITMS = 12000, FB2_DN_STALLMS = 5000, FB2_DN_RECHECK = 700;     // v253: the T6 / backup T7 Do Nothing waits as T7 does (fb2PlanP)
+const FB2_DN_SURE = 0.85, FB2_DN_GOOD = 0.8, FB2_DN_WAITMS = 12000, FB2_DN_STALLMS = 5000, FB2_DN_RECHECK = 700, FB2_DN_LASTMS = 1000;     // v253: the T6 / backup T7 Do Nothing waits as T7 does (fb2PlanP)
 const FB2_T7_HMIN = 0.5, FB2_T7_HGAIN = 0.3;     // v266: a later pick's horizon holds while a frame inside it reaches HMIN with the spread and none past it beats that by HGAIN
 const fb2T7HorOn = end => !window.__fb2T7Slide && typeof FB2 !== 'undefined' && FB2.t7 && FB2.t7.laterH != null && FB2.t7.laterH > end;
 const FB2_T7_KEEP = 1500, FB2_T7_PAST = 12;     // v258: frames before now on the T7 strip
@@ -777,7 +777,12 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   const DB = FB2.dnBest && FB2.dnBest.tLock === FB2.tLock ? FB2.dnBest : (FB2.dnBest = { tLock: FB2.tLock, pp: pl.pp, t: now });
   if (pl.pp >= DB.pp + 0.05) { DB.pp = pl.pp; DB.t = now; }
   const stalled = now - DB.t > FB2_DN_STALLMS;
-  if (!zN && !window.__noDnWait && !stalled && pl.pp < FB2_DN_SURE && pl.p < FB2_DN_GOOD && FB2.tLock != null && now - FB2.tLock < FB2_DN_WAITMS) {
+  // v273 (console 12-12 17:18 / 18:04 Ultra Boots T6: the hold's best frame at the lock, 74% / 77%, passed while it waited - the bolt reads
+  // there told nothing apart - and the plan came 5.5 s later at 55% / 64%): a held frame that may be out of reach by the next recheck (the
+  // rechecks came 1-1.5 s apart on console) is planned now instead of held
+  const lastCall = !window.__fb2DnHoldOld && pl.tPress != null && pl.tPress < earliestPress(now) + FB2_DN_RECHECK + FB2_DN_LASTMS;
+  if (lastCall && FB2.tLock != null && now - FB2.tLock < FB2_DN_WAITMS && FB2.dnLastK !== k) { FB2.dnLastK = k; slog('fb2DnHoldLast', { k, p: +pl.p.toFixed(3), pp: +pl.pp.toFixed(3), msToPress: Math.round(pl.tPress - now) }); }
+  if (!lastCall && !zN && !window.__noDnWait && !stalled && pl.pp < FB2_DN_SURE && pl.p < FB2_DN_GOOD && FB2.tLock != null && now - FB2.tLock < FB2_DN_WAITMS) {
     const was = st.plan && st.plan.prof === 'fb2'; cancelBeeps(); if (was) st.plan = null;
     FB2.plan = { none: 'unsure', unsure: true, k, p: pl.p, pp: pl.pp, lever: 'nothing' };
     // v260 (console 12-09 14:45 Ultra Boots T6: 5.4 s held, the strip still showing T4's press from 33 s before, no sign of the window the
@@ -1714,7 +1719,10 @@ function fb2PlanT7(cScr) {
     const r7 = fb2Rate(), w7 = pk.ok ? pk.run : { start: d, end: d, length: 1 };      // v109: the strip's frames (7 bounces for most states), as T6
     st.msg = null; st.plan = { tMade: now, w: { start: w7.start, end: w7.end, length: w7.length }, target: d, tPress: plan.tPress, pbD: plan.pbD, tLast: fb2PressT(d) - (d - 0.5 + num('off') + fb2PbD()) * r7, bias: plan.bias, rate: r7, carried: true, from, to: from + W, first: fromD - 1, prof: 'fb2', later: pk.later ? { waitS: +((plan.tPress - now) / 1000).toFixed(1), pFrom: +(Math.max(...s7.slice(0, W + 1)) / tot).toFixed(2) } : null,     /* v251 (log 12-06 13:59: the look-ahead's 91% window 11.8 s on read as a 13 s load): the header says it waits */ tab: eD.concat(e7).map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e7))), chance: eD.concat(e7).map(v => +((1 - dz) * v).toFixed(3)), tab4: null,     /* v123 (console 09:16: a 42% plan with no frame at 50% showed no colours): the best frames are coloured, dimmed by their chance */ mix: { p: plan.p7, pp: plan.pp7, win: plan.win, doubt: dz, groups: S.length, zw: true, coinOff: S.coinOff || undefined } }; if (S.coinOff) st.msg = TN + ': planned without the coin since Bowser\'s turn (after a Claw / Body Slam it fits none of the states).'; }
   slog('fb2PlanT7', plan); fb2Truth('planT7');
-  if (window.__fb14seeds && plan.d != null) fb2TruthRows(S, plan.d);     // v253 (diagnostic) fb2Show(); if (cScr == null) render(); return true;
+  if (window.__fb14seeds && plan.d != null) fb2TruthRows(S, plan.d);     // v253 (diagnostic)
+  // v273 (the runner: "t7 does not show a timer countdown still"): since v253 the line above ended in a comment that also took in these
+  // three calls, so a T7 / T8 plan with its beeps never re-rendered the page (the countdown stayed hidden) and returned nothing
+  if (window.__fb2T7NoRender) return; fb2Show(); if (cScr == null) render(); return true;
 }
 /* v238 (12-04 trials; 43 T6 Do Nothing presses on target, replayed on this page): 17 Close Calls (40%) against the plans' 70-80%, blind 30%.
  * No fixed offset of the confirm frame (-24..+24) nor any spread of it fits better than a flat 40%, and the attack type misses too, so the
