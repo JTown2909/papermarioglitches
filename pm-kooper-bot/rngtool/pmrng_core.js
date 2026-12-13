@@ -220,6 +220,12 @@
       effects: { 48: Array(10).fill(359), 75: Array(10).fill(359) },
       rolls: [[74, 130], [101, 84]].map(([at, c]) => ({ at, max: 100, ok: v => v <= c })), vanish: 2, minRun: 2,
       screen: 'Power Bounce target screen (hand on Bowser)', box: 'the クッパ name box in the top-left' },
+    // v290 (the runner: Whacka's Bump in the field after Jr. Troopa, FP 7 -> 10, so "a 3 would work"): 3+ hits = the +74 roll passes,
+    // at <= 130 of rand_int(100): every frame. The plan aims at 4+ (TOP) with 3+ (certain) around it.
+    hwpb3: { id: 'hwpb3', name: 'Hallway Bowser: Power Bounce 3+ hits (FP 10; aims at 4+)', short: '3+ bounces', group: 'hw',
+      effects: { 48: Array(10).fill(359) },
+      rolls: [[74, 130]].map(([at, c]) => ({ at, max: 100, ok: v => v <= c })), vanish: 2, minRun: 2,
+      screen: 'Power Bounce target screen (hand on Bowser)', box: 'the クッパ name box in the top-left' },
     hwpb5: { id: 'hwpb5', name: 'Hallway Bowser: Power Bounce 5+ hits', short: '5+ bounces', group: 'hw',
       effects: { 48: Array(10).fill(359), 75: Array(10).fill(359), 102: Array(10).fill(359) },
       rolls: [[74, 130], [101, 84], [128, 54]].map(([at, c]) => ({ at, max: 100, ok: v => v <= c })), vanish: 2, minRun: 2,
@@ -248,7 +254,7 @@
   /* Duplighosts: the earliest frame in [from, to] where all 4 copy and both neighbours give 3+; returns
    * {target, window} with window = the 3+ run around it, or null */
   // base profile -> its better outcome: aim at a frame with the better outcome whose neighbours both give the base one
-  const TOP = { dup3: 'dup4', jrpb5: 'jrpb6', fbpb6: 'fbpb7', jrpb5n: 'jrpb6n', jrpb5p: 'jrpb6p', hwpb4: 'hwpb5' };
+  const TOP = { dup3: 'dup4', jrpb5: 'jrpb6', fbpb6: 'fbpb7', jrpb5n: 'jrpb6n', jrpb5p: 'jrpb6p', hwpb4: 'hwpb5', hwpb3: 'hwpb4' };
   function aimTop(seed, from, to, baseId) {
     const P3 = PROFILES[baseId], P4 = PROFILES[TOP[baseId]], c3 = {}, w3 = f => (f in c3 ? c3[f] : (c3[f] = works(seed, 0, f, 0, P3)));
     for (let f = from + 1; f < to; f++) {

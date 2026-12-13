@@ -407,7 +407,7 @@ details[open] summary { margin-bottom: 10px; }
       <div id="route" hidden style="display:grid; gap:6px">
         <!-- v81 (the runner): Restart route and the step buttons on top, the route list of the four fights directly below, then
              everything a human does not use mid-run in "Details" (open / closed remembered: tot-route-details) -->
-        <div class="row" style="gap:6px"><button class="b" id="route-prev" title="Back one step ([)">◀</button><button class="b" id="route-next" title="Forward one step (])">▶</button><button class="b" id="route-reset">Restart route</button><div class="bootspick" role="radiogroup" aria-label="Boots" title="v84: switches all four fights' routes, beeps and odds"><button type="button" role="radio" data-boots="normal"><span class="ck"></span>Normal Boots</button><button type="button" role="radio" data-boots="ultra"><span class="ck"></span>Ultra Boots</button><select id="s-boots" hidden><option value="ultra" selected>Ultra Boots</option><option value="normal">Normal Boots</option></select></div><select id="s-fbp1cap" hidden><option value="5" selected>4 / 5 cap: need 6+</option><option value="34">3 cap: need 7</option></select></div>
+        <div class="row" style="gap:6px"><button class="b" id="route-prev" title="Back one step ([)">◀</button><button class="b" id="route-next" title="Forward one step (])">▶</button><button class="b" id="route-reset">Restart route</button><div class="bootspick" role="radiogroup" aria-label="Boots" title="v84: switches all four fights' routes, beeps and odds"><button type="button" role="radio" data-boots="normal"><span class="ck"></span>Normal Boots</button><button type="button" role="radio" data-boots="ultra"><span class="ck"></span>Ultra Boots</button><select id="s-boots" hidden><option value="ultra" selected>Ultra Boots</option><option value="normal">Normal Boots</option></select></div><select id="s-hwfp" hidden><option value="7" selected>FP 7: 4+ (aims at 5+)</option><option value="10">FP 10: 3+</option></select><select id="s-fbp1cap" hidden><option value="5" selected>4 / 5 cap: need 6+</option><option value="34">3 cap: need 7</option></select></div>
         <p class="note" id="fbnb-turn" hidden role="status" aria-live="polite" style="margin:0; padding:6px 10px; border-left:3px solid var(--gold); font-weight:600; color:var(--ink)"></p>
         <ol id="route-list" class="note" style="margin:0; padding-left:1.4em"></ol>
         <details id="route-details"><summary>Details</summary><div>
@@ -435,7 +435,7 @@ const FRAME = R.FRAME_MS;
 const $ = id => document.getElementById(id);
 
 /* ---------- settings ---------- */
-const SET = ['react', 'lag', 'off', 'min', 'lead', 'beeps', 'gapms', 'range', 'vlag', 'wthr', 'tmatch', 'cpu', 'zoom', 'voff', 'pfix', 'jrfix', 'prof', 'chgsc', 'chgdx', 'chgdy', 'fb2t5', 'wtype', 'zwwin', 'zwlater', 'zwedge', 'chgcpu', 'crate', 'duproute', 'jrroute', 'dupgoal', 'boots', 'nbcc', 'fbhp', 'fbc9', 'fbnbroute', 'fbp1cap', 'menustart', 'menums', 'nbgwave'];
+const SET = ['react', 'lag', 'off', 'min', 'lead', 'beeps', 'gapms', 'range', 'vlag', 'wthr', 'tmatch', 'cpu', 'zoom', 'voff', 'pfix', 'jrfix', 'prof', 'chgsc', 'chgdx', 'chgdy', 'fb2t5', 'wtype', 'zwwin', 'zwlater', 'zwedge', 'chgcpu', 'crate', 'duproute', 'jrroute', 'dupgoal', 'boots', 'nbcc', 'fbhp', 'fbc9', 'fbnbroute', 'fbp1cap', 'menustart', 'menums', 'nbgwave', 'hwfp'];
 function loadSettings() { try { const s = JSON.parse(localStorage.getItem('tot-settings') || '{}'); if (s.lead === '4' && !localStorage.getItem('tot-lead15')) { s.lead = '1.5'; localStorage.setItem('tot-lead15', '1'); } if (!localStorage.getItem('tot-beeps3')) { if (s.beeps === '4' || s.beeps === undefined) s.beeps = '3'; localStorage.setItem('tot-beeps3', '1'); } let mig = false; if (!localStorage.getItem('tot-nbccA2')) { if (s.nbcc === 'wait' || s.nbcc === undefined) { s.nbcc = 'cancel'; mig = true; } localStorage.setItem('tot-nbccA', '1'); localStorage.setItem('tot-nbccA2', '1'); }     // v211: Press A once for everyone (the runner); v215: saved (v211-v214 set it on screen only, so a reload went back to Wait it out)
   if (!localStorage.getItem('tot-jrpl')) { if (s.jrroute === 'charge' || s.jrroute === undefined) s.jrroute = 'pl'; localStorage.setItem('tot-jrpl', '1'); } SET.forEach(k => { if (s[k] !== undefined && $('s-' + k)) { $('s-' + k).value = s[k]; if ($('s-' + k).tagName === 'SELECT' && $('s-' + k).selectedIndex < 0) $('s-' + k).selectedIndex = 0; } }); if (mig) saveSettings(); } catch (e) {} }
 function saveSettings() { try { const s = {}; SET.forEach(k => s[k] = $('s-' + k).value); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} }
@@ -649,7 +649,7 @@ const ENDGAME = [
     // Flip (hw_spiny2, Bowser STOPped) to T3's Power Bounce, beeped for 4+ hits, aiming at 5+ (pmrng_core.js hwpb4 / hwpb5)
     { text: 'T2: Time Out; Spiny Flip', steps: [{ label: 'Time Out → STOP', cat: 'B', prof: 'timeout', turn: 'hw_to' },
       { label: 'Spiny Flip', cat: 'B', turn: 'hw_spiny2', hud: true, imps: Array.from({ length: 136 }, (_, i) => 40 + i) }] },     // v205: thrown with A, +40..+175 (CHG_IMPS); +138..+170 was the aim timer running out
-    { text: 'T3: Bounce x5; Spiny Flip', steps: [{ label: 'Power Bounce → 5+ on the beep (4 still works)', cat: 'B', prof: 'hwpb4', aim5: true }] },     // v124 (the runner: "we should probably change the hallway bounce to 5+ only, but 4 is still technically fine")
+    { text: 'T3: Bounce x5; Spiny Flip', textFp10: 'T3: Bounce x3+; Spiny Flip', steps: [{ label: 'Power Bounce → 5+ on the beep (4 still works)', labelFp10: 'Power Bounce → 3+ (FP 10: every frame gives 3; the beep aims at 4+)', cat: 'B', prof: 'hwpb4', aim5: true, hwfp: true }] },     // v290: FP 10 (the Whacka heal after Jr.): hwpb3, Settings s-hwfp (route row)     // v124 (the runner: "we should probably change the hallway bounce to 5+ only, but 4 is still technically fine")
     { text: 'T4: Jump x2; Do Nothing', steps: [] },     // v125 (the runner, with T3's 5 cap: "T4: Jump x2; Do Nothing / T5: Jump x2")
     { text: 'T5: Jump x2', steps: [] } ] },
   // Final Bowser phase 2 (fb2_route/README.md). The T6 Super Charge locks the seed from its rays (the step below has it
@@ -858,7 +858,12 @@ const RT = () => ($('s-prof').value === 'endgame' ? endgameSteps() : ROUTES[$('s
   D.addEventListener('toggle', () => { try { localStorage.setItem('tot-route-details', D.open ? '1' : '0'); } catch (e) {} }); } }
 let routeStep = 0; try { routeStep = Math.max(0, parseInt(localStorage.getItem('tot-route-step') || '0', 10) || 0); } catch (e) {}
 const nbccMode = () => ($('s-nbcc') && $('s-nbcc').value === 'cancel' ? 'cancel' : 'wait');     // v85: Goombario's Charge box: A on the beep (cancel) or left to run out (wait)
-const stepProf = x => (x.profW && nbccMode() === 'wait' ? x.profW : x.prof);
+/* v290 (the runner: Whacka's Bump in the field after Jr. Troopa instead of the Ultra Shroom, FP 7 -> 10, "a 3 would work"): the route row
+ * "Hallway T3 bounce" (s-hwfp, remembered) puts the Hallway T3 Power Bounce on hwpb3 (3+ on every frame; the beep aims at 4+) */
+const hwFp10 = () => !!($('s-hwfp') && $('s-hwfp').value === '10');
+const stepProf = x => (x.hwfp && hwFp10() ? 'hwpb3' : x.profW && nbccMode() === 'wait' ? x.profW : x.prof);
+const stepLabel = x => (x && x.labelFp10 && x.hwfp && hwFp10() ? x.labelFp10 : x ? x.label : '');
+const tuText = tu => (tu.textFp10 && hwFp10() ? tu.textFp10 : tu.text);
 const PROF = () => isRoute() ? (stepProf(RT()[Math.min(routeStep, RT().length - 1)]) ? R.PROFILES[stepProf(RT()[Math.min(routeStep, RT().length - 1)])] : NOPLAN) : (R.PROFILES[$('s-prof').value] || R.PROFILES.timeout);
 const TKEY = () => isRoute() ? 'jr_' + RT()[Math.min(routeStep, RT().length - 1)].cat : (PROF().id === 'dup3' ? 'dup4' : PROF().id);   // both Duplighost tables use the same screen
 try { const sm = $('settings-main'); if (localStorage.getItem('tot-settings-open') === '1') sm.open = true; sm.addEventListener('toggle', () => { try { localStorage.setItem('tot-settings-open', sm.open ? '1' : '0'); } catch (e) {} }); } catch (e) {}   // v259: Settings tabs in and out, remembered
@@ -1331,7 +1336,7 @@ function zwMerge(dst, src) {
 }
 function zwClone(p) {
   return { S: { s: p.S.s, nc: p.S.nc, inst: p.S.inst.map(I => ({ rm: I.rm, per: I.per, p: I.p.slice() })), extra: p.S.extra ? new Map(p.S.extra) : undefined, branch: p.S.branch, ccAt: p.S.ccAt, cc: p.S.cc, ccHit: p.S.ccHit, unknown: p.S.unknown },
-    g: p.g, ev: zwMerge(new Map(), p.ev), evMax: p.evMax, pauseAt: p.pauseAt, pause: p.pause, w: p.w, m: new Set(p.m), fx: new Set(p.fx || []), err: p.err || 0, pm: new Set(p.pm || []), pk: p.pk || 0 };
+    g: p.g, ev: zwMerge(new Map(), p.ev), evMax: p.evMax, pauseAt: p.pauseAt, pause: p.pause, w: p.w, m: new Set(p.m), fx: new Set(p.fx || []), err: p.err || 0, pm: new Set(p.pm || []), pk: p.pk || 0, dq: p.dq ? p.dq.slice() : undefined, mq: p.mq ? p.mq.slice() : undefined };
 }
 const zwF = (t, lat) => (t - num('vlag') - zw.t0) / zw.rate - lat;     // clock frame of a game event seen at time t
 function zwVisible(f) { return zw.vis.some(([a, b]) => f >= a && f <= b) || (zw.visTo != null && f >= zw.visFrom && f <= zw.visTo); }
@@ -1350,7 +1355,7 @@ function zwVisible(f) { return zw.vis.some(([a, b]) => f >= a && f <= b) || (zw.
  * tracker whose states fit the coin badly hands the chance back to blind (zwDoubt) instead of beeping on them. v71 dropped
  * a state on any one miss or false shine: one missed shine (a busy browser) lost the true seed (clip 20-54-59, T2). */
 const ZW_PMISS = 0.02, ZW_FALSE = 1.8e-4, ZW_RHO = 0.3 / 31.2, ZW_CUT = 1e-4, ZW_MAXERR = 3, ZW_BG0 = 0.05, ZW_BGIN = 0.03;
-const ZW_BLIND = { timeout: 0.31, dup3: 0.47, dup4: 0.13, jrcc_bomb: 0.30, jrcc_syrup: 0.30, jrcc_nothing: 0.30, jrpb5: 0.675, jrpb6: 0.322, jrcc_gch: 0.30, jrcc_gchw: 0.30, jrcc_hb: 0.30, hwcc_gch: 0.30, hwcc_gchw: 0.30, jrpb5n: 0.675, jrpb6n: 0.322, jrpb5p: 0.675, jrpb6p: 0.322, hwpb4: 0.84, hwpb5: 0.46 };
+const ZW_BLIND = { timeout: 0.31, dup3: 0.47, dup4: 0.13, jrcc_bomb: 0.30, jrcc_syrup: 0.30, jrcc_nothing: 0.30, jrpb5: 0.675, jrpb6: 0.322, jrcc_gch: 0.30, jrcc_gchw: 0.30, jrcc_hb: 0.30, hwcc_gch: 0.30, hwcc_gchw: 0.30, jrpb5n: 0.675, jrpb6n: 0.322, jrpb5p: 0.675, jrpb6p: 0.322, hwpb3: 1, hwpb4: 0.84, hwpb5: 0.46 };
 function zwLR() {
   const W = 1.5 + (zw.tapLate || 1.5), d = W * (ZW_RHO + ZW_FALSE);
   return { match: (1 - ZW_PMISS) / d, miss: ZW_PMISS, fals: ZW_FALSE / (ZW_RHO + ZW_FALSE) };
@@ -1360,9 +1365,25 @@ function zwLR() {
  * state's RNG count equalled the game's through T3's Syrup; live doubt 0.80 before any shine, 0.995 at the first phase shine; the
  * flash-only carry, replayed, kept 0.03 and planned T3 at p 0.84). The capture doubles frames, so the watch cannot say which side is
  * a frame off; as v285 for phase 1, the Jr. carry does not use the phase read unless window.__jrCph is set (the shines still count). */
+/* v290 (console 12-13 14:19, Hallway T2 Time Out: doubt 1 from the T2 menu to the press, no plan, a blind press): a spin start is read
+ * only once the next spin has started (cphTick: k < kNow), ~19 frames (630 ms) after its draw, while the tracker steps every state past
+ * a draw ~2 frames after it. The draw found no spin start to match then, and when the start came in, "a measured draw it does not have"
+ * charged every state x0.1, the true one with them (the 13:02 Jr. T3 of v289 the same). zwStep now holds each state's draws until the
+ * spin starts around them are read (ZW_CPH_HOLD) and weighs them then; a shine fed late (cphMissedShine, the same lag) takes back the
+ * miss it was charged instead of adding a false shine. Replayed with the read's real lag, the 14:19 Hallway keeps the watch's lineage
+ * and plans Time Out (charge_live/README.md v290). One flag for every zwStep fight: window.__zwCph = true / false; unset, the read is
+ * on for the Hallway (checked on 14:19 against the seed watch) and off for the Duplighosts, Jr. Troopa (window.__jrCph still turns
+ * it on there) and the walk until a fight's own log with the watch checks it. */
+const ZW_CPH_HOLD = 12;     // a draw is weighed once a spin start at or after f - ZW_CPH_HOLD is read (the next one is 24 frames on)
+function zwCphOn() {
+  const w = typeof window !== 'undefined' ? window : {};
+  if (typeof w.__zwCph === 'boolean') return w.__zwCph;
+  if (zw.fight === 'jr') return !!w.__jrCph;
+  return zw.fight === 'hw';
+}
 function zwPh() {
   if (typeof cphFrames !== 'function' || !zw.on) return null;
-  if (zw.fight === 'jr' && !(typeof window !== 'undefined' && window.__jrCph)) return null;
+  if (!zwCphOn()) return null;
   const k = CPH.nEv + ':' + zw.t0 + ':' + zw.rate; if (zw.phK === k) return zw.ph;
   zw.phK = k; zw.ph = cphFrames(t => zwF(t, 6), (zw.f0 || 0) - 2, 1e9); return zw.ph;
 }
@@ -1373,18 +1394,29 @@ function zwPhDraw(p, f, E, L) {      // a state's draw on clock frame f against 
 }
 const zwPhC = (E, f) => { let c = 0; for (const e of E) if (Math.abs(e.f - f) < 30) c = Math.max(c, e.c); return c; };
 function zwStep(p, to, L) {      // simulate particle p up to frame `to`, weighing it by the coin seen; false = drop it
-  L = L || zwLR(); if (!p.fx) p.fx = new Set(); if (p.err == null) p.err = 0; const PH = zwPh();
+  L = L || zwLR(); if (!p.fx) p.fx = new Set(); if (p.err == null) p.err = 0; const PH = zwPh(), tl = zw.tapLate || 1.5;
   while (p.g < to) {
     if (p.pause && p.g === p.pauseAt) { p.S.nc += p.pause; p.g += p.pause; continue; }   // console lag: clock runs, game does not
     const f = p.g, r = R.frameEv(p.S, f, p.ev); p.g++;
-    if (r !== null && PH) zwPhDraw(p, f, PH, L);     // v284: the coin's spin phase (shared/coin_phase.js)
+    if (r !== null && PH) { (p.dq || (p.dq = [])).push(f); if (p.dq.length > 64) p.dq.shift(); }     // v284 / v290: weighed by the coin's spin phase once the starts around f are read (below)
     if (!r) continue;                         // no coin draw, or a plain spin (a seen shine near it is charged below)
-    const k = zw.taps.findIndex(x => x - f >= -1.5 && x - f <= (zw.tapLate || 1.5));   // tapLate: a dropped picture reads a flash late
+    const k = zw.taps.findIndex(x => x - f >= -1.5 && x - f <= tl);   // tapLate: a dropped picture reads a flash late
     if (k >= 0) { if (!p.m.has(k)) { p.m.add(k); p.w *= L.match; } }
-    else if (zwVisible(f)) { p.w *= L.miss; p.err++; }                         // a shine where the coin was steady and none was seen
+    else { const v = zwVisible(f); if (v) { p.w *= L.miss; p.err++; }     // a shine where the coin was steady and none was seen
+      (p.mq || (p.mq = [])).push([f, v]); if (p.mq.length > 8) p.mq.shift(); }     // v290: its shines passed with no tap yet (a late tap takes them, below)
   }
-  for (let k = 0; k < zw.taps.length; k++) if (zw.taps[k] < to - 2 && zw.taps[k] >= zw.f0 && !p.m.has(k) && !p.fx.has(k)) { p.fx.add(k); p.w *= L.fals; p.err++; }   // a seen shine it does not have
-  if (PH) { let k = p.pk || 0; for (; k < PH.length && PH[k].f < p.g - 2; k++) if (PH[k].d === true && !(p.pm && p.pm.has(k))) p.w *= cphMisW(PH[k].c); p.pk = k; }     // v284: a measured draw it does not have
+  for (let k = 0; k < zw.taps.length; k++) if (zw.taps[k] < to - 2 && zw.taps[k] >= zw.f0 && !p.m.has(k) && !p.fx.has(k)) {
+    // v290: a shine fed after the state passed it (the phase read's missed shines come ~19 frames late): the miss charged there is taken back
+    const j = p.mq ? p.mq.findIndex(([f]) => zw.taps[k] - f >= -1.5 && zw.taps[k] - f <= tl) : -1;
+    if (j >= 0) { const v = p.mq[j][1]; p.mq.splice(j, 1); p.m.add(k); p.w *= L.match / (v ? L.miss : 1); if (v) p.err--; continue; }
+    p.fx.add(k); p.w *= L.fals; p.err++;      // a seen shine it does not have
+  }
+  if (PH) {
+    const Lf = PH[PH.length - 1].f;      // the last spin start read: every start up to it is in PH
+    if (p.dq && p.dq.length) { let n = 0; for (; n < p.dq.length && p.dq[n] <= Lf + ZW_CPH_HOLD; n++) zwPhDraw(p, p.dq[n], PH, L); if (n) p.dq.splice(0, n); }
+    const held = p.dq && p.dq.length ? p.dq[0] - CPH_TOL : Infinity;     // starts a held draw may still match are not charged yet
+    let k = p.pk || 0; for (; k < PH.length && PH[k].f < p.g - 2 && PH[k].f < held; k++) if (PH[k].d === true && !(p.pm && p.pm.has(k))) p.w *= cphMisW(PH[k].c); p.pk = k;     // v284: a measured draw it does not have
+  }
   return p.err <= ZW_MAXERR;
 }
 function zwUpdate(to) {
@@ -1633,7 +1665,7 @@ function ppPick0(share, share4, a, b, from, W, sc, goal) {
   if ((goal === 'safe3' || goal === 'free') && !share4) { const bs = cand.filter(x => x.r.length >= 2).sort(cmp([SC, W3, M3]))[0]; if (bs && bs.sc > pick.sc + PP_SC_GAIN && !pick.r4) pick = bs; }
   return { target: pick.c, ok: true, run: { start: pick.r.start, end: pick.r.end, length: pick.r.length }, run4: pick.r4 ? { start: pick.r4.start, end: pick.r4.end, length: pick.r4.length } : null };
 }
-const KEY_LATER_S = { timeout: 6, jrpb5p: 3, jrpb5: 3, jrpb5n: 3, hwpb4: 6, hwpb6n: 6, hwcc_gchw: 3, jrcc_gchw: 3, jrcc_nothing: 3, jrcc_bomb: 3, jrcc_syrup: 3, jrcc_hb: 3 },     // v256 (console 12-07 16:01, seed watch: Hallway Time Out planned 73% on a 1-frame window, no keyLater within 3 s; half of the 97 logged Time Out plans were 1-frame windows and keyLater moves reached the 3 s edge, 105 frames): the Hallway's battle-menu levers look 6 s ahead     // press_spread.js: the Jr. menu Close Calls (pressed on a battle menu, no time limit) too     // v219: the wait-mode Close Calls too (Hallway T1 at the runner's pace: 1 / 3 / 5 s ahead 85 / 94 / 90%; Press A 71%)
+const KEY_LATER_S = { timeout: 6, jrpb5p: 3, jrpb5: 3, jrpb5n: 3, hwpb4: 6, hwpb3: 6, hwpb6n: 6, hwcc_gchw: 3, jrcc_gchw: 3, jrcc_nothing: 3, jrcc_bomb: 3, jrcc_syrup: 3, jrcc_hb: 3 },     // v256 (console 12-07 16:01, seed watch: Hallway Time Out planned 73% on a 1-frame window, no keyLater within 3 s; half of the 97 logged Time Out plans were 1-frame windows and keyLater moves reached the 3 s edge, 105 frames): the Hallway's battle-menu levers look 6 s ahead     // press_spread.js: the Jr. menu Close Calls (pressed on a battle menu, no time limit) too     // v219: the wait-mode Close Calls too (Hallway T1 at the runner's pace: 1 / 3 / 5 s ahead 85 / 94 / 90%; Press A 71%)
       KEY_AIM = 0.9, KEY_GAIN = 0.1, JR_KEY_BEST = /^jr/;     // v279: Jr. Troopa's key levers beep the best frame of the KEY_AIM run, not its first     // v124: the key levers' longer look-ahead (s past the base window)
 const DUP4_AIM = 0.90;
 /* v210 (the runner, console 2026-12-01 16:06: "for the normal boots route in particular, it is super important to get the 4 transform,
@@ -1657,7 +1689,7 @@ function zwChoose(list, from, W, PD, prof, adj, goal, lim) {     // lim (v85): {
     const six6 = /^jrpb5[np]?$/.test(prof.id) && isRoute() && RT()[routeStep] && RT()[routeStep].six6;     // v111: the partnerless T7 needs the 6 (no Bomb after it)
     pk = ppPick(share, share4, a, b, from, W, sc, /^jrpb5[np]?$/.test(prof.id) && goal === 'free' ? 'six' : goal, later, prof.id !== 'fb14');
     // v111: the partnerless T7 picks on the 6+ map itself (its widest run, the middle), whatever the 5+ chance does beside it
-    const aim5 = prof.id === 'hwpb4' && isRoute() && RT()[routeStep] && RT()[routeStep].aim5;     // v124: Hallway T3 picks on the 5+ map (4+ is the fallback the plan's p reports)
+    const aim5 = prof.id === 'hwpb4' && isRoute() && RT()[routeStep] && RT()[routeStep].aim5;     // (v290: on FP 10 the step is hwpb3: picked as any base / top profile, 4+ with 3+ around it)     // v124: Hallway T3 picks on the 5+ map (4+ is the fallback the plan's p reports)
     if ((six6 || aim5) && share4) { const P6 = ppPick(share4, null, a, b, from, W, sc4, 'free', later, true); if (P6.ok) pk = Object.assign({}, P6, { six: true, run4: P6.run }); }
     // v124 (the runner: "we really just need a good jr bounce, time out on hallway ... we need better numbers, like 90% or above"):
     // on the key levers a plan under KEY_AIM with the press spread looks KEY_LATER_S further on for the first frame that reaches
@@ -1726,7 +1758,7 @@ function ppText(m, prof, long) {
   const pid = prof || '', ps = m.ppStates != null ? m.ppStates : m.pp;
   let t;
   if (m.pp4 != null) {
-    const [n3, n4] = /^jrpb5/.test(pid) ? ['5+ bounces', '6+'] : ['3+ copies', 'all 4'];
+    const [n3, n4] = /^jrpb5/.test(pid) ? ['5+ bounces', '6+'] : pid === 'hwpb4' ? ['4+ bounces', '5+'] : pid === 'hwpb3' ? ['3+ bounces', '4+'] : ['3+ copies', 'all 4'];     // v290: the Hallway bounce's own names
     t = 'Perfect press: ' + part(n3, m.pp, ps, m.win) + (m.win4 ? ', ' + n4 + ' (' + ws(m.win4) + ')' : ', not ' + n4);
   } else t = 'Perfect press: works' + (ps >= 0.995 ? '' : ' for ' + pc(ps) + ' of the states') + ' · ' + ws(m.win);
   t += conf;
@@ -1954,7 +1986,7 @@ function makePlan() {
     if (s && s.nb && s.jr != null && PROF().lever === 'cancel') { nbCancelMake(); return; }     // v85: Goombario's box A (jr_live.js)
     if (s && s.nb && s.prof && s.prof !== 'dup3' && !st.lock && !zw.on && !(s.jr != null && PROF().group === 'jr' && s.prof !== 'jrpb5n')) { st.msg = 'No beeps yet (Normal Boots): show a few shines in this menu (wait on it, or C-up): the seed is found from the coin and ' + (s.prof === 'timeout' ? 'Time Out' : 'Power Bounce') + ' is beeped. Without a lock, press normally (' + (s.prof === 'timeout' ? '31%' : s.blind) + ').'; render(); return; }
     if (s && s.nb && s.nomodel) { st.msg = 'No beeps this turn (Normal Boots): ' + s.nomodel + '.' + (s.blind ? ' Play it blind: ' + s.blind + '.' : ''); cancelBeeps(); render(); return; } }
-  if (zw.on && (PROF().id === 'timeout' || PROF().id === 'hwpb4' || PROF().id === 'hwpb6n' || dupZw() || jrZw()) && zwPlan()) return;     // v217: hwpb6n (Normal Boots Hallway T5) too: v208 planned it in tests only
+  if (zw.on && (PROF().id === 'timeout' || PROF().id === 'hwpb4' || PROF().id === 'hwpb3' || PROF().id === 'hwpb6n' || dupZw() || jrZw()) && zwPlan()) return;     // v217: hwpb6n (Normal Boots Hallway T5) too: v208 planned it in tests only
   // v76: on the Charge-lock route the Duplighosts are planned only from this fight's Charge tracker, never from a coin lock
   // (console session 2026-11-07, t=579423: a walk lock from before the fight produced three Do Nothing plans and a beeped press)
   if (dupStepNow() && !dupZw()) { st.msg = dupNoLockMsg(); render(); if (typeof chgShow === 'function') chgShow(); return; }
@@ -2174,7 +2206,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v289';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v290';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2866,11 +2898,11 @@ function applyProfile() {
   const P = PROF(); useTarget(); cancelBeeps(); st.plan = null; stripData.key = null;
   { const z = isRoute() && RT()[routeStep]; st.fightNow = z ? fightName(z) : null; }     // v121: the fight on screen, for a boots change (the menu has switched routes by then)
   { const l = $('nbgwave-row'); if (l) l.hidden = !(bootsNow() === 'normal' && fbnbRoute() === 'goomba'); }     // v224: the wave's turn for T7 / T8
-  $('route').hidden = !isRoute(); $('legend4').hidden = !R.TOP[PROF().id]; $('legend4-text').textContent = /^jrpb5/.test(PROF().id) ? 'top band: 6+ bounces' : 'top band: all 4 copy';
+  $('route').hidden = !isRoute(); $('legend4').hidden = !R.TOP[PROF().id]; $('legend4-text').textContent = /^jrpb5/.test(PROF().id) ? 'top band: 6+ bounces' : PROF().id === 'hwpb4' ? 'top band: 5+ bounces' : PROF().id === 'hwpb3' ? 'top band: 4+ bounces' : 'top band: all 4 copy';     // v290: the Hallway bounce's own
   if (isRoute()) {
     routeStep = Math.min(routeStep, RT().length - 1); const S = RT()[routeStep], C = CAT[S.cat];
     $('target-label').textContent = { M: 'Target on Mario', K: 'Target on Jr. Troopa', B: 'Target on Bowser', S: 'Partner’s Strategies' }[S.cat];
-    $('fight-help').textContent = 'Now: ' + S.t + ' ' + S.label + '. This step\'s screen is ' + C.screen + '; its box goes on ' + C.box + '. Each kind of screen (on Mario, on Jr. Troopa, on Bowser, the Partner’s Strategies menu) is saved once, the first time a step needs it; after each confirm the page moves to the next step by itself.';
+    $('fight-help').textContent = 'Now: ' + S.t + ' ' + stepLabel(S) + '. This step\'s screen is ' + C.screen + '; its box goes on ' + C.box + '. Each kind of screen (on Mario, on Jr. Troopa, on Bowser, the Partner’s Strategies menu) is saved once, the first time a step needs it; after each confirm the page moves to the next step by itself.';
     // v87: no step numbers (the runner: they counted steps, not boxes: Final Bowser read 10. T1 then 12. T2). v76: one line per turn ("Tn: actions"; the runner read the step labels under each turn as the route repeated).
     // The step's label is the line's tooltip; the line of the current step is highlighted. Step indices are unchanged: a
     // turn's line carries its first step's index (Final Bowser T1's two steps share one line).
@@ -2885,7 +2917,7 @@ function applyProfile() {
         if (tu.backup ? !bk : (bk && main67)) { k += tu.steps.length; return ''; }
         // v227 (the runner: "in the ultra boots route, put the phase 1 4 / 5 cap thing below the phase 1 fight ... also remove the dropdown for that"):
         // two rows with a check, right before Phase 2 (v161: Phase 1 T2's Power Bounce cap sets what Phase 2 T7 needs)
-        const capPick = tu.phase === 'Phase 2:' && bootsNow() !== 'normal' ? p1CapPickHtml() : '';
+        const capPick = (tu.phase === 'Phase 2:' && bootsNow() !== 'normal' ? p1CapPickHtml() : '') + (tu.textFp10 && bootsNow() !== 'normal' ? hwFpPickHtml() : '');     // v290: the Hallway T3 bounce's FP row
         const ph = capPick + (tu.phase ? '<li class="rphase" style="list-style:none; margin:4px 0 0 -1.4em; font-style:italic; color:var(--muted)">' + tu.phase + '</li>' : '');
         const fbK = tu.fbnbT && typeof fbnbKey === 'function' ? fbnbKey() : null;     // v262: the Normal Boots Goombario Final Bowser turn the page counts
         // v270 (the runner: "why can i not select t2, t3 of phase 1, and t1 of phase 2?"): those turns share the holding step; each line is a chip that picks the turn (fb2_live.js fbnbPick)
@@ -2898,7 +2930,7 @@ function applyProfile() {
         const timed = !!tu.star || tu.steps.some(s => !!s.prof || s.timed || s.fbp1pb || s.fb14role === 'lever' || s.turn === 'fb2_k' || s.turn === 'fb2_pb'), star = '<span class="rngstar" aria-hidden="true" title="' + (tu.steps.some(s => s.timed && s.nomodel) ? 'RNG-manipulated turn (not beeped yet: untested)' : 'RNG-manipulated: the page beeps this turn') + '" style="flex:0 0 1.1em; width:1.1em; line-height:1.6; color:var(--gold)">' + (timed ? '★' : '') + '</span>';
         // v110 (the runner's screenshot: a long step wrapped and the star sat on a line of its own above the box): each turn is a
         // no-wrap flex row, the star (or the same blank spacer) a fixed column, the box takes the rest and wraps inside itself
-        return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + star + '<span data-i="' + i0 + '"' + fbPick + ' class="chip' + (cur ? ' on' : '') + '" title="' + esc(tu.steps.map((s, j) => s.label + (s.optional ? ' (optional)' : '')).join('\n')) + '" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (cur ? '; font-weight:700' : '') + '">' + tu.text + '</span></li>';
+        return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + star + '<span data-i="' + i0 + '"' + fbPick + ' class="chip' + (cur ? ' on' : '') + '" title="' + esc(tu.steps.map((s, j) => stepLabel(s) + (s.optional ? ' (optional)' : '')).join('\n')) + '" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (cur ? '; font-weight:700' : '') + '">' + tuText(tu) + '</span></li>';
       }).join('')).join('');
     routeScrollCur();
   } else {
@@ -2928,11 +2960,14 @@ function userStep(i) { { const z = RT()[i]; if (z && z.backup && !(typeof fb2Bac
   { const z = RT()[i], z0 = RT()[routeStep]; if (i < routeStep && z && z0 && z.nbg && z0.nbg && z.turn === 'fb2_k' && z0.turn === 'fb2_k' && !z.nbgCarry && !z0.nbgCarry && typeof CHG !== 'undefined' && ['capture', 'maps', 'search'].includes(CHG.state) && typeof FB2 !== 'undefined') { FB2.keepRead = true; slog('fb2ReadKept', { why: 'step back by hand', state: CHG.state, to: z.nbg }); } }
   { const z = RT()[i]; if (i < routeStep && z && z.turn === 'fb2_k' && typeof chgReset === 'function' && !(typeof FB2 !== 'undefined' && (FB2.keepRead || (FB2.on && FB2.pObs == null)))) { slog('fb2Rearmed', { why: 'step back by hand', was: typeof CHG !== 'undefined' ? CHG.state : null }); chgReset('step back by hand'); } }
   { const z = RT()[i]; if (i < routeStep && z && z.fb14 && z.fb14role === 'lever' && typeof FB14 !== 'undefined' && FB14.pT && FB14.pT[z.fb14] != null) { slog('fb14ConfirmUndone', { turn: z.fb14 }); delete FB14.pT[z.fb14]; FB14.afterConf = null; } } setStep(i); if (typeof FB2 !== 'undefined') FB2.keepRead = false; }
+function hwFpPickHtml() { const v = $('s-hwfp').value; const row = (val, txt) => '<button type="button" role="radio" data-hwfp="' + val + '" aria-checked="' + (v === val) + '"><span class="ck"></span>' + txt + '</button>';
+  return '<li class="hwfp" style="list-style:none; margin:4px 0 0 -1.4em"><div class="bootspick" role="radiogroup" aria-label="Hallway T3 Power Bounce: Mario\'s FP" style="margin:0" title="Mario\'s FP at the Hallway: FP 7 (after the Ultra Shroom) needs a 4+ bounce (the beep aims at 5+); FP 10 (Whacka\'s Bump in the field) needs 3+, which every frame gives (the beep aims at 4+)">' +
+    row('7', 'Hallway bounce: FP 7, needs 4+ (aims at 5+)') + row('10', 'Hallway bounce: FP 10 (Whacka heal), needs 3+') + '</div></li>'; }
 function p1CapPickHtml() { const v = $('s-fbp1cap').value; const row = (val, txt) => '<button type="button" role="radio" data-p1cap="' + val + '" aria-checked="' + (v === val) + '"><span class="ck"></span>' + txt + '</button>';
   return '<li class="p1cap" style="list-style:none; margin:4px 0 0 -1.4em"><div class="bootspick" role="radiogroup" aria-label="Phase 1 T2 Power Bounce cap" style="margin:0" title="Phase 1 T2 Power Bounce cap: a 4 or 5 cap needs 6+ on Phase 2 T7 (then Spiny Flip), a 3 cap needs 7">' +
     row('5', 'Phase 1 bounce: 4 / 5 cap (T7 needs 6+)') + row('34', 'Phase 1 bounce: 3 cap (T7 needs 7)') + '</div></li>'; }
 $('route-list').addEventListener('keydown', e => { const sr = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.shkrow'); if (sr && window.__shk) { e.preventDefault(); window.__shk.arm(sr.dataset.shk); } });
-$('route-list').addEventListener('click', e => { { const sr = e.target.closest('.shkrow'); if (sr && window.__shk) { window.__shk.arm(sr.dataset.shk); return; } }     /* v286: a shaking line's row arms it (shake_live.js shkArm) */ const cp = e.target.closest('[data-p1cap]'); if (cp) { const sel = $('s-fbp1cap'); if (sel.value !== cp.dataset.p1cap) { sel.value = cp.dataset.p1cap; sel.dispatchEvent(new Event('change')); } document.querySelectorAll('[data-p1cap]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.p1cap === sel.value))); return; }
+$('route-list').addEventListener('click', e => { { const sr = e.target.closest('.shkrow'); if (sr && window.__shk) { window.__shk.arm(sr.dataset.shk); return; } }     /* v286: a shaking line's row arms it (shake_live.js shkArm) */ const hf = e.target.closest('[data-hwfp]'); if (hf) { const sel = $('s-hwfp'); if (sel.value !== hf.dataset.hwfp) { sel.value = hf.dataset.hwfp; sel.dispatchEvent(new Event('change')); } return; }     /* v290 */ const cp = e.target.closest('[data-p1cap]'); if (cp) { const sel = $('s-fbp1cap'); if (sel.value !== cp.dataset.p1cap) { sel.value = cp.dataset.p1cap; sel.dispatchEvent(new Event('change')); } document.querySelectorAll('[data-p1cap]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.p1cap === sel.value))); return; }
   const fp = e.target.closest('[data-fbnbt]'); if (fp && typeof fbnbPick === 'function' && fbnbPick(fp.dataset.fbnbt)) return;     // v270: a Normal Boots Goombario Final Bowser turn picked
   const li = e.target.closest('[data-i]'); if (li) userStep(+li.dataset.i); });
 $('route-prev').onclick = () => userStep(routeStep - 1); $('route-next').onclick = () => userStep(routeStep + 1); $('route-reset').onclick = () => userStep(0);
@@ -3005,6 +3040,7 @@ $('s-boots').addEventListener('change', bootsChange);
 function bootsPickShow() { const v = bootsNow(); document.querySelectorAll('.bootspick [data-boots]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.boots === v))); }
 document.querySelectorAll('.bootspick [data-boots]').forEach(b => b.addEventListener('click', () => { const sel = $('s-boots'); if (sel.value === b.dataset.boots) return; sel.value = b.dataset.boots; sel.dispatchEvent(new Event('change')); }));
 $('s-boots').addEventListener('change', bootsPickShow); bootsPickShow();
+$('s-hwfp').addEventListener('change', () => { slog('hwFp', { fp: +$('s-hwfp').value }); if (st.plan && (st.plan.prof === 'hwpb4' || st.plan.prof === 'hwpb3')) { cancelBeeps(); st.plan = null; st.planTry = 0; } applyProfile(); });     // v290: the route text, the step's profile and a T3 plan made again
 $('s-fbp1cap').addEventListener('change', () => document.querySelectorAll('[data-p1cap]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.p1cap === $('s-fbp1cap').value)))); 
 routeOddsShow();
 /* leaving the Duplighost step (the Do Nothing confirm moves the route on): its tracker ends, so the Hallway's walk tracker

@@ -149,7 +149,8 @@ function cphType(b, F) {
   // pictures 2 / 3 without the flash's white (a dark or faded picture) are not trusted alone
   return ev > 3 && (w > 0.01 || ev > 12) ? 'S' : ev < -3 ? 'N' : '?';
 }
-function cphFlushLog() { if (CPH.logQ.length) { cphLog('coinPhaseDraws', { ev: CPH.logQ, phi: CPH.phi != null ? +CPH.phi.toFixed(2) : null, conf: +CPH.conf.toFixed(3) }); CPH.logQ = []; } }
+/* v290: the starts go under 'starts' (v284-v289 put them under 'ev', which overwrote the event's name in the log: those logs show the list as the event) */
+function cphFlushLog() { if (CPH.logQ.length) { cphLog('coinPhaseDraws', { starts: CPH.logQ, phi: CPH.phi != null ? +CPH.phi.toFixed(2) : null, conf: +CPH.conf.toFixed(3) }); CPH.logQ = []; } }
 function cphLog(k, o) { if (typeof slog === 'function') slog(k, o); }
 /* the events (spin starts) with t in [a, b] */
 function cphEvents(a, b) { return CPH.ev.filter(e => e.t >= a && e.t <= b); }

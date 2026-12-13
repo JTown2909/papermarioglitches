@@ -8760,3 +8760,66 @@ on v287.
 - `test_v289_jr_cph.js` (fixture `console_1213_jr_1302.json`, the log's events): the gate, and 13:02 planning T3 from the T2 lock.
   Re-run on v289: test_v288_jr_item (12:58), test_jr_v87, test_jr_restart, test_v112, test_nb_cc_page, test_v276_shake_jr,
   test_v279_jr_fbp1, test_v284_coin_phase pass; test_v109 #6 and test_jr_plan (T4 Syrup / T5 Nothing) fail as on v287.
+
+## v290: Hallway Time Out (console 12-13 14:19 on v289): the coin phase read charged every state for each spin start it read late; the Hallway T3 bounce on FP 10
+
+The runner: "what happened on time out? this hasnt failed in ages". Log d9947d03 (v289, Ultra Boots, partnerless Jr.), clip 14-19-24 with the
+seed watch (`tools/seedwatch_follow.py`, crop 871,691 260x28, x0 3, pitch 26, cell 23, from frame 15900 = 90583125: 0 lost frames to the end).
+`test_v290_hw_cph.js`, fixture `fixtures/console_1213_hw_1419.json` (the log's Hallway events; the watch seeds of the lineage).
+
+### The Hallway, turn by turn
+
+| Turn | Page (live) | Press | Game (watch) | Verdict |
+|---|---|---|---|---|
+| T1 Charge | lock e6266e57, qs 5 / 6 / 10, ratio 5.81, on the stream (5790 steps); 6 states | - | the lineage the replay carries is on the watch from the first state after the Spiny Flip on | ok |
+| T1 Spiny Flip | confirm 276030 (c 103), 10 HP (no roll); 6528 states. One shine of the T1 menu came only from the phase read (`coinPhaseShine` 275295, fed at 275936) | not timed | - | the late shine cost the true state x0.02 x 0.0018 (below) |
+| T2 menu | coin back 280.2 s, phase locked 279.5 s, shines 283.3 / 286.6 / 289.8 / 294.5 / 297.8 / 304.2 s | - | - | - |
+| T2 Time Out | `zwDoubt` 1.000 from the first plan try on the target screen (286.8 s) to the press, 11 -> 2 states, **no plan** | blind, 306163 (c 1004) | no STOP; both states left fail on the press frame | **the phase read weighed out every state** (not the odds, the press or the lock) |
+
+### Why: the phase read reaches the tracker ~19 frames after each spin start
+
+- `cphTick` reads spin k once spin k + 1 has started (`k < kNow`), so a spin start (its `t` = start + 5.2 frames) is in `CPH.ev` about 18.8
+  frames (630 ms) after its `t`: the log's `coinPhaseDraws` lines come 635-658 ms after their last start. The tracker (`zwTick`, every
+  250 ms) steps every state up to `zwHorizon` (now - 8 frames), i.e. past a draw about 2 frames after the draw's start time.
+- So `zwPhDraw` saw no spin start near the state's draw (and `cphCovered` said no, 22-frame rule), and when the start came in, the loop
+  "a measured draw it does not have" (`p.pm` never got the index) charged **every** state x0.1 (c 0.95) for every drawing spin start:
+  the true state as much as the others, the background (`zw.bg`) not at all, so the doubt went to 1 within ~2 s of the T2 menu coin and
+  stayed there (each shine's x20 is less than the ~x0.1 per 24-48 frames).
+- v284's tests fed the read without that lag. A replay that feeds the log's starts with the live lag (`LAG_F` 18.8, ticks 250 ms)
+  reproduces the live run (doubt 1 from 282 s to the press, 89 -> 3 -> 2 states); fed at +5 frames it plans (doubt ~0).
+- The T1 shine: `cphMissedShine` feeds a shine the flash missed at the same lag (here 641 ms). The tracker had passed it with the coin
+  visible: a miss (x0.02), and then, when the tap came, "a seen shine it does not have" (x0.0018): doubt 0.74 (read off) / 0.89 (on) right
+  after the Spiny Flip; fed on time 0.037, not fed at all 0.077. This is likely also the 13:02 Jr. T3 "0.80 before any shine" (v289).
+- The phase itself was right: the starts sit at 5.5-5.8 mod 24 on the tracker's clock, the two states the watch confirms draw on 5 / 6 mod 24.
+
+### The fix (page_template.html `zwStep`, `zwCphOn`; shared/coin_phase.js `cphFlushLog`)
+
+- **Held draws:** each state's coin draws wait in `p.dq` until a spin start within `ZW_CPH_HOLD` (12) frames after them is read, then go
+  through `zwPhDraw`; "a measured draw it does not have" only looks at starts before the first held draw. Cloned with the state.
+- **Late shines:** a shine draw a state passed with no tap is kept (`p.mq`, the last 8, with whether a miss was charged); a tap that comes
+  later inside its window takes it (x match, the miss taken back) instead of being charged as a false shine.
+- **One flag:** `zwCphOn()`: `window.__zwCph = true / false` for every zwStep fight; unset, the read is on for the Hallway (checked here
+  against the watch) and off for the Duplighosts, Jr. Troopa (`window.__jrCph` still turns it on, v289) and the walk, until a log with the
+  seed watch checks each. Missed shines from the phase code still count everywhere (now without the double charge).
+- `coinPhaseDraws` logs its starts under `starts` (v284-v289 wrote them under `ev`, which replaced the event's name in the log).
+- **14:19 replayed with the live lag** (read on, default / `__zwCph = false`): doubt 0.037 after the Spiny Flip, < 0.06 from 288 s, Time Out
+  plans every half second on the target screen (621 / 835 / 896 / 923 / 1121, p 0.90-0.98; at the press 1121 at 0.95); the two states
+  left (368be140 / 35b1b9d3, one frame apart in the coin's phase) are both on the watch stream.
+- **This run's other fights:** the Duplighosts' plan (p 0.93, doubt 0.09) was made 0.1 s after the lock, before the read could charge
+  anything, and pressed in window; Jr. Troopa had the read off (v289): plans at doubt 0.03-0.10, outcomes as planned except T5 (p 0.72, hit).
+
+### The Hallway T3 bounce on FP 10 (the runner: the Whacka's Bump in the field after Jr. Troopa, FP 7 -> 10, "a 3 would work")
+
+- Route rows above Hallway T3 (Ultra Boots; `s-hwfp`, saved with the settings): "FP 7, needs 4+ (aims at 5+)" (the default, v124) and
+  "FP 10 (Whacka heal), needs 3+". FP 10 puts the step on `hwpb3` (pmrng_core.js): 3+ hits = the +74 cap roll passing at <= 130 of
+  rand_int(100), i.e. every frame; its top band is 4+ (`R.TOP.hwpb3 = 'hwpb4'`, ~84% of frames), so the beep goes on a 4+ frame with
+  3+ (certain) around it. Turn text "T3: Bounce x3+; Spiny Flip", the step's label, the legend and the plan line name the target
+  ("3+ bounces ..., 4+ ..."; hwpb4's line now says "4+ bounces, 5+" where it said "3+ copies, all 4").
+- FP: T4 / T5 stay "Jump x2; Do Nothing" / "Jump x2" (no FP). Not changed: whether a 3 cap changes what T4 / T5 must do (the runner's call).
+- Not done: setting FP 10 from the screen (the FP number); the row is the tap.
+
+Tests on v290: test_v290_hw_cph (new) ok. Same result on v290 as on v289: test_v284_coin_phase, test_v289_jr_cph, test_v288_jr_item, test_v287_fbp1_qalt,
+test_hw_cc_model, test_hw_t1, test_hw_steps, test_hw_hp, test_hw_nb_route, test_v256_hw, test_v121, test_v205, test_v226, test_v189, test_v247_zw,
+test_zw_mix (ok); test_hw_carry (5/6 planned, both), test_zw_hallway (no plan in 20 synthetic runs, both), test_zw_wait (seed 1badb002, both) fail as
+on v289; test_hw_v77, test_zw_tolerant, test_fix_proposal, test_session_plans need old commits not in this clone (both). The three tests with a fixed
+page path were run on copies pointed at each build.
