@@ -289,7 +289,7 @@
     const lim = limS(), scanS = R ? Math.max(0, (R.at - last.row) * rate / 1000) : 0;
     let l1, l2;
     const ov = X.over ? 'Hold limit (' + lim + ' s) passed — ' : '';
-    if (Pl && !Pl.none) { l1 = ov + 'Hold… release (A) in ' + sIn(Pl.A) + ' s for ' + Pl.K + '+' + (T ? (Pl.hit ? ' (target ' + T + ' reached)' : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ' (no ' + T + '+ before the limit: the best found)') : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ''); }
+    if (Pl && !Pl.none) { l1 = ov + 'Hold… release (B or A) in ' + sIn(Pl.A) + ' s for ' + Pl.K + '+' + (T ? (Pl.hit ? ' (target ' + T + ' reached)' : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ' (no ' + T + '+ before the limit: the best found)') : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ''); }
     else if (X.over && b) l1 = ov + 'best ahead ' + b.K + ' at release in ' + sIn(b.A) + ' s' + (T ? ' (target ' + T + ')' : '');
     else if (b) l1 = 'Holding — best so far ' + b.K + ' at release in ' + sIn(b.A) + ' s' + (T ? ' (target ' + T + ')' : '');
     else l1 = R ? 'Holding — scanning the releases…' + (T ? ' (target ' + T + ')' : '') : null;

@@ -47,8 +47,11 @@
         // the load rows draw the step twice. Row L: the drips, the coin, step, step (emulator 'C . .'); row L + 1: step, the coin, step
         // ('. C .'). The coin's interval over the load is 2 rows short (a coin on row L itself: the next one 22 / 46 rows on)
         if (r === L) { for (let j = 0; j < dr.length; j++) if (dr[j] === r) { const x = rint(s, 200); s = x[0]; dr[j] = r + x[1] + DRIP_K; }
+          for (let j = 0; j < dr.length; j++) dr[j] -= 2;     // v29: the drips' timers lose 2 rows over the load too, as the coin's
           if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; } s = rint(s, 1)[0]; s = rint(s, 1)[0]; cn -= 2; }
-        else { s = rint(s, 1)[0]; if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; } s = rint(s, 1)[0]; }
+        else { s = rint(s, 1)[0];     // v29: a drip due here (2 rows short: due on L + 3 before the load) draws between the two steps (emulator '. d .', 9abcdef0 hold 300)
+          for (let j = 0; j < dr.length; j++) if (dr[j] === r) { const x = rint(s, 200); s = x[0]; dr[j] = r + x[1] + DRIP_K; }
+          if (r === cn) { const x = rint(s, 100); s = x[0]; cn += x[1] >= 70 ? 48 : 24; } s = rint(s, 1)[0]; }
       } else {
         if (r === L + 5) for (const m of BURST) s = rint(s, m)[0];     // Blooper's stage set-up: the start of row L + 5 (logged at the end of L + 4 or here)
         for (let i = sp(r); i > 0; i--) s = rint(s, 15)[0];

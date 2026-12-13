@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v28'`; v27 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v29'`; v28 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1417,3 +1417,37 @@ plan counts the caps with the first hit at the time of the hold (no charge): a C
 
 Tests: `test_high_caps_hc28.js` (the log; the hold with starved timers: the plan before the limit and the best ahead after it, every
 50 rows; the defaults and the one-time move). `test_high_caps_hc22.js` and `hc25` set their own limits.
+
+## v29 (12-13 10:51 and 10:56 console, the first full farm runs: "the visual timing is still very off. i could not select 21+ or higher in the right thing")
+
+Logs `HighCaps-v28-blooper-2026-12-13_10-52-51` and `_10-56-05` and their clips (`fixtures/hc29_console_1213c.json`: both logs,
+and the emulator traces below). The farm planner worked both times: 22+ planned after a 17.4 s hold (released 2 rows early, `err -2`),
+21+ after 16.9 s (1 row early). The battle went wrong:
+
+1. **The carried seed was right; the clock was not.** 10:56: the slow re-find's place (12023: the bounce did the planned 19) and the
+   first shine's true place (11651) are both shine draws of the stream the message carried - but the page put the battle's shines **51
+   frames later** than the stream's rows (5 shines: 51.0, 50.7, 50.5, 51.1, 51.3). The console's battle load runs ~1.7 s of real
+   time with no game frames, which the emulator's frame count (the model's L = A + 99..101) does not show. The carry's window (a few
+   places at the clock's frame) missed the true place, and **2 shines locked a false one**: 10:51 locked 11950 (the bounce did 10
+   where the plan said 16 - the coin's hide agrees on 10), 10:56 locked 11816 and lost it at once (12 s to re-find).
+   **Now a message carry's window reaches 110 places back and a lock needs 3 shines** (`BL_MSG_LAG`, `BL_MSG_TAPS`, bl_charge.js).
+   On the 10:56 shines: v28's window never held the true place; v29's leaves it and one other on 3 shines, it alone on 4.
+   10:51 (3 shines S..S..S): v29 leaves one place, 11800 (not checked against the bounce: that press frame came from the false lock).
+   After the lock, the lock's own clock (fitted to the shines) is used, so the plans and beeps are on the game's frames.
+2. **"Could not select 21+": Enemy HP left was 17 (10:51) and 20 (10:56)** from an earlier fight: Max capped every plan at the kill
+   (10:51: Max's 16 at "hp 17") and the Caps rows 21+ were "past kill" (not clickable). A new message read now always starts a new
+   fight and sets Enemy HP left to 30 (bl_plan.js `newFight`).
+3. **The model at the battle load** (emulator, `ff_map/msg_trace.py` with the release / text buttons, debug core): a drip due 2 rows
+   after the load row draws on row L + 1 between its two steps (the drips' timers lose 2 rows over the load, as the coin's); it moved
+   one draw in 1 of 4 traces. **B (the runner's button) releases the message on the same row with the same draws as A** (12, 12, 12,
+   12, 10, 8), and B through the intro text draws the same: the B release is not the cause of the -1 / -2 rows (those are the press;
+   the release offset is learned from them as before, `hcPressLearn('blmsg')`). The release line now says "Release the message (B or
+   A) on the last beep" / "RELEASE (B)".
+4. **"The visual timing"**: in the 10:51 clip the release beeps are heard at 28.67, 29.04, 29.49, 29.99 s (the last = the planned
+   release), with the same audio lag as the bounce beeps (`hcCount lag 112` for both). With a false lock every later beep and the Hit
+   Line's frames are off by its error, which is what the runner saw in battle (fix 1).
+
+Not verified on console: the 3-shine carry lock (needs a run), whether the load's lag is the same 51 frames every time (the window
+allows 0-110).
+Tests: `test_high_caps_hc29.js` (the traces against the model; B = A; the 10:56 stream's shine draws and the 51-frame offset; both
+runs' windows, v28 and v29; Enemy HP 30 on a new read; the release line).

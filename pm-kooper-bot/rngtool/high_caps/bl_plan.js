@@ -79,7 +79,7 @@
   BP.noHold = () => active() && BP.mode !== 'farm';
   const sec = f => (f / 30).toFixed(1);
   function setHpField() { const e = el('hc-hp'); if (e && +e.value !== BP.hp) { e.value = BP.hp; e.dispatchEvent(new Event('change')); } }
-  function newFight(why) { Object.assign(BP, { hp: HP0, pb: PB0, turn: 1, stage: 'mario', pu: false, last: null, hist: [] }); slog('blPlanFight', { why, hb: BP.hb }); if (active() && (why === 'button' || why === 'message')) setHpField(); show(); }
+  function newFight(why) { Object.assign(BP, { hp: HP0, pb: PB0, turn: 1, stage: 'mario', pu: false, last: null, hist: [] }); slog('blPlanFight', { why, hb: BP.hb }); if (active()) setHpField(); show(); }     // v29 (12-13 10:51 / 10:56: Enemy HP left stayed 17 / 20 from an earlier fight, so Max capped every plan at the kill and the Caps rows 21+ were 'past kill'): every new fight sets it to 30
   BP.newFight = newFight;
   function record(kind, o) { BP.hist.push(Object.assign({ kind, turn: BP.turn, at: Math.round(typeof performance !== 'undefined' ? performance.now() : 0) }, o)); if (BP.hist.length > 40) BP.hist.shift(); }
   /* Mario's Power Bounce did c (src: 'hide' | 'press' | 'tap') */
@@ -123,7 +123,7 @@
   G.hcxCoinBack = function (ms) { try { onHide(ms); } catch (e) { slog('blPlanError', { msg: String(e && e.message || e).slice(0, 160) }); } return oBack ? oBack.apply(this, arguments) : undefined; };
   // a new message read = a new fight
   const oFrame = G.hcxFrame;
-  G.hcxFrame = function () { try { const X = G.BLMSGX; if (active() && X && X.seenAt != null && X.seenAt !== BP.msgAt) { BP.msgAt = X.seenAt; if (BP.hist.length || BP.hp !== HP0) newFight('message'); } } catch (e) {} return oFrame ? oFrame.apply(this, arguments) : undefined; };
+  G.hcxFrame = function () { try { const X = G.BLMSGX; if (active() && X && X.seenAt != null && X.seenAt !== BP.msgAt) { BP.msgAt = X.seenAt; newFight('message'); } } catch (e) {} return oFrame ? oFrame.apply(this, arguments) : undefined; };
   /* Route test's plan for Blooper (hc_route.js hcRoutePlan, called by hc_live.js hcxPlan when a lock exists): the least expected time */
   const oRoute = G.hcRoutePlan;
   G.hcRoutePlan = function (id, B, S, now, rate) {

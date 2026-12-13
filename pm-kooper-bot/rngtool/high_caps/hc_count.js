@@ -151,13 +151,13 @@
     if (cs && !cs.over) {
       cls = cs.left <= 0.05 ? 'now' : 'on'; big = cs.left > 0 ? cs.left.toFixed(1) : 'A';
       beats = cs.beats.map((t, i) => '<i class="' + (i === cs.beats.length - 1 ? 'last ' : '') + (i < cs.done ? 'done' : '') + '"></i>').join('');
-      const pl = C.plan; l1 = pl && pl.src === 'hold' ? (cls === 'now' ? 'RELEASE A' : 'Release the message (A) on the last beep') + ' · for ' + pl.K + '+ (row ' + pl.d + ')'
+      const pl = C.plan; l1 = pl && pl.src === 'hold' ? (cls === 'now' ? 'RELEASE (B)' : 'Release the message (B or A) on the last beep') + ' · for ' + pl.K + '+ (row ' + pl.d + ')'
         : (cls === 'now' ? 'PRESS A' : 'Press A on the last beep') + (pl ? ' · ' + pl.K + '+ on frame ' + pl.d : '');
       l2 = 'Beat ' + Math.min(cs.done, cs.beats.length) + ' of ' + cs.beats.length + ' · ' + (S.g / 1000).toFixed(2) + ' s apart · drawn as heard (audio +' + (S.lag || 0) + ' ms)';
     } else if (id === 'blooper' && G.BLMSGX && G.BLMSGX.on && (G.BLMSGX.st === 'reading' || G.BLMSGX.st === 'locked')) {     // v22: Blooper's message held
       const Mx = G.BLMSGX, Pl = Mx.plan, last = Mx.lock && Mx.lock.rows[Mx.lock.rows.length - 1]; cls = 'on'; big = 'HOLD';
       if (Mx.st === 'reading') { l1 = 'Keep holding the message: reading its shake'; l2 = Mx.msg || ''; }
-      else if (Pl && !Pl.none && last) { const sec = Math.max(0, (Pl.tPress != null ? Pl.tPress - now : (Pl.A - last.row) * 33.43) / 1000); big = sec.toFixed(1); l1 = 'Hold… release (A) in ' + sec.toFixed(1) + ' s for ' + Pl.K + '+'; l2 = 'The beeps start about 4 s before the release · then mash A through the intro text'; }
+      else if (Pl && !Pl.none && last) { const sec = Math.max(0, (Pl.tPress != null ? Pl.tPress - now : (Pl.A - last.row) * 33.43) / 1000); big = sec.toFixed(1); l1 = 'Hold… release (B or A) in ' + sec.toFixed(1) + ' s for ' + Pl.K + '+'; l2 = 'The beeps start about 4 s before the release · then mash A through the intro text'; }
       else { const hl = G.__blMsg && G.__blMsg.holdLine ? G.__blMsg.holdLine() : null;     // v25: the rolling scan's best so far
         if (hl && hl.l1) { l1 = hl.l1; l2 = hl.l2 || ''; } else { l1 = 'Seed found: keep holding'; l2 = Mx.scan ? 'Planning the release…' : (Mx.worldMsg ? 'Waiting: ' + Mx.worldMsg : ''); } }
     } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';

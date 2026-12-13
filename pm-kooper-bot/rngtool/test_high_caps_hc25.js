@@ -101,7 +101,7 @@ const LEAD = 269, WIN = 299;     // the page at 29.92 fps: 9 s (farm) and 10 s
   ok(r5.plan && r5.plan.hit && r5.plan.K >= T5 && first && r5.plan.A === first.A, '5. target ' + T5 + ', no limit: the plan is the earliest ' + T5 + '+ release (row ' + (r5.plan && r5.plan.A) + ', ' + (r5.plan && r5.plan.K) + '+; a full scan from row ' + r5.a0 + ': first ' + (first && first.A) + ')');
   ok(r5.lead === LEAD && r5.W === WIN, '5. farm: battle frames from 9 s after the intro text (after the 2-shine confirm), look-ahead 10 s (' + r5.lead + ' + ' + r5.W + ' rows)');
   ok(r5.lines.some(l => l && /^Holding — (best so far \d+ at release in [\d.]+ s|scanning)/.test(l.l1) && /target \d+/.test(l.l1)) && /1 in [\d,]+ frames/.test(r5.status || ''), '5. live: ' + JSON.stringify(r5.lines.map(l => l && l.l1)) + ' + the odds in the status');
-  ok(r5.beep && r5.beep.A === r5.plan.A && /Hold… release \(A\) in .* for \d+\+ \(target \d+ reached\)/.test(r5.line.l1), '5. the release beeped (' + JSON.stringify(r5.beep) + '), "' + (r5.line && r5.line.l1) + '"');
+  ok(r5.beep && r5.beep.A === r5.plan.A && /Hold… release \(B or A\) in .* for \d+\+ \(target \d+ reached\)/.test(r5.line.l1), '5. the release beeped (' + JSON.stringify(r5.beep) + '), "' + (r5.line && r5.line.l1) + '"');
   ok(r5.maxFrame < 30 && r5.maxGap < 60 && r5.maxSlice < 40, '5. no capture stall: the longest hcxFrame ' + r5.maxFrame.toFixed(1) + ' ms, the longest scan slice ' + (r5.maxSlice || 0).toFixed(1) + ' ms, the longest event-loop gap while scanning ' + r5.maxGap.toFixed(1) + ' ms (' + r5.slices + ' ticks)');
   // ---- 6. an unreachable target, a 25 s limit: the best before the limit
   const r6 = await run({ hold: 25, target: 30, upto: 1100, t0: 120000, W0 });

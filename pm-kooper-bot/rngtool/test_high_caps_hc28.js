@@ -67,7 +67,7 @@ const FX = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc28_console_121
   ok(ln.length >= 20 && !badL.length, '2. every 50 rows after the limit the line offers a release: "' + ln[0][1] + '"' + (badL.length ? ' BAD ' + JSON.stringify(badL.slice(0, 3)) : ''));
   if (fails) console.log(res.log.join('\n'));
   const ver = await pg.evaluate(() => document.getElementById('ver').textContent);
-  ok(ver === 'v28', 'header ' + ver); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  ok(/^v(2[89]|[3-9][0-9])/.test(ver), 'header ' + ver); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + (e && e.stack || e)); fails++; done(); });
 function done() { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0); }

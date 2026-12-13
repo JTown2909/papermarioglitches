@@ -22,6 +22,13 @@
    * within BL_T2_MAX_F frames of the Charge end the Charge read: the coin-only read takes the shines and the Charge reader watches
    * again (a new Charge starts a fresh read). */
   const BL_NEXT = 300, BL_NEXT_HIDE = 700, BL_FAILS = 4, BL_STALE_F = 1800, BL_T2_MAX_F = 2700, BL_MIN_TAPS = 2, BL_CAP = 512;
+  /* v29 (12-13 10:56 console: the carried stream was exact - every later shine is a coin draw on it - but the page's clock put the
+   * battle's shines 51 frames later than the stream's rows: the console's battle load runs ~1.7 s of real time with no game frames
+   * that the emulator's frame count does not show. The carry's window (a few places) missed the true place, and 2 shines locked a
+   * false one, twice (10:51: the bounce did 10 where the plan said 16; 10:56: lost at once, 12 s to re-find): a message carry's window
+   * reaches BL_MSG_LAG places back (the load's lag) and needs BL_MSG_TAPS shines */
+  const BL_MSG_LAG = 110, BL_MSG_TAPS = 3;
+  const minTaps = () => (BLX.anchor && BLX.anchor.msg ? BL_MSG_TAPS : BL_MIN_TAPS);
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('hc-bl-' + k); localStorage.setItem('hc-bl-' + k, v); } catch (e) { return null; } };
   const bootsDmg = () => { const b = G.hcBoots ? G.hcBoots() : 'normal'; return { normal: 1, super: 2, ultra: 3 }[b] || 1; };
   const blDmg0Now = () => Math.max(1, bootsDmg() + (BLX.plus || []).reduce((a, x) => a + x, 0) + (typeof G.hcAtkBonus === 'function' ? G.hcAtkBonus().total : 0));     // v23: + the attack badges (hc_badges.js)
@@ -54,7 +61,8 @@
     // hc16: an anchor from a lock that no later shine confirmed (lost on its first new shine) may be a false place: the window also
     // reaches back to where that lock's own window started (lo0)
     // v22: the message's carry knows the battle's place to a few draws (anchor.span), not the BL_NEXT bound of an unseen turn
-    return [anchor.lo0 != null ? Math.min(lo, anchor.lo0) : lo, anchor.n + 1 + Fd + Math.ceil(Fd / 24) + m + (anchor.span != null ? anchor.span : anchor.hide ? BL_NEXT_HIDE : BL_NEXT)];
+    const lo1 = anchor.msg ? Math.max(0, lo - BL_MSG_LAG) : lo;
+    return [anchor.lo0 != null ? Math.min(lo1, anchor.lo0) : lo1, anchor.n + 1 + Fd + Math.ceil(Fd / 24) + m + (anchor.span != null ? anchor.span : anchor.hide ? BL_NEXT_HIDE : BL_NEXT)];
   }
   function blChargeResync(R, ch, taps, visFrom, anchor) {
     const pt = R.patternFromTaps(taps); if (pt.error) return { error: pt.error };
@@ -87,6 +95,7 @@
   }
   // the page's Charge reader asks (charge_live/hc_blcharge.js)
   G.__hcBl = {
+    blWindow, blChargeResync, minTaps,     // (v29: tests)
     wants: () => chargeMode() && rearmOk(),
     onLock(seed, qs, t0, rate) {
       const was = BLX.ch, plus = (BLX.plus || []).slice(); resetCh('', true);     // (the reader is locking right now: not reset)
@@ -164,7 +173,7 @@
       if (BLX.fails >= BL_FAILS) return blChEnd('no fit', BLX.fails + ' re-finds in a row fit nothing on the Charge\'s stream (the fight moved on, or a new fight).');
       BLX.msg = 'The shines fit nothing on the Charge\'s stream (a missed shine, or Blooper acting?): reading again (' + BLX.fails + ' of ' + BL_FAILS + ').'; restartTaps(t); show(); return;
     }
-    if (r.seeds.length > 1 || BLX.taps.length < BL_MIN_TAPS) { BLX.cands = { taps: BLX.taps.slice(), r }; BLX.msg = r.seeds.length + ' place' + (r.seeds.length > 1 ? 's' : '') + ' on the stream fit: waiting for more shines.'; show(); return; }
+    if (r.seeds.length > 1 || BLX.taps.length < minTaps()) { BLX.cands = { taps: BLX.taps.slice(), r }; BLX.msg = r.seeds.length + ' place' + (r.seeds.length > 1 ? 's' : '') + ' on the stream fit: waiting for more shines.'; show(); return; }
     blChLock(r);
   }
   /* the lock's states walked to the new shine's draw frame: a shine draw within 3 frames -> the seeds before it. Only after a detection
@@ -195,7 +204,7 @@
     if (keep.length === c.r.seeds.length) return;
     if (!keep.length) { BLX.fails = (BLX.fails || 0) + 1; if (BLX.fails >= BL_FAILS) return blChEnd('no fit', 'The coin\'s silence fit no place ' + BLX.fails + ' times in a row.'); BLX.msg = 'The coin\'s silence fit no place: reading again.'; restartTaps(); show(); return; }
     c.r = Object.assign({}, c.r, { seeds: keep, ns }); log('blChQuiet', { left: keep.length });
-    if (keep.length === 1 && BLX.taps.length >= BL_MIN_TAPS) blChLock(c.r); else { BLX.msg = keep.length + ' place' + (keep.length > 1 ? 's' : '') + ' on the stream fit: waiting for more shines.'; show(); }
+    if (keep.length === 1 && BLX.taps.length >= minTaps()) blChLock(c.r); else { BLX.msg = keep.length + ' place' + (keep.length > 1 ? 's' : '') + ' on the stream fit: waiting for more shines.'; show(); }
   }
   const oShine = G.hcxShine, oBack = G.hcxCoinBack, oStatus = G.hcxStatus, oFrame = G.hcxFrame;
   /* hc16 (12-09 15:34 console): the silence check kept running while the coin was hidden for the bounce (13 s) and "locked" a place
