@@ -156,7 +156,7 @@
   /* ---------- 4. tracking, the world, the plan ---------- */
   function lockOn(r, j0) {
     X.st = 'locked'; X.lock = { s0: r.s0, j0, rows: r.rows, t0: X.fr[j0].t, refG: r.refG };
-    X.world = BM.worldNew();
+    X.world = BM.worldNew(); X.wFrom = r.rows[0].row; X.wReadyLog = false;
     for (let k = 0; k + 1 < r.rows.length; k++) worldStep(r.rows[k], r.rows[k + 1]);
     X.msg = 'Message: seed found ' + hex(r.s0) + ' (frame ' + j0 + ', ' + X.fr.length + ' frames read).';
     slog('blMsgLock', { seed: hex(r.s0), j0, frames: X.fr.length, rows: r.rows[r.rows.length - 1].row, ms: Math.round(performance.now() - X.seenAt) });
@@ -166,14 +166,23 @@
   /* the extra draws after row a's shake up to row b's (b.ext, over b.row - a.row rows: a skipped picture hides rows) -> the world's
    * hypotheses, every way the extras can split over those rows (each row: its shake, then its extras, then the step) */
   function worldStep(a, b) {
-    if (!X.world) return; const R = b.row - a.row, e = b.ext, n0 = X.world.length; if (R < 1 || R > 4) { X.world = BM.worldNew(); return; }
+    if (!X.world) return; const R = b.row - a.row, e = b.ext, n0 = X.world.length; if (R < 1 || R > 4) { X.world = BM.worldNew(); X.wFrom = b.row; slog('blMsgWorldReset', { row: a.row, rows: R, why: 'gap' }); return; }
     const splits = []; const rec = (k, left, acc) => { if (k === R - 1) { splits.push(acc.concat([left])); return; } for (let x = 0; x <= left; x++) rec(k + 1, left - x, acc.concat([x])); }; rec(0, e, []);
     let out = [];
     for (const sp of splits) { let Hs = X.world, s = BM.shakeBits(a.s, 12)[1];
       for (let k = 0; k < R && Hs.length; k++) { Hs = BM.worldRow(Hs, a.row + k, sp[k], s); for (let i = 0; i < sp[k] + 1; i++) s = BM.adv(s); if (k + 1 < R) s = BM.shakeBits(s, 12)[1]; }
       out = out.concat(Hs); }
     const seen = new Set(); X.world = out.filter(h => { const k = h.cn + '|' + h.dr.join(',') + '|' + h.un; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 64);
-    if (!X.world.length) { X.world = BM.worldNew(); slog('blMsgWorldReset', { row: a.row, ext: e, rows: R, had: n0 }); }
+    if (!X.world.length) { X.world = BM.worldNew(); X.wFrom = b.row; slog('blMsgWorldReset', { row: a.row, ext: e, rows: R, had: n0 }); }
+    /* v27 (12-13 09:10 console, Bombette, a 34 s hold: "drips seen 3 of 4" for 860 rows, so no plan ever): a drop draws again
+     * RandInt(200) + 122 <= 321 rows after its last draw, so a drop not seen in the 322+ rows since the world started is not
+     * running (that console hold had 3): counted as none (logged once); one that does show up later breaks the world, which then
+     * starts over (blMsgWorldReset) */
+    if (X.wFrom != null && b.row - X.wFrom > BM.DRIP_K + 200 && X.world.some(h => h.un > 0)) {
+      const un = X.world[0].un; X.world = X.world.map(h => Object.assign({}, h, { un: 0, off: (h.off || 0) + h.un }));
+      const seen2 = new Set(); X.world = X.world.filter(h => { const k = h.cn + '|' + h.dr.join(','); if (seen2.has(k)) return false; seen2.add(k); return true; });
+      slog('blMsgDripsOff', { row: b.row, from: X.wFrom, off: un, ways: X.world.length }); }
+    if (!X.wReadyLog && BM.worldReady(X.world)) { X.wReadyLog = true; const w = BM.worldReady(X.world); slog('blMsgWorld', { row: b.row, from: X.wFrom, cn: w.cn, drips: w.dr, off: w.off || 0 }); }
     (X.wHist = X.wHist || []).push({ row: b.row, W: X.world }); if (X.wHist.length > 40) X.wHist.shift();     // the world at the start of row b
   }
   function track(t, j) {
@@ -246,10 +255,12 @@
       show(); beep(performance.now()); }
     else X.plan = done ? { none: true, made: now } : null;
   }
-  function slice() {
+  function slice() { try { slice1(); } catch (e) { X.scan = null; slog('blMsgError', { where: 'slice', msg: String(e && e.message || e).slice(0, 160) }); } }
+  function slice1() {
     const R = X.roll; if (!R || X.st !== 'locked') { X.scan = null; return; }
     const t1 = performance.now(), h = HC(), dmg0 = h ? h.hcDmg0() : 1, dm = !!G.hcxDM, T = X.target || 0, lo = lastRow().row + Math.round(4800 / RATE());
     const bounces = (s, nc) => G.blBounces(s, 0, { coinNext: nc, dm, dmg0, kmax: 60 });
+    if (R.at < lo) { const n = BM.rollSkip(R, lo); if (n > 30) slog('blMsgRollSkip', { rows: n, at: R.at }); }     // v27: behind the hold: skip what is out of reach
     while (R.at <= X.rollHz && performance.now() - t1 < SLICE_MS) { const out = BM.rollStep(R, 2, bounces); if (T > 0 && out.some(o => o.K >= T && o.A >= lo)) break; }
     { const dt = performance.now() - t1; R.cpu += dt; R.maxSlice = Math.max(R.maxSlice || 0, dt); }
     if (X.roll !== R) { X.scan = null; return; }
@@ -258,7 +269,9 @@
   }
   /* the live line while holding: the plan, or the best so far, and the odds of the target */
   function holdLine() {
-    if (!X.lock || X.st !== 'locked') return null; const last = lastRow(), rate = RATE(), T = X.target || 0, Pl = X.plan, R = X.roll, b = X.best;
+    if (!X.lock || X.st !== 'locked') return null;
+    if (!X.roll && !BM.worldReady(X.world || []) && !(G.BLPLAN && G.BLPLAN.noHold && G.BLPLAN.noHold())) return { l1: 'Holding — working out the coin and drips (the plan needs them)', l2: worldMsg() };
+    const last = lastRow(), rate = RATE(), T = X.target || 0, Pl = X.plan, R = X.roll, b = X.best;
     const sIn = A => Math.max(0, (A - last.row) * rate / 1000).toFixed(1), heldS = Math.max(0, (performance.now() - X.seenAt) / 1000);
     const lim = limS(), scanS = R ? Math.max(0, (R.at - last.row) * rate / 1000) : 0;
     let l1, l2;
@@ -272,7 +285,9 @@
     const f = s => (s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h');
     return T + '+ is 1 in ' + o.n.toLocaleString('en-US') + ' frames (README table): about ' + f(o.holdS) + ' of hold for one (median, held ~390 draws/s; all 3 load phases need it: longer) vs ' + f(o.battleS) + ' waiting in battle.'; }
   function worldMsg() { const Hs = X.world || []; if (!Hs.length) return 'working out the coin and drips'; const h = Hs[0];
-    return (h.cn == null ? 'coin not seen yet' : 'coin seen') + ', drips seen ' + (BM.DROPS - h.un) + ' of ' + BM.DROPS + (Hs.length > 1 ? ' (' + Hs.length + ' ways)' : ''); }
+    const last = X.lock && X.lock.rows.length ? X.lock.rows[X.lock.rows.length - 1].row : null, left = last != null && X.wFrom != null ? Math.max(0, BM.DRIP_K + 201 - (last - X.wFrom)) : null;
+    return (h.cn == null ? 'coin not seen yet' : 'coin seen') + ', drips seen ' + (BM.DROPS - h.un - (h.off || 0)) + ' of ' + BM.DROPS + (h.off ? ' (' + h.off + ' not running)' : '') + (Hs.length > 1 ? ' (' + Hs.length + ' ways)' : '')
+      + (h.un && left != null ? ' - a drip not seen in ' + Math.round(left / 30) + ' s more counts as not running' : ''); }
   // the page time of row r: least squares over the tracked rows' times
   function rowClock() { const pts = X.lock.rows.filter(r => r.t != null).map(r => ({ fm: r.row, t: r.t })); pts.unshift({ fm: 0, t: X.lock.t0 });
     const k = typeof G.hcxFitClock === 'function' ? G.hcxFitClock(pts.slice(-300), RATE()) : null; return k || { t0: X.lock.t0, rate: RATE() }; }
@@ -288,7 +303,9 @@
     const L = X.lock; X.st = 'released'; const Pl = X.plan, last = L.rows[L.rows.length - 1], w = BM.worldReady(X.world || []);
     const A0 = rel.est ? Math.max(last.row - 3, 0) : rel.A, A1 = rel.est ? last.row : rel.A;
     X.release = { A: rel.A, est: !!rel.est, planned: Pl && !Pl.none ? Pl.A : null, t };
-    if (!rel.est && Pl && Pl.A != null && typeof G.hcPressLearn === 'function') { const err = rel.A - Pl.A; G.hcPressLearn(err, 'blmsg'); X.release.err = err; }
+    /* v27 (12-13 replay: released on row 903 with the plan on row 8661, "err -7758"): only a release near a beeped plan teaches the press
+     * offset; any other release is the runner's own choice */
+    if (!rel.est && Pl && Pl.A != null) { const err = rel.A - Pl.A; X.release.err = err; if (Pl.beeped && Math.abs(err) <= 8 && typeof G.hcPressLearn === 'function') G.hcPressLearn(err, 'blmsg'); else X.release.notLearned = true; }
     slog('blMsgRelease', { A: rel.A, est: !!rel.est, planned: X.release.planned, err: X.release.err, nd: rel.nd, world: !!w });
     const base = L.rows.filter(r => r.row <= A0).pop() || L.rows[0];     // (the rows A..A+3 still shake 12: they were tracked)
     const wh = (X.wHist || []).filter(h => h.row <= base.row).pop(), wb = wh ? BM.worldReady(wh.W) : w;     // the world as of that row
@@ -367,8 +384,8 @@
     if (!document.getElementById('hc-blmsg')) {
       const lab = document.createElement('label'); lab.className = 'f'; lab.style.cssText = 'flex-direction:row;align-items:center;gap:6px';
       lab.innerHTML = '<input type="checkbox" id="hc-blmsg"> Message read (Blooper)'; dm.parentNode.parentNode.insertBefore(lab, dm.parentNode);
-      const h = document.createElement('label'); h.className = 'f'; h.title = 'How long the message may be held, from its first picture (5-600 s; 0 = no limit, with a Target cap)'; h.innerHTML = 'Hold up to (s, 0 = no limit)<input id="hc-blmsg-hold" type="number" min="0" max="600" step="5" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(h, dm.parentNode);
-      const tg = document.createElement('label'); tg.className = 'f'; tg.title = 'Beep the earliest release whose cap reaches this on all 3 load timings; none before the hold limit: the best found (0 = the best before the limit)'; tg.innerHTML = 'Target cap (0 = best)<input id="hc-blmsg-target" type="number" min="0" max="30" step="1" style="width:4em">'; dm.parentNode.parentNode.insertBefore(tg, dm.parentNode);
+      const h = document.createElement('label'); h.className = 'f'; h.title = 'How long the message may be held, from its first picture (5-600 s; 0 = no limit, with a Target cap)'; h.innerHTML = 'Hold up to (s)<input id="hc-blmsg-hold" type="number" min="0" max="600" step="5" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(h, dm.parentNode);
+      const tg = document.createElement('label'); tg.className = 'f'; tg.title = 'Beep the earliest release whose cap reaches this on all 3 load timings; none before the hold limit: the best found (0 = the best before the limit)'; tg.innerHTML = 'Target cap<input id="hc-blmsg-target" type="number" min="0" max="30" step="1" style="width:4em">'; dm.parentNode.parentNode.insertBefore(tg, dm.parentNode);
       const w2 = document.createElement('label'); w2.className = 'f'; w2.innerHTML = 'Battle look-ahead (s)<input id="hc-blmsg-win" type="number" min="2" max="60" step="1" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(w2, dm.parentNode);
       const cb = document.getElementById('hc-blmsg'), hs = document.getElementById('hc-blmsg-hold'), ws = document.getElementById('hc-blmsg-win'), ts = document.getElementById('hc-blmsg-target');
       const holdOf = v => { v = +v; return !isFinite(v) || v <= 0 ? 0 : Math.max(5, Math.min(600, v)); };

@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v26'`; v25 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v27'`; v26 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1347,3 +1347,41 @@ right above the High Caps panel, under the Hit Line, as its own panel; back in t
 Files: `hc_panel.html` (the card), `hc_fight.js` (the Boots buttons, the moves, the narrow placement), `build_hc.py` (the card's CSS,
 `hc_fight.js` last in the extra script). Test: `test_high_caps_hc26.js` (the card first in `#hc-side` with every control, each id once;
 the Boots buttons; − / +; the Blooper group only for Blooper; the values after a reload; phone width).
+
+## v27 (12-13 09:10 console, the first farm-mode run: "i was waiting for a coin check that never came. also it crashed")
+
+Log `HighCaps-v26-blooper-2026-12-13_09-11-54` and its clip (`fixtures/hc27_console_1213.json`: the log's events, and the message rows
+the page tracks when the clip is replayed through it). The message read worked (seed 74ffb6e5 in 4.8 s, tracked to the release on row
+1149, the release seen), but:
+
+1. **No hold plan ever: only 3 of the 4 sewer drips ran on that hold** (Bombette out; the 12 emulator traces had 4). The world waited
+   for the 4th drip's first draw forever ("coin seen, drips seen 3 of 4" for 860 rows), so the planner never started and nothing was
+   beeped. A drip draws again RandInt(200) + 122 <= 321 rows after its last draw, so **a drip not seen in the 322 rows since the world
+   started is counted as not running** (`blMsgDripsOff`, then `blMsgWorld`); one that shows up later breaks the world, which starts over
+   (`blMsgWorldReset`, now logged for a tracking gap too). On the clip's rows the world is ready on row 323 with 3 drips, and it predicts
+   all 576 later rows' seeds; the page replay then scans (best so far 21, then 22) and finds a 23 at a 259 s hold.
+   While the world is not ready the status / countdown say so: "Holding — working out the coin and drips (the plan needs them)" with what
+   is seen and how long until a missing drip counts as not running.
+2. **"The coin check that never came":** it did lock (2 shines, `blChLock` 375.5 s), but with no hold plan Max aimed at its highest cap
+   in its 60 min horizon - a 23 on frame 54718, half an hour away - and Max beeps only once the whole horizon is worked out. **Farm mode
+   now runs Max 1 min ahead** (the hold plan's frame is 9-19 s after the intro text), so it is worked out in a moment and beeps on the
+   target screen. Farm mode also sets Max when the page loads with it remembered (v25 only did on the switch).
+3. **The 44.7 s coin hide (the message through the battle start) was read as a 50-hit Power Bounce** (`blPlanBounce c 50`, Blooper "dead"
+   on T1). Not a bounce now: a hide that began before the message read's release (`kind 'start'`), or longer than any bounce can be (more
+   hits than Blooper's HP + 2, `'long'`).
+4. **A release far from the plan taught the press offset** (the replay released on row 903 with a 23 planned on row 8661: err -7758):
+   only a release within 8 rows of a beeped plan is learned now.
+5. **The rolling scan skips rows already out of reach** (`rollSkip`, `blMsgRollSkip`): on a slow machine the scan could fall behind the
+   hold and only ever scan rows under now + 4.8 s. A throw inside a scan slice is logged (`blMsgError`) and the scan restarts.
+6. **"it crashed": the game crashed, not the page** - the clip ends on the N64 crash screen ("Load from null pointer ... RA 8027BEC4") a
+   few seconds into the battle; the log has no `pageError` (the page logs every uncaught error and rejection).
+
+**Layout** (the runner: "the stuff on the right goes too low to see really so can you move it up slightly"): on desktop (1101 px and
+wider) the Fight card is one 3-column grid - Boss | Mode | Blooper mode, then Target cap | Hold up to, then the first hit on one line -
+with tighter fields, the column's padding and sticky offset smaller, and 21 px Caps rows: at 1280x720 and 1440x900 the Caps table's
+23+ row ends at 683 px (v26: 928 / 907). Labels shortened ("Hold up to (s)", "Target cap"; the 0 meanings are in their tooltips;
+Blooper mode "Fastest kill" / "Farm a high cap"). The narrow layout is unchanged.
+
+Tests: `test_high_caps_hc27.js` (the console rows' world and its predictions, rollSkip, the log's hides, Max 1 min ahead in farm, the
+press offset, the layout at 1280x720 / 1440x900 light and dark). Not verified on console: a farm run end to end (release on the beep,
+the battle lock, the Max beep for the planned frame).

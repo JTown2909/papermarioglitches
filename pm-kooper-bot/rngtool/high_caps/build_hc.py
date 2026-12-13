@@ -52,7 +52,29 @@ ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidd
     '#hc-fight .hc-fight-pm button:hover { border-color: var(--muted); }\n'
     '#hc-fight .hc-fight-plan { flex: 1 1 14em; min-width: 0; font-size: .82rem; color: var(--muted); line-height: 1.35; align-self: center; }\n'
     '#hc-fight #hc-strat { margin: 0; padding: 4px 8px; border-left: 3px solid var(--gold); font-size: .82rem; line-height: 1.5; }\n'
-    '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) !important; } #hc-side { position: static; max-height: none; } }\n')
+    '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) !important; } #hc-side { position: static; max-height: none; } }\n'
+    # v27 (the runner: "the stuff on the right goes too low to see really so can you move it up slightly"): on desktop the Fight card is
+    # one 3-column grid (Boss | Mode | Blooper mode, then Target cap | Hold up to, then the first hit on one line), tighter fields and
+    # gaps, and 21 px Caps rows, so the caps the runner aims for (18+ to 23+) are on screen at 1280x720 and 1440x900 without scrolling
+    '@media (min-width: 1101px) {\n'
+    '  #hc-side { padding: 10px 12px; gap: 6px; top: 8px; max-height: calc(100vh - 16px); }\n'
+    '  #hc-fight { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 8px; padding: 0 0 6px; }\n'
+    '  #hc-fight .hc-fight-grid, #hc-fight #hc-fight-bl { display: contents; }\n'
+    '  #hc-fight #hc-fight-bl[hidden] { display: none !important; }\n'
+    '  #hc-fight #hc-fight-bl > label:first-child { grid-column: auto; }\n'
+    '  #hc-fight .hc-fight-head, #hc-fight .hc-fight-dmg, #hc-fight #hc-strat { grid-column: 1 / -1; }\n'
+    '  #hc-fight label.f { gap: 1px; font-size: .78rem; }\n'
+    '  #hc-fight label.f input, #hc-fight label.f select { padding: 3px 6px; font-size: .86rem; }\n'
+    '  #hc-fight .hc-fight-head h2 { font-size: 1rem; }\n'
+    '  #hc-fight .bootspick button { padding: 2px 7px; }\n'
+    '  #hc-fight .hc-fight-dmg { align-items: center; flex-wrap: nowrap; }\n'
+    '  #hc-fight .hc-fight-dmg label.f { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; }\n'
+    '  #hc-fight .hc-fight-dmg label.f input { width: 4em; }\n'
+    '  #hc-fight .hc-fight-pm button { padding: 2px 7px; font-size: .9rem; }\n'
+    '  #hc-fight .hc-fight-plan { font-size: .76rem; line-height: 1.25; }\n'
+    '  #hc-fight #hc-strat { padding: 2px 8px; font-size: .76rem; line-height: 1.35; }\n'
+    '  #hc-caps .hc-ct th, #hc-caps .hc-ct td { height: 21px !important; line-height: 21px !important; }\n'
+    '}\n')
 # High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "HighCaps vN" (v17: the
 # runner wants the tool name first, no space; logs before v17 say "High Caps vN")
 assert t.count("const VERSION = 'v") == 1

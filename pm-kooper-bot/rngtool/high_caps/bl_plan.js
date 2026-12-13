@@ -101,8 +101,15 @@
   /* the coin back after a hide (an action) */
   function onHide(ms) {
     if (!active() || ms == null || BP.stage === 'done') return;
-    const k = hideKind(ms), rate = RATE();
+    let k = hideKind(ms); const rate = RATE();
+    /* v27 (12-13 09:10 console): the status bar is hidden from Blooper's message through the battle's start (44.7 s there), and that
+     * hide was read as a 50-hit bounce (Blooper "dead" on T1). Not a bounce: a hide that began before (or around) the message read's
+     * last picture, or longer than any bounce can be (more hits than Blooper's HP + 2) */
+    { const X = G.BLMSGX, now = performance.now(), from = now - ms, msgT = X && (X.release && X.release.t != null ? X.release.t : X.seenAt);
+      if (k === 'pb' && msgT != null && msgT >= from - 2000 && msgT <= now) k = 'start';
+      else if (k === 'pb' && hideCount(ms, rate).c > BP.hp + 2) k = 'long'; }
     slog('blPlanHide', { ms: Math.round(ms), kind: k, stage: BP.stage, turn: BP.turn });
+    if (k === 'start' || k === 'long') return;
     if (k === 'pb') {
       const hc = hideCount(ms, rate), rd = G.HCCNT && G.HCCNT.read, pr = rd && rd.r && rd.pr && rd.pr.boss !== 'laki' && rd.pr.t != null && performance.now() - rd.pr.t < ms + 3000 ? rd.r.got : null;
       // the hide is measured to ~0.1 hit (12-09: 10 and 13 hits within 0.05); a press read (a planned press on a lock) when the hide sits between two counts
@@ -163,7 +170,7 @@
     if (el('hc-blplan')) return;
     const box = document.createElement('div'); box.id = 'hc-blplan-box'; box.style.cssText = 'flex:1 1 100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center';
     let btns = ''; for (let c = 8; c <= 22; c++) btns += '<button type="button" class="hc-blplan-c" data-c="' + c + '">' + c + '</button>';
-    box.innerHTML = '<label class="f" style="font-weight:bold">Blooper mode<select id="hc-blplan-mode"><option value="fast">Fastest kill (don\'t hold the message)</option><option value="farm">Farm a high cap (hold the message)</option></select></label>'
+    box.innerHTML = '<label class="f" style="font-weight:bold">Blooper mode<select id="hc-blplan-mode"><option value="fast" title="the v24 plan: don\'t hold the message">Fastest kill</option><option value="farm" title="hold the message for the Target cap">Farm a high cap</option></select></label>'
       + '<label class="f" style="flex-direction:row;align-items:center;gap:6px;font-weight:bold"><input type="checkbox" id="hc-blplan"> Blooper plan (fastest kill)</label>'
       + '<label class="f">Goombario Headbonk<select id="hc-blplan-hb"><option value="2">2 (Normal rank)</option><option value="4">4 (Super rank)</option><option value="0">not used</option></select></label>'
       + '<span class="note" id="hc-blplan-st"></span>'
@@ -179,7 +186,8 @@
     for (const b of box.querySelectorAll('.hc-blplan-c')) b.addEventListener('click', () => fixBounce(+b.dataset.c));
     for (const d of [0, 1, 2]) el('hc-blplan-p' + d).addEventListener('click', () => fixPartner(d === 2 ? (BP.hb || 2) : d));
     el('hc-blplan-new').addEventListener('click', () => newFight('button'));
-    const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => { if (active()) newFight('boss'); });
+    const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => { if (active()) { newFight('boss'); if (BP.mode === 'farm') toMax(); } });
+    if (active() && BP.mode === 'farm') toMax();     // v27: farm mode remembered -> Max on load too
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => { if (active()) newFight('reset'); });
     setInterval(() => { box.hidden = boss() !== 'blooper'; }, 500);
     slog('blPlanCfg', { on: BP.on, hb: BP.hb, mode: BP.mode, why: 'load' });

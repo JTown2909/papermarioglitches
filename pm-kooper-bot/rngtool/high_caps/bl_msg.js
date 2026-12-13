@@ -203,6 +203,10 @@
   function rollPick(R, lo, hi, T) { let hit = null, best = null;
     for (const o of R.rows) { if (o.A < lo || o.A > hi) continue; if (T > 0 && !hit && o.K >= T) hit = o; if (!best || o.K > best.K) best = o; }
     return { hit, best }; }
+  /* v27: rows that are already too close to release (under now + 4.8 s) are skipped, not scanned (a slow machine fell behind the hold
+   * on the 12-13 replay and never caught up: every row it scanned was already out of reach) */
+  function rollSkip(R, to) { if (to <= R.at) return 0; let c = { s: R.st.s, cn: R.st.cn, drips: R.st.drips }; for (let r = R.at; r < to; r++) c = holdRow(c, r);
+    const n = to - R.at; R.st = { s: c.s, A: to, cn: c.cn, drips: c.drips }; R.at = to; R.skipped = (R.skipped || 0) + n; return n; }
   function rollPrune(R, lo) { let i = 0; while (i < R.rows.length && R.rows[i].A < lo) i++; if (i) R.rows.splice(0, i); }
   /* the odds of a T+ cap (README "Tables", Blooper value 90: one exact frame in battle, 1 in N) and the median hold for one: a held
    * second runs ~390 draws (13 a row) where the battle runs ~31, so ~390 new stream places a second; one phase only (the plan needs
@@ -229,7 +233,7 @@
         let t = s; const dr = h.dr.filter(y => y !== r);
         for (let i = 0; i < due + nd; i++) { const q = rint(t, 200); t = q[0]; dr.push(r + q[1] + DRIP_K); }
         let cn = h.cn; if (cdue || fc) { const q = rint(t, 100); t = q[0]; cn = r + (q[1] >= 70 ? 48 : 24); }
-        out.push({ cn, dr: dr.sort((a, b) => a - b), un: h.un - nd });
+        out.push({ cn, dr: dr.sort((a, b) => a - b), un: h.un - nd, off: h.off || 0 });     // (v27: off = drips not running)
       }
     }
     const seen = new Set(), u = []; for (const h of out) { const k = h.cn + '|' + h.dr.join(',') + '|' + h.un; if (!seen.has(k)) { seen.add(k); u.push(h); } }
@@ -342,7 +346,7 @@
     return out;
   }
 
-  const API = { relPos, relCons, relCheck, relSearch, charPresence, PRESENT, worldNew, worldRow, worldReady, DROPS, RG, CHARS, CY, toGray, ncc, msgDetect, msgMeasure, adv, rint, shakeBits, holdRow, msgRun, fastSpeech, battleState, textSafe, shakeCons, shakeSearch, shakeCheck, shiftsToBits, trackNext, holdScan, holdPick, holdBest, rollNew, rollStep, rollPick, rollPrune, capOdds, CAP_N,
+  const API = { relPos, relCons, relCheck, relSearch, charPresence, PRESENT, worldNew, worldRow, worldReady, DROPS, RG, CHARS, CY, toGray, ncc, msgDetect, msgMeasure, adv, rint, shakeBits, holdRow, msgRun, fastSpeech, battleState, textSafe, shakeCons, shakeSearch, shakeCheck, shiftsToBits, trackNext, holdScan, holdPick, holdBest, rollNew, rollStep, rollSkip, rollPick, rollPrune, capOdds, CAP_N,
     SHAKE_DIV, SHAKE_AFTER_A, BURST, DRIP_K, LOAD_MIN, TEXT_AT, TEXT_N, TEXT_P1, TEXT_SPAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.BLMSG = API;
 })(typeof window !== 'undefined' ? window : globalThis);

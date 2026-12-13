@@ -72,7 +72,11 @@
   const slog = (e, d) => { const p = P(); if (p) p.slog(e, d); };
   const num = k => (P() ? P().num(k) : 0);
   /* Max mode is on when the page's mode switch says 'max' (hc-mode); 'with spread' uses Best chance, 'exact frame' is the pure highest */
-  function cfg() { const m = $('hc-mode'); return { on: !!(m ? m.value === 'max' : ($('hc-max') && $('hc-max').checked)), min: Math.min(60, Math.max(1, +(($('hc-max-min') || {}).value) || 60)), mode: (($('hc-max-mode') || {}).value) || 'spread' }; }
+  /* v27 (12-13 09:10 console, farm mode: after the carried lock Max aimed at a 23 on frame 54718, 30 min away, and beeps only once the
+   * 60 min horizon is worked out - "waiting for a coin check that never came"): Blooper's farm mode looks 1 min ahead (the hold plan's
+   * frame is ~9-19 s after the intro text), so the scan is done in a moment and the beep comes on the target screen */
+  const farmMin = () => !!(G.BLPLAN && typeof G.BLPLAN.farm === 'function' && G.BLPLAN.farm());
+  function cfg() { const m = $('hc-mode'); return { on: !!(m ? m.value === 'max' : ($('hc-max') && $('hc-max').checked)), min: farmMin() ? 1 : Math.min(60, Math.max(1, +(($('hc-max-min') || {}).value) || 60)), mode: (($('hc-max-mode') || {}).value) || 'spread', farm: farmMin() }; }
   function PD() { const p = P(); return p ? p.hcPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]]; }
   /* the boss's states, clock and scanner kind now */
   function bossNow() {
