@@ -20,7 +20,8 @@ f = FF('cl'); f.load(ST, SD); e = f.e
 walk = None
 PRE = os.environ.get('PREMASH') == '1'
 BAT = set(int(v) for v in os.environ.get('BAT', '').split(',') if v)
-HITW = int(os.environ.get('HITW', '0'))                 # mash A every 4 frames before the read (earlier lines)
+HITW = int(os.environ.get('HITW', '0'))
+HOLDB = [tuple(int(v) for v in r.split('-')) for r in os.environ.get('HOLDB', '').split(',') if r]                 # mash A every 4 frames before the read (earlier lines)
 if POL.startswith('walk:'):
     w, POL = POL.split('+', 1); walk = tuple(int(v) for v in w.split(':')[1:3])
 PR = 0x80159C70; WS = 0x4B8; PSZ = 0x518          # JP gMessagePrinters (3 x 0x518), windowState at +0x4B8 (5 = waiting for A)
@@ -55,6 +56,7 @@ for i in range(6000):
     w0 = wsn()
     b = A if (menu is None and press(k) and bs not in (13, 14, 17)) else 0
     if k in BAT: b = B                                  # BAT: B (hammer) presses, frames from the read
+    if any(a <= k <= z for a, z in HOLDB) and menu is None and bs not in (13, 14, 17): b |= B   # HOLDB: B held over tick ranges
     if os.environ.get('HIT53') == '1' and wsn() == 0 and e.u32(PR + 8) != 0x13002C and k >= HITW and k % 20 == HITW % 20: b = B   # hammer again once the box is gone
     if os.environ.get('PROG') and i % 50 == 0: print('prog', i, k, len(waits), hex(e.u32(PR + 8)), wsn(), bstate(e), flush=True)
     f.step(b); f.rows[-1]['ws'] = wsn(); f.rows[-1]['mid'] = e.u32(PR + 8)

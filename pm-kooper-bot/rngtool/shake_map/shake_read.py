@@ -11,7 +11,7 @@ usage: shake_read.py FRAMEDIR FIRST LAST OUT.json X0,Y0,X1,Y1 [PX=3.0] [THR=110]
   THR > 0: text darker than THR (speech bubbles); THR < 0: text brighter than -THR (white text on a dark box, e.g. First Strike).
   LAYOUT: a previous read's OUT.json of the same message (its glyph_boxes), needed for short reads (2-3 frames).
   NONSHAKE: number of leading glyphs that do not shake (dropped)."""
-import sys, json, glob
+import sys, json, glob, os
 import numpy as np
 from PIL import Image
 
@@ -62,21 +62,34 @@ def sub(c, i):
     return float(i)
 
 
-def shift(im, p):
+def gshift(im):
+    """the whole text box's vertical offset against the reference (a page scrolling away), capture px, integer"""
+    t = ref[Y0:Y1, X0:X1]; best = (-2, 0)
+    for dy in range(-SCR, 6):
+        if Y0 + dy < 0: continue
+        v = ncc(t, im[Y0 + dy:Y1 + dy, X0:X1]); best = max(best, (v, dy))
+    return best[1]
+
+
+def shift(im, p, gy=0):
     m = 3; y0, y1, x0, x1 = p['y0'] - m, p['y1'] + m, p['x0'] - m, p['x1'] + m
+    y0 += gy; y1 += gy
     t = ref[y0:y1, x0:x1]; best = (-2, 0, 0); S = np.full((2 * R + 1, 2 * R + 1), -1.0)
     for dy in range(-R, R + 1):
         for dx in range(-R, R + 1):
-            S[dy + R, dx + R] = ncc(t, im[y0 + dy:y1 + dy, x0 + dx:x1 + dx])
+            S[dy + R, dx + R] = ncc(t, im[y0 + dy:y1 + dy, x0 + dx:x1 + dx]) if y0 + dy >= 0 else -1
     iy, ix = np.unravel_index(np.argmax(S), S.shape)
-    return sub(S[:, ix], iy) - R, sub(S[iy, :], ix) - R, S[iy, ix]
+    return sub(S[:, ix], iy) - R + gy, sub(S[iy, :], ix) - R, S[iy, ix]
 
 
-meas = {}
+SCR = int(os.environ.get('SCROLL', '0'))       # SCROLL=N: the page may scroll up to N capture px (B held: it scrolls away quickly)
+meas = {}; scrolled = set()
 for f in frames[1:]:
     im = load(f); meas[f] = []
+    gy = gshift(im) if SCR else 0
+    if abs(gy) > PX: scrolled.add(f)          # a scrolling frame: its y bits ride on the scroll offset -> x bits only
     for p in pieces:
-        dy, dx, sc = shift(im, p); meas[f].append((round(dx / PX), round(dy / PX), dx, dy, sc))
+        dy, dx, sc = shift(im, p, gy); meas[f].append((round(dx / PX), None if f in scrolled else round(dy / PX), dx, dy, sc))
 # group pieces into glyphs: same rounded shift sequence and overlapping rows, x-adjacent
 sig = [tuple((meas[f][i][0], meas[f][i][1]) for f in frames[1:]) for i in range(len(pieces))]
 # pieces with the same shift sequence that overlap or nearly touch (gap < 6 game px; 2F random bits make two glyphs alike only by chance 2^-2F) are one glyph (union-find)
@@ -123,13 +136,14 @@ for g in glyphs:
 cons, absb = [], []
 for k, g in enumerate(G):
     for a in (0, 1):
-        vals = [0] + [g['rel'][f][a] for f in frames[1:]]
+        fr_ok = [f for f in frames[1:] if g['rel'][f][a] is not None]
+        vals = [0] + [g['rel'][f][a] for f in fr_ok]
         if min(vals) < -1 or max(vals) > 1 or (min(vals) == -1 and max(vals) == 1):
             g.setdefault('bad', []).append(a); continue
         if min(vals) == -1: base = 1
         elif max(vals) == 1: base = 0
         else: base = None
-        for j, v in enumerate(vals):
+        for j, v in zip([0] + [frames.index(f) for f in fr_ok], vals):
             if base is not None: cons.append('%d %d %d %d' % (j, k, a, base + v))
             elif j: cons.append('R %d %d %d %d' % (j, k, a, v))
 nabs = sum(1 for c in cons if not c.startswith('R'))
@@ -137,5 +151,6 @@ json.dump(dict(frames=frames, pieces=len(pieces), glyphs=len(G), glyph_boxes=[[m
           max(p['x1'] for p in g['pieces']), max(p['y1'] for p in g['pieces'])] for g in G],
           bad=[(k, g['bad']) for k, g in enumerate(G) if 'bad' in g], constraints='; '.join(cons), n_abs=nabs, n_rel=len(cons) - nabs,
           worst_ncc=min(m[4] for f in meas for m in meas[f]),
-          worst_frac=max(abs(m[2] / PX - m[0]) + abs(m[3] / PX - m[1]) for f in meas for m in meas[f])), open(OUT, 'w'), indent=1)
+          worst_frac=max(abs(m[2] / PX - m[0]) + (abs(m[3] / PX - m[1]) if m[1] is not None else 0) for f in meas for m in meas[f]),
+          scrolled=sorted(scrolled)), open(OUT, 'w'), indent=1)
 print('pieces', len(pieces), 'glyphs', len(G), 'abs bits', nabs, 'rel', len(cons) - nabs, 'bad', [(k, g['bad']) for k, g in enumerate(G) if 'bad' in g])

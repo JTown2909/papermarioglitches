@@ -14,7 +14,8 @@ the battle load runs 0-5 ticks in some frames):
 Inputs the page knows: the seed before the read frame's shake block (from the read), the next coin tick and PH5 / PH30
 (from the read frames' extra draws), A1, A2, A3 (the box closes, in ticks from R) and the menu frame (ticks A3 -> TM).
 usage: carry_fb1.py fit RUN.json [RUN.json ...] > spec.json ;  carry_fb1.py check spec.json RUN.json [...]"""
-import sys, json
+import sys, json, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 MUL = 0x5D588B65
 adv = lambda s: (s * MUL + 1) & 0xFFFFFFFF
 SHAKE = {'8012ffd0', '8012fff0'}
@@ -52,8 +53,9 @@ def ticks(run):
 
 def anchors(run):
     R, T, start = ticks(run)
-    ws = {r['f']: r.get('ws') for r in R}
-    A = [r['f'] for r in R if r['b'] and ws.get(r['f'] - 1) == 5]        # the A presses that close a waiting page
+    ws = {r['f']: r.get('ws') for r in R}; bb = {r['f']: r['b'] for r in R}
+    # the tick that advances a waiting page: a new A press, or B held (B held skips the wait)
+    A = [r['f'] for r in R if ws.get(r['f'] - 1) == 5 and ((r['b'] & 0x80 and not (bb.get(r['f'] - 1, 0) & 0x80)) or r['b'] & 0x40)]
     M = run['menu']
     return dict(R=0, A1=start[A[0]], A2=start[A[1]], A3=start[A[2]], TM=start[M]), R, T, start
 
@@ -104,6 +106,21 @@ def fit(paths):
     return spec
 
 
+def printing(presses, A1, A2, rom=None):
+    """per-tick speech and shake counts from the printer simulator (quickprint.py): page 1 + 2 of MSG_CH8_0082 open
+    printing at tick -1, MSG_CH8_0083 at A2 + 108. presses(t) -> (a_pressed, a_held, b_held)."""
+    from quickprint import sim, msg_bytes
+    rom = rom or open(os.environ.get('ROM', 'pm-jp.z64'), 'rb').read()
+    s1 = sim(msg_bytes(rom, 0x130082), -1, presses, 3000); s2 = sim(msg_bytes(rom, 0x130083), A2 + 108, presses, 3000)
+    speech = {t: v['print'] for t, v in list(s1.items()) + list(s2.items()) if v['print']}
+    shake = {}
+    for t in range(0, A1 + 8):
+        if t <= A1: shake[t] = 2 * s1[t - 1]['shake'] if t - 1 in s1 else 0
+        elif s1[t - 1]['cur'] - s1[A1]['cur'] < 15: shake[t] = 2 * s1[A1]['shake']   # the shaking line scrolls out of the clip after 15 px
+        # (6 px a tick: 3 more ticks after the advance; 12 a tick when the scroll runs quickly: 2)
+    return shake, speech
+
+
 def carry(spec, s, nc, p5, p30, A1, A2, A3, TM, shake=None, speech=None, t0=0):
     """seed before the read frame's shake block s (tick 0), next coin tick nc, phases -> seed before the menu tick TM and
     the next coin tick relative to TM"""
@@ -140,6 +157,20 @@ if __name__ == '__main__':
             wb = [t for t, (f, d, c) in enumerate(T) if t < an['A3'] and any('lightning' in x[0] for x in d)]
             p5 = wb[0] % 5; p30 = [t for t, (f, d, c) in enumerate(T) if t < an['A3'] and any(x[0].startswith('evt') and x[1] == 7 for x in d)][0] % 30
             ov = {}
+            if '--sim' in sys.argv:             # printing from the printer simulator and the run's presses
+                Pb = {r['f']: r['b'] for r in R}
+                sh, sp = printing(lambda t: (bool(Pb.get(t, 0) & 0x80) and not (Pb.get(t - 1, 0) & 0x80), bool(Pb.get(t, 0) & 0x80),
+                                             bool(Pb.get(t, 0) & 0x40)), an['A1'], an['A2'])
+                ov = dict(shake=sh, speech=sp)
+            if '--recon' in sys.argv:           # only what the capture shows: quick-print starts, A-held runs, page advances
+                from quickprint import sim, msg_bytes, observable_inputs
+                rom = open(os.environ.get('ROM', 'pm-jp.z64'), 'rb').read()
+                Pb = {r['f']: r['b'] for r in R}
+                full = lambda t: (bool(Pb.get(t, 0) & 0x80) and not (Pb.get(t - 1, 0) & 0x80), bool(Pb.get(t, 0) & 0x80), bool(Pb.get(t, 0) & 0x40))
+                o1 = sim(msg_bytes(rom, 0x130082), -1, full, 3000); o2 = sim(msg_bytes(rom, 0x130083), an['A2'] + 108, full, 3000)
+                rp = dict(observable_inputs(o1)); rp.update(observable_inputs(o2))
+                sh, sp = printing(lambda t: rp.get(t, (False, False, False)), an['A1'], an['A2'])
+                ov = dict(shake=sh, speech=sp)
             if '--observed' in sys.argv:        # per-tick shake / speech counts taken from the log (what the read and the page see)
                 ov = dict(shake={t: sum(1 for x in d if x[0] in SHAKE) for t, (f, d, c) in enumerate(T)},
                           speech={t: sum(1 for x in d if x[0].startswith('msg_play')) for t, (f, d, c) in enumerate(T)})

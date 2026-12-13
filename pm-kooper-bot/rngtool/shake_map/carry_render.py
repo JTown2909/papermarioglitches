@@ -23,7 +23,8 @@ MSGID = int(os.environ['MSGID'], 16)
 walk = (0, 0)
 if POL.startswith('walk:'):
     w, POL = POL.split('+', 1); walk = tuple(int(v) for v in w.split(':')[1:3])
-seeds, Ap, waits = [], [], []
+seeds, Ap, waits, bits, wsl = [], [], [], [], []
+HOLDB = [tuple(int(v) for v in r.split('-')) for r in os.environ.get('HOLDB', '').split(',') if r]
 base = None; n = 0
 while base is None and n < 4000:          # until the shaking message is up and printing (its first drawn frame)
     b = A if (os.environ.get('PREMASH') == '1' and n % 4 == 0) else 0
@@ -38,13 +39,16 @@ while k < 3000:
         b = A if (waits and k == waits[-1] + d) else 0
     else: b = A if (k >= O and (k - O) % C == 0) else 0
     if menu is not None or bstate(e) in (13, 14, 17): b = 0
+    if any(a <= k <= z for a, z in HOLDB) and menu is None and bstate(e) not in (13, 14, 17): b |= B   # HOLDB: B held
+    bits.append(b)
     w0 = wsn(); e.step(b, 0, 0, 2); seeds.append(e.u32(SEED))
-    if b: Ap.append((k, w0))
+    if b & A: Ap.append((k, w0))
     if wsn() == 5 and w0 != 5: waits.append(k)
+    wsl.append(wsn())
     if k < GRAB: ImageGrab.grab(bbox=(80, 60, 720, 540), xdisplay=os.environ.get('DISPLAY')).save('%s/f%03d.png' % (OUT, k), compress_level=1)
     if menu is None and bstate(e) in (13, 14) and e.s16(GAME_MODE) != GM_WORLD: menu = k
     if menu is not None and k >= menu + 5: break
     k += 1
-json.dump(dict(state=ST, policy=sys.argv[2], seed0='%08x' % SD, seeds=['%08x' % s for s in seeds], A=Ap, closes=[a for a, w in Ap if w == 5],
+json.dump(dict(state=ST, policy=sys.argv[2], seed0='%08x' % SD, buttons=bits, ws=wsl, seeds=['%08x' % s for s in seeds], A=Ap, closes=[a for a, w in Ap if w == 5],
                waits=waits, menu=menu), open(OUT + '/truth.json', 'w'), indent=0)
 print('closes', [a for a, w in Ap if w == 5], 'waits', waits, 'menu', menu)
