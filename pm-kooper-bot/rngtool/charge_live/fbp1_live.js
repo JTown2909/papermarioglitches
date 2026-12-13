@@ -21,7 +21,7 @@ CHG_PROF.fbp1 = Object.assign({}, CHG_PROF.fb1, { id: 'fbp1' });
 CHG_PRESS.fbp1 = () => 20000;      // nothing waits on the lock: re-reads for 20 s
 const FBP1_AI = 12;     // v133: Bowser's AI on Lakilester's Do Nothing confirm + 12 (battle 2303; v132's + 13 was phase 2's battle)
 const FBP1_GOAL = 4,     /* v175: 4+ (99 - 2 - 6 - 5 - 4 - 3 - 2 = 77) */ FBP1_MAXS = 6000, FBP1_PLANS = 1500, FBP1_BUDGET = 60, FBP1_GUARD = 0.7, FBP1_PF_MS = 4, FBP1_TICK = 250;
-function fbp1Reset() { Object.assign(FBP1, { t: null, seed: null, outcome: null, score: null, ratio: null, states: null, t0: null, rate: null, lockT: null, pT: null, P: null, plan: null, pbT: null, doubt: 0, n0: 0, why: null, tickT: 0, pfI: 0, nPlans: 0, ended: false, allOut: false, kept: null, edgeLogged: null, whyLogged: null, lastW: null, spiny: false }); }
+function fbp1Reset() { Object.assign(FBP1, { t: null, seed: null, outcome: null, score: null, ratio: null, states: null, t0: null, rate: null, lockT: null, pT: null, P: null, plan: null, pbT: null, wGone: 0, doubt: 0, n0: 0, why: null, tickT: 0, pfI: 0, nPlans: 0, ended: false, allOut: false, kept: null, edgeLogged: null, whyLogged: null, lastW: null, spiny: false }); }
 fbp1Reset();
 function fbp1T1I() { return RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'charge'); }
 const fbp1StepI = k => RT().findIndex(x => x[k]);
@@ -108,7 +108,7 @@ function fbp1Build(res, trigT) {
       }
     }
   }
-  fresh.sort((x, y) => y.w - x.w); FBP1.states = fresh.slice(0, FBP1_MAXS); FBP1.n0 = fresh.length;
+  fresh.sort((x, y) => y.w - x.w); FBP1.states = fresh.slice(0, FBP1_MAXS); FBP1.n0 = fresh.length; FBP1.wGone = 0;
   slog('fbP1States', { fits: H.hy.length, combos: nOk, states: FBP1.states.length, of: fresh.length, menuF, fadeD: (D => D == null ? null : +D.toFixed(1))(fb14FadeD(0, true)) });
   return FBP1.states.length;
 }
@@ -137,6 +137,7 @@ function fbp1SpinyInput(tObs) {
   for (const S of L) for (const [d, wd] of FBP1_SPIN_SH) { const Fd = F + d - S.l; if (S.f > Fd + 39) continue;
     for (const imp of FBP1_IMPS) { const T = fbClone(S); T.w = S.w * wd * wi; T.p1m = 1; T.gd = null; T.aiF = Fd + imp + 43;
       fbEv(T, { k: 'spin', f: Fd + 39, end: Fd + 119 }); fbEv(T, { k: 'p1d', f: Fd + imp, m: X6 }); fbEv(T, { k: 'ai', f: Fd + imp + 43, turn: 1 }); out.push(T); } }
+  { const inL = new Set(L); let g = 0; for (const S of FBP1.states) if (!inL.has(S)) g += S.w; for (let i = FBP1_SPIN_MAX; i < out.length; i++) g += out[i].w; FBP1.wGone = (FBP1.wGone || 0) + g; }     // v279: the states left out keep their prior in the background (fbp1Weigh)
   FBP1.states = out.slice(0, FBP1_SPIN_MAX); FBP1.P = F; FBP1.spiny = true;
   slog('fbP1Spiny', { F, c: +c.toFixed(2), from: L.length, states: FBP1.states.length, imps: [FBP1_IMPS[0], FBP1_IMPS[FBP1_IMPS.length - 1]] });
 }
@@ -159,7 +160,7 @@ function fbp1Advance(h, budget) {
 function fbp1Weigh(h) {
   const V = FBP1V, vis = V.vis.concat(V.visFrom != null ? [[V.visFrom, null]] : []).map(([a, b]) => [fbp1Pic(a) + 30, Math.min(b == null ? h - 4 : fbp1Pic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
   const tapF = V.taps.map(t => fbp1Pic(t) - 4.8), Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), near = (x, f) => x - f >= -2 && x - f <= 4.5;
-  let mx = 0, tot0 = 0; const out = [], Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
+  let mx = 0, tot0 = FBP1.wGone || 0; const out = [], Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
   for (const S of FBP1.states) {
     // v185 (console 11-29 11:24: a guarded Fire Breath; the guard's star and the fire read as a shine on its hit, AI + ~45): the coin is not read
     // while Bowser's T1 attack lands (FBP1_HITMASK frames from his AI), either way
@@ -184,7 +185,10 @@ function fbp1Frame(t, present) {
     FBP1.tickT = t; const h = fbp1Horizon(performance.now());
     if (fbp1Advance(h, FBP1_PF_MS * 3)) {
       const W = fbp1Weigh(h); FBP1.doubt = W.doubt; FBP1.kept = W.list.length;
-      if (W.list.length && W.list.length < FBP1.states.length && FBP1.states.length > 64) FBP1.states = W.list;     // the coin's misfits go
+      // v279 (console 12-13 09:34, seed watch: Phase 1 T2 planned 4+ at 0.91, doubt 0.05; Bowser capped the bounce at 3): the prune took the
+      // dropped states' prior out of the background's mass too (tot0 in fbp1Weigh), so each prune lowered the doubt by itself: 0.60 with
+      // 47982 states, 0.05 with the 963 the 553 shine left. The dropped prior stays in the background (FBP1.wGone), as phase 2's fb14Weigh keeps it.
+      if (W.list.length && W.list.length < FBP1.states.length && FBP1.states.length > 64) { const keep = new Set(W.list); let g = 0; for (const S of FBP1.states) if (!keep.has(S)) g += S.w; FBP1.wGone = (FBP1.wGone || 0) + g; FBP1.states = W.list; }     // the coin's misfits go
       if (!W.list.length && !FBP1.allOut) { FBP1.allOut = true; slog('fbP1AllOut', { h, taps: V.taps.map(x => +fbp1Pic(x).toFixed(1)).filter(x => x < h).slice(-12) }); }
     }
   } else fbp1Advance(fbp1Horizon(performance.now()), FBP1_PF_MS);

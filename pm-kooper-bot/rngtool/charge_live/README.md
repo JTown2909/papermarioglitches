@@ -8283,3 +8283,45 @@ at the top of `main`, so each one pushed the Hit Line and everything under it do
 `#banners` stack in the bottom-left corner (over the lower part of the main column, clear of the route column) (width min(440 px, viewport − 32 px), a shadow, smaller text) that takes no space
 in the layout. Same ids, same show/hide logic and wording; the category rule that hides the cap / coin banners outside
 Any% (No ACE) now targets `#banners > …`. The High Caps build uses the same template, so it gets the same change.
+
+## v279: two console runs of 12-13 on v274 (Jr. Troopa 09:18, Final Bowser phase 1 09:34)
+
+Neither run had the shaking-text read (it came in v275-v277). `test_v279_jr_fbp1.js` replays both logs (fixtures `console_1213_jr_pl.json`,
+`console_1213_fbp1.json.gz`).
+
+### Jr. Troopa, Ultra Boots partnerless (09:18): Mario died on T2's Close Call; T7 bounced 4 times
+
+| Turn | Lock / read | Plan (odds) | Press read | Clip | Verdict |
+|---|---|---|---|---|---|
+| T1 | Charge lock bc270a08 (q 12/13); Do Nothing read at 105 | none (no roll) | - | hit for 7, 10 -> 3 HP | as modelled |
+| T2 | Charge lock f9e79776 (q 2, two placements a frame apart, 0.75 / 0.25); cross-check agrees | re-lock replan 223 -> 270, window 269-272, p 0.88 | 269.72 (-0.28) | Jr. hits, Mario dies, Life Shroom | **page: beeped the edge frame** |
+| T3 | revive carry (938-950 draws) | none (10 HP, no roll) | - | Syrup, Do Nothing, hit | as modelled |
+| T4 | lock 8e1487e6 (q 20); agrees with the revive carry | 170, p 0.84 | 170.02 | dodge | ok |
+| T5 | lock 19528e8d (q 4); agrees | 192, p 0.95 | 191.46 | dodge | ok |
+| T6 | Whacka, Do Nothing | - | - | hit | ok |
+| T7 | carry | Power Bounce 739 (6+ on 738-740 / 739-741), p 0.88 | 738.1 (-0.9) across a 67 ms picture gap (`pressReadUncertain`) | 4 bounces (13, 12, 11, 10) | the press: 1-2 frames early (every state gives 4 on 737) |
+
+- The T2 seed was right: the revive carry from T2's dying states reaches the T4 lock (cross-check agreed), so the lineage holds.
+- T2's two placements dodge on 269-272 (0.75) and 270-273 (0.25): 270-272 for both. `keyLater` beeped **270**, the first frame whose
+  chance with the press spread reached `KEY_AIM` (0.902), which is the first frame of that run; 271 scored 0.949. Mario died with the
+  press read on 270, so the true press was 1-2 frames before the read (the carry's own read spread, `JR_SHIFTS`, puts 15% on -2 and 25%
+  on -1): at a 270 read that model gives a dodge 79%, at a 271 read 96%.
+- **Fix:** on Jr. Troopa's levers (`JR_KEY_BEST`, profile ids `jr*`), once `keyLater` finds the first `KEY_AIM` frame it moves to the
+  likeliest frame of that run within the look-ahead. Replayed: T2 beeps 271 (p 0.92), T4 / T5 keep 170 / 192. The Hallway's and the
+  Time Out's key levers keep the first-frame rule (the same weakness; not changed here).
+
+### Final Bowser phase 1 (09:34): T2 Power Bounce planned 4+ at 0.91; Bowser capped it at 3
+
+- The seed watch (0x800743F0) is on the clip: the T1 lock 5cb80a80 is the seed it shows at the Charge's burst, so the lock was right
+  (not the two-placement read: `fb14Placement` kept placement 0).
+- Plan: target A 669, 2-frame window, p5 0.91, doubt 0.051; press read 669.83 (+0.83, inside). The clip: 3 bounces (6, 5, 4).
+- The doubt was not the coin's. `fbP1NoPlan` at h 406 (shines 1, 120.8, 338.1): doubt **0.60** over 47982 kept states. After the shine at
+  553.5 only 963 states were left (fbp1Frame prunes the misfits each tick), and the doubt read **0.05**. `fbp1Weigh` gives the
+  background a mass of `tot0`, the prior of the states still in the list; every prune took the dropped states' prior out of it, so a
+  prune lowered the doubt by itself. Phase 2's `fb14Weigh` never prunes per tick and keeps that mass. A capped bounce at 0.91 fits a
+  plan on a carry the coin had mostly ruled out.
+- **Fix:** the pruned states' prior stays in the background (`FBP1.wGone`, added at fbp1Frame's prune and at the Spiny Flip's 500-state
+  cut, reset at the lock). With nothing new seen a prune no longer moves the doubt down (test: 0.73 stays >= 0.73; v274's arithmetic
+  0.64). On this log the doubt would have stayed near or over `FBP1_GIVEUP` (0.5), so no confident beep.
+- Not settled: whether the true state was among the 963 (the replay's lock builds other hypotheses than live: 3716 fits vs 80, as the
+  replayed pictures are the kept webp captures), so whether the true row at 669-670 was 3.

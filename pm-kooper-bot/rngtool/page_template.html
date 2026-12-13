@@ -1603,7 +1603,7 @@ function ppPick0(share, share4, a, b, from, W, sc, goal) {
   return { target: pick.c, ok: true, run: { start: pick.r.start, end: pick.r.end, length: pick.r.length }, run4: pick.r4 ? { start: pick.r4.start, end: pick.r4.end, length: pick.r4.length } : null };
 }
 const KEY_LATER_S = { timeout: 6, jrpb5p: 3, jrpb5: 3, jrpb5n: 3, hwpb4: 6, hwpb6n: 6, hwcc_gchw: 3, jrcc_gchw: 3, jrcc_nothing: 3, jrcc_bomb: 3, jrcc_syrup: 3, jrcc_hb: 3 },     // v256 (console 12-07 16:01, seed watch: Hallway Time Out planned 73% on a 1-frame window, no keyLater within 3 s; half of the 97 logged Time Out plans were 1-frame windows and keyLater moves reached the 3 s edge, 105 frames): the Hallway's battle-menu levers look 6 s ahead     // press_spread.js: the Jr. menu Close Calls (pressed on a battle menu, no time limit) too     // v219: the wait-mode Close Calls too (Hallway T1 at the runner's pace: 1 / 3 / 5 s ahead 85 / 94 / 90%; Press A 71%)
-      KEY_AIM = 0.9, KEY_GAIN = 0.1;     // v124: the key levers' longer look-ahead (s past the base window)
+      KEY_AIM = 0.9, KEY_GAIN = 0.1, JR_KEY_BEST = /^jr/;     // v279: Jr. Troopa's key levers beep the best frame of the KEY_AIM run, not its first     // v124: the key levers' longer look-ahead (s past the base window)
 const DUP4_AIM = 0.90;
 /* v210 (the runner, console 2026-12-01 16:06: "for the normal boots route in particular, it is super important to get the 4 transform,
  * so we should probably focus on getting that in a multiple frame window"): on Normal Boots the Duplighosts' Do Nothing aims at the
@@ -1633,6 +1633,10 @@ function zwChoose(list, from, W, PD, prof, adj, goal, lim) {     // lim (v85): {
     // KEY_AIM (else one KEY_GAIN likelier): a longer wait for a wider window, only where it buys the odds
     if (keyL > later && pk.ok) { const SH = pk.six ? share4 : share, SCF = pk.six ? sc4 : sc, okK = c => c >= a && c <= b && (SH[c - a] || 0) >= 0.5, s0 = SCF(pk.target);
       if (s0 < KEY_AIM) { let hit = null, bestC = null; for (let c = from + W + later + 1; c <= from + W + keyL; c++) { if (!okK(c)) continue; const v = SCF(c); if (v >= KEY_AIM) { hit = c; break; } if (bestC == null || v > SCF(bestC)) bestC = c; }
+        // v279 (console 12-13 09:18, Ultra Boots partnerless Jr. T2: keyLater beeped 270, the first frame to reach KEY_AIM (0.90) and the first
+        // frame of its window, while 271 in the same run scored 0.95; the press read 269.72 and Mario died, the true press 1-2 frames before
+        // the read): on Jr. Troopa's levers the beep goes on the likeliest frame of the run the first KEY_AIM frame opens (within the reach)
+        if (hit != null && JR_KEY_BEST.test(prof.id)) { for (let c = hit + 1; c <= from + W + keyL && okK(c); c++) if (SCF(c) > SCF(hit) + 1e-9) hit = c; }
         const c = hit != null ? hit : bestC != null && SCF(bestC) >= s0 + KEY_GAIN ? bestC : null;
         if (c != null) { let s1 = c, e1 = c; while (okK(s1 - 1)) s1--; while (okK(e1 + 1)) e1++; slog('keyLater', { prof: prof.id, from: pk.target, to: c, p0: +s0.toFixed(3), p1: +SCF(c).toFixed(3), waitF: c - pk.target });
           pk = Object.assign({}, pk, { target: c, ok: true, run: { start: s1, end: e1, length: e1 - s1 + 1 }, later: true }); if (pk.six) pk.run4 = pk.run; } } }     // v106: the Power Bounce's 6 run (ppPick6), not the Duplighosts' "free"
@@ -2139,7 +2143,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v278';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v279';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
