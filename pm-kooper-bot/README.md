@@ -5449,7 +5449,7 @@ waits) and the battle start, so the read pins the seed at the line and the battl
 stretch (as `ff_map` did for Blooper); the bold lines are the last text before the battle, which keeps that stretch shortest.
 "During" lines (Goomba Bros, Koopa Bros, Jr. Troopa's transform, Twink) re-lock mid-fight at a known script point.
 
-### 7. Carrying the read to the first menu: Final Bowser phase 1 done, Jr. Troopa / Duplighosts started
+### 7. Carrying the read to the first menu: Final Bowser phase 1 and Jr. Troopa done, Duplighosts started
 
 Goal: carry a seed read from the shaking line to the state the Charge Timer starts from at the battle's first Mario menu,
 in its own format (`pmrng_core.js`: the seed just before the menu frame's draws + the frame of the next status-bar coin
@@ -5528,15 +5528,34 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
     (the load's grid), read from the capture.
   - The coin is simulated on its 24 / 48-tick schedule.
   - **Exact on 16 of 16 runs** (fitted on 3), for both the seed before the menu frame and the next coin tick.
-- Not done for Jr.:
-  - The capture end to end. With B held, page 1 ("うおおお...", PrintRising) is fully on screen for only about 2 frames
-    and page 2 (17 shaking glyphs) for about 3, so the read has 2-3 frames. The seed needs about 2 with a learnt layout;
-    the coin phase comes from the battle coin, as for Final Bowser. The rendered frames exist (seed 4a4a4a4a); the
-    read / search / carry was not run.
-  - The A-mash variant (`quickprint.py` covers the printer; the Jr. template would need re-anchoring on the advances).
-  - The mid-fight 005E.
+- **End to end from the capture (B held): done.** `jr_e2e_cap.py` (seed 4a4a4a4a and 13572468, synthetic 1280x720 captures).
+  - What is on screen: page 1 ("うおおお...っ!!") prints rising and is full for ~2 frames; page 2 ("マリオっ 見つけたゼーーーーーっっっ",
+    17 shaking glyphs, capture x 490-1040, y 68-106) shows glyphs 0-8 (+ the next ones fading in) in frame 6, all 17 in
+    frame 7 only, and from frame 8 the closing bubble fades it and clips glyphs from the left (16 in frame 8, 14 in 9...).
+    A clipped glyph is not drawn at all (no draws), so each frame draws a contiguous glyph range.
+  - Frame numbering: capture frame k shows the shake block drawn at the end of emulator frame k - 1 (the block in frame 7
+    ends exactly at the seed after emulator frame 6). R = frame 0 = the frame 005A starts printing.
+  - Too short for `shake_read.py`'s relative bits, so `layout_read.py` reads absolute bits against a learnt layout: the
+    glyph boxes and the reference frame's bits from a long hold of the same page (`shake_read.py` over 81 held frames of
+    a render that waits on page 2: `PREMASH=1 MSGID=13005A carry_render.py states/sm_kpa83.st c:150:40 ...`, frames
+    70-150). A glyph counts as drawn when its patch matches (zero-mean NCC >= 0.8, so the fade does not matter).
+  - `shake_search2` now takes `F j k0 n` (frame j draws glyphs k0..k0+n-1). Only the first glyph of a range has to be
+    right: glyphs missed at the end of a range fall into the gap, so frame 6 is read as 0-8 even if 9-11 are drawn.
+  - Frames 6-8 give 84 absolute bits -> **one seed** (gap range 1..40, ~25 s on 4 cores). Its blocks + gaps carry it to
+    the seed before emulator frame 8 = the emulator's, then `carry_nc.carry` for every next-coin tick in [8, 56).
+  - The battle load packs ticks into frames differently per core: with glide64 (as in the renders) the menu comes one
+    frame later than without video (M - G 69-71 instead of 68-70), same ticks and seeds. So there are two templates:
+    `jr_spec.json` (no video, 17/17 own logs) and `jr_spec_v.json` (glide64, `jrV_*` logs, exact on 16 of 16, fitted on
+    3). The console's packing is unknown, so both are carried.
+  - Result, both seeds: 46-51 menu states, 5-7 distinct seeds; **the emulator's seed before the menu and next coin (+2)
+    are among them** (true coin tick 27 with the glide64 template). Knowing the next coin tick at the menu (the battle
+    coin's spin restart) leaves 1-3 states; the first shine picks.
+  - `carry_render.py` has `COINLOG=1` (the coin draws, for the truth).
+- Not done for Jr.: the A-mash variant (`quickprint.py` covers the printer; the template would need re-anchoring on the
+  advances) and the mid-fight 005E.
 - Two cores disagree on the load: the normal and debug cores put one battle-load tick a frame apart (the same seeds
-  before and after). The console's frame grid is the reference, so the page should take M from the capture.
+  before and after), and so do the normal core with and without video. The console's frame grid is the reference, so
+  the page should take M from the capture.
 
 **Duplighosts (`MSG_CH8_002B`, kpa_53): logged, not modelled.**
 - `nc_log.py` with B held during text and B taps for the hammer (TEXTB=1): 002A, 002B, 002C and 002D, then battle 0x2402.
@@ -5556,10 +5575,11 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 | `shake_render.py`, `fs_render.py` | glide64 renders + gRandSeed after each frame (truth) |
 | `synth_capture.py IN OUT` | emulator frames -> synthetic 1280x720 capture |
 | `shake_read.py DIR F0 F1 OUT BOX [PX THR R NS LAYOUT]` | layout-free reader: pieces -> glyphs (common motion), shifts -> absolute bits / constraints |
-| `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range |
+| `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range, per-frame drawn glyph range (`F j k0 n`) |
+| `layout_read.py CAPDIR F0 F1 LAYOUT.json LAYOUTCAP LAYOUTREF` | short reads (1-4 frames) with absolute bits against a learnt layout; partial / clipped pages |
 | `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
 | `verify_results.json` | the emulator measurements and search results above |
-| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` | the carry to the first menu (section 7) |
+| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` / `jr_spec_v.json`, `jr_e2e_cap.py` | the carry to the first menu (section 7) |
 | `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`

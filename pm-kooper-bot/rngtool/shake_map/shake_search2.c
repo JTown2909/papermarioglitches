@@ -3,6 +3,8 @@
  * Between the end of frame j's 2N shake draws and the start of frame j+1's there are G extra draws (the main-loop step,
  * coin, drips, battle scripts...), GMIN <= G <= GMAX, tried per frame (depth-first).
  * Constraints: "j k a b" = absolute bit b of glyph k axis a (0 x, 1 y) in frame j; "R j k a d" = bit(j) - bit(0) = d.
+ * "F j k0 n": frame j draws only glyphs k0..k0+n-1 (a page still printing, or a closing bubble that clips glyphs: msg_draw
+ * skips a clipped glyph and its draws); default all N.
  * Prints every seed (the seed before frame 0's first shake draw) with all constraints met, and the gaps it used.
  * usage: shake_search2 N GMIN GMAX "constraints"   build: gcc -O3 -fopenmp -o shake_search2 shake_search2.c */
 #include <stdio.h>
@@ -12,12 +14,12 @@
 #define MUL 0x5D588B65u
 #define MAXF 64
 #define MAXN 64
-static int N, GMIN, GMAX, NJ;
+static int N, GMIN, GMAX, NJ, K0[MAXF], NN[MAXF];
 static signed char ABS[MAXF][MAXN][2], REL[MAXF][MAXN][2];   /* -9 = none */
 static inline uint32_t adv(uint32_t s) { return s * MUL + 1; }
 static inline int rbit(uint32_t *s) { uint32_t v; do { *s = adv(*s); v = *s / 429453u; } while (v > 10000); return v & 1; }
 static int frame_ok(int j, uint32_t *s, signed char B0[MAXN][2]) {     /* draws frame j's 2N bits from *s, checks; leaves *s after them */
-  for (int k = 0; k < N; k++) for (int a = 0; a < 2; a++) {
+  for (int k = K0[j]; k < K0[j] + NN[j]; k++) for (int a = 0; a < 2; a++) {
     int b = rbit(s);
     if (j == 0) B0[k][a] = b;
     if (ABS[j][k][a] != -9 && ABS[j][k][a] != b) return 0;
@@ -38,11 +40,13 @@ static int dfs(int j, uint32_t s, int *gaps, signed char B0[MAXN][2]) {   /* s =
 int main(int argc, char **argv) {
   N = atoi(argv[1]); GMIN = atoi(argv[2]); GMAX = atoi(argv[3]);
   memset(ABS, -9, sizeof ABS); memset(REL, -9, sizeof REL);
+  for (int j = 0; j < MAXF; j++) { K0[j] = 0; NN[j] = N; }
   char *p = argv[4]; int nc = 0;
   while (*p) {
     while (*p == ';' || *p == ' ') p++;
     if (!*p) break;
     int j, k, a, v, n, rel = 0;
+    if (*p == 'F') { int j0, k0, n0; if (sscanf(p + 1, " %d %d %d%n", &j0, &k0, &n0, &n) != 3) break; K0[j0] = k0; NN[j0] = n0; if (j0 + 1 > NJ) NJ = j0 + 1; p += 1 + n; continue; }
     if (*p == 'R') { rel = 1; p++; }
     if (sscanf(p, " %d %d %d %d%n", &j, &k, &a, &v, &n) != 4) break;
     if (j >= MAXF || k >= MAXN) { fprintf(stderr, "too big\n"); return 1; }
@@ -58,7 +62,7 @@ int main(int argc, char **argv) {
       signed char b0[MAXN][2];
       /* frame 0 inline (most seeds die in the first few bits) */
       int ok = 1;
-      for (int k = 0; k < N && ok; k++) for (int a = 0; a < 2; a++) {
+      for (int k = K0[0]; k < K0[0] + NN[0] && ok; k++) for (int a = 0; a < 2; a++) {
         int b = rbit(&s); b0[k][a] = b;
         if (ABS[0][k][a] != -9 && ABS[0][k][a] != b) { ok = 0; break; }
       }

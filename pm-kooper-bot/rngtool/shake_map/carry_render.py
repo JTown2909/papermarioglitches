@@ -31,6 +31,9 @@ while base is None and n < 4000:          # until the shaking message is up and 
     e.step(b, *walk, 2); n += 1
     if shaking(): base = 0
 k = 0; menu = None; prev = wsn()
+rp = None; coins = []
+if os.environ.get('COINLOG') == '1':      # COINLOG=1: also the status-bar coin draws (as nc_log.py: its HUD element leaves 0x80108780)
+    rp = next((a - 4 for a in range(0x80200000, 0x80400000, 4) if e.u32(a) == 0x801086E8 and e.u32(a + 4) == 0x801086F8), None)
 if POL.startswith('ready:'): DL = [int(v) for v in POL.split(':')[1].split(',')]
 else: C, O = [int(v) for v in POL.split(':')[1:3]]
 while k < 3000:
@@ -41,7 +44,9 @@ while k < 3000:
     if menu is not None or bstate(e) in (13, 14, 17): b = 0
     if any(a <= k <= z for a, z in HOLDB) and menu is None and bstate(e) not in (13, 14, 17): b |= B   # HOLDB: B held
     bits.append(b)
+    r0 = e.u32(rp) if rp else 0
     w0 = wsn(); e.step(b, 0, 0, 2); seeds.append(e.u32(SEED))
+    if rp and r0 == 0x80108780 and e.u32(rp) != 0x80108780: coins.append(k)
     if b & A: Ap.append((k, w0))
     if wsn() == 5 and w0 != 5: waits.append(k)
     wsl.append(wsn())
@@ -50,5 +55,5 @@ while k < 3000:
     if menu is not None and k >= menu + 5: break
     k += 1
 json.dump(dict(state=ST, policy=sys.argv[2], seed0='%08x' % SD, buttons=bits, ws=wsl, seeds=['%08x' % s for s in seeds], A=Ap, closes=[a for a, w in Ap if w == 5],
-               waits=waits, menu=menu), open(OUT + '/truth.json', 'w'), indent=0)
+               waits=waits, menu=menu, coins=coins), open(OUT + '/truth.json', 'w'), indent=0)
 print('closes', [a for a, w in Ap if w == 5], 'waits', waits, 'menu', menu)

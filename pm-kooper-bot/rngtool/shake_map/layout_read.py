@@ -1,0 +1,62 @@
+"""Short reads (1-4 frames) of a shaking line with a learnt layout: each glyph's bit in each frame is absolute, from its
+position against a layout reference whose bits are known. For lines on screen only briefly (B held: Jr. Troopa's
+"マリオっ 見つけたゼーーーーーっっっ" is complete for one frame, printing the frame before and clipped by the closing bubble
+after), where shake_read.py's relative method resolves too little.
+Layout: shake_read.py over a long hold of the same line (OUT.json: glyph_boxes, and frame 0's absolute bits), plus that
+capture's reference frame. A glyph counts as drawn in a frame when its patch matches (zero-mean NCC >= THR; contrast-free, so
+the closing bubble's fade does not matter) - msg_draw skips glyphs the closing bubble clips, and a page still printing draws
+only the glyphs printed so far, so each frame draws a contiguous range k0..k1 ("F j k0 n" for shake_search2).
+usage: layout_read.py CAPDIR F0 F1 LAYOUT.json LAYOUTCAPDIR LAYOUTREF [PX=3.0] [R=8] [THR=0.8]
+prints the shake_search2 constraint string (frames j = 0.. for F0..F1) and per frame the drawn range and match scores."""
+import sys, json
+import numpy as np
+from PIL import Image
+D, F0, F1, LJ, LD, LREF = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), json.load(open(sys.argv[4])), sys.argv[5], int(sys.argv[6])
+PX = float(sys.argv[7]) if len(sys.argv) > 7 else 3.0
+R = int(sys.argv[8]) if len(sys.argv) > 8 else 8
+THR = float(sys.argv[9]) if len(sys.argv) > 9 else 0.8
+load = lambda d, i: np.asarray(Image.open('%s/c%03d.png' % (d, i)).convert('L')).astype(float)
+ref = load(LD, LREF); boxes = LJ['glyph_boxes']; NG = len(boxes)
+assert LJ['frames'][0] == LREF, 'LAYOUTREF must be the first frame of the layout read'
+rb = {}
+for c in LJ['constraints'].split('; '):
+    if c.startswith('R'): continue
+    j, k, a, b = map(int, c.split())
+    if j == 0: rb[(k, a)] = b
+assert len(rb) == 2 * NG, 'the layout reference frame must have every bit resolved'
+
+
+def ncc(a, b):
+    a = a - a.mean(); b = b - b.mean(); d = np.sqrt((a * a).sum() * (b * b).sum())
+    return (a * b).sum() / d if d else 0
+
+
+def sub(c, i):
+    if 0 < i < len(c) - 1:
+        den = c[i - 1] - 2 * c[i] + c[i + 1]
+        if den < 0: return i + 0.5 * (c[i - 1] - c[i + 1]) / den
+    return float(i)
+
+
+cons, info = [], []
+for j, f in enumerate(range(F0, F1 + 1)):
+    im = load(D, f); vis = []; bits = {}; sc = []
+    for k, (x0, y0, x1, y1) in enumerate(boxes):
+        m = 2; t = ref[y0 - m:y1 + m, x0 - m:x1 + m]; S = np.full((2 * R + 1, 2 * R + 1), -1.0)
+        for dy in range(-R, R + 1):
+            for dx in range(-R, R + 1):
+                S[dy + R, dx + R] = ncc(t, im[y0 - m + dy:y1 + m + dy, x0 - m + dx:x1 + m + dx])
+        iy, ix = np.unravel_index(np.argmax(S), S.shape)
+        dy, dx = sub(S[:, ix], iy) - R, sub(S[iy, :], ix) - R; sc.append(round(float(S[iy, ix]), 2))
+        if S[iy, ix] < THR: continue
+        bx, by = rb[(k, 0)] + round(dx / PX), rb[(k, 1)] + round(dy / PX)
+        if bx in (0, 1) and by in (0, 1): vis.append(k); bits[k] = (bx, by)
+    if not vis: info.append((f, None, sc)); continue
+    k0, k1 = min(vis), max(vis)
+    if vis != list(range(k0, k1 + 1)): print('frame %d: drawn glyphs not contiguous %s' % (f, vis), file=sys.stderr)
+    cons.append('F %d %d %d' % (j, k0, k1 - k0 + 1))
+    for k in vis:
+        for a in (0, 1): cons.append('%d %d %d %d' % (j, k, a, bits[k][a]))
+    info.append((f, (k0, k1), sc))
+for f, r, sc in info: print('# frame', f, 'drawn', r, 'ncc', sc, file=sys.stderr)
+print('; '.join(cons))
