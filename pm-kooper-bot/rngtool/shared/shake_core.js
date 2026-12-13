@@ -76,11 +76,11 @@
    * place, 2 px margin) is searched +-R capture px on every frame where the glyph is present -> per frame, per glyph [dx, dy] in game px
    * (null when not present or not on the 1-px grid) */
   function measure(L, fr, ref, opt) {
-    opt = opt || {}; const R = opt.R || 5, PX = opt.PX || 3, THR = opt.thr || 0.6, m = 2, F = fr[ref], out = [];
+    opt = opt || {}; const R = opt.R || 5, PX = opt.PX || 3, THR = opt.thr || 0.6, PRE = opt.prethr || 0.9, m = 2, F = fr[ref], out = [];
     for (let j = 0; j < fr.length; j++) {
       const row = [];
       for (let k = 0; k < L.n; k++) {
-        if (!(fr[j].pres.sc[k] >= THR) || !(F.pres.sc[k] >= THR)) { row.push(null); continue; }
+        if (!(fr[j].pres.sc[k] >= (j < ref ? PRE : THR)) || !(F.pres.sc[k] >= THR)) { row.push(null); continue; }     // a frame before the reference is still printing: a glyph fading in (NCC under PRE) is not drawn yet (Jr. 13572468: glyphs 9-11 at 0.68-0.85)
         const [bx, by, bw, bh] = L.boxes[k], ax = PAD + F.off.ox + F.pres.loc[k][0] + bx - m, ay = PAD + F.off.oy + F.pres.loc[k][1] + by - m, w = bw + 2 * m, h = bh + 2 * m;
         if (ax < 0 || ay < 0 || ax + w > L.W || ay + h > L.H) { row.push(null); continue; }
         if (j === ref) { row.push([0, 0]); continue; }

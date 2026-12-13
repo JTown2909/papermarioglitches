@@ -8074,6 +8074,45 @@ the Charge is read exactly as before.
 
 Test: `test_v275_shake_fb1.js`.
 
+## v276 (Jr. Troopa): MSG_CH8_005A page 2 read off the capture (B held), carried on both load packings, the menu's shines weigh it
+
+Jr. Troopa's "マリオっ 見つけたゼーーーーーっっっ" (kpa_83, page 2, 17 shaking glyphs) is read with v275's reader. With B held it is on
+screen for ~3 frames: printing (glyphs 0-8), complete (one frame), then clipped from the left by the closing bubble. Clipped glyphs take
+no draws (`clip: 'skip'`).
+
+- **Printing frames.** A frame before the reference (still printing) counts a glyph as drawn only at template NCC >= 0.9.
+  - Glyphs fading in (0.68-0.85 on the 13572468 render) are not drawn yet. Counting them gave no seed.
+  - The closing frames keep 0.6: the fade does not change what is drawn.
+- **The carry** (`carryNc`, `jr_spec.json` no video and `jr_spec_v.json` glide64):
+  - R is the complete frame - 7, and the seed is the one after the last read block (= before emulator frame F1).
+  - It runs for every next-coin tick in [F1, F1 + 48) and every menu frame from G + 66 to G + 72 (the load's grid on both cores, +-1).
+  - A line up longer than the B-held timing (frames R + 5 .. R + 10) is not carried (`shakeFallback`).
+- **The menu's shines** (`shkCoin`, at the T1 Charge). Each carried state's coin on the menu (coin + step a frame, as `pmrng_core`)
+  is compared with the shines the page saw from that state's menu frame to the Charge.
+  - A state is dropped when it has a shine where the status bar was up and none was seen, or when a shine was seen that it lacks
+    (-2.5 .. +5.5 frames, the shine read 6 frames after its draw).
+  - A shine's time is good to about +-2 frames, so the same stream one or two frames off fits too. The coin confirms the carry
+    (`shakeCoinConfirm`) when every state kept lies within 8 steps of the best-timed one.
+  - When no state is kept, all of them stay (never worse). The Charge window is built from the states kept.
+- **The window.** 0.9 .. 1.4 steps a frame (coin + step on the menu, the Charge's own draws), -80 / +200. The lock test and the
+  fallback are v275's.
+- **Test** (`test_v276_shake_jr.js`, fixtures `shake_jr_4a.json.gz`: cjr / rjr2, 4a4a4a4a; `shake_jr_13.json.gz`: cjr4 / rjr4, 13572468):
+  - pure: one seed each, the emulator's seed before frame 8. The carry holds the emulator's state on frame 311 (next coin +2,
+    the glide64 packing).
+  - page: 327 states, 15 seeds, the true one among them.
+  - The true state's 4 shines over 300 menu frames keep 36 states (one stream family) -> `shakeCoinConfirm` e725c28c, the true seed.
+  - The window is 438 seeds and holds the true Charge seed; a stubbed scorer locks it there (`shakeConfirm`).
+  - The line shown 3 frames longer is not carried.
+- **Not checked on console yet:** items 1-3 and 5 of v275 hold here too.
+  - Which packing the console uses (both are carried).
+  - The status bar's frames before the menu (`shakeBar` against `menuModel`).
+  - On the clips with the gRandSeed watch: read the watch on the frame page 2 is complete and on the next one. `shakeSearch`'s
+    seed is the watch value before the first read frame (the shake block is the last thing in Jr.'s frames, so the watch on that
+    frame shows the seed after it). The first menu's watch value should be among `shakeCands`, and `shakeCoinConfirm`'s seed should
+    be on its stream.
+
+Test: `test_v276_shake_jr.js`.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

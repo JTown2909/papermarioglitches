@@ -18,7 +18,7 @@ var SHK_F = {
   fb1: { line: 'fb1', clip: 'draw', gmin: 1, gmax: 20, prof: 'fbp1', rate: [1.4, 2.6], pad: [100, 200], coin: false, name: 'Final Bowser phase 1', text: '"おおお…っ!"' },
   jr: { line: 'jr', clip: 'skip', gmin: 1, gmax: 40, prof: 'jr', rate: [0.9, 1.4], pad: [80, 200], coin: true, full: 7, name: 'Jr. Troopa', text: '"マリオっ 見つけたゼー"' },
   dup: { line: 'dup', clip: 'draw', gmin: 1, gmax: 40, prof: 'dup', rate: [0.9, 1.4], pad: [80, 200], coin: true, full: 3, name: 'Duplighosts', text: 'the fake Peach\'s "いやぁ~ん!"' } };
-const SHK_PRES = 0.6, SHK_DET = 0.4, SHK_MINP = 3, SHK_DOWN = 3, SHK_MAXF = 40, SHK_MAXWIN = 40000, SHK_STALE = 180000;
+const SHK_FAM = 8, SHK_PRES = 0.6, SHK_DET = 0.4, SHK_MINP = 3, SHK_DOWN = 3, SHK_MAXF = 40, SHK_MAXWIN = 40000, SHK_STALE = 180000;
 var SHKL = { st: 'off', fight: null, msg: '' };     // (var: chgShow can run before this file is evaluated)
 const SHK_WASM = '/*SHK_WASM*/';
 function shkOn() { if (typeof window === 'undefined' || window.__shakeOff || window.__hcPage) return false; const el = typeof $ === 'function' ? $('s-shk') : null; return !el || el.checked; }
@@ -197,15 +197,24 @@ function shkCoin(tTrig) {
   let best = 0;
   for (const c of C) {
     const tM = tR + c.M * rate, n = Math.max(0, Math.floor((tTrig - tM) / rate) - 20); if (n <= 0) { keep.push(c); continue; }
-    const pred = SHKC.menuCoins(c.s, c.nc, 8).filter(([f]) => f < n), pt = pred.filter(p => p[1]).map(p => tM + (p[0] + 6) * rate);
-    let match = 0, bad = 0;
-    for (const x of pt) { if (seen.some(y => y - x >= -2.5 * rate && y - x <= 5.5 * rate)) match++; else if (barAt(x)) bad++; }
+    const pred = SHKC.menuCoins(c.s, c.nc, Math.ceil(n / 24) + 2).filter(([f]) => f < n), pt = pred.filter(p => p[1]).map(p => tM + (p[0] + 6) * rate);
+    let match = 0, bad = 0, err = 0;
+    for (const x of pt) { const y = seen.find(y => y - x >= -2.5 * rate && y - x <= 5.5 * rate); if (y != null) { match++; err += Math.abs(y - x); } else if (barAt(x)) bad++; }
     for (const y of seen) if (y > tM + 4 * rate && y < tM + (n + 6) * rate && !pt.some(x => y - x >= -2.5 * rate && y - x <= 5.5 * rate)) bad++;
-    if (!bad) { keep.push(Object.assign({}, c, { match })); best = Math.max(best, match); }
+    if (!bad) { keep.push(Object.assign({}, c, { match, err: match ? err / match : 1e9 })); best = Math.max(best, match); }
   }
-  const seeds = new Set(keep.map(c => c.s)).size, info = { fight: SHKL.fight, states: C.length, kept: keep.length, seeds, shines: seen.length, matched: best };
+  // the same game state carried to different menu frames (a seed one frame's draws on, its menu a frame later) is one state: compared on
+  // the latest menu frame of those kept
+  const Mx = Math.max(...keep.map(c => c.M)), proj = c => { let s = c.s >>> 0, nc = c.nc; for (let f = 0; f < Mx - c.M; f++) { if (f === nc) { const r = SHKC.rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = SHKC.rint(s, 1)[0]; } return s + ':' + (nc - (Mx - c.M)); };
+  // a shine's time is read to +-2 frames, so states one or two frames apart on the same stream fit alike (the Charge tells them apart): the
+  // coin confirms the carry when every state kept lies within SHK_FAM steps of the best-timed one on the stream
+  const P = keep.map(c => proj(c).split(':').map(Number)), seeds = new Set(P.map(x => x.join(':'))).size, info = { fight: SHKL.fight, states: C.length, kept: keep.length, seeds, shines: seen.length, matched: best };
+  info.top = keep.slice().sort((a, b) => b.match - a.match || a.err - b.err).slice(0, 12).map(c => shkHex(c.s) + '+' + c.nc + '@' + c.M + ':' + c.match + '/' + Math.round(c.err));
   slog('shakeCoin', info);
-  if (keep.length && seeds === 1 && best >= 1) { info.confirmed = shkHex(keep[0].s); slog('shakeCoinConfirm', { fight: SHKL.fight, seed: info.confirmed, nc: keep[0].nc, M: keep[0].M, matched: best }); SHKL.coinOk = info.confirmed; }
+  if (keep.length && best >= 1) {
+    let bi = 0; keep.forEach((c, i) => { if (c.match > keep[bi].match || (c.match === keep[bi].match && c.err < keep[bi].err)) bi = i; });
+    const near = (a, b) => { let x = a >>> 0, y = a >>> 0; for (let k = 0; k <= SHK_FAM; k++) { if (x === b || y === b) return true; x = SHK.adv(x); y = SHK.back(y); } return false; }, fam = P.every(p => near(P[bi][0], p[0] >>> 0));
+    if (fam) { const c = keep[bi]; info.confirmed = shkHex(c.s); slog('shakeCoinConfirm', { fight: SHKL.fight, seed: info.confirmed, nc: c.nc, M: c.M, matched: c.match, errMs: Math.round(c.err), family: keep.length }); SHKL.coinOk = info.confirmed; } }
   return keep.length ? keep : C;
 }
 /* the T1 Charge's window on the carried stream: every state's steps from the read + the menu -> Charge frames at FX.rate steps a frame

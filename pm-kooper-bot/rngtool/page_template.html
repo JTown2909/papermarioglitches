@@ -274,7 +274,7 @@ details[open] summary { margin-bottom: 10px; }
       </div>
       <div class="row" style="margin-top:12px">
         <label class="c"><input type="checkbox" id="s-chg" checked> Charge lock: read the seed from Mario's Charge rays (Hallway Bowser T1, Final Bowser T6; OBS capture at 1280×720)</label>
-        <label class="c" title="v275: Bowser's &quot;おおお…っ!&quot; before Final Bowser phase 1 (v276: Jr. Troopa's &quot;マリオっ 見つけたゼー&quot;, v277: the fake Peach's &quot;いやぁ~ん!&quot;) shakes with the RNG. Its seed is carried to the fight's first menu and the T1 Charge is searched on it first; the Charge read is used as before when it does not fit. Hold B through the text."><input type="checkbox" id="s-shk" checked> Read the shaking line before Final Bowser phase 1 (hold B through the text)</label>
+        <label class="c" title="v275: Bowser's &quot;おおお…っ!&quot; before Final Bowser phase 1 (v276: Jr. Troopa's &quot;マリオっ 見つけたゼー&quot;, v277: the fake Peach's &quot;いやぁ~ん!&quot;) shakes with the RNG. Its seed is carried to the fight's first menu and the T1 Charge is searched on it first; the Charge read is used as before when it does not fit. Hold B through the text."><input type="checkbox" id="s-shk" checked> Read the shaking line before Final Bowser phase 1 and Jr. Troopa (hold B through the text)</label>
       </div>
       <div class="row" style="margin-top:12px; align-items:center">
         <button class="b" id="chg-reads-dl" title="Every Charge read kept in this browser (pictures, timing, placements tried, result), as one JSON file, so a read can be replayed offline">Download saved Charge reads</button>
@@ -2125,7 +2125,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v275';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v276';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
