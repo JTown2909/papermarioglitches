@@ -8325,3 +8325,36 @@ Neither run had the shaking-text read (it came in v275-v277). `test_v279_jr_fbp1
   0.64). On this log the doubt would have stayed near or over `FBP1_GIVEUP` (0.5), so no confident beep.
 - Not settled: whether the true state was among the 963 (the replay's lock builds other hypotheses than live: 3716 fits vs 80, as the
   replayed pictures are the kept webp captures), so whether the true row at 669-670 was 3.
+
+## v280: console 12-13 09:48, a full run on v278 (no win)
+
+Log 3e6ac0f8 (v278), clip 09-48-00 with the seed watch. `test_v280_fb_t4.js` (fixture `console_1213_0948.json.gz`: the events and the T4 capture).
+
+- **Shaking lines (v275-v277).**
+  - Duplighosts: no read. The fake Peach's line played while the route still sat on Jr. T2 from the previous attempt; the runner moved
+    the step to the Duplighosts 2 s after it. The Charge locked as before (486da8fe, 1.8 s search).
+  - Jr. Troopa: read (11 / 17 glyphs, 3 frames). `shakeSearch` found the one seed in 4.5 s, before the battle, and `shakeCands` carried
+    365 states to the first menu. T1's Charge then searched only their 346 seeds: locked 807a0522 0.5 s after the rays, against 1.3-1.7 s
+    for this fight's other Charges (about 1 s saved). There was no `shakeConfirm`: the lock came from the narrowed Charge read (`shakeCharge`).
+  - Phase 1: fell back twice. At 330 s (during the Hallway) only 4 frames with no glyph reads. At 593 s 5 frames, and the search found no
+    seed that fits them. The Charge locked off the gap history (c5d67211, 3.4 s), nothing saved.
+- **Hallway.** The page plans T3's bounce for 5+ already (`hwpb4` with `aim5`: "Power Bounce → 5+ on the beep (4 still works)"). This run:
+  5+ at 0.96 (4+ 0.99) on a 6-frame window, the press +0.21. The game gave 4. The carry was doubtful before it: after Bowser's T1 attack
+  (the missed block), Time Out planned at doubt 0.47 (`zwDoubt` 0.50, a weak 59% window). Not resolved.
+- **Phase 1 (3 cap).** Not v279's doubt bug: the states never got pruned (80000 to the end; fbp1Frame's weigh never finished in its
+  budget), and the doubt 0.004 came from the plan's own weigh. The plan was 4+ at 0.56 (a coin flip), the press +1.35, near the edge.
+- **Phase 2.**
+  - T3: planned 1477, 0.80, window 1476-1479. The press read 1479.21 (+2.21, 0.29 from the window's end) and Mario was hit. A late press.
+  - T4 (the runner: "took 17 years to lock"): the Charge at 895.8 s, the lock 15.3 s later (13.7 s after the rays). T3's KO set
+    `fb14NarrowSkipped` (v148: no narrowed read after a hit). The history window (1050 seeds, 37.96 s since T2's lock) missed in 5.6 s:
+    the true gap, 3163 steps (`fbHistAdd` off 1003), lies between the history's no-hit gaps (offsets ~600-650) and its revive gaps
+    (~1150). Then the full search took 7.9 s. The seed watch shows 41813e6a: the lock was right, just slow. 149 carried states held that
+    seed (`fb14CarryWeakLate`); the hit is modelled since v129, so the carry held it.
+    **Fix:** after a hit (not a carry the coin ruled out) `fb14ChgCands` narrows on the carry when it gives at most `FB14_HIT_NARROW` (4000)
+    candidates; a miss goes on to the history window and the full search as before. On the T4 capture: a 3000-seed window holding the
+    seed locks it in 1.2 s; the full search takes 5-7 s; a window without it costs about 3 s more before the full search.
+    `window.__fb14NoHitNarrow` gives v148-v279.
+  - T6 Close Call: 176 at 0.57 (`weakWindow`; blind 0.30), the press 175.04 (-0.96). Hit: the odds and a press 1 frame early.
+  - T7 backup: 150 at 0.51 (blind 0.08), the press 150.61. `fb2P` at the press: wave 0.52, fire 0.45, recast 0.03, so the wave (Bowser's
+    Star Rod wave) is modelled and was his likeliest choice; the plan's 0.51 is over both. He waved and Mario was left at 4 HP, which none
+    of the 318 states predicted (`fb2B7OffModel`: the wave's outcome is off the model). Odds, plus a model gap: open.

@@ -707,19 +707,25 @@ function fb14WaveSplit(L) {
 // v153: a hit since the last fresh lock (the carry is not narrowed on, nor its stream searched: the full search, ~3 s, is sooner)
 // v156 (console 11-26 09:50: T2's stream lock off T1's doubtful one, ruled out by the coin within a second: "No edge" to the end of T2; T4 then
 // streamed again off a history seed at 1.62x and planned 84% on it): a carry the coin has ruled out (fb14CarryGone / all out) counts as a hit
+const FB14_HIT_NARROW = 4000;     // v280: the most carried candidates narrowed on after a hit (T2 / T6 reads: 55-1775 in 0.4-1.5 s)
 const fb14AfterHitFull = () => typeof FB14 !== 'undefined' && ((FB14.hitT != null && FB14.hitT > (FB14.freshT || 0)) || (FB14.lostT != null && FB14.lostT > (FB14.freshT || 0)));
 function fb14ChgCands() {
   const pc = FB14.pendChg; if (!pc || !FB14.on || !FB14.states.length || typeof CHG === 'undefined') return null;
   // v148 (the runner: "we can't afford to wait 15-20 seconds"): after a hit with no fresh lock since, the carry is not narrowed on (the
   // narrowed read only matches the carry, which v147 then holds for the whole fit list anyway): the full search starts at once
-  if (fb14AfterHitFull()) { slog('fb14NarrowSkipped', { turn: pc.turn, why: FB14.hitT != null && FB14.hitT > (FB14.freshT || 0) ? 'hit since the last fresh lock' : 'the carry was ruled out since the last fresh lock' }); FB14.holdRefine = { turn: pc.turn, t: performance.now() }; return null; }
+  // v280 (console 12-13 09:48 T4 after T3's KO: skipped, the history window missed in 5.6 s and the full search locked 41813e6a 13.7 s after the
+  // rays, while 149 carried states held that seed - the hit is modelled since v129): after a hit (not a carry the coin ruled out) the carry is
+  // narrowed on when it gives at most FB14_HIT_NARROW candidates; a miss goes on to the history window and the full search as before
+  const hitOnly = fb14AfterHitFull() && FB14.hitT != null && FB14.hitT > (FB14.freshT || 0) && !(FB14.lostT != null && FB14.lostT > (FB14.freshT || 0)) && !window.__fb14NoHitNarrow;
+  if (fb14AfterHitFull() && !hitOnly) { slog('fb14NarrowSkipped', { turn: pc.turn, why: FB14.hitT != null && FB14.hitT > (FB14.freshT || 0) ? 'hit since the last fresh lock' : 'the carry was ruled out since the last fresh lock' }); FB14.holdRefine = { turn: pc.turn, t: performance.now() }; return null; }
   const dmap = new Map(), ds = FB14_CHGD.map(x => x[0]).sort((a, b) => a - b), P = FB14.pre, tc = performance.now();
   if (P && P.M === pc.M && P.ref === FB14.states && P.n === FB14.states.length) {      // v92: built during the burst
     while (P.i < P.n) { const S = P.ref[P.i], B = fbClone(S), nd = P.ds.length;       // (the rest of it, if the burst was short)
       for (let k = 0; k < nd; k++) { const m = pc.M + P.ds[k] - S.l; if (B.f > m + 13) continue; fbRun(B, m + 13); let x = B.s; for (let j = fbBolts(m + 13, B.ph); j; j--) x = fbRi(x, 359); P.xs[P.i * nd + k] = x >>> 0; P.ok[P.i * nd + k] = 1; }
       P.i++; }
     for (let i = 0, nd = P.ds.length; i < P.n * nd; i++) if (P.ok[i]) { const x = P.xs[i]; let st = dmap.get(x); if (!st) dmap.set(x, st = new Set()); st.add(P.ds[i % nd]); }
-    CHG.narrow14 = { M: pc.M, turn: pc.turn, done: false, n: dmap.size, dmap, pre: P };
+    if (hitOnly && dmap.size > FB14_HIT_NARROW) { slog('fb14NarrowSkipped', { turn: pc.turn, why: 'hit since the last fresh lock', cands: dmap.size }); FB14.holdRefine = { turn: pc.turn, t: performance.now() }; return null; }
+    CHG.narrow14 = { M: pc.M, turn: pc.turn, done: false, n: dmap.size, dmap, pre: P, hit: hitOnly || undefined };
     slog('fb14ChgCands', { M: pc.M, turn: pc.turn, states: FB14.states.length, cands: dmap.size, pre: { ms: Math.round(P.ms), wall: P.wall != null ? P.wall : null, here: Math.round(performance.now() - tc) } });
     return dmap.size ? [...dmap.keys()] : null;
   }
@@ -727,8 +733,9 @@ function fb14ChgCands() {
     const B = fbClone(S);       // (no Charge in the state yet: one stream for every shift)
     for (const d of ds) { const m = pc.M + d - S.l; if (B.f > m + 13) continue; fbRun(B, m + 13); let x = B.s; for (let i = fbBolts(m + 13, B.ph); i; i--) x = fbRi(x, 359); x >>>= 0; let st = dmap.get(x); if (!st) dmap.set(x, st = new Set()); st.add(d); }
   }
-  CHG.narrow14 = { M: pc.M, turn: pc.turn, done: false, n: dmap.size, dmap };
-  slog('fb14ChgCands', { M: pc.M, turn: pc.turn, states: FB14.states.length, cands: dmap.size });
+  if (hitOnly && dmap.size > FB14_HIT_NARROW) { slog('fb14NarrowSkipped', { turn: pc.turn, why: 'hit since the last fresh lock', cands: dmap.size }); FB14.holdRefine = { turn: pc.turn, t: performance.now() }; return null; }
+  CHG.narrow14 = { M: pc.M, turn: pc.turn, done: false, n: dmap.size, dmap, hit: hitOnly || undefined };
+  slog('fb14ChgCands', { M: pc.M, turn: pc.turn, states: FB14.states.length, cands: dmap.size, hit: hitOnly || undefined });
   return dmap.size ? [...dmap.keys()] : null;
 }
 /* v89: the stream prior. Every Final Bowser Charge lock of this attempt (T1's, a carried one, a stream one) is kept as the
