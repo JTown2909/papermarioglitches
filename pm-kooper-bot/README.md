@@ -5513,20 +5513,37 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 - **On screen** (1280x720, picture at x 310, 3 px per game px): page 1's shaking line "おおお...っ!" is the bubble's top
   line, about x 482-1100, y 60-95 (game x 57-262, y 20-31), 19 glyphs. Lines 2-3 do not shake.
 
-**Jr. Troopa (`MSG_CH8_005A`, kpa_83) and the Duplighosts (`MSG_CH8_002B`, kpa_53):**
-- States: `sm_mkstate.py`, DIAGNOSTIC writes as listed:
-  - kpa_83: story 94, Bombette out. The door guard's scene runs on entry; with A mashed, 005A appears at frame 424 and the
-    menu at 505 frames after it.
-  - kpa_53: story 94 and GF_KPA53_Met_PeachImposter (0x61A) set. Walk to x 725, hammer: the hits give 002A, **002B**,
-    002C and 002D, then battle 0x2402 and its first menu 388 frames after 002B appears.
-- The scene flows are confirmed on the normal core. **The debug core (rand_int call-site logging) slows to a crawl in both
-  rooms** (it stalled at the 005B screen message and at the Duplighost battle start; no frame in 6+ min), so the per-tick
-  logs these models are fitted from are missing.
-- Next: log each frame's LCG advances on the normal core, plus the status-bar coin's draw frames. The coin's HUD element
-  sits on the `HES_StatusCoin` RandomRestart op (0x80108780) the frame before each coin draw, so its readPos gives the coin
-  frames. Then fit `carry_gen.py` (the generic version of the Final Bowser model: segments anchored on the closing A /
-  hammer B presses, a battle tail anchored on the menu tick, optional periodic ambient draws such as kpa_53's torches,
-  12 draws every 50 ticks) and run the same end-to-end check.
+**Jr. Troopa (`MSG_CH8_005A`, kpa_83), B held through the text: carried exactly on the normal core.**
+- The debug core crawls in kpa_83 / kpa_53, so `nc_log.py` logs on the normal core. Per frame it records:
+  - the LCG advances (seed before / after);
+  - the status-bar coin draws, from the coin's HUD element leaving the `HES_StatusCoin` RandomRestart op (0x80108780);
+  - the main-loop ticks, from the counter at 0x80156390 (+1 per step; it resets once during the battle load);
+  - the buttons, the message state and the battle state.
+- With B held, every box prints quickly and advances by itself, so the scene from the read to the battle is fixed. The
+  draws other than the coin are identical frame for frame over 16 runs: 10 seeds, and 6 pre-read A cadences that move the
+  coin's phase.
+- `carry_nc.py` (`jr_spec.json`):
+  - The field part runs from the read frame R to the game-mode change G (R + 242).
+  - The battle part (the load, where some frames run 0-2 ticks) is anchored on the menu frame M. M - G is 68-70 frames
+    (the load's grid), read from the capture.
+  - The coin is simulated on its 24 / 48-tick schedule.
+  - **Exact on 16 of 16 runs** (fitted on 3), for both the seed before the menu frame and the next coin tick.
+- Not done for Jr.:
+  - The capture end to end. With B held, page 1 ("うおおお...", PrintRising) is fully on screen for only about 2 frames
+    and page 2 (17 shaking glyphs) for about 3, so the read has 2-3 frames. The seed needs about 2 with a learnt layout;
+    the coin phase comes from the battle coin, as for Final Bowser. The rendered frames exist (seed 4a4a4a4a); the
+    read / search / carry was not run.
+  - The A-mash variant (`quickprint.py` covers the printer; the Jr. template would need re-anchoring on the advances).
+  - The mid-fight 005E.
+- Two cores disagree on the load: the normal and debug cores put one battle-load tick a frame apart (the same seeds
+  before and after). The console's frame grid is the reference, so the page should take M from the capture.
+
+**Duplighosts (`MSG_CH8_002B`, kpa_53): logged, not modelled.**
+- `nc_log.py` with B held during text and B taps for the hammer (TEXTB=1): 002A, 002B, 002C and 002D, then battle 0x2402.
+- The fixed part is anchored on the third hit (the hammer tap, visible as the swing), plus a battle tail on M.
+- The torches: 13-draw frames at R + 42, 128 and 178 in some runs, and R + 98 and 148 in another (pre-read idle 33).
+  That is not the plain "12 every 50 frames" of `torch_log.py` (some periods are missing or shifted), so the torch part
+  of the model is open. Logs: `dupB_*`, `dupI_*` in the work dir (not committed).
 
 ### Files (`rngtool/shake_map/`)
 
@@ -5542,7 +5559,7 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 | `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range |
 | `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
 | `verify_results.json` | the emulator measurements and search results above |
-| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py` | the carry to the first menu (section 7) |
+| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` | the carry to the first menu (section 7) |
 | `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`
