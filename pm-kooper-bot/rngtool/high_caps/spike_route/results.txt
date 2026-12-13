@@ -1,0 +1,260 @@
+== tables fit, read 9 s
+{
+ "tables": "fit",
+ "read_s": 9,
+ "opts": [],
+ "rta_s": 94.5,
+ "plan_s": 94.5,
+ "t1": [
+  [
+   "Power Jump",
+   94.5
+  ],
+  [
+   "Shooting Star",
+   94.5
+  ],
+  [
+   "Jump",
+   96.3
+  ],
+  [
+   "PB blind",
+   97
+  ],
+  [
+   "PB read, aim 7+",
+   106.3
+  ],
+  [
+   "PB read, aim 8+",
+   106.6
+  ]
+ ],
+ "mc": {
+  "mean": 94.5,
+  "sd": 0,
+  "p10": 94.5,
+  "median": 94.5,
+  "p90": 94.5,
+  "killBy": "T7 100.0%, T8 100.0%, T9 100.0%, T10 100.0%"
+ },
+ "topPaths": [
+  [
+   "PJ sw PJ BF PJ SQ W BF PJ SQ PJ SQ SS BF",
+   "100%"
+  ]
+ ]
+}
+== tables fit, read 0 s
+{
+ "tables": "fit",
+ "read_s": 0,
+ "opts": [],
+ "rta_s": 94.5,
+ "plan_s": 94.5,
+ "t1": [
+  [
+   "Power Jump",
+   94.5
+  ],
+  [
+   "Shooting Star",
+   94.5
+  ],
+  [
+   "Jump",
+   96.3
+  ],
+  [
+   "PB blind",
+   97
+  ],
+  [
+   "PB read, aim 7+",
+   97.3
+  ],
+  [
+   "PB read, aim 8+",
+   97.6
+  ]
+ ],
+ "mc": {
+  "mean": 94.5,
+  "sd": 0,
+  "p10": 94.5,
+  "median": 94.5,
+  "p90": 94.5,
+  "killBy": "T7 100.0%, T8 100.0%, T9 100.0%, T10 100.0%"
+ },
+ "topPaths": [
+  [
+   "PJ sw PJ BF PJ SQ W BF PJ SQ PJ SQ SS BF",
+   "100%"
+  ]
+ ]
+}
+== tables 45, read 9 s
+{
+ "tables": "45",
+ "read_s": 9,
+ "opts": [],
+ "rta_s": 94.5,
+ "plan_s": 94.5,
+ "t1": [
+  [
+   "Power Jump",
+   94.5
+  ],
+  [
+   "Shooting Star",
+   94.5
+  ],
+  [
+   "Jump",
+   96.3
+  ],
+  [
+   "PB blind",
+   97
+  ],
+  [
+   "PB read, aim 7+",
+   106.1
+  ],
+  [
+   "PB read, aim 8+",
+   106.5
+  ]
+ ],
+ "mc": {
+  "mean": 94.5,
+  "sd": 0,
+  "p10": 94.5,
+  "median": 94.5,
+  "p90": 94.5,
+  "killBy": "T7 100.0%, T8 100.0%, T9 100.0%, T10 100.0%"
+ },
+ "topPaths": [
+  [
+   "PJ sw PJ BF PJ SQ W BF PJ SQ PJ SQ SS BF",
+   "100%"
+  ]
+ ]
+}
+== tables perfect, read 9 s
+{
+ "tables": "perfect",
+ "read_s": 9,
+ "opts": [],
+ "rta_s": 94.5,
+ "plan_s": 94.5,
+ "t1": [
+  [
+   "Power Jump",
+   94.5
+  ],
+  [
+   "Shooting Star",
+   94.5
+  ],
+  [
+   "Jump",
+   96.3
+  ],
+  [
+   "PB blind",
+   97
+  ],
+  [
+   "PB read, aim 7+",
+   104.6
+  ],
+  [
+   "PB read, aim 8+",
+   105.3
+  ]
+ ],
+ "mc": {
+  "mean": 94.5,
+  "sd": 0,
+  "p10": 94.5,
+  "median": 94.5,
+  "p90": 94.5,
+  "killBy": "T7 100.0%, T8 100.0%, T9 100.0%, T10 100.0%"
+ },
+ "topPaths": [
+  [
+   "PJ sw PJ BF PJ SQ W BF PJ SQ PJ SQ SS BF",
+   "100%"
+  ]
+ ]
+}
+== tables perfect, read 0 s
+{
+ "tables": "perfect",
+ "read_s": 0,
+ "opts": [],
+ "rta_s": 94.5,
+ "plan_s": 94,
+ "t1": [
+  [
+   "PB read, aim 8+",
+   94
+  ],
+  [
+   "PB read, aim 9+",
+   94
+  ],
+  [
+   "Power Jump",
+   94.5
+  ],
+  [
+   "Shooting Star",
+   94.5
+  ],
+  [
+   "PB read, aim 7+",
+   94.6
+  ],
+  [
+   "PB read, aim 6+",
+   95.4
+  ]
+ ],
+ "mc": {
+  "mean": 94,
+  "sd": 0.9,
+  "p10": 93,
+  "median": 94.4,
+  "p90": 95.1,
+  "killBy": "T5 99.2%, T6 100.0%, T7 100.0%, T8 100.0%, T9 100.0%, T10 100.0%"
+ },
+ "topPaths": [
+  [
+   "PB8 sw PB9 SQ W SQ PB9 SQ SS BF",
+   "47.2%"
+  ],
+  [
+   "PB9 sw PB8 SQ W SQ PB9 SQ SS BF",
+   "12.7%"
+  ],
+  [
+   "PB8 sw PB9 SQ W SQ PB10 SQ SS BF",
+   "9.9%"
+  ],
+  [
+   "PB8 sw PB10 SQ W SQ PB8 SQ SS BF",
+   "9.1%"
+  ],
+  [
+   "PB9 sw PB9 SQ W SQ PB8 SQ SS BF",
+   "3.6%"
+  ],
+  [
+   "PB8 sw PB10 SQ W SQ PB9 SQ SS BF",
+   "2.7%"
+  ]
+ ]
+}

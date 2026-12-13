@@ -1234,3 +1234,42 @@ first with Z on a Mario menu at 1-2 HP).
   `blPlanBounce`, `blPlanPartner`, `blPlanFix`, `blPlanPick`.
 Tests: `test_high_caps_hc24.js` (tables, a Monte Carlo on `blmodel.js` matching the tables within 0.1 s, the console hides, the frame
 pick, the page end to end). Not verified on console: the Headbonk's hide length (assumed 2.5-6 s), the turn timings.
+
+## Spike route study (Lakilester, Flower Fields): does Power Bounce beat the RTA route? (no: document only, no v25)
+
+**Question.** The runner has Power Bounce at Spike. Their RTA route (Spike 50 HP, Mario 10 HP / 10 FP, all 6 tosses guarded at 3):
+T1 Power Jump + switch to Sushie, T2 Power Jump + Squirt, T3 Shooting Star + Squirt, T4 Whacka's Bump + Squirt, T5-T7 Power Jump +
+Belly Flop. Is any Power Bounce route faster on expected real time to the kill?
+
+**Answer: no. The RTA route is the fastest plan: 94.5 s from Mario's first menu to the kill, deterministic** (all action commands
+landed). A dynamic programme over every plan (`spike_route/sp_dp.js`: Spike HP, Mario HP, FP, Shooting Star / Whacka's Bump left; Mario
+Power Jump / Jump / Shooting Star / Whacka's Bump / Power Bounce blind or read-then-aim at 5+..12+; Sushie Squirt / Belly Flop; Mario must
+survive every guarded toss) returns 94.5 s with no Power Bounce anywhere (its plan is a reordering of the RTA route's actions, same time).
+
+| T1 choice (the rest optimal) | expected s | note |
+|---|---|---|
+| **Power Jump (the RTA route)** | **94.5** | 7 turns, kill on T7 every time |
+| Shooting Star first (same actions reordered) | 94.5 | |
+| Jump (1 + 1) | 96.3 | |
+| Power Bounce blind (no read) | 97.0 | mean 5.7 bounces (4 16%, 5 31%, 6 28%, 7 15%, 8 7%, 9+ 2%) |
+| Power Bounce after the flower read, aim 7+ / 8+ (read 9 s) | 106.3 / 106.6 | aimed caps land ~38%: mean 6.3 / 6.7 |
+
+Variants (`spike_route/results.txt`): read cost 5 s or **0 s**, press spread 45% on time, **a perfect press**: the plan stays the RTA
+route at 94.5 s. Only a perfect press with a free instant read finds a Power Bounce plan (PB 8 + switch, PB 9 + Squirt, Whacka + Squirt,
+PB 9 + Squirt, Shooting Star + Belly Flop: 5-6 turns) at **94.0 s**, 0.5 s better - unreachable in practice.
+
+**Why.** Power Jump does 4 for 2 FP in one hit (46 frames to the hit, 95 to the partner's menu). A Power Bounce does 1 a bounce, 26
+frames each: a blind one averages 5.7 for 3 FP and ~120 frames more; a read costs ~9 s (6-7 flowers + the search) and an aimed 9-10 lands
+~38% (Lakilester's high frames are isolated). FP, not turns, is the binding limit: 10 FP + the Whacka refill pay 5 Power Jumps and 3
+Squirts exactly; a Power Bounce's extra damage per FP (blind (5.7 - 2) / 3 ≈ 1.2 over a Jump) does not pay its extra time, and the turn
+count only drops with high planned bounces (7-turn route -> 5-6 turns), which save ~10-11 s a turn but cost more in reads and misses.
+
+**Timings (emulator, JP, `spike_route/sp_state.py` + `sp_t_*.py`, frames from the confirm):** Power Jump hit 46, partner menu 95;
+Power Bounce hit k at 44 + 26 (k - 1), partner menu at the last hit + 49; Jump hits 45 / 71, menu 120; Shooting Star hit 130, menu 205;
+Whacka's Bump menu 152 (HP / FP to 10); Change Member -> Spike's turn 56; Squirt (hold A from +70 for 40+ frames: 5) hit 114, Spike's turn
+155; Belly Flop (hold the stick left from +5, release at +63: 3) hit 67, Spike's turn 125; Spike's turn guarded (A at +88..90 after it
+starts) 124 frames (136 unguarded; the toss lands at +92). Human menu times assumed: Mario 30 (Power Jump / Jump), 35 (Power Bounce),
+40 (items); partner 25, switch 40. **State: forced writes (DIAGNOSTIC, before the battle only):** nok_13's encounters -> battle 0x1905,
+partners Goombario (current) + Sushie (normal rank), badges Power Jump 0x121 + Power Bounce 0xE4 only, 10/10 HP, 10/10 FP, BP 15, items
+Shooting Star 0x83 + Whacka's Bump 0x93, action commands on, no first strike. The runner's starting partner is not known: Goombario stands
+in for the switch. Power Bounce tables: `sp_tables.js` (laki_model.js, 1500 states, 60 s windows). Not verified on console.
