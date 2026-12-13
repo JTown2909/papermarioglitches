@@ -8589,3 +8589,15 @@ Follows "After v282: 10:08 past the Spiny Flip". Frames on the page's clock (0 =
   (e.g. split variants with the impacts the bar hide allows only); verify the [18, 88] / 114 / 185 / guarded Claw lineage leads on 10:08.
   Scratch (session scratchpad `p1d/`): t40.js (model vs an emulator run), t41.js (the v282 test flow tracking one lineage, CPH=1 injects
   the v284 read), t42.js (the lightning / input scan against the watch and the shines), t43.js (the lock's fit scores per pattern).
+
+## v285 (hotfix): phase 1 does not use v284's coin spin-phase read
+
+The risk in "After v284" was live: on the 10:08 fixture with the menu coin read (8 spin starts on 19 mod 24, injected as
+`test_v284_coin_phase.js` does), phase 1's doubt fell to 0.025 at 300 and 0.002 from 500 to 939 with no state of the true lineage left, so a
+beep would have been planned on wrong states. `FBP1_CPH` (false; `window.__fbp1Cph = true` turns it on) now gates the read's two phase 1
+uses: `cphPhaseKeep` in fbp1Build and `cphShineGridLog` in fbp1Weigh. The read's missed shines still reach the taps (addShine), and phase 2
+and the other pages keep the read. With the read injected, 10:08 now runs as v282 did: doubt 0.665 / 0.946 / 0.891 / 0.891 at 300 / 500 / 700 /
+939 (over FBP1_GIVEUP, no beep). `test_v284_coin_phase` C runs its lock checks with the flag on and adds a check that the default ignores the read.
+Tests on v285: test_v279_jr_fbp1 (09:34), test_v280_fb_t4 (09:48), test_v185b (11:24), test_v175, test_v185, test_v132,
+test_v282_fbp1_phase, test_v284_coin_phase: all ok. The doubt bound (step 1 of "After v284") is still to do before the read can be turned
+back on for phase 1.

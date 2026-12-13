@@ -126,14 +126,15 @@ async function partC() {
   await p.addInitScript(() => localStorage.clear()); await p.goto('file://' + PAGE); const E = src => p.evaluate(s => window.__tot.v111.ev(s), src);
   const rr = await p.evaluate(async cap => { const r = await window.__tot.chgReplay(cap, { maxAlts: 0, fbp1: true }); return { state: r.state, best: r.best }; }, Object.assign({}, FX.chargeCaptures[0], { prof: 'fbp1' }));
   ok(rr.state === 'locked' && rr.best && rr.best.seed === 'eff17da7', 'C. the 10:08 Phase 1 Charge locks eff17da7');
-  const run = g => E(`(() => { const res = CHG.res, rate = FBP1.rate, trigT = FBP1.t0 + 16 * rate, t0 = FBP1.t0, on = S => { const r = (((${g === 'none' || g === 'one' ? 19 : g} - S.nc - S.l) % 24) + 24) % 24; return r <= 2 || r >= 23; };     /* the read's window (cphPhaseKeep) */
+  const run = (g, on1 = true) => E(`(() => { window.__fbp1Cph = ${on1}; const res = CHG.res, rate = FBP1.rate, trigT = FBP1.t0 + 16 * rate, t0 = FBP1.t0, on = S => { const r = (((${g === 'none' || g === 'one' ? 19 : g} - S.nc - S.l) % 24) + 24) % 24; return r <= 2 || r >= 23; };     /* the read's window (cphPhaseKeep) */
     CPH.ev = []; ${g === 'none' ? '' : `for (let k = ${g === 'one' ? 1 : 8}; k >= 1; k--) { const f = ${g === 'one' ? 19 : g} - 24 * k; CPH.ev.push({ t: t0 + (f + 4.8) * rate, b: 0, draw: true, shine: false, c: 0.95 }); }`}
     fbp1Build(res, trigT); const L = FBP1.states, srt = L.slice().sort((x, y) => y.w - x.w), top = srt[0], o = { tops: srt.slice(0, 4).map(S => [+((((S.nc + S.l) % 24) + 24) % 24).toFixed(2), S.w.toExponential(2), !!S.wide]), n: L.length, core: L.filter(S => !S.wide && on(S)).length, wide: L.filter(S => S.wide && on(S)).length, top: !!top && on(top) };
     fbp1SpinyInput(t0 + 440 * rate); o.spun = FBP1.states.filter(on).length; CPH.ev = []; return JSON.stringify(o); })()`).then(JSON.parse);
-  const a = await run('none'), c = await run(19), w = await run('one');
+  const a = await run('none'), c = await run(19), w = await run('one'), d = await run(19, false);     // v285: phase 1 uses the read only with window.__fbp1Cph
   console.log('     no phase ' + JSON.stringify(a) + ' / phase 19 ' + JSON.stringify(c) + ' / one start ' + JSON.stringify(w));
   ok(c.core > 10 * Math.max(1, a.core) && c.top && !a.top && c.spun > 0 && a.spun === 0, 'C. phase 19: ' + c.core + ' kept states on the coin\'s grid (' + a.core + ' without the phase), the heaviest on it (off it without), ' + c.spun + ' split at the Spiny Flip at once (' + a.spun + ' without: they waited for a shine)');
   ok(w.n === a.n && w.core === a.core && w.spun === a.spun, 'C. a single spin start read changes nothing');
+  ok(d.n === a.n && d.core === a.core && d.spun === a.spun, 'C. v285: by default (no window.__fbp1Cph) phase 1 ignores the read: ' + d.core + ' kept on the grid, ' + d.spun + ' split at once');
   ok(!errs.length, 'C. no page errors ' + errs.slice(0, 2).join(' | ')); await b.close();
 }
 (async () => {
