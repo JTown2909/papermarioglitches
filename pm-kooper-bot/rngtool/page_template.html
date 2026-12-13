@@ -55,7 +55,7 @@ h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: v
 .cat-row .cat { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
 /* v210 (the runner: "all of the current fights should only show up when the any% no ace tab is selected, the other categories will
  * have other fights"): another category hides every fight panel and the route, and shows what is there instead */
-body.cat-other main > section:not(.cat-none), body.cat-other main > #cap-banner, body.cat-other main > #coin-banner, body.cat-other #side > :not(.cat-none) { display: none !important; }
+body.cat-other main > section:not(.cat-none), body.cat-other #banners > #cap-banner, body.cat-other #banners > #coin-banner, body.cat-other #side > :not(.cat-none) { display: none !important; }
 .cat-none { display: none; }
 body.cat-other .cat-none { display: block; }
 .cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
@@ -165,9 +165,11 @@ details[open] summary { margin-bottom: 10px; }
 
 <div class="layout">
 <main>
-<div id="sc-warn" hidden role="status" style="position:sticky; top:0; z-index:49; background:#b26a00; color:#fff; font-weight:600; padding:6px 14px; border-radius:6px"></div>
-<div id="cap-banner" hidden role="alert" style="position:sticky; top:0; z-index:50; background:#c62828; color:#fff; font-weight:700; padding:8px 14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:6px"><span id="cap-banner-msg">Not seeing the game – capture stopped (reload / restart capture).</span><button class="b" id="cap-restart" style="background:#fff; color:#c62828">Restart capture</button></div>
-<div id="coin-banner" hidden role="alert" style="position:sticky; top:0; z-index:49; background:#ef6c00; color:#fff; font-weight:700; padding:8px 14px; border-radius:6px; margin-top:4px"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
+<div id="banners" style="position:fixed; left:16px; bottom:16px; width:min(440px, calc(100vw - 32px)); z-index:1000; display:flex; flex-direction:column; gap:6px; pointer-events:none">
+<div id="sc-warn" hidden role="status" style="pointer-events:auto; background:#b26a00; color:#fff; font-weight:600; font-size:13px; padding:6px 12px; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)"></div>
+<div id="cap-banner" hidden role="alert" style="pointer-events:auto; background:#c62828; color:#fff; font-weight:700; font-size:13px; padding:8px 12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)"><span id="cap-banner-msg">Not seeing the game – capture stopped (reload / restart capture).</span><button class="b" id="cap-restart" style="background:#fff; color:#c62828">Restart capture</button></div>
+<div id="coin-banner" hidden role="alert" style="pointer-events:auto; background:#ef6c00; color:#fff; font-weight:700; font-size:13px; padding:8px 12px; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
+</div>
   <header>
     <h1><span class="ct-charge">Charge</span><span class="ct-time">Time</span> <small id="ver" class="ver" title="Page version">v82</small></h1>
     <div class="cat-row"><label class="cat" title="Category">Category <select id="s-cat">
@@ -2137,7 +2139,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v277';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v278';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

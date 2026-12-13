@@ -8274,3 +8274,12 @@ active / standDown / auto / dist / shown; the plan's distribution field is `capD
 unchanged. High Caps is built by `high_caps/build_hc.py` (see high_caps/README.md, "Its own page and build"), which reuses this
 template's engine and inserts High Caps' pieces at fixed anchors; `charge_live/high_caps.js` and `charge_live/hc_blcharge.js` moved
 to `high_caps/hc_core.js` and `high_caps/hc_blcharge.js`. `shared/inline.py` also resolves `high_caps/` includes.
+
+## v278: warnings float in the corner instead of pushing the page down
+
+The runner: "this stuff should not appear at the top and move everything else down". The three warning banners (frames
+arriving late `#sc-warn`, the coin box not catching sparkles `#coin-banner`, capture stopped `#cap-banner`) were sticky blocks
+at the top of `main`, so each one pushed the Hit Line and everything under it down while it showed. They now sit in a fixed
+`#banners` stack in the bottom-left corner (over the lower part of the main column, clear of the route column) (width min(440 px, viewport − 32 px), a shadow, smaller text) that takes no space
+in the layout. Same ids, same show/hide logic and wording; the category rule that hides the cap / coin banners outside
+Any% (No ACE) now targets `#banners > …`. The High Caps build uses the same template, so it gets the same change.
