@@ -10,7 +10,9 @@
  *               clusters), beyond the measured K the geometric wait times the last measured ratio
  *   your spread P(>= K) aiming at that soonest frame with the learned press spread: on time it is a sure K; one or two frames off counts
  *               the measured chance that the neighbours also give K (caps_tables.json n1 / n2)
- *   kill        with Enemy HP left set, K past the kill (first-hit damage, -1 a hit, at least 1) is impossible: the chain ends at the kill
+ *   kill        K past the in-game kill (Enemy HP left, or Blooper's own HP; first-hit damage, -1 a hit, at least 1) cannot happen in that
+ *               fight: v31 keeps those rows selectable (the runner: "all im interested in is getting the highest bounce we can") and says
+ *               "Blooper dies first" in Next, with the HP / first hit in the tooltip; Max aims at the kill instead (hc_max.js)
  * Clicking a button: Route test sets Bounces needed to K; Max aims at the soonest frame with >= K (click again, or "Highest", to go back
  * to the highest cap). Loaded by the High Caps page after hc_max.js (build_page.py, with window.HC_CAPS_TABLES); node tests load it. */
 (function (G) {
@@ -100,7 +102,7 @@
     '#hc-caps .hc-ct tbody tr{cursor:pointer}#hc-caps .hc-ct tbody tr:nth-child(even){background:rgba(127,127,127,.08)}' +
     '#hc-caps .hc-ct tbody tr:hover{background:rgba(127,127,127,.2)}' +
     '#hc-caps .hc-ct tr.sel{background:rgba(212,160,23,.28) !important;font-weight:700;box-shadow:inset 3px 0 0 var(--gold,#d4a017)}' +
-    '#hc-caps .hc-ct tr.no{opacity:.4;cursor:default}' +
+    '#hc-caps .hc-ct tr.no td:last-child{font-style:italic;opacity:.75}' +
     '#hc-caps .hc-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;height:24px;white-space:nowrap;overflow:hidden}' +
     '#hc-max-out{height:3.2em;overflow:hidden;line-height:1.6em;margin:0}#hc-max-out .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
   let built = '';     // the skeleton's key: boss, mode, rows (rebuilt only when it changes)
@@ -116,21 +118,22 @@
     const el = $('hc-caps'), h = H(); if (!el || !h) return;
     const boss = h.hcBoss() === 'fb2c' ? 'fb2' : h.hcBoss(), dm = boss === 'blooper' && !!G.hcxDM, key = dm ? 'blooperDM' : boss, mode = h.hcMode(), hp = h.hcHp(), dmg0 = h.hcDmg0();
     if (P() && P().consoleRate) { const r = +P().consoleRate(); if (r > 30 && r < 37) API.FPS = 1000 / r; }
-    const rows = shownRows(key, G.HC_CAPS_TABLES), pd = PD(), kill = killHits(hp, dmg0), tgt = h.hcTarget(), pick = G.hcCapPick;
+    const KI = typeof G.hcKillNow === 'function' ? G.hcKillNow() : null, rows = shownRows(key, G.HC_CAPS_TABLES), pd = PD(), kill = KI ? KI.kill : killHits(hp, dmg0), tgt = h.hcTarget(), pick = G.hcCapPick;
+    const who = KI && KI.name ? KI.name : ({ fb2: 'Bowser', blooper: 'Blooper', laki: 'Lakilester' })[boss];
     const title = 'Caps · ' + ({ fb2: 'Final Bowser phase 2', blooper: 'Blooper' + (dm ? ' (Dodge Master)' : ''), laki: 'Lakilester' })[boss];
     const bkey = [title, rows.map(r => r.K + ':' + r.med.toFixed(0)).join(','), hp, dmg0].join('|');
     if (bkey !== built) { skeleton(el, rows, title, boss, { T: G.HC_CAPS_TABLES, dm, hp, dmg0 }); built = bkey; }
     const MX = G.HCMAX, soon = mode === 'max' && MX && MX.soonK ? MX.soonK : null;
-    const hint = $('hc-caps-hint'); if (hint) hint.textContent = (mode === 'route' ? 'click a row: Bounces needed' : 'click a row: aim Max at it') + (kill < Infinity ? ' · kill at ' + kill : '');
+    const hint = $('hc-caps-hint'); if (hint) hint.textContent = (mode === 'route' ? 'click a row: Bounces needed' : 'click a row: aim Max at it') + (kill < 60 ? ' · ' + who + ' dies at ' + kill : '');
     const hi = $('hc-caps-high'); if (hi) hi.hidden = !(mode === 'max' && pick);
     for (const tr of el.querySelectorAll('tbody tr[data-cap]')) {
       const K = +tr.dataset.cap, r = rows.find(x => x.K === K); if (!r) continue;
       const no = K > kill, T = mode === 'max' && MX ? MX.target : null, sel = mode === 'route' ? tgt === K : (pick ? pick === K : !!(T && T.K === K));
-      tr.classList.toggle('no', no); tr.classList.toggle('sel', !!sel); tr.setAttribute('aria-disabled', no ? 'true' : 'false');
-      tr.title = K + '+ bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + ')' + (no ? '; past the kill (' + kill + ')' : '');
-      const c = tr.cells, sp = no ? 'past kill' : pc(spreadP(r, pd));
+      tr.classList.toggle('no', no); tr.classList.toggle('sel', !!sel); tr.removeAttribute('aria-disabled');
+      tr.title = K + '+ bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + ')' + (no ? '. ' + who + ' dies first: ' + (KI && KI.tip ? KI.tip : who + ' dies on bounce ' + kill + ' (Enemy HP left ' + hp + ', first hit ' + dmg0 + ').') + ' Max aims at ' + kill + ' (the kill) instead.' : '');
+      const c = tr.cells, sp = pc(spreadP(r, pd));
       let nx = mode === 'max' ? '…' : '–';
-      if (no) nx = '–'; else if (T && T.K === K) nx = mmss(T.eta) + ' · ' + pc(T.pSK);     // the aimed frame (also once it is inside the lead time)
+      if (no) nx = who + ' dies first'; else if (T && T.K === K) nx = mmss(T.eta) + ' · ' + pc(T.pSK);     // the aimed frame (also once it is inside the lead time)
       else if (soon) { const x = soon[K]; nx = x ? mmss(x.eta) + ' · ' + pc(x.p) : (MX.done ? 'none in ' + mmss(MX.horizonS || 0) : '…'); }
       if (c[3].textContent !== sp) c[3].textContent = sp;
       if (c[4].textContent !== nx) c[4].textContent = nx;
@@ -148,7 +151,7 @@
   G.hcCapsRender = render;
   if (typeof document !== 'undefined') setTimeout(function wire() {
     if (!G.__hc || !G.__hcPage || !$('hc-caps')) return setTimeout(wire, 200);
-    $('hc-caps').addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cap]'); if (!b || b.disabled || b.classList.contains('no')) return; click(+b.dataset.cap); });
+    $('hc-caps').addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cap]'); if (!b || b.disabled) return; click(+b.dataset.cap); });
     // first-hit damage follows the Boots and the strat's Charge (high_caps/hc_boots.js sets it on a boss / boots change)
     const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { built = ''; });
     render(); setInterval(render, 500);

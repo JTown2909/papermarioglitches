@@ -48,7 +48,7 @@ const R = require(path.join(H, 'pmrng_core.js')), { blBounces } = require(path.j
     return { t1, vis, v: +$('hc-dmg0').value, t2: $('hc-count-dmg').textContent, ev: window.__tot.v106.SLOG.filter(e => e.ev === 'hcDmg0Set').length, ver: $('ver').textContent }; });
   ok(r.vis && /first hit 4/.test(r.t1) && /4, 3, 2, 1/.test(r.t1), '4. the countdown shows the damage the plan assumes: "' + r.t1 + '"');
   ok(r.v === 7 && /first hit 7/.test(r.t2) && r.ev === 3, '4. three taps on + make it 7 (logged hcDmg0Set x3): "' + r.t2 + '"');
-  ok(/^v(2[0-9])(\.\d+)?$/.test(r.ver), '4. header ' + r.ver); ok(!errs.length, '4. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  ok(/^v([2-9][0-9])(\.\d+)?$/.test(r.ver), '4. header ' + r.ver); ok(!errs.length, '4. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + e); fails++; done(); });
 function done() { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0); }

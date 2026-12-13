@@ -68,6 +68,12 @@
   const countOff = () => { try { const v = parseFloat(G.localStorage.getItem('hc-countoff')); return Number.isFinite(v) ? Math.max(-200, Math.min(300, v)) : COUNT_OFF_DEFAULT; } catch (e) { return COUNT_OFF_DEFAULT; } };
   function sampleLag() { const p = P(); const L = p && p.audioClock ? audioLagFrom(p.audioClock()) : null; if (L == null) return; C.lags.push(L); if (C.lags.length > 20) C.lags.shift(); const s = C.lags.slice().sort((a, b) => a - b); C.lag = s[s.length >> 1]; }
   function boss() { const h = HC(); return h ? h.hcBoss() : ''; }
+  /* v31 (15:07 console: the Blooper coin lock held for 68 s while the badge beside the Hit Line said NOT LOCKED - the engine's badge knows
+   * only ChargeTime's own trackers - so "it never locked"): the badge shows High Caps' lock (and the held message's seed) */
+  G.hcxLockBadge = () => { const h = HC(); if (!h) return null; const id = h.hcBoss(), nm = { blooper: 'Blooper', laki: 'Lakilester', fb2: 'Bowser', fb2c: 'Bowser' }[id] || id;
+    const X = G.BLMSGX; if (id === 'blooper' && X && X.on && X.st === 'locked') return { state: 'ok', why: 'message seed · holding' };
+    if (!locked(id)) return null; const M = G.HCMAX, T = M && M.on ? M.target : null;
+    return { state: 'ok', why: nm + ' lock' + (T ? ' · ' + T.K + '+ in ' + mmss(T.eta) : '') }; };
   function locked(id) { const L = G.HCX && G.HCX[id]; return !!(L && L.cands && L.cands.length) || (id === 'fb2' && typeof FB2 !== 'undefined' && FB2.t7); }
   // the plan the beeps are for: Max's target, else Route test's plan (hc_live.js)
   function planNow() {
@@ -165,8 +171,9 @@
       if (id === 'laki' && G.LAKIR && G.LAKIR.on && G.LAKIR.deadline && G.LAKIR.reread && typeof G.lakiParseRoute === 'function' && (G.lakiParseRoute(G.LAKIR.text)[G.LAKIR.turn - 1] || {}).m === 'B') { big = 'RE-READ'; l1 = 'New bounce turn: re-read the flowers now (stay on Mario\'s menu).'; l2 = 'Nothing carries from the last bounce turn.'; }
       const A = G.__hcAura && G.__hcAura.st; if (A && A.msg && /aura is up/.test(A.msg) && (id === 'fb2' || id === 'fb2c') && performance.now() - A.t < 120000) { big = 'NO PLAN'; l1 = 'Bowser\'s aura is up: no bounce can be planned now.'; l2 = 'Do not bounce on a guess: the cap is luck. See the status.'; } }
     else { const M = G.HCMAX, T = M && M.on ? M.target : null; cls = 'off'; big = 'LOCKED';
-      l1 = T ? 'Next: ' + T.K + '+ in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : 'Waiting for the plan.';
-      l2 = 'The countdown starts with the beeps (about 4 s before the press).'; }
+      l1 = T ? 'Next: ' + T.K + '+ in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : M && M.on && M.msg ? M.msg : 'Waiting for the plan.';
+      const ot = M && M.on && typeof M.optsText === 'function' ? M.optsText().replace(/^ · /, '') : '';     // v31: the waits it knows, however long
+      l2 = (ot ? ot.charAt(0).toUpperCase() + ot.slice(1) + '. ' : '') + 'The countdown starts with the beeps (about 4 s before the press).'; }
     if (e.className !== cls) e.className = cls;
     set('hc-count-big', big); set('hc-count-beats', beats); set('hc-count-l1', l1); set('hc-count-l2', l2); set('hc-count-rd', readHtml());
     { const row = $('hc-count-dmgrow'), show = locked(id) || !!(cs && !cs.over); if (row) row.hidden = !show; if (show) set('hc-count-dmg', dmgHtml()); }

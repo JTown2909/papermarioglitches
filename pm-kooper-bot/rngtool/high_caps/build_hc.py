@@ -100,6 +100,7 @@ ins('  if (typeof fbp1Frame === \'function\') fbp1Frame(t, present);     // v132
     "  if (HC_PAGE && typeof window.hcxFrame === 'function') window.hcxFrame(t, present);     // High Caps: flowers, coin, lightning (high_caps/hc_live.js, hc_fb2.js)\n")
 ins('function coinBack(hiddenMs) {\n', "  if (HC_PAGE && typeof window.hcxCoinBack === 'function') window.hcxCoinBack(hiddenMs);\n")
 ins('function stripData() {\n', "  if (HC_PAGE && typeof window.hcxStripData === 'function') { const o = window.hcxStripData(); if (o) return o; }     // High Caps: its plan on the strip (high_caps/hc_strip.js)\n")
+ins('function lockBadgeState() {\n', "  if (HC_PAGE && typeof window.hcxLockBadge === 'function') { const o = window.hcxLockBadge(); if (o) return o; }     // High Caps v31: its bosses' own locks on the badge (high_caps/hc_count.js; 15:07 console: Blooper locked, the badge said NOT LOCKED)\n")
 ins('function loop() { drawStrip();', " if (HC_PAGE && typeof window.hcxStripOverlay === 'function') window.hcxStripOverlay();")
 assert t.count('<title>ChargeTime</title>') == 1
 t = t.replace('<title>ChargeTime</title>', '<title>High Caps</title>', 1)

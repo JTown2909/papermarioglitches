@@ -62,10 +62,10 @@ const FX = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc27_console_121
   ok(r3.b.hp === 20 && r3.b.stage === 'partner' && r3.c.hp === 30, '3. a real bounce after it (10.2 s) counts 10 -> 20 HP; a 60 s hide (more hits than Blooper\'s HP) is ignored');
   // ---- 4. Max in farm mode: 1 min ahead; 5. the press offset
   const r4 = await pg.evaluate(() => { window.__hc.hcShow(); const out = { mode: document.getElementById('hc-mode').value, mx: document.getElementById('hc-max-out').innerText };
-    const X = window.BLMSGX, b0 = window.hcPressBias('blmsg');
+    const X = window.BLMSGX, b0 = window.hcPressBias('blrel');
     Object.assign(X, { st: 'locked', lock: { s0: 1, j0: 0, rows: [{ row: 0, s: 1, t: performance.now() }, { row: 903, s: 2, t: performance.now() }], t0: performance.now(), refG: [] }, plan: { A: 8661, K: 23, beeped: false }, world: null });
-    window.__blMsg.released({ A: 903, nd: 10 }, performance.now()); out.bias = [b0, window.hcPressBias('blmsg')]; out.notLearned = !!X.release.notLearned; out.err = X.release.err; window.__blMsg.reset(''); return out; });
-  ok(r4.mode === 'max' && /1 min ahead/.test(r4.mx), '4. farm mode: Max, 1 min ahead ("' + r4.mx.replace(/\n/g, ' / ').slice(0, 90) + '")');
+    window.__blMsg.released({ A: 903, nd: 10 }, performance.now()); out.bias = [b0, window.hcPressBias('blrel')]; out.notLearned = !!X.release.notLearned; out.err = X.release.err; window.__blMsg.reset(''); return out; });
+  ok(r4.mode === 'max' && /60 min ahead/.test(r4.mx), '4. farm mode: Max (v31: as far as "Look up to", 60 min - the runner wants every wait shown; v27-v30: 1 min) ("' + r4.mx.replace(/\n/g, ' / ').slice(0, 90) + '")');
   ok(r4.notLearned && r4.err === -7758 && r4.bias[0] === r4.bias[1], '5. a release 7758 rows before the plan does not move the press offset (' + r4.bias.join(' -> ') + ')');
   // ---- 6. the layout
   const lay = [];
@@ -81,7 +81,7 @@ const FX = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc27_console_121
     if (w === 1280 && scheme === 'dark') await p2.screenshot({ path: path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'hc27_1280_dark.png') });
     await c2.close(); }
   const ver = await pg.evaluate(() => document.getElementById('ver').textContent);
-  ok(/^v2[7-9]/.test(ver), 'header ' + ver); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  ok(/^v(2[7-9]|[3-9][0-9])/.test(ver), 'header ' + ver); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + (e && e.stack || e)); fails++; done(); });
 function done() { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0); }

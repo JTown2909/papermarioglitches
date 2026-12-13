@@ -234,9 +234,10 @@
     if (!w || !L) return;
     const now = last.row, rate = RATE(), leadB = Math.round((farm() ? LEAD_FARM_S : LEAD_S) * 1000 / rate), W2 = Math.round(X.winS * 1000 / rate);
     let R = X.roll;
-    if (R && (R.lead !== leadB || R.W !== W2 || !rollWalk(R, last))) { slog('blMsgRollReset', { row: now, scanned: R.n, why: R.lead !== leadB || R.W !== W2 ? 'cfg' : 'world' }); R = X.roll = null; X.scan = null; if (X.plan && !X.plan.beeped) X.plan = null; }
+    const dk = dmgKey();     // v31 (14:56 console: Ultra Boots clicked after the hold plan was made on Normal Boots' first hit and rhythm): a Boots / first-hit change scans again
+    if (R && (R.lead !== leadB || R.W !== W2 || R.dk !== dk || !rollWalk(R, last))) { slog('blMsgRollReset', { row: now, scanned: R.n, why: R.lead !== leadB || R.W !== W2 ? 'cfg' : R.dk !== dk ? 'boots ' + R.dk + ' -> ' + dk : 'world' }); R = X.roll = null; X.scan = null; if (X.plan && !X.plan.beeped) X.plan = null; }
     if (!R) { R = X.roll = BM.rollNew({ s: last.s, A: now, cn: w.cn, drips: w.dr.slice() }, now + Math.round(4800 / rate), leadB, W2);
-      Object.assign(R, { walk: { row: now, s: last.s, cn: w.cn, drips: w.dr.slice() }, made: now, cpu: 0, t0: performance.now() });
+      Object.assign(R, { walk: { row: now, s: last.s, cn: w.cn, drips: w.dr.slice() }, made: now, cpu: 0, t0: performance.now(), dk });
       slog('blMsgRoll', { row: now, a0: R.a0, lead: leadB, W: W2, farm: farm(), target: X.target, holdS: X.holdS }); }
     pick(t);
     /* v28 (12-13 09:40 console: the tab was in the background while the message was held, its timers ran ~once a second, the scan fell
@@ -244,6 +245,8 @@
     if (X.rollMore) { scanStep(INLINE_MS); if (X.roll === R) pick(t); }
     if (!X.scan && X.rollMore) { X.scan = R; setTimeout(slice, 0); }
   }
+  const dmg0Now = () => { const h = HC(); return h ? h.hcDmg0() : 1; }, bootsNow = () => (typeof G.hcBoots === 'function' ? G.hcBoots() : 'normal');
+  const dmgKey = () => bootsNow() + ':' + dmg0Now() + ':' + (G.hcxDM ? 'dm' : '');
   function pick(t) {
     const R = X.roll; if (!R || !X.lock) return; const now = lastRow().row, rate = RATE(), c = rowClock();
     const lo = now + Math.round(4800 / rate), limRaw = limRow(c), T = X.target || 0;
@@ -259,7 +262,7 @@
     const Pl = X.plan;
     if (Pl && !Pl.none && !Pl.stale && Pl.A > now - 30) { beep(t); return; }     // (a passed release: no new plan for 1 s - the closing box comes)
     const ch = pk.hit || (done ? pk.best : null);
-    if (ch && ch.K > 2) { X.plan = { A: ch.A, K: ch.K, d: ch.d, hi: ch.hi, made: now, from: R.made, target: T, hit: !!pk.hit, over };
+    if (ch && ch.K > 2) { X.plan = { A: ch.A, K: ch.K, d: ch.d, hi: ch.hi, made: now, from: R.made, target: T, hit: !!pk.hit, over, dmg0: dmg0Now(), boots: bootsNow() };
       slog('blMsgPlan', { A: ch.A, K: ch.K, hi: ch.hi, rowNow: now, target: T, hit: !!pk.hit, over, holdS: +((ch.A - now) * rate / 1000).toFixed(1), scanned: R.n, cpuMs: Math.round(R.cpu) });
       show(); beep(performance.now()); }
     else X.plan = done ? { none: true, made: now } : null;
@@ -306,11 +309,13 @@
   // the page time of row r: least squares over the tracked rows' times
   function rowClock() { const pts = X.lock.rows.filter(r => r.t != null).map(r => ({ fm: r.row, t: r.t })); pts.unshift({ fm: 0, t: X.lock.t0 });
     const k = typeof G.hcxFitClock === 'function' ? G.hcxFitClock(pts.slice(-300), RATE()) : null; return k || { t0: X.lock.t0, rate: RATE() }; }
-  function releaseT(A) { const c = rowClock(), bias = typeof G.hcPressBias === 'function' ? G.hcPressBias('blmsg') : 0; return c.t0 + (A - 0.5 + (num('off') || 0) - bias) * c.rate; }
+  /* v31: the release's own offset ('blrel', hc_ext.js): the mean of the runner's last releases against the beep (rows, + = late) */
+  const relBias = () => (typeof G.hcPressBias === 'function' ? G.hcPressBias('blrel') : 0);
+  function releaseT(A, bias) { const c = rowClock(); if (bias == null) bias = relBias(); return c.t0 + (A - 0.5 + (num('off') || 0) - bias) * c.rate; }
   function beep(now) {
-    const Pl = X.plan; if (!Pl || Pl.none || Pl.beeped) return; const tP = releaseT(Pl.A); Pl.tPress = tP;
+    const Pl = X.plan; if (!Pl || Pl.none || Pl.beeped) return; const bias = relBias(), tP = releaseT(Pl.A, bias); Pl.tPress = tP;
     if (tP - now < 4500 && tP > now) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50 && !S0.hold) p.cancelBeeps({ force: true });
-      const ok = p.playBeeps(tP); if (ok) { Pl.beeped = true; if (G.__hcBeepSeries) G.__hcBeepSeries.hold = { A: Pl.A, K: Pl.K }; slog('blMsgBeep', { A: Pl.A, K: Pl.K, inMs: Math.round(tP - now) }); } }
+      const ok = p.playBeeps(tP); if (ok) { Pl.beeped = true; Pl.bias = bias; if (G.__hcBeepSeries) G.__hcBeepSeries.hold = { A: Pl.A, K: Pl.K }; slog('blMsgBeep', { A: Pl.A, K: Pl.K, inMs: Math.round(tP - now), bias: +bias.toFixed(2), dmg0: Pl.dmg0, boots: Pl.boots }); } }
   }
 
   /* ---------- 5. the release and the carry ---------- */
@@ -320,8 +325,14 @@
     X.release = { A: rel.A, est: !!rel.est, planned: Pl && !Pl.none ? Pl.A : null, t };
     /* v27 (12-13 replay: released on row 903 with the plan on row 8661, "err -7758"): only a release near a beeped plan teaches the press
      * offset; any other release is the runner's own choice */
-    if (!rel.est && Pl && Pl.A != null) { const err = rel.A - Pl.A; X.release.err = err; if (Pl.beeped && Math.abs(err) <= 8 && typeof G.hcPressLearn === 'function') G.hcPressLearn(err, 'blmsg'); else X.release.notLearned = true; }
-    slog('blMsgRelease', { A: rel.A, est: !!rel.est, planned: X.release.planned, err: X.release.err, nd: rel.nd, world: !!w });
+    /* v31 (v28-v30 farm runs released 2, 1, 2 rows early): the error that teaches is against the BEEP (the plan row less the offset the
+     * beeps used), learned into the release's own offset 'blrel' (the old 'blmsg' one was seeded with the battle presses' +1.35 and
+     * learned plan-relative errors, so it pushed the beeps early and rejected the -2s as outliers) */
+    if (!rel.est && Pl && Pl.A != null) { const err = rel.A - Pl.A; X.release.err = err;
+      if (Pl.beeped && Math.abs(err) <= 8 && typeof G.hcPressLearn === 'function') { const eb = err + (Pl.bias || 0), b0 = relBias(), b1 = G.hcPressLearn(eb, 'blrel');
+        Object.assign(X.release, { errBeep: +eb.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2), outlier: G.hcPressLastOutlier || false }); }
+      else X.release.notLearned = true; }
+    slog('blMsgRelease', { A: rel.A, est: !!rel.est, planned: X.release.planned, err: X.release.err, errBeep: X.release.errBeep, bias: X.release.bias, biasNext: X.release.biasNext, outlier: X.release.outlier, nd: rel.nd, world: !!w });
     const base = L.rows.filter(r => r.row <= A0).pop() || L.rows[0];     // (the rows A..A+3 still shake 12: they were tracked)
     const wh = (X.wHist || []).filter(h => h.row <= base.row).pop(), wb = wh ? BM.worldReady(wh.W) : w;     // the world as of that row
     carry(A0, A1, base, wb);
@@ -387,7 +398,7 @@
     else if (X.st === 'off' && !X.msg) m = 'Message: not visible. Walk into Blooper and <b>hold his message</b> (do not press A): the page reads its shake.';
     else if (X.st === 'locked') { const Pl = X.plan, hl = holdLine();
       m = X.msg + ' Tracking row ' + lastRow().row + ' · ' + (X.worldMsg || worldMsg()) + '.';
-      if (hl && hl.l1) m += ' <b>' + hl.l1 + '</b>' + (Pl && !Pl.none ? ' (in battle: mash A through the intro text, then stay on Mario\'s menu: 2 shines confirm, then the beep for the frame).' : '') + (hl.l2 ? ' <small>' + hl.l2 + '</small>' : '');
+      if (hl && hl.l1) m += ' <b>' + hl.l1 + '</b>' + (X.roll ? ' <small>(planned for ' + bootsNow() + ' Boots, first hit ' + dmg0Now() + ', no Charge in this mode)</small>' : '') + (Pl && !Pl.none ? ' (in battle: mash A through the intro text, then stay on Mario\'s menu: 2 shines confirm, then the beep for the frame).' : '') + (hl.l2 ? ' <small>' + hl.l2 + '</small>' : '');
       else if (Pl && Pl.none) m += ' No release plan in the hold budget.';
       if (X.target > 0) m += ' <small>' + oddsLine(X.target) + '</small>'; }
     else if (X.st === 'reading' && X.target > 0 && !noHold) m = (X.msg || 'Message: reading the shake…') + ' <small>Farm: ' + oddsLine(X.target) + '</small>';
@@ -417,5 +428,5 @@
     const rs = document.getElementById('hc-reset'); if (rs) rs.addEventListener('click', () => reset('Reset.'));
     const bs = document.getElementById('hc-boss'); if (bs) bs.addEventListener('change', () => reset(''));
   }, 0);
-  G.__blMsg = { X, onFrame, onRel, worldStep, reset, followFrom, closing, released, carry, sampleGray, search, plan, pick, slice, holdLine, oddsLine, releaseT, LEAD_FARM_S, LEAD_S };
+  G.__blMsg = { relBias, dmgKey, X, onFrame, onRel, worldStep, reset, followFrom, closing, released, carry, sampleGray, search, plan, pick, slice, holdLine, oddsLine, releaseT, LEAD_FARM_S, LEAD_S };
 })(typeof window !== 'undefined' ? window : globalThis);

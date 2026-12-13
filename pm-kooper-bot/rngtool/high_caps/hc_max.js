@@ -62,7 +62,19 @@
   function soonest(caps, i0, i1) { const best = new Map(); for (let k = i0; k < i1; k++) { const K = caps[k]; if (K > 0 && !best.has(K)) best.set(K, k); }
     let out = [...best].map(([K, k]) => ({ K, k })).sort((a, b) => b.K - a.K); const r = []; let lastK = Infinity;
     for (const c of out) if (c.K < lastK) { if (!r.length || c.k < r[r.length - 1].k) { r.push(c); lastK = c.K; } } return r; }
-  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits, pAtLeast };
+  /* v31 (14:56 console, a 9 cap: the runner picked 21, used a Super Charge - first hit 6, so Blooper (30 HP) dies on bounce 15 - and
+   * Max never beeped: "No 21+ frame", since no frame can give more than the kill): the in-game kill and why, in plain words.
+   * o = { boss, hp (HP left, Infinity = not known), hp0 (the boss's full HP, used when hp is not set), dmg0, boots, plus ([2 | 3] the charges) } */
+  const NAME = { blooper: 'Blooper', laki: 'Lakilester', fb2: 'Bowser', fb2c: 'Bowser' };
+  function killInfo(o) {
+    const hp = o.hp < Infinity ? o.hp : o.hp0 < Infinity ? o.hp0 : Infinity, kill = killHits(hp, o.dmg0), name = NAME[o.boss] || 'The enemy';
+    if (!(hp < Infinity)) return { kill: 200, hp, name, why: '' };
+    const plus = o.plus || [], ch = !plus.length ? '' : plus.length > 1 ? plus.length + ' Charges' : plus[0] === 2 ? 'Charge' : 'Super Charge';
+    const head = ch ? ch + ': first hit ' + o.dmg0 : 'First hit ' + o.dmg0 + (o.boots ? ' (' + o.boots + ' Boots)' : '');
+    const why = head + ' → ' + name + (hp !== o.hp0 ? ' (' + hp + ' HP left)' : '') + ' dies at bounce ' + kill;
+    return { kill, hp, name, why, charges: plus.length, tip: name + ' has ' + hp + ' HP' + (hp !== o.hp0 ? ' left' : '') + '. The first hit does ' + o.dmg0 + (ch ? ' (' + (o.boots || '') + ' Boots + ' + ch + ')' : '') + ', then 1 less each hit, at least 1: the ' + kill + 'th bounce kills, and the game stops the chain there.' };
+  }
+  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits, pAtLeast, killInfo };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCMAXCORE = API;
 
@@ -76,7 +88,10 @@
    * 60 min horizon is worked out - "waiting for a coin check that never came"): Blooper's farm mode looks 1 min ahead (the hold plan's
    * frame is ~9-19 s after the intro text), so the scan is done in a moment and the beep comes on the target screen */
   const farmMin = () => !!(G.BLPLAN && typeof G.BLPLAN.farm === 'function' && G.BLPLAN.farm());
-  function cfg() { const m = $('hc-mode'); return { on: !!(m ? m.value === 'max' : ($('hc-max') && $('hc-max').checked)), min: farmMin() ? 1 : Math.min(60, Math.max(1, +(($('hc-max-min') || {}).value) || 60)), mode: (($('hc-max-mode') || {}).value) || 'spread', farm: farmMin() }; }
+  /* v31 (the runner: "the page should not omit information from me if it takes more than 1 minute. if it knows how long we have to wait,
+   * then just say it"): farm mode looks as far as Max's "Look up to" too (the scan is fast: 60 min of one state in ~0.2 s of CPU), and
+   * shows the best it knows with its wait however long, plus the best within 30 s / 1 min / 5 min */
+  function cfg() { const m = $('hc-mode'); return { on: !!(m ? m.value === 'max' : ($('hc-max') && $('hc-max').checked)), min: Math.min(60, Math.max(1, +(($('hc-max-min') || {}).value) || 60)), mode: (($('hc-max-mode') || {}).value) || 'spread', farm: farmMin() }; }
   function PD() { const p = P(); return p ? p.hcPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]]; }
   /* the boss's states, clock and scanner kind now */
   function bossNow() {
@@ -94,6 +109,15 @@
       return { id, kind: id, S: L.cands.map(o => ({ w: o.w, s: o.s, nc: o.nc + sh, f0: (o.f0 || 0) + sh })), ctx, frameNow: t => B.frameNow(t) + sh, pressT: d => B.pressT(d - sh), rate: L.rate }; }
     return { id, kind: id, S: L.cands, ctx, frameNow: t => B.frameNow(t), pressT: d => B.pressT(d), rate: L.rate };
   }
+  /* the in-game kill now: Enemy HP left if set, else the boss's own HP (Blooper: the plan's tracked HP, 30 at the start) - Max and the
+   * farm plan scan with no HP limit (the highest cap the RNG gives), and only a pick past this is moved down to it */
+  const HP0 = { blooper: 30 };     // (the others: only Enemy HP left, as before)
+  function killNow(id, ctx) {
+    const bp = G.BLPLAN; let hp = ctx.hp;
+    if (!(hp < Infinity) && id === 'blooper' && bp && bp.hp > 0) hp = bp.hp;
+    return killInfo({ boss: id, hp, hp0: HP0[id], dmg0: ctx.dmg0, boots: typeof G.hcBoots === 'function' ? G.hcBoots() : '', plus: id === 'blooper' && G.BLX ? (G.BLX.plus || []) : [] });
+  }
+  G.hcKillNow = () => { const h = HC(); if (!h) return null; const id = h.hcBoss(); return killNow(id, { hp: h.hcHp(), dmg0: h.hcDmg0() }); };
   const stKey = (kind, o) => (kind === 'fb2' ? o : (o.s >>> 0) + ':' + o.f0 + ':' + o.nc + ':' + (o.nf == null ? '' : o.nf) + (o.p130 == null ? '' : ':' + o.p130 + ':' + o.p220));
   function reset(msg) { Object.assign(MX, { bl0: null, keys: null, key: null, rows: [], sc: [], st: [], w: [], filled: 0, capS: null, capP: null, cand: [], soonK: null, done: false, target: null, skipFrom: null, beeped: null, msg: msg || '' }); }
   /* (re)build when the boss, the settings or the lock's states change; states kept from the last build keep their rows */
@@ -140,8 +164,12 @@
     MX.ranked = Math.max(MX.ranked, n);
     const now = performance.now(), lead = Math.max(1.2, num('lead') || 1) * 1000 + 600;
     const iNow = Math.max(2, Math.ceil(b.frameNow(now + lead)) - (MX.base - 2)), iFrom = MX.skipFrom != null ? Math.max(iNow, MX.skipFrom) : iNow;
-    const caps = c.mode === 'perfect' ? MX.capP : MX.capS;
+    let caps = c.mode === 'perfect' ? MX.capP : MX.capS;
+    /* v31: the in-game kill caps what a frame can give (the scan has no HP limit when Enemy HP left is 0, as in farm mode) */
+    const KI = MX.kill = killNow(b.id, b.ctx), kill = KI.kill;
+    if (kill < 127) { const cc = new Int8Array(caps.length); for (let i = 0; i < caps.length; i++) cc[i] = Math.min(caps[i], kill); caps = cc; }
     MX.cand = soonest(caps, iFrom, n).slice(0, 10).map(x => { const d = MX.base - 2 + x.k, r = capsAt(MX.rows, MX.w, x.k, pd, edge);
+      if (x.K >= kill) { const pS = pAtLeast(MX.rows, MX.w, x.k, kill, pd), pP = pAtLeast(MX.rows, MX.w, x.k, kill, [[0, 1]]); return { d, K: x.K, eta: (b.pressT(d) - now) / 1000, pS, pSK: pS, pPK: pP, kill: true }; }     // v31: P(the kill)
       return { d, K: x.K, eta: (b.pressT(d) - now) / 1000, pS: r.pS, pSK: c.mode === 'perfect' ? r.pPs : r.pS, pPK: c.mode === 'perfect' ? r.pP : r.pSp }; });
     /* hc16: the soonest frame for every cap (the table's Next column) and its chance with the spread (perfect press in 'perfect') */
     { const sk = {}; let top = 0; for (let i = iFrom; i < n; i++) { const cc = caps[i]; if (cc > top) { for (let K = top + 1; K <= cc; K++) sk[K] = i; top = cc; } }
@@ -151,12 +179,32 @@
      * lost): the scan kept going and moved the target to a higher cap minutes away while the beeps for the first one still played,
      * so the strip and the list showed a different frame from the one being beeped */
     if (MX.target && MX.beeped === MX.target.d) { MX.target.eta = (b.pressT(MX.target.d) - now) / 1000; return; }
-    const pick = G.hcCapPick;
+    /* v31: the best within 30 s / 1 min / 5 min / the horizon (what is worked out), each with its frame and wait */
+    { const fps = 1000 / b.rate, o = []; for (const w of [30, 60, 300, Infinity]) { const i1 = Math.min(n, isFinite(w) ? iFrom + Math.round(w * fps) : n); let bk = -1;
+        for (let i = iFrom; i < i1; i++) if (bk < 0 || caps[i] > caps[bk]) bk = i;
+        if (bk >= 0 && caps[bk] > 0) { const d = MX.base - 2 + bk; o.push({ w, K: caps[bk], d, eta: (b.pressT(d) - now) / 1000 }); } }
+      MX.opts = o; }
+    /* farm mode with no pick: the Target cap (Blooper panel) is the pick */
+    const fT = c.farm && G.BLMSGX && G.BLMSGX.target > 0 ? G.BLMSGX.target : null;
+    const pick0 = G.hcCapPick || fT, pick = pick0 && pick0 > kill ? kill : pick0;
+    MX.pickFrom = G.hcCapPick ? 'pick' : fT ? 'farm' : null;
+    /* v31: a pick past the kill is not possible in-game: aim at the kill (the highest the game allows), and say why */
+    MX.fallback = pick0 && pick0 > kill ? { pick: pick0, kill, why: KI.why } : null;
+    if (MX.fallback) { const fk = pick0 + ':' + kill + ':' + b.ctx.dmg0; if (MX.fbLog !== fk) { MX.fbLog = fk; slog('hcMaxKillAim', { pick: pick0, kill, dmg0: b.ctx.dmg0, hp: KI.hp, charges: KI.charges || 0 }); } }
     if (pick) { // the Caps panel's pick: the soonest frame whose cap (this aim) reaches it
       let k = -1; for (let i = iFrom; i < n; i++) if (caps[i] >= pick) { k = i; break; }
-      if (k < 0) { MX.target = null; MX.msg = 'No ' + pick + '+ frame in what is worked out yet.'; return; }
+      /* v31 (15:07 console: locked, the pick 21 had no frame in farm mode's 1 min window, and for 68 s nothing was planned or beeped):
+       * no frame with the pick -> the best in what is worked out (once it is all worked out), said plainly, and beeped */
+      if (k < 0) { const best = MX.cand[0];
+        if (!best || !MX.done) { MX.target = null; MX.short = null; const sc = MX.filled * b.rate / 1000;
+          MX.msg = 'Locked · no ' + pick + '+ in the first ' + mmss(sc) + ' worked out yet' + (best ? '; best so far ' + best.K + '+ in ' + mmss(best.eta) : '') + ' (scanning to ' + mmss(c.min * 60) + ')'; return; }
+        MX.short = { pick, K: best.K, horizon: c.min * 60 };
+        const sk = pick + ':' + best.d; if (MX.shortLog !== sk) { MX.shortLog = sk; slog('hcMaxShort', { pick, K: best.K, d: best.d, horizonS: c.min * 60 }); }
+        MX.target = Object.assign({ auto: true, short: pick }, best); return; }
+      MX.short = null;
       const d = MX.base - 2 + k, r = capsAt(MX.rows, MX.w, k, pd, edge);
-      MX.target = { auto: false, picked: true, d, K: caps[k], eta: (b.pressT(d) - now) / 1000, pS: r.pS, pSK: c.mode === 'perfect' ? r.pPs : r.pS, pPK: c.mode === 'perfect' ? r.pP : r.pSp };
+      MX.target = { auto: false, picked: true, fallback: !!MX.fallback, d, K: caps[k], eta: (b.pressT(d) - now) / 1000, pS: r.pS, pSK: c.mode === 'perfect' ? r.pPs : r.pS, pPK: c.mode === 'perfect' ? r.pP : r.pSp };
+      if (caps[k] >= kill) { const pS = pAtLeast(MX.rows, MX.w, k, kill, pd); Object.assign(MX.target, { pS, pSK: pS, pPK: pAtLeast(MX.rows, MX.w, k, kill, [[0, 1]]) }); }
       if (!MX.cand.some(x => x.d === d)) MX.cand.push(Object.assign({}, MX.target)); return; }
     const keep = MX.target && MX.cand.find(x => x.d === MX.target.d);
     if (!keep || MX.target.auto || MX.target.picked) MX.target = MX.cand.length ? Object.assign({ auto: true }, MX.cand[0]) : null;
@@ -173,11 +221,16 @@
     { const V = G.__tot && G.__tot.V; if (V && V.hudGone && !V.hudUp && now - V.hudGone > 0) { if (!MX.hidLog || MX.hidLog !== V.hudGone) { MX.hidLog = V.hudGone; slog('hcMaxHidden', { d: T.d, K: T.K, hidMs: Math.round(now - V.hudGone) }); } return; } }
     /* v17: 'beepsCancelled n 3' before each new series was only the last series' three beeps, already played (shared/beeps.js keeps
      * them in its list): cancel only a series still to come */
-    if (tP - now < 4500) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50) p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), inMs: Math.round(tP - now), dmg0: b.ctx.dmg0, hp: b.ctx.hp === Infinity ? 0 : b.ctx.hp }); } }
+    if (tP - now < 4500) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50) p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), inMs: Math.round(tP - now), dmg0: b.ctx.dmg0, hp: b.ctx.hp === Infinity ? 0 : b.ctx.hp, kill: MX.kill ? MX.kill.kill : null, fallback: T.fallback ? G.hcCapPick : null, short: T.short || null }); } }
   }
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   /* hc16: the short target / plan line above the Caps table (#hc-max-out, two lines of fixed height); the table itself (one row per
    * cap, with Max's soonest frame per cap in its Next column) is high_caps/hc_caps.js */
+  /* v31: the best within 30 s / 1 min / 5 min and in all that is worked out, with the waits */
+  function optsText() { const o = MX.opts || []; if (!o.length) return '';
+    const lab = w => (w === 30 ? '30 s' : w === 60 ? '1 min' : w === 300 ? '5 min' : 'all'); let last = 0;
+    return ' · best: ' + o.filter(x => { const k = x.K > last; if (k) last = x.K; return k; }).map(x => lab(x.w) + ' ' + x.K + '+ in ' + mmss(x.eta)).join(', '); }
+  MX.optsText = optsText;
   function show(b, c) {
     const el = $('hc-max-out'); if (!el) return; el.hidden = false;
     const pc = x => Math.round(100 * x) + '%', esc = x => String(x).replace(/</g, '&lt;');
@@ -192,11 +245,13 @@
       const T = MX.target, sc = MX.H ? Math.min(1, MX.filled / (MX.H + 3)) : 0, kh = killHits(b.ctx.hp, b.ctx.dmg0);
       const bp = !!(T && MX.beeped === T.d);
       if (T) l1 = '<b>' + (bp ? 'BEEPING · ' : '') + 'Target ' + T.K + '+ in ' + mmss(T.eta) + '</b> · ' + pc(T.pSK) + ' spread · ' + pc(T.pPK) + ' perfect' + (!bp && T.auto && !MX.done ? ' · beeps once the scan is done' : '');
-      else l1 = '<b>Max</b> · ' + (G.hcCapPick && MX.msg ? esc(MX.msg) : 'no target yet');
-      l2 = (bp ? '<b>Press A on the last beep.</b> ' : '') + (G.hcCapPick ? 'Aiming at ' + G.hcCapPick + '+ (click it again or Highest for the highest)' : 'Aiming at the highest cap') + ' · worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' · ' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + (kh < 200 ? ' · kill at ' + kh : '');
+      else l1 = '<b>Max</b> · ' + (MX.pickFrom && MX.msg ? esc(MX.msg) : 'no target yet');
+      const F = MX.fallback, KI = MX.kill;
+      const Sh = T && T.short ? MX.short : null;
+      l2 = (bp ? '<b>Press A on the last beep.</b> ' : '') + (Sh ? '<b>No ' + Sh.pick + '+ in the next ' + mmss(Sh.horizon) + ': aiming at the best there, ' + Sh.K + '+</b>' : F ? '<b>' + esc(F.why) + '; aiming ' + F.kill + ' (the kill)</b>, not ' + F.pick + ': ' + F.pick + '+ can\'t happen in this fight' : G.hcCapPick ? 'Aiming at ' + G.hcCapPick + '+ (click it again or Highest for the highest)' : MX.pickFrom === 'farm' ? 'Aiming at the Target cap ' + G.BLMSGX.target + '+ (or click a row)' : 'Aiming at the highest cap') + optsText() + (KI && KI.kill < 60 && !F ? ' · ' + esc(KI.why) : '') + (G.BLPLAN && G.BLPLAN.farm && G.BLPLAN.farm() && !(KI && KI.charges) ? ' · no Charge in this mode' : '') + ' · worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' · ' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + (kh < 200 && !(KI && KI.kill < 60) ? ' · kill at ' + kh : '');
     }
     const h = '<div class="l">' + l1 + '</div><div class="l"><small>' + l2 + '</small></div>';
-    if (el.innerHTML !== h) el.innerHTML = h;
+    if (el.innerHTML !== h) { el.innerHTML = h; el.title = (l1 + ' · ' + l2).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&amp;/g, '&'); }
   }
   function tick() {
     const c = cfg(); MX.on = c.on;
@@ -207,6 +262,10 @@
           if (beeping) { P().cancelBeeps({ force: true }); slog('hcMaxLost', { d: MX.target.d, K: MX.target.K }); }     // hc16: a plan from a lost lock is not played on
           reset(beeping ? 'The lock was lost: the beeps are cancelled. Reading again; the scan restarts once it is back.' : 'The lock was lost: reading again, the scan restarts once it is back.'); }
         show(null, c); return; }
+      /* v31: the window slides - once the scan is done and half of it has passed (farm: 1 min), it starts again from now, so a lock
+       * held for minutes keeps getting plans (15:07 console: 68 s locked with nothing) */
+      if (MX.key && MX.done && MX.H && !(MX.target && MX.beeped === MX.target.d)) { const i = b.frameNow(performance.now()) - (MX.base - 2);
+        if (i > MX.H / 2) { slog('hcMaxSlide', { from: MX.base, i: Math.round(i), H: MX.H }); MX.key = null; } }
       MX.b = b; sync(b, c); fill(18); rank(b, c); beepTick(b); show(b, c);
     } catch (e) { slog('hcMaxError', { msg: String(e && e.message || e).slice(0, 160) }); }
   }
