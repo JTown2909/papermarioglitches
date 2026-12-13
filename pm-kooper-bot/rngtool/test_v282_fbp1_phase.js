@@ -4,7 +4,7 @@
  * taken FBP1_FIT_TOL wide (the extra ones wait in FBP1.pre); the first shine after the Spiny Flip splits the waiting states on its phase (fbp1Resplit).
  *   1. the lock; the q 30 fits are built (wide), not split at the Spiny Flip;
  *   2. the shine at 240 re-splits the on-phase states (none of the split ones is on it);
- *   3. the doubt stays over FBP1_GIVEUP to 939 (the model still misses the run's later shines: no plan, as before - README v282).
+ *   3. the doubt stays over FBP1_GIVEUP to 939 (v282: the model still misses the run's later shines; v287: under it by 939, the coin-phase alternatives).
  * usage: PAGE=.../timeout_timer_standalone.html node test_v282_fbp1_phase.js */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -29,7 +29,7 @@ const X = { T0L: 444588, tapF: 240.4, hide: 440473, shines: [444588, 452638, 456
   ok(s.core19 === 0 && s.wide19 > 0 && s.alt, '1. no fit within FB14_TOL is on the clip\'s coin phase; the wide fits are (the q 30 state on ph [18, 148] among them)');
   ok(s.spun19 === 0 && s.pre > 0, '1. the Spiny Flip splits the core fits only; the rest wait');
   ok(s.r0 === 0 && s.r1 > 0 && s.after19 > 0 && s.again === 0, '2. no re-split before a shine; the 240 shine re-splits the waiting states on its phase, once');
-  ok(s.seq.every(([h, n, d]) => d >= 0.5), '3. the doubt stays over FBP1_GIVEUP (no plan on this run)');
+  ok(s.seq[s.seq.length - 1][2] < 0.5, '3. v287: the doubt is under FBP1_GIVEUP by 939 (v282: over it, no plan; the coin-phase alternatives, test_v287_fbp1_qalt)');
   const src = fs.readFileSync(path.join(__dirname, 'charge_live', 'fb14_live.js'), 'utf8');
   ok(/tol: narrow \? FB14_NTOL : fbp1FitTol\(\)/.test(src), 'fb1Hyps takes Phase 1\'s fits FBP1_FIT_TOL wide (phase 2 keeps FB14_TOL)');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));

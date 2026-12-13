@@ -207,9 +207,12 @@ function cphMissedShine(e) {
  * the coin's 24-frame grid, a draw or not). A state off the grid x cphMisW per start read (at most down to CPH_OFF); one on it that waited as a wide fit (fbp1Build) joins the
  * kept ones. Nothing changes when fewer than 2 starts were read or no state is on the grid (the read or the lag is off: never worse). */
 const CPH_KEEP_MS = 8000, CPH_OFF = 1e-6;     // an off-grid state: x cphMisW(c) per start read (as the tracker weighs each draw), at most down to CPH_OFF
+function cphKeepStarts(toPic, tRef) {     // v287: the spin starts cphPhaseKeep weighs by (E) and their frames (P); null under 2
+  if (typeof CPH === 'undefined' || tRef == null) return null;
+  const E = CPH.ev.filter(e => e.c >= 0.8 && e.t <= tRef && e.t >= tRef - CPH_KEEP_MS).slice(-8), P = E.map(e => toPic(e.t)); return P.length < 2 ? null : { E, P };
+}
 function cphPhaseKeep(L, toPic, tag, tRef) {     // tRef: the Charge's time (its trigger): the spin starts in the CPH_KEEP_MS before it
-  if (!L || !L.length || typeof CPH === 'undefined' || tRef == null) return null;
-  const E = CPH.ev.filter(e => e.c >= 0.8 && e.t <= tRef && e.t >= tRef - CPH_KEEP_MS).slice(-8), P = E.map(e => toPic(e.t)); if (P.length < 2) return null;
+  if (!L || !L.length) return null; const K = cphKeepStarts(toPic, tRef); if (!K) return null; const { E, P } = K;
   let off = 1; for (const e of E) off *= cphMisW(e.c); off = Math.max(CPH_OFF, off);
   const on = S => P.every(x => { const r = (((x - S.nc - S.l) % 24) + 24) % 24; return r <= 2 || r >= 23; });     // -1 .. +2: a start reads ~0.1 after the draw on the taps' clock (the 10:08 shines: +0.6)
   let n = 0; const ok = L.map(S => { const o = on(S); if (o) n++; return o; });
