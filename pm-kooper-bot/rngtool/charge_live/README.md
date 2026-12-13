@@ -8937,3 +8937,82 @@ test_hw_steps, test_hw_t1, test_hw_carry, test_v121, test_v205, test_v256_hw, te
 test_v132, test_v282_fbp1_phase, test_v284_coin_phase, test_v287_fbp1_qalt (B's check as above): ok (test_v185's 150 ms check and test_hw_carry are
 timing-sensitive: run alone; test_v291_hw_fp10's version check is now v291+). test_fb14_plan fails as on v291 (T3 / T4
 claimed 0.816 / 0.783 vs model 1 / 0.966); test_fb14_page / test_fb2_page need a served build and manifest (not run).
+
+## v293: Final Bowser phase 2 T1-T4 (console 12-13 15:27 on v290, the seed watch): the turns are exact; the aura split and the coin reads' clock were off
+
+v292's open item: T4's lock 0fe2d5ed was right, T1-T3 were three missed Fire Breaths, yet the T4 states that fit the coin assumed other
+attacks and the fire ones fit badly (doubt 0.92-1, `fb14AllOut` h 2602, no T4 plan). `test_v293_fb14_aura.js` (fixture
+`console_1213_1527_fb14.json.gz`, built by `tools/fixture_1527_fb14.py`: the T1 / T2 / T4 captures, the replay's events, the watch's reads).
+
+### The watch (video 490-600 s, log 542.6-652.6 s)
+
+`tools/seed_ocr.py` on the 260x28 crop at 871,691 (box 55,0,208,28), calibration frames from 490 s read by eye: 0=4f5e46c3 400=2141d9ab
+800=7c5fe290 1200=b639f964 1600=201083f2 2000=b6f4b749 2400=b6bea60c 2800=8468aa9c 3200=f440e238 3500=9eee8427, and v292's from 548 s
+(+3480): 6384 of 6600 frames on one stream. A value held 2 video frames is one game frame; a 4-frame hold holds two (the capture dropped a
+picture: the 20-frame aura pattern goes on), so frames were counted by the model, not the video.
+
+### The model against the watch (`fb14_live.js` fbStep, page frames: T1's Charge M = 0)
+
+From T1's lock seed 315809d9 on frame 13 every one of the watch's 5005 reads to video 585 s (T4's menu) is on the model's stream, frame by
+frame, with: the aura split 20001110202100201030 (by f mod 20) the whole fight, lightning phases 86 / 196, the first coin on 14, and
+
+| Turn | Console (from the watch) | Page (live read) |
+|---|---|---|
+| T1 Cloud Nine confirm | P 123 (puffs 323-332) | bar 126 (box 124) |
+| T1 skip A | AI on 420 (A 403) | 404.29 |
+| T2 Charge | M 639 | 640, clock fix 639 |
+| T2 Do Nothing | AI on 1058 (P + 13: P 1045) | 1042.39 |
+| T3 Jelly | M 1283 (sparkles 1401) | 1282 |
+| T3 Do Nothing | AI on 1579 (P 1566) | 1564.88 |
+| T4 Charge | M 1803 | 1802, clock fix 1803 |
+
+T1-T3 come out Fire Breath and missed (tests 21 / 7 / 43). **The turn model holds: count and frame of every draw** (a missed Fire Breath:
+rand_int(80), rand_int(60) on the AI, the test on AI + 55, nothing more to the next menu; Cloud Nine's puffs on P + 200 .. 209; the Jelly's 30
+on M + 118; the Charges' rays and respawns). Several confirm frames give the same T4 state (T2's AI on 1051 / 1053 / 1058, T3's on 1579 /
+1580: fire, missed, the same coin after), so the Do Nothing shifts were not the problem either.
+
+### What drifted
+
+1. **The aura split.** T1's rays left it open (as in v140 / v258): its two best fits (p 295 / 702, q 1 / 2) listed the true split among
+   their 600 `fb1alts`, 49th / 141st by score (6-10 under the fit's best split), but `fbAuraVariants` (binomial prior x score: the true
+   split has a residue with 3 stars, 0.036) put it 180th-194th, so none of the FB14_AV (48) kept had it. No T1 state had it, so the later
+   joints never had it as a candidate either (from the carried patterns and one / two moves of 4 of them; given it, T2's joint ranks it
+   3rd, 3 under the best of 9503). Every T2-T4 state ran one draw off in two residues; the coin then favoured whatever made up for that,
+   including other attacks than the Fire Breaths.
+2. **The coin reads' clock.** On T1's clock every coin read came 1.8-2.4 frames before the true coin draw (taps 107.9 / 420.1 / 564.1 for
+   draws 110 / 422 / 566, spin starts 11.8 / 468.2 / 563.6 for 14 / 470 / 566); T2's clock fix took a frame of it (1020.8 for 1022). The
+   tap window started at -2 and a spin start counted on the grid within 1.5 (1 at the lock): even the true lineage lost a shine and paid an
+   unexplained tap at 110, and was cut at the locks (`cphPhaseKeep`). The confirms read early by about as much (table). The trigger's
+   phase fit (-1.3: the anchor a frame later) went the wrong way here; without it the replay also kept the true state to T4 (not
+   changed: one log).
+
+### The fix
+
+- `fb14Lock` (the first lock only): the FB14_AVS_FITS (4) best fits' FB14_AVS (160) best splits by score that the prior cut are added,
+  each at the weight of the prior's FB14_AVS_REF-th (48th) combo, past the FB14_COMBOS cut (15:27: +604 combos, 3582 -> 5394 fits, the
+  build ~200 ms). The coin picks among them. `window.__fb14NoAvs`: v292.
+- A Final Bowser phase 2 coin read may come FB14_EARLY (2.5) frames before the draw: taps from -3 (was -2), the spin starts 2.5 on the
+  grid (`cphShineGridLog` / `cphPhaseKeep` take an `early`; their defaults, Phase 1's and High Caps', are unchanged). The late side as
+  before. `window.__fb14Early92`: v292.
+- Both are needed (each alone: no true state at T4, doubt 0.99-1). Tried and left out (no gain here): the earlier Charges' fit splits as
+  joint candidates, a carried state on a joint split passing the ends check, rebuilding T1's fits on the joint's patterns at T2 (0.9-3 s).
+
+### The replay (the page's own tracker fed the log: the three captures, the confirms as fb14Input with the live shifts, shines, bar
+hides, spin starts, attacks / misses, `fb14ChgCands` at T2 / T4's triggers)
+
+v292 reproduces the live run (T2 / T4 carried, 4152 / 4448 matched; T4 doubt 1, no plan). v293: the true state (`fb14IsTrueS` on the model's
+seeds) is in the states from T1's menu to T4's; plans checked frame by frame on it (`fb14Plan(cAt)` at the horizon): T2 1064 (1063-1065)
+and 1079 (1078-1081), T3 1524 (1523-1525) and 1577 (1575-1579), T4 at h 2604 2652 (2650-2653, the wave and a miss on every frame; p 0.53-0.60,
+doubt 0). v292's T3 windows had frames that do not work on it (1563, 1581).
+
+### test_fb14_plan (fails since v291, not this)
+
+Its T4 check compares the page's claim with presses 25 / 50 / 25 on -1 / 0 / +1; every T4 plan it gets has pp 1 (the perfect press) on 2-6
+frame windows, and the claim is the page's own press spread (wider) over them (0.53-0.98): 0.78-0.82 claimed against the test's 0.97-1. Not
+the model and not v293 (the same numbers on v292). Left as it is.
+
+Tests on v293: test_v293_fb14_aura (new, ~1 min); test_v280_fb_t4, test_fb14_ai / chain / model / v86 / v87 / v92 / v100-v105, test_v287_fbp1_qalt,
+test_v292_fbp1_floor, test_v292_hw_poison: ok. test_fb14_plan as above; test_fb14_page / test_fb14_live need a served build (not run). All
+96 tests that touch fb14, 4 at a time: 75 ok; test_v185 and test_v273_ub failed and pass alone (timing); 19 fail the same on v292
+(test_console_1112 / v94 / v96, test_lock_badge, test_v109, test_v123, test_v156, test_v157, test_v192, test_v240, test_v247_t4,
+test_v260 / 263 / 264 / 265 / 266 / 267 / 268 / 271_ub: older checks, not this change).

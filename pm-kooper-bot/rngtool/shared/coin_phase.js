@@ -186,14 +186,14 @@ function cphFrames(toF, lo, hi) {
 function cphNear(E, f) { let lo = 0, hi = E.length; while (lo < hi) { const m = (lo + hi) >> 1; if (E[m].f < f - CPH_TOL) lo = m + 1; else hi = m; } return lo < E.length && E[lo].f <= f + CPH_TOL ? lo : -1; }
 /* the log-factor for a state given only its shine draws sh (+ l) (Final Bowser's states): its draws are each shine, then 48
  * after it and every 24 to the next; a measured draw (d true) in from..to off that grid is off the phase */
-function cphShineGridLog(E, sh, l, from, to) {
-  if (!E || !sh) return 0; let lg = 0, j = 0; const n = sh.length;
+function cphShineGridLog(E, sh, l, from, to, early) {     // early (v293, Final Bowser phase 2): how far before a state's draw a start may read (default CPH_TOL)
+  if (!E || !sh) return 0; let lg = 0, j = 0; const n = sh.length, eT = early != null ? early : CPH_TOL;
   for (let k = 1; k < n; k++) if (sh[k] < sh[k - 1]) { sh = sh.slice().sort((x, y) => x - y); break; }
   for (const e of E) { if (e.d !== true || e.f < from || e.f > to) continue;     // E is sorted by f: one pass over sh
-    while (j < n && sh[j] + l <= e.f + CPH_TOL) j++;
+    while (j < n && sh[j] + l <= e.f + eT) j++;
     const prev = j > 0 ? sh[j - 1] + l : null, next = j < n ? sh[j] + l : null; let ok = true;
-    if (prev != null) { const d = e.f - prev; ok = Math.abs(d) <= CPH_TOL || (d >= 48 - CPH_TOL && Math.abs(d - 24 * Math.round(d / 24)) <= CPH_TOL); }
-    else if (next != null) { const d = next - e.f; ok = d >= 24 - CPH_TOL && Math.abs(d - 24 * Math.round(d / 24)) <= CPH_TOL; }
+    if (prev != null) { const d = e.f - prev, r = d - 24 * Math.round(d / 24); ok = (d >= -eT && d <= CPH_TOL) || (d >= 48 - eT && r >= -eT && r <= CPH_TOL); }
+    else if (next != null) { const d = next - e.f, r = d - 24 * Math.round(d / 24); ok = d >= 24 - CPH_TOL && r >= -CPH_TOL && r <= eT; }
     if (!ok) lg += Math.log(cphMisW(e.c)); }
   return lg;
 }
@@ -212,10 +212,10 @@ function cphKeepStarts(toPic, tRef) {     // v287: the spin starts cphPhaseKeep 
   if (typeof CPH === 'undefined' || tRef == null) return null;
   const E = CPH.ev.filter(e => e.c >= 0.8 && e.t <= tRef && e.t >= tRef - CPH_KEEP_MS).slice(-8), P = E.map(e => toPic(e.t)); return P.length < 2 ? null : { E, P };
 }
-function cphPhaseKeep(L, toPic, tag, tRef) {     // tRef: the Charge's time (its trigger): the spin starts in the CPH_KEEP_MS before it
+function cphPhaseKeep(L, toPic, tag, tRef, early) {     // tRef: the Charge's time (its trigger): the spin starts in the CPH_KEEP_MS before it; early (v293): frames a start may read before the draw (default 1)
   if (!L || !L.length) return null; const K = cphKeepStarts(toPic, tRef); if (!K) return null; const { E, P } = K;
   let off = 1; for (const e of E) off *= cphMisW(e.c); off = Math.max(CPH_OFF, off);
-  const on = S => P.every(x => { const r = (((x - S.nc - S.l) % 24) + 24) % 24; return r <= 2 || r >= 23; });     // -1 .. +2: a start reads ~0.1 after the draw on the taps' clock (the 10:08 shines: +0.6)
+  const eT = early != null ? early : 1, on = S => P.every(x => { const r = (((x - S.nc - S.l) % 24) + 24) % 24; return r <= 2 || r >= 24 - eT; });     // -1 .. +2: a start reads ~0.1 after the draw on the taps' clock (the 10:08 shines: +0.6)
   let n = 0; const ok = L.map(S => { const o = on(S); if (o) n++; return o; });
   if (n) L.forEach((S, i) => { if (ok[i]) { if (S.wide) { S.wide = undefined; S.cphWide = 1; } } else S.w *= off; });
   cphLog('coinPhaseKeep', { tag, starts: P.length, on: n, of: L.length, grid: +(((P[P.length - 1] % 24) + 24) % 24).toFixed(1), used: n > 0 });

@@ -346,6 +346,11 @@ function fb14Lock(res) {
   combos.sort((x, y) => y[1].w - x[1].w);
   const okC = []; let nOut = 0;
   for (const cb of combos) { if (!J && okC.length >= fb14K('combos', FB14_COMBOS)) break; const [h, AV] = cb, c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = AV.aura[j]; AV.E = endOf(h, c); if (AV.E.ok) okC.push(cb); else nOut++; }
+  // v293: the first lock also takes its FB14_AVS_FITS best fits' FB14_AVS best splits by score (fb1alts) that the prior cut (fbAuraVariants)
+  if (!J && first && !window.__fb14NoAvs) { const have = new Set(okC.map(([h, AV]) => h.p + ':' + h.q + ':' + h.br + ':' + AV.aura.join(''))), wRef = okC.length ? okC[Math.min(okC.length - 1, FB14_AVS_REF)][1].w : 1; let nA = 0;
+    for (const h of H.hy.slice().sort((x, y) => y.sc - x.sc).slice(0, FB14_AVS_FITS)) { if (!h.alts || !h.alts.length) continue; const L = h.alts.map((a, i) => [a, h.altSc[i]]).sort((x, y) => y[1] - x[1]).slice(0, FB14_AVS);
+      for (const [a] of L) { const aura = Array.from(a), k = h.p + ':' + h.q + ':' + h.br + ':' + aura.join(''); if (have.has(k)) continue; have.add(k); const AV = { aura, w: wRef }, c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = aura[j]; AV.E = endOf(h, c); if (AV.E.ok) { okC.push([h, AV]); nA++; } } }
+    if (nA) slog('fb14ScoreSplits', { turn, added: nA, combos: okC.length }); }
   if (J) { const hs = []; for (const h of hyJ) if (okC.some(cb => cb[0] === h)) { hs.push(h); if (hs.length >= jLim) break; } const hk = new Set(hs); for (let i = okC.length - 1; i >= 0; i--) if (!hk.has(okC[i][0])) okC.splice(i, 1); }
   if (nOut) slog('fb14SplitCoinOut', { turn, out: nOut, kept: okC.length, of: combos.length });
   const wTop = okC.length ? okC[0][1].w : 1;
@@ -372,7 +377,7 @@ function fb14Lock(res) {
   if (window.__fb14seeds) FB14.tCombos = combos;     // (diagnostic: v105 fb14TruthLock)
   if (turn === 1) { const D0 = fb14FadeD(0); let wi = 0, wa = 0; for (const S of fresh) { wa += S.w; if (fb14FadeW(S.ph, S.l) === 1) wi += S.w; }
     slog('fb14FadeUse', { D0: D0 == null ? null : +D0.toFixed(1), fadeT: FBFADE.t == null ? null : Math.round(FBFADE.t), n: fresh.length, shareIn: wa ? +(wi / wa).toFixed(4) : 0 }); }     // v144
-  if (typeof cphPhaseKeep === 'function' && FB14.t0 != null) cphPhaseKeep(fresh, t => fbPic(t) - 4.8, 'fb14 T' + turn, CHG.trig && CHG.trig.t);     // v284: the menu coin's spin phase (shared/coin_phase.js)
+  if (typeof cphPhaseKeep === 'function' && FB14.t0 != null) cphPhaseKeep(fresh, t => fbPic(t) - 4.8, 'fb14 T' + turn, CHG.trig && CHG.trig.t, window.__fb14Early92 ? 1 : fb14Early());     // v284: the menu coin's spin phase (shared/coin_phase.js)
   return fresh; };
   const J = res.joint && res.joint.keep && res.joint.keep.size ? res.joint : null;
   /* v247 (console 12-05 10:21 T4 after T3's KO: the rays' seed was 3182 steps on from T2's lock, the carry drew them, but none of T4's 12000
@@ -562,6 +567,15 @@ const FB14_AV = 48, FB14_BIN = [0.440, 0.371, 0.146, 0.036, 0.0061];
  * fit, a split's score against the fit's best split is the noise of a few respawns, not the seed-level evidence FB14_SIG is set for.
  * The fit's own score still weighs it at FB14_SIG; its splits against the fit's best at FB14_SIG_ALT x that. */
 const FB14_SIG_ALT = 4;
+/* v293 (console 12-13 15:27, log 9b38104f, with the seed watch; README v293): phase 2 T1-T4 run on the model from the watch matched every
+ * frame (T1's Cloud Nine and its skip, the three missed Fire Breaths, the Jelly, the Charges) on the true aura split
+ * 20001110202100201030 (by f mod 20), the same the whole fight. T1's two best fits listed it (fb1alts) 49th / 141st of 600 by score,
+ * 6-10 under each fit's best split, but 180th-194th by the binomial prior x score: none of the FB14_AV kept had it, so no T1 state did
+ * and no later joint had it as a candidate. Every T2-T4 state ran one draw off in two residues; by T4 the ones that fit the coin had
+ * made up for it with attacks other than the Fire Breaths. The first lock now also takes its FB14_AVS_FITS best fits' FB14_AVS best
+ * splits by score that the prior cut, each at the weight of the prior's FB14_AVS_REF-th combo (past the FB14_COMBOS cut); the coin
+ * then picks. window.__fb14NoAvs: v292. */
+const FB14_AVS_FITS = 4, FB14_AVS = 160, FB14_AVS_REF = 47;
 function fbAuraVariants(h, best) {
   const sig = Math.max(1, FB14_SIG * best), sa = sig * (window.__fb14SigAlt != null ? window.__fb14SigAlt : FB14_SIG_ALT),
     L0 = (h.alts && h.alts.length ? h.alts.map((aura, i) => [aura, h.altSc[i]]) : [[h.aura, h.sc]]), top = Math.max(...L0.map(x => x[1])),
@@ -1211,6 +1225,13 @@ function fbCoinCount(sh, l, from, Ts, h, vis, skip, m0, m1, nlo, nhi) {
     while (k < Ts.length && Ts[k] < f + nlo) k++; let hit = false; for (let q = k; q < Ts.length && Ts[q] <= f + nhi; q++) if (!inM(Ts[q])) { hit = true; break; } if (!hit) c++; }
   return [a, b, c];
 }
+/* v293 (15:27, the seed watch): on T1's clock every coin read (the taps and the spin starts) came 1.8-2.4 frames before the true
+ * state's coin draw (T2's clock fix took a frame of it; the Do Nothing / Jelly confirms read 1-3 frames early as well): the clock's
+ * anchor was that far off. The tap window began at -2 and a spin start counted on the grid within 1.5 (1 at the lock), so the true
+ * lineage paid a miss and an unexplained tap per shine and was cut at the lock. A read may now come FB14_EARLY frames before the draw
+ * (taps from -3, the spin starts 2.5 at the lock and after); the late side is as before. window.__fb14Early92: v292's -2 / 1.5 / 1. */
+const FB14_EARLY = 2.5;
+const fb14Early = () => (window.__fb14Early92 ? 1.5 : FB14_EARLY);
 function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (the before / after log)
   // a stretch counts from 1 s after the bar came up to 4 frames before it went (a shine drawn later never showed)
   const vis = FB14.vis.concat(FB14.visFrom != null ? [[FB14.visFrom, null]] : []).map(([a, b]) => [fbPic(a) + 30, Math.min(b == null ? h - 4 : fbPic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
@@ -1218,12 +1239,12 @@ function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (
   const tapF = FB14.taps.map(t => fbPic(t) - 4.8).filter(x => !inFire(x));
   // the match window: -2 .. +4.5 frames (the capture shows a flash up to ~3 frames after the console calibration in the
   // emulator renders, and a dropped picture reads it later still; v72's Duplighost tracker takes 4)
-  const Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), nlo = FB14.wide ? FB14_WIDE[0] : -2, nhi = FB14.wide ? FB14_WIDE[1] : 4.5, near = (x, f) => x - f >= nlo && x - f <= nhi;
+  const Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), nlo = FB14.wide ? FB14_WIDE[0] : -fb14Early() - 0.5, nhi = FB14.wide ? FB14_WIDE[1] : 4.5, near = (x, f) => x - f >= nlo && x - f <= nhi;
   let mx = 0, tot0 = 0; const out = [], cnt = { fire: 0, cls: 0, bolt: 0 }, bolts = !noV && FB14_BOLT_D != null && FB14.bolts.length ? FB14.bolts.map(t => fbPic(t) - FB14_BOLT_D) : null, useV = !noV && (bolts || Object.keys(FB14.atk || {}).length);
   const Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
   const PH = !noV && typeof cphFrames === 'function' ? cphFrames(t => fbPic(t) - 4.8, -1e9, h - 6) : null;     // v284: the coin's spin phase (shared/coin_phase.js)
   for (const S of FB14.states) {
-    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, fireF.length ? inFire : null, null, null, nlo, nhi); const lc = na * lLm + nb * lLf + nc * lPm + (PH ? cphShineGridLog(PH, S.sh, S.l, S.from + S.l, h - 6) : 0); let lw = Math.exp(lc), err = nb + nc, mh = 0;
+    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, fireF.length ? inFire : null, null, null, nlo, nhi); const lc = na * lLm + nb * lLf + nc * lPm + (PH ? cphShineGridLog(PH, S.sh, S.l, S.from + S.l, h - 6, fb14Early()) : 0); let lw = Math.exp(lc), err = nb + nc, mh = 0;
     if (FB14.missed) for (const k in FB14.missed) { const o = S.out[k]; if (o && (o.off || (o.v != null && !o.miss))) { lw *= FB14_MISSW; err++; mh++; } }
     if (FB14.hits) for (const k in FB14.hits) { const o = S.out[k]; if (o && (o.off || (o.v != null && o.miss))) { lw *= FB14_MISSW; err++; mh++; } }   // v129: Bowser was seen to hit that turn   // v86: Bowser was seen to miss that turn
     // v271 (logging only, fb14_dump.js): each factor kept on the state for the stop records (S.pc coin log, S.pm miss / hit count, S.pv / S.pb)
