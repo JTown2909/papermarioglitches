@@ -4,19 +4,14 @@
   <section class="panel" id="hc-panel" hidden>
     <h2 style="margin:0 0 6px">High Caps</h2>
     <div class="row" style="gap:12px; flex-wrap:wrap; align-items:flex-end; margin:0 0 6px">
-      <label class="f" style="font-weight:bold">Mode<select id="hc-mode"><option value="route">Route test: fastest for the damage needed</option><option value="max">Max: the highest bounce, any wait</option></select></label>
       <div id="hc-mode-desc" class="note" style="flex:1 1 280px"></div>
     </div>
-    <p class="note" style="margin:0 0 8px">Pick the boss. Route test plans the soonest frame that gets the bounces this turn needs; Max waits as long as it takes for the highest bounce.</p>
+    <p class="note" style="margin:0 0 8px">Pick the boss, the Boots and the mode in the Fight card (top right; on a narrow screen, just above this panel). Route test plans the soonest frame that gets the bounces this turn needs; Max waits as long as it takes for the highest bounce.</p>
     <p class="note" style="margin:0 0 8px">High Caps is its own page: it keeps its own saved settings and never changes ChargeTime's. The status below says what to do for the boss you pick.</p>
-    <div id="hc-strat" class="note" style="margin:0 0 8px; padding:6px 10px; border-left:3px solid var(--gold)"></div>
     <div class="row" style="gap:12px; flex-wrap:wrap">
-      <label class="f">Boots<select id="hc-boots"><option value="normal" selected>Normal Boots (a hit every 26 frames)</option><option value="super">Super Boots (39)</option><option value="ultra">Ultra Boots (27)</option></select><small>Sets the bounce rhythm, so which frames give the caps, and the damage.</small></label>
-      <label class="f">Boss<select id="hc-boss"><option value="blooper">Blooper</option><option value="laki">Lakilester</option><option value="fb2c">Final Bowser phase 2</option><option value="fb2">Final Bowser phase 2: Super Charge read (Lakilester out)</option></select></label>
       <label class="f hc-only-route">Bounces needed<select id="hc-target"><option value="route">From Enemy HP / the route</option><option value="auto">Highest at Best chance</option></select><small>Normal Boots: 1 damage a bounce.</small></label>
       <label class="f hc-only-route">Extra turn costs (s)<input id="hc-turn-s" type="number" min="1" max="120" step="1" value="15"><small>The enemy's and partner's turn: what a miss costs.</small></label>
       <label class="f">Enemy HP left (0 = no limit)<input id="hc-hp" type="number" min="0" step="1" value="0"><small>Optional: in a real fight the chain stops at the kill (unless the enemy's HP is raised, e.g. with cheats).</small></label>
-      <label class="f">First-hit damage<input id="hc-dmg0" type="number" min="1" step="1" value="1"><small>Set from the Boots and the strat's Super Charge (+3; the Charge badge +2), then -1 a hit (at least 1).</small></label>
       <label class="f hc-only-route">Look ahead (s)<input id="hc-win" type="number" min="1" max="60" step="1" value="10"><small>How far to look for a frame at Best chance before trading off (up to 60 s).</small></label>
     </div>
     <div class="row" id="hc-live-row" style="gap:12px; flex-wrap:wrap; margin-top:8px" hidden>
@@ -37,9 +32,26 @@
     </div>
     <div id="hc-status" class="note" style="margin-top:8px" role="status" aria-live="polite"></div>
   </section>
-<!--hc:side: the Caps column on the right (hc16): a short target / plan line (#hc-max-out, hc_max.js) and ONE table, a row per cap
+<!--hc:side: the right column (hc16; v26 the Fight card on top): the Fight card (#hc-fight: the boss, the Boots, the mode, Blooper's mode /
+     Target cap / Hold up to and the first hit, which hc_fight.js moves in from the panels that create them; under 1100 px hc_fight.js
+     moves the card above the High Caps panel), then a short target / plan line (#hc-max-out, hc_max.js) and ONE table, a row per cap
      (#hc-caps, hc_caps.js), fixed widths and row heights so its updates never move anything; on narrow screens it stacks below -->
-  <aside class="panel" id="hc-side" aria-label="Caps">
+  <aside class="panel" id="hc-side" aria-label="Fight and caps">
+    <section id="hc-fight" aria-label="Fight">
+      <div class="hc-fight-head">
+        <h2>Fight</h2>
+        <div class="bootspick" role="radiogroup" aria-label="Boots" title="Sets the bounce rhythm (a hit every 26 / 39 / 27 frames), so which frames give the caps, and the damage"><button type="button" role="radio" data-hcboots="normal" aria-checked="true"><span class="ck"></span>Normal</button><button type="button" role="radio" data-hcboots="super" aria-checked="false"><span class="ck"></span>Super</button><button type="button" role="radio" data-hcboots="ultra" aria-checked="false"><span class="ck"></span>Ultra</button><select id="hc-boots" hidden><option value="normal" selected>Normal Boots (a hit every 26 frames)</option><option value="super">Super Boots (39)</option><option value="ultra">Ultra Boots (27)</option></select></div>
+      </div>
+      <div class="hc-fight-grid">
+        <label class="f">Boss<select id="hc-boss"><option value="blooper">Blooper</option><option value="laki">Lakilester</option><option value="fb2c">Final Bowser phase 2</option><option value="fb2">Final Bowser phase 2: Super Charge read (Lakilester out)</option></select></label>
+        <label class="f" title="Route test: the soonest frame that gets the bounces this turn needs. Max: waits as long as it takes for the highest bounce">Mode<select id="hc-mode"><option value="route">Route test (the bounces needed)</option><option value="max">Max (the highest, any wait)</option></select></label>
+      </div>
+      <div class="hc-fight-grid" id="hc-fight-bl" hidden></div>
+      <div class="hc-fight-dmg" id="hc-fight-dmg">
+        <label class="f" title="Set from the Boots and the charges read (Super Charge +3, Charge +2) and the attack badges, then -1 a hit (at least 1)">First-hit damage<input id="hc-dmg0" type="number" min="1" step="1" value="1"></label>
+      </div>
+      <div id="hc-strat" class="note"></div>
+    </section>
     <div id="hc-max-out" class="note" role="status" aria-live="polite"></div>
     <div id="hc-caps" class="note"></div>
   </aside>

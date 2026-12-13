@@ -3,7 +3,8 @@ the Time Out Timer (ChargeTime). High Caps reuses the page engine in ../page_tem
 reader, lightning reader, press-spread learning, beeps), with nothing of High Caps in that file: this script inserts High Caps'
 own pieces at fixed anchors (each anchor must occur once, or the build stops):
   high_caps/hc_panel.html    three parts: hc:top (the hidden read reset; the Hit Line goes right under the header), hc:main
-                             (the High Caps panel: boss, mode, status) and hc:side (the Caps column on the right)
+                             (the High Caps panel: settings, status) and hc:side (the right column: the Fight card - boss,
+                             Boots, mode - then the Caps)
   high_caps/hc_storage.js    HC_PAGE, HC_VERSION (High Caps' own version: the header, the log's "page") and the 'hc-' storage
   high_caps/hc_core.js, hc_blcharge.js   the boss interface, the phase 2 plan, Blooper's Charge profile (inside the page scope)
   three hooks                the coin shine, every capture frame, the coin back after an action
@@ -31,6 +32,26 @@ ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidd
     '#hc-side > div { flex: 0 0 auto; max-width: none; }\n'
     '#hc-side table { width: 100%; }\n'
     '#hc-top { display: none !important; }\n'
+    # v26: the Fight card first in the right column (hc_panel.html hc:side, wired by hc_fight.js): the boss, the Boots (ChargeTime's
+    # .bootspick look, in a row), the mode, Blooper's mode / Target cap / Hold up to, the first hit; compact, so the Caps table keeps the room
+    '#hc-fight { flex: 0 0 auto; display: grid; gap: 8px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }\n'
+    '#hc-fight [hidden] { display: none !important; }\n'
+    '#hc-fight.hc-fight-alone { padding: 12px 16px; border-bottom: 1px solid var(--line); margin: 0 0 18px; }\n'
+    '#hc-fight .hc-fight-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }\n'
+    '#hc-fight .hc-fight-head h2 { margin: 0; }\n'
+    '#hc-fight .bootspick { grid-auto-flow: column; }\n'
+    '#hc-fight .hc-fight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; }\n'
+    '#hc-fight .hc-fight-grid label.f, #hc-fight .hc-fight-dmg label.f { min-width: 0; }\n'
+    '#hc-fight #hc-fight-bl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }\n'
+    '#hc-fight #hc-fight-bl > label:first-child { grid-column: 1 / -1; }\n'
+    '#hc-fight #hc-fight-bl input { width: 100% !important; }\n'
+    '#hc-fight .hc-fight-dmg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; }\n'
+    '#hc-fight .hc-fight-dmg label.f { flex: 0 0 9.5em; }\n'
+    '#hc-fight .hc-fight-pm { display: inline-flex; gap: 4px; }\n'
+    '#hc-fight .hc-fight-pm button { font: 600 1rem var(--mono); min-width: 2.2em; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }\n'
+    '#hc-fight .hc-fight-pm button:hover { border-color: var(--muted); }\n'
+    '#hc-fight .hc-fight-plan { flex: 1 1 14em; min-width: 0; font-size: .82rem; color: var(--muted); line-height: 1.35; align-self: center; }\n'
+    '#hc-fight #hc-strat { margin: 0; padding: 4px 8px; border-left: 3px solid var(--gold); font-size: .82rem; line-height: 1.5; }\n'
     '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) !important; } #hc-side { position: static; max-height: none; } }\n')
 # High Caps' own version (high_caps/hc_storage.js HC_VERSION): the header shows it, the session log's "page" says "HighCaps vN" (v17: the
 # runner wants the tool name first, no space; logs before v17 say "High Caps vN")
@@ -85,7 +106,9 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          + '\n' + rd('high_caps', 'bl_plan.js')
          # v23: attack badges and Mario's HP from the HUD
          + '\nwindow.HC_HP_DIGITS = ' + rd('high_caps', 'hp_digits.json').strip() + ';\n' + rd('high_caps', 'hc_badges.js')
-         + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
+         + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js')
+         # v26: the Fight card on top of the right column (moves the boss / boots / mode / Blooper mode / first-hit controls into it)
+         + '\n' + rd('high_caps', 'hc_fight.js'))
 # v17: the saved log says what it is (hc_count.js __hcLogMeta / __hcLogName), High Caps build only: "tool": "HighCaps" as the first key,
 # boss / mode / bosses after "page", the file named HighCaps-v17-<boss>-<date>_<time>.json. Anchored on the log writer's line (the one
 # with events: SLOG) so a change elsewhere in that line (e.g. ChargeTime's own "tool") does not break it

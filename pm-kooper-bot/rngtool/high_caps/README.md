@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v25'`; v24 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v26'`; v25 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -434,7 +434,7 @@ engine's Hit Line panel (the timeline strip) with the timer's Download session l
 also clicks the hidden `#hc-reset`, the High Caps read reset), then the High Caps panel (mode, boss, strat, status), the engine's
 panels and the camera. The right column (`#hc-side`, `clamp(420px, 38vw, 760px)` wide, sticky, the window's height, one scroll) holds
 a two-line target / plan line (`#hc-max-out`, `hc_max.js`) and ONE table (`#hc-caps`, `hc_caps.js`, see "The Caps table (v16)").
-Under 1100 px the column stacks below the page.
+Under 1100 px the column stacks below the page. Since v26 the column starts with the Fight card (see "v26").
 
 ## Final Bowser phase 2 without the route (`hc_fb2.js`, boss "coin + lightning (no Charge)", the default)
 Stand in any phase 2 menu (or on the Power Bounce target screen) without inputs, Mario not charged, with the coin box and the
@@ -1320,3 +1320,30 @@ starts) 124 frames (136 unguarded; the toss lands at +92). Human menu times assu
 partners Goombario (current) + Sushie (normal rank), badges Power Jump 0x121 + Power Bounce 0xE4 only, 10/10 HP, 10/10 FP, BP 15, items
 Shooting Star 0x83 + Whacka's Bump 0x93, action commands on, no first strike. The runner's starting partner is not known: Goombario stands
 in for the switch. Power Bounce tables: `sp_tables.js` (laki_model.js, 1500 states, 60 s windows). Not verified on console.
+
+## v26: the Fight card (the runner: "move the person you're fighting to the top right on the right bar, and whatever else might be appropriate. Maybe the boots selection similar to ChargeTime")
+
+**What moved.** The right column (`#hc-side`) now starts with a compact **Fight** card (`#hc-fight`), the Caps table under it in the
+same sticky, one-scroll column (unchanged width). In the card:
+- **Boots** as ChargeTime's buttons (`.bootspick`, a check mark on the one in use; here Normal / Super / Ultra in a row, in the card's
+  header). They drive the old `#hc-boots` select, now hidden, so `hc_boots.js` still reads and saves it (`hc-boots-v1`).
+- **Boss** (`#hc-boss`), and for Final Bowser phase 2 its **Phase 2 read** (`hc_fb2sc_page.js` puts it next to the boss, so it came along).
+- **Mode** (`#hc-mode`: Route test / Max; the option labels are shorter, the long description stays in the High Caps panel).
+- Blooper only: **Blooper mode** (Fastest kill / Farm a high cap), **Target cap** and **Hold up to** (created by `bl_plan.js` /
+  `bl_msg_live.js`; `hc_fight.js` moves their labels in).
+- **First-hit damage** (`#hc-dmg0`) with the countdown's **− / +** and its "Plan assumes first hit ..." line (`hc_count.js` creates
+  them in the countdown box; moved here; the line shows when the countdown would show it). The countdown offset stays in the countdown.
+- The **Strat** line (`#hc-strat`).
+
+Everything was **moved, not copied**: the same elements with their ids, handlers and saved settings (a reload gives back the same
+boss, Boots, mode, Blooper mode, Target cap and Hold up to). What stays in the High Caps panel: the mode description, Route test's
+Bounces needed / Extra turn costs / Look ahead, Enemy HP left, Max's Look up to / Aim for / Skip, the live row (Plan & beep, Dodge
+Master, the Blooper and Lakilester reads, the Blooper plan's corrections, attack badges, flower detection) and the status.
+
+**Narrow screens.** Under 1100 px the right column stacks below the page, so `hc_fight.js` moves the card (a `matchMedia` listener)
+right above the High Caps panel, under the Hit Line, as its own panel; back in the right column when the window is wide again. At
+390 px nothing scrolls sideways.
+
+Files: `hc_panel.html` (the card), `hc_fight.js` (the Boots buttons, the moves, the narrow placement), `build_hc.py` (the card's CSS,
+`hc_fight.js` last in the extra script). Test: `test_high_caps_hc26.js` (the card first in `#hc-side` with every control, each id once;
+the Boots buttons; − / +; the Blooper group only for Blooper; the values after a reload; phone width).
