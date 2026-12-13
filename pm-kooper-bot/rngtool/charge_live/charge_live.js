@@ -126,7 +126,7 @@ const CHG_M2_OWN = 64;     // v116: the aura profile's extra stage-2 candidates 
 const CHG_M2_OWN_A = 256;
 const FBH_TWINK_S = 180;     // v251: a Phase 1 -> Phase 2 gap under this skipped Twink (13:59: 115 s; with Twink 198-300 s in the gap history)
 /* v247: the aura profile's second stage-1 pass (CHG_FB1_HOLD): K per effect and A's own picks (the true A rays of the 8 T1 reads: 49-3434th) */
-const CHG_K_HOLD = 4096, CHG_HOLD_OWN_A = 256;
+const CHG_K_HOLD = 4096, CHG_HOLD_OWN_A = 256, CHG_K_ALT = 1024, CHG_ALT_B = true;     // v274: the second placement's stage-1 heaps (per effect, per worker)
 const chgHoldW = P => (window.__chgHold != null ? window.__chgHold : P.s1hold || 0);
 const chgHoldFuse = () => window.__chgFuse == null ? true : !!window.__chgFuse;     // v248: the held pass in the first scan (__chgFuse = false: the v247 order, tests)     // (__chgHold: tests; 0 turns the held pass off)
 const CHG_K = 16384, CHG_K_FB2 = 65536, CHG_M2 = 300, CHG_K_WIDE = 65536, CHG_M2_WIDE = 1000, CHG_IMPS = Array.from({ length: 136 }, (_, i) => 40 + i);   // Spiny Flip thrown with A: impact +40..+175
@@ -588,29 +588,32 @@ onmessage = async e => {
     if (m.type === 'init') {
       const inst = await WebAssembly.instantiate(m.mod, {}); X = inst.exports;
       new Float32Array(X.memory.buffer, X.ptrS(), m.S.length).set(m.S); new Float32Array(X.memory.buffer, X.ptrC(), m.C.length).set(m.C);
-      X.setHold(m.hold || 0); X.setHold2(m.hold2 || 0, m.K2 || 4096); X.prepare(m.N, m.ND); X.setK(m.K);
+      if (m.S2) { new Float32Array(X.memory.buffer, X.ptrS2(), m.S2.length).set(m.S2); new Float32Array(X.memory.buffer, X.ptrC2(), m.C2.length).set(m.C2); }     // v274: the second placement's maps
+      X.setAlt(m.S2 ? (m.altB ? 2 : 1) : 0); X.setKA(m.KA || 4096); X.setMapSel(0); X.setHold(m.hold || 0); X.setHold2(m.hold2 || 0, m.K2 || 4096); X.prepare(m.N, m.ND); X.setK(m.K);
       if (m.pat) { new Uint8Array(X.memory.buffer, X.patPtr(), m.pat.length).set(m.pat); X.setPatterns(m.pat.length / 52); }
-      const ub = []; for (let e2 = 0; e2 < (m.hold2 ? 4 : 2); e2++) { const u = []; for (let b = 0; b < 361; b++) u.push(X.ub(e2, b)); ub.push(u); }
+      const ub = []; for (let e2 = 0; e2 < (m.S2 ? 6 : m.hold2 ? 4 : 2); e2++) { const u = []; for (let b = 0; b < 361; b++) u.push(X.ub(e2, b)); ub.push(u); }
       postMessage({ type: 'ready', ub });
+    } else if (m.type === 'mapsel') {     // v274: the maps the later stages read (0: as placed, 1: the second placement)
+      X.setMapSel(m.k); postMessage({ type: 'mapselok' });
     } else if (m.type === 'rehold') {      // v247: the stage-1 tables again with the held master alpha weighted m.hold (kernel.c setHold)
       X.setHold(m.hold); X.setHold2(0, 0); X.prepare(m.N, m.ND); X.setK(m.K);
       const ub = []; for (let e2 = 0; e2 < 2; e2++) { const u = []; for (let b = 0; b < 361; b++) u.push(X.ub(e2, b)); ub.push(u); }
       postMessage({ type: 'ready', ub });
     } else if (m.type === 'tasks') {         // this worker's bases, in decreasing bound order, with no round trips
       let n = 0, skipped = 0;
-      for (const [e2, b] of m.list) { if (X.ub(e2, b) <= X.thr(e2) && (!m.h2 || e2 === 1 || X.ub(e2 + 2, b) <= X.thr(e2 + 2))) { skipped++; continue; } X.stage1g(e2, b, (b * 11897416) >>> 0, 11897416, -1e30); n++; }
+      for (const [e2, b] of m.list) { if (X.ub(e2, b) <= X.thr(e2) && (!m.h2 || e2 === 1 || X.ub(e2 + 2, b) <= X.thr(e2 + 2)) && (!m.alt || (e2 === 1 && !m.altB) || X.ub(e2 + 4, b) <= X.thr(e2 + 4))) { skipped++; continue; } X.stage1g(e2, b, (b * 11897416) >>> 0, 11897416, -1e30); n++; }
       postMessage({ type: 'done', thr: [X.thr(0), X.thr(1)], n, skipped });
     } else if (m.type === 'maps') {
       new Float32Array(X.memory.buffer, X.ptrS(), m.S.length).set(m.S); new Float32Array(X.memory.buffer, X.ptrC(), m.C.length).set(m.C); X.setN(m.N);
       postMessage({ type: 'mapsok' });
     } else if (m.type === 'heaps') {
       const out = [];
-      for (let e2 = 0; e2 < (m.h2 ? 4 : 2); e2++) { const n = X.heapN(e2); out.push({ s: new Float32Array(X.memory.buffer, X.heapS(e2), n).slice(), d: new Uint32Array(X.memory.buffer, X.heapD(e2), n).slice() }); }
+      for (let e2 = 0; e2 < (m.alt ? 6 : m.h2 ? 4 : 2); e2++) { const n = X.heapN(e2); out.push({ s: new Float32Array(X.memory.buffer, X.heapS(e2), n).slice(), d: new Uint32Array(X.memory.buffer, X.heapD(e2), n).slice() }); }
       postMessage({ type: 'heaps', out }, out.flatMap(o => [o.s.buffer, o.d.buffer]));     // v236: typed and moved (plain arrays cost the page ~45 ms to unpack)
     } else if (m.type === 'joint') {      // A's candidates get B's best initial rays over the offsets, B's get A's
       const sc = new Float32Array(m.e.length), vb = new Int16Array(m.e.length);
       for (let i = 0; i < m.e.length; i++) { const s0 = m.s0[i];
-        const S1 = m.held ? X.s1scoreH : X.s1score;     // v248: the held tables' pass (kernel.c setHold2)
+        const S1 = m.alt ? X.s1scoreA : m.held ? X.s1scoreH : X.s1score;     // v248: the held tables' pass (kernel.c setHold2); v274: the second placement's
         if (m.e[i] === 0) { let b = -1e30, bo = 0; for (const o of m.offs) { const x = S1(1, fwd(s0, o + 1)); if (x > b) { b = x; bo = o; } } sc[i] = m.sc[i] + b; vb[i] = bo; } else sc[i] = m.sc[i] + S1(0, fwd(s0, 1)); }
       postMessage({ type: 'joint', sc, vb });
     } else if (m.type === 'q') {
@@ -998,8 +1001,26 @@ if (window.__chgDebug) {
   } catch (e) { if (CHG.replay) { CHG.state = 'failed'; chgReplayDone({ state: 'error', msg: String(e && e.message || e) }); return; } slog('chargeError', { msg: String(e && e.message || e) }); CHG.state = 'failed'; CHG.why = 'error: ' + (e && e.message || e); chgShow(); }
 }
 /* opts (FB2): N = frames in these maps (early stage 1), full = a promise of the full maps, awaited before the joint stage */
-function chgSearch(maps, opts) {
-  opts = opts || {};
+/* v274 (console 12-12 17:57 / 18:04, Ultra Boots T1: the first placement one game frame late both times - the burst's pictures blend two game
+ * frames, so no level tells the two apart (18:04's levels are 16:35's, where that placement was right) - and the one-frame re-read locked
+ * 5 s later, after Cloud Nine's skip window: T1 blind, hit): a first full search of the aura profile (fb1) also places every picture one
+ * frame over (the shift the re-read would try first, chgShiftOrder) and scores both placements in one stage-1 scan (kernel.c ALT, heaps
+ * 4 / 5). Stage 2 runs on the placement as read first; when it does not lock, on the second placement's best (its own maps, setMapSel),
+ * and a lock there takes that placement (chgAltAdopt). window.__chgNoAlt274: v273. */
+function chgAltOk(opts) { const P = chgP(); return !window.__chgNoAlt274 && !!(P && P.aura && P.shiftWide && !P.bolts && !opts.cands && !opts.holdOnly && !opts.wide && !opts.full && !opts.hold && CHG.G && !CHG.alt && !CHG.attShift && typeof fbShiftG === 'function' && P.shiftAlts && P.shiftAlts.length); }
+async function chgSearch(maps, opts) {
+  opts = opts || {}; let alt = null;
+  if (chgAltOk(opts)) { const t0 = performance.now(), SA = chgShiftOrder(chgP().shiftAlts, CHG.trig), sh = SA[0], G0 = CHG.G, G = fbShiftG(G0, sh), M = await chgMapsA(G, CHG.cen, CHG_N);
+    if (CHG.G === G0) alt = { sh, G, S: M.S, C: M.C, mapsMs: Math.round(performance.now() - t0) }; }
+  const res = await chgSearch0(maps, opts, alt);
+  if (alt) { res.altTried = { sh: alt.sh, mapsMs: alt.mapsMs }; if (res.altShift) chgAltAdopt(alt); }
+  return res;
+}
+function chgAltAdopt(alt) {      // the second placement locked: the read is that placement from here on (as chgNextG's shift)
+  const sh = alt.sh; CHG.trig.t += sh * FRAME; CHG.trig.n -= sh; CHG.shNet = (CHG.shNet || 0) + sh; CHG.G = alt.G; CHG.attShift = sh;
+  if (CHG.seenG) CHG.seenG.add(chgGKey(alt.G)); if (CHG.info) CHG.info.altPlacement = sh;
+}
+function chgSearch0(maps, opts, alt) {
   return new Promise((resolve, reject) => {
     const mod = chgSearch.mod || (chgSearch.mod = new WebAssembly.Module(Uint8Array.from(atob(CHG_WASM), c => c.charCodeAt(0))));
     const url = chgSearch.url || (chgSearch.url = URL.createObjectURL(new Blob([CHG_WORKER], { type: 'text/javascript' })));
@@ -1011,8 +1032,8 @@ function chgSearch(maps, opts) {
     const fail = msg => { W.forEach(w => w.terminate()); CHG.workers = null; reject(new Error(msg)); };
     // stage 1: the bases dealt round-robin in decreasing bound order, each worker runs its own list (a worker's heap is
     // the exact top K of its bases, so the union's top K is the exact top K of all 2^32)
-    const deal = () => { const lists = W.map(() => []); queue.forEach((q, i) => lists[i % W.length].push([q.e, q.b])); busy = W.length; W.forEach((w, k) => w.postMessage({ type: 'tasks', list: lists[k], h2: fuse })); };
-    let finishing = false, holdMore = null;
+    const deal = () => { times.init = Math.round(performance.now() - tS); const lists = W.map(() => []); queue.forEach((q, i) => lists[i % W.length].push([q.e, q.b])); busy = W.length; W.forEach((w, k) => w.postMessage({ type: 'tasks', list: lists[k], h2: fuse, alt: !!alt, altB: CHG_ALT_B })); };
+    let finishing = false, holdMore = null, hsKeep = null;
     // a narrowed search (FB2 T6 after a carried seed, fb14_live.js): no stage 1; the candidates (seeds before A's base-angle
     // draw) go straight to stage 2
     // they are ranked by their initial rays first (A's, and B's at each offset), as the full search ranks its stage-1 bests:
@@ -1031,14 +1052,14 @@ function chgSearch(maps, opts) {
       } catch (err) { fail(String(err && err.message || err)); } };
     // one stage-1 pass's ranking (v247: a function, run once per pass): each effect's top K1 of all 2^32, the joint items (A's with B's
     // best initial rays over the offsets, B's with A's), the best M2 by the joint score, then the aura profile's own picks per effect
-    const rank = async (hs, K1, M2, ownA, ownB, tag, held) => {
+    const rank = async (hs, K1, M2, ownA, ownB, tag, held, altR) => {
       // v136 (console 17:10: a 233 ms stall here, 3.3 s after the burst, hid Lakilester's Strategies box (up ~150 ms): the Do Nothing
       // confirm was never read, no Phase 1 plan): the page's part of the end of stage 1 runs in slices, the page draws between them
       const yieldP = chgYieldP;
       // v236 (console logs: a ~200 ms stall after every read's maps, the v235 FB2 list is 196608 long): stage 1's lists and the
       // joint items are typed arrays (one small JS array per candidate before), same order and ties as the old stable sorts
       const lists = [];
-      for (const e of [0, 1]) { lists.push(await chgTopK(hs.map(h => h.out[held ? e + 2 : e]), K1, yieldP)); await yieldP(); }
+      for (const e of [0, 1]) { lists.push(await chgTopK(hs.map(h => h.out[altR ? e + 4 : held ? e + 2 : e]), K1, yieldP)); await yieldP(); }
       const nA = lists[0].n, nO = P.offs.length, oMin = Math.min(...P.offs), oMax = Math.max(...P.offs), nI = nA + lists[1].n * nO;
       const IE = new Uint8Array(nI), IS1 = new Uint32Array(nI), IS0 = new Uint32Array(nI), ISC = new Float32Array(nI), IJ = new Float32Array(nI), IV = new Float32Array(nI).fill(NaN);
       for (let i = 0; i < nA; i++) { IS1[i] = lists[0].d[i]; IS0[i] = chgBack(lists[0].d[i], 1); ISC[i] = lists[0].s[i]; }
@@ -1048,7 +1069,7 @@ function chgSearch(maps, opts) {
       await yieldP();
       const per = Math.ceil(nI / W.length), parts = [];
       for (let k = 0; k < W.length; k++) { const o0 = k * per, o1 = Math.min(nI, o0 + per); if (o1 <= o0) continue;
-        parts.push(call(W[k], { type: 'joint', e: IE.slice(o0, o1), s0: IS0.slice(o0, o1), sc: ISC.slice(o0, o1), offs: P.offs, held: !!held }, 'joint').then(r => { IJ.set(r.sc, o0); for (let i = 0; i < r.sc.length; i++) if (IE[o0 + i] === 0 && r.vb[i] != null) IV[o0 + i] = r.vb[i]; })); }
+        parts.push(call(W[k], { type: 'joint', e: IE.slice(o0, o1), s0: IS0.slice(o0, o1), sc: ISC.slice(o0, o1), offs: P.offs, held: !!held, alt: !!altR }, 'joint').then(r => { IJ.set(r.sc, o0); for (let i = 0; i < r.sc.length; i++) if (IE[o0 + i] === 0 && r.vb[i] != null) IV[o0 + i] = r.vb[i]; })); }
       await Promise.all(parts); await yieldP();
       // the best few thousand by a typed-array threshold, then sorted
       let pool; if (nI > 20000) { const v = IJ.slice().sort(), thr = v[v.length - 8000]; pool = []; for (let i = 0; i < nI; i++) if (IJ[i] >= thr) pool.push(i); await yieldP(); } else pool = Array.from({ length: nI }, (_, i) => i);
@@ -1073,7 +1094,7 @@ function chgSearch(maps, opts) {
     const finish = async () => {
       if (finishing) return; finishing = true; times.stage1 = Math.round(performance.now() - tS);
       const t2 = performance.now();
-      const hs = await Promise.all(W.map(w => call(w, { type: 'heaps', h2: fuse }, 'heaps')));
+      const hs = await Promise.all(W.map(w => call(w, { type: 'heaps', h2: fuse, alt: !!alt }, 'heaps'))); hsKeep = hs;
       const K1 = P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K;
       const R1 = await rank(hs, K1, opts.wide ? CHG_M2_WIDE : P.bolts ? chgM2fb2() : P.m2 || CHG_M2, opts.holdOnly ? CHG_HOLD_OWN_A : window.__chgOwnA != null ? window.__chgOwnA : CHG_M2_OWN_A, opts.holdOnly ? 0 : CHG_M2_OWN, 'truth');     // (__chgOwnA: tests)
       times.joint = Math.round(performance.now() - t2);
@@ -1114,6 +1135,14 @@ function chgSearch(maps, opts) {
           if (t2l.length) { const r2 = await fb1Stage2(W, call, t2l, T2, performance.now(), false, true); times.stage2b = T2.stage2; times.n2 = t2l.length; times.holdMs = Math.round(performance.now() - t5h);
             const all = r.top.concat(r2.top).sort((x, y) => y.sc - x.sc); r = Object.assign({}, all[0] === r2.top[0] ? r2 : r, { top: all.slice(0, 5) }); r.fb1 = Object.assign({}, r.fb1, { times }); if (all[0] === r2.top[0]) times.holdBest = true; } }
         if (holdMore) { r.fb1 = Object.assign({}, r.fb1, { times }); r.fb1.hyps = r.top[0] ? await fb1Hyps(W, call, r.top[0], times, nar) : null; }     // v248: the winner's fit
+        // v274: no lock as placed: the second placement's own best from the same scan (heaps 4 / 5), scored on its maps
+        if (alt && hsKeep && !chgLockOk(r, true)) { const tA = performance.now(); await Promise.all(W.map(w => call(w, { type: 'mapsel', k: 1 }, 'mapselok')));
+          const RA = await rank(hsKeep, P.k || CHG_K, P.m2 || CHG_M2, window.__chgOwnA != null ? window.__chgOwnA : CHG_M2_OWN_A, CHG_M2_OWN, 'truthA', false, true), tJ = performance.now();
+          const topA = RA.top.concat(RA.own); topA.own = RA.own.length; topA.v = RA.topV.concat(RA.ownV); const TA = {};
+          let rA = await fb1Stage2(W, call, topA, TA, performance.now(), false, true); times.alt = { sh: alt.sh, joint: Math.round(tJ - tA), stage2: TA.stage2 };
+          if (chgLockOk(rA, true)) { rA.fb1 = Object.assign({}, rA.fb1, { times }); rA.fb1.hyps = rA.top[0] ? await fb1Hyps(W, call, rA.top[0], times, nar) : null; rA.altShift = alt.sh; r = rA; times.altLocked = true; }
+          else if (r.top && rA.top && rA.top[0] && (!r.top[0] || rA.top[0].sc > r.top[0].sc)) times.altBest = +(rA.top[0].sc || 0).toFixed(0);
+          times.altMs = Math.round(performance.now() - tA); }
         W.forEach(w => w.terminate()); CHG.workers = null; resolve(Object.assign(r, { stats, workers: W.length, thr: gthr.slice(), s1 })); return; }
       // Lakilester's flowers (P.flowers, high_caps/hc_lkcharge.js): the background flowers draw 4 per spawn during the rays (kernel.c lkfull): every candidate's
       // bound, then the full scores in decreasing bound order until the next bound is under 1/CHG_RATIO of the best (as FB2's)
@@ -1162,14 +1191,16 @@ function chgSearch(maps, opts) {
         if (m.type === 'error') return fail(m.msg);
         if (m.type === 'ready') {
           if (opts.cands) { if (++ready === nw) { times.narrow = opts.cands.length; finishN(); } return; }
-          if (!ub) { ub = m.ub; const order = []; for (const e2 of P.effects) for (let b = 0; b <= 360; b++) order.push({ e: e2, b, u: ub[e2][b], h: fuse && e2 === 0 ? ub[2][b] : -1e30 });
+          if (!ub) { ub = m.ub; const order = []; for (const e2 of P.effects) for (let b = 0; b <= 360; b++) order.push({ e: e2, b, u: ub[e2][b], h: fuse && e2 === 0 ? ub[2][b] : -1e30, a: alt && (e2 === 0 || CHG_ALT_B) ? ub[e2 + 4][b] : -1e30 });
             order.sort((a, b) => b.u - a.u);
-            if (fuse) { const rh = order.map((o, i) => [i, o.h]).sort((x, y) => y[1] - x[1]), rk = new Int32Array(order.length); rh.forEach(([i], r) => { rk[i] = r; }); const ix = order.map((o, i) => i).sort((x, y) => Math.min(x, rk[x]) - Math.min(y, rk[y]) || x - y); const o2 = ix.map(i => order[i]); order.length = 0; order.push(...o2); }     // v248: the better of the two bound ranks first
+            if (fuse || alt) { const rkOf = key => { const r = order.map((o, i) => [i, o[key]]).sort((x, y) => y[1] - x[1]), rk = new Int32Array(order.length).fill(1 << 30); r.forEach(([i, v], k) => { if (v > -1e29) rk[i] = k; }); return rk; };
+              const rk = fuse ? rkOf('h') : null, ra = alt ? rkOf('a') : null, m = i => Math.min(i, rk ? rk[i] : i, ra ? ra[i] : i);
+              const ix = order.map((o, i) => i).sort((x, y) => m(x) - m(y) || x - y); const o2 = ix.map(i => order[i]); order.length = 0; order.push(...o2); }     // v248: the better of the two bound ranks first (v274: of the three, with the second placement's)
             for (const o of order) queue.push({ e: o.e, b: o.b }); }
           if (++ready === nw) deal();
         } else if (m.type === 'done') { busy--; stats.tasks += m.n; stats.skipped += m.skipped; gthr[0] = Math.max(gthr[0], m.thr[0]); gthr[1] = Math.max(gthr[1], m.thr[1]); if (!busy) finish(); }
       };
-      w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K, hold: opts.holdOnly ? chgHoldW(P) : 0, hold2: fuse ? chgHoldW(P) : 0, K2: CHG_K_HOLD, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
+      w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, S2: alt ? alt.S : undefined, C2: alt ? alt.C : undefined, KA: window.__chgKA || CHG_K_ALT, altB: CHG_ALT_B, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K, hold: opts.holdOnly ? chgHoldW(P) : 0, hold2: fuse ? chgHoldW(P) : 0, K2: CHG_K_HOLD, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
     }
   });
 }

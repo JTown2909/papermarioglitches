@@ -7954,6 +7954,49 @@ still". Both videos have the seed watch on screen; every lock of both runs (T1, 
 
 Test: `test_v273_ub.js` (both logs).
 
+## v274 (Final Bowser T1-T4 Charge reads): both frame placements in one stage-1 scan
+
+v273 left T1's placement alone. In both 12-12 17:57 and 18:04 the first placement of the burst's pictures was one game frame late. The
+one-frame re-read locked 5 s later, after Cloud Nine's skip window, so T1 was played blind and Mario was hit. A first full search of the
+aura profile (fb1) now also places every picture one frame over (the shift the re-read would try first, `chgShiftOrder`) and scores
+both placements in the same scan.
+
+- **Kernel (`kernel.c`).** The second placement's maps (S2 / C2) sit beside the first. `seg()` reads one or the other (`setMapSel`, which
+  drops every per-candidate cache built from the maps). `prepare` builds that placement's stage-1 tables (TA) when `setAlt` is on.
+  `stage1g` scores the plain, held (effect A) and second-placement tables in one pass over the seeds: heaps 0 / 2 / 4 for A, 1 / 5 for B,
+  and the second placement's heaps hold `setKA` (CHG_K_ALT 1024) each. `s1scoreA` gives the joint scores.
+  - The scan is written out per combination (`stage1g3`, `stage1g2a`). A loop over the table sets ran 2-3x slower.
+  - Memory is 64 MB a worker (was 32).
+  - With ALT off, the scan is v273's code.
+- **Page (`chgSearch`).**
+  - `chgAltOk` decides when it applies: a first fb1 full search (not narrowed, not a stream window, not a re-read).
+  - It makes the second placement's maps (~0.2 s) and hands them to the workers, which rank both heap sets.
+  - Stage 2 runs on the placement as read first. When that does not lock, it runs on the second placement's own best (`fb1Stage2` on its
+    maps).
+  - A lock there takes that placement (`chgAltAdopt`: the trigger frame, `CHG.G`, the attempt's shift, as the re-read would).
+  - `window.__chgNoAlt274` gives v273's search.
+- **Replayed (this sandbox: 4 cores, 3 workers):**
+
+| T1 capture | v273 | v274 |
+|---|---|---|
+| 17:57 | no lock, then the re-read: d0312ce6, ~24-30 s in replay | d0312ce6 on the first search, ~9.7-12.6 s |
+| 18:04 | no lock, then the re-read: c269d626, ~24 s | c269d626 on the first search, ~10-12 s |
+| 16:35 | ee04009c as placed, 5.8-9.5 s | ee04009c as placed, 6.4-8.0 s |
+| 15:43 / 17:18 | as placed | as placed, stage 1 +1.2-1.5 s (2.3-3.0 s -> 3.4-4.5 s) |
+
+  The 17:57 and 18:04 locks are the seeds the seed watch shows.
+- **Cost.**
+  - A read whose first placement was right pays the extra stage-1 work: ~+45% of stage 1, +1.2-1.5 s here, plus ~0.2 s of maps.
+    On the runner's machine (stage 1 1.4-3.3 s live) that is about +0.6-1.5 s.
+  - A read whose first placement was late saves the ~5 s re-read and its second stage 1.
+  - It is not free. A fused scan of the second placement costs about half a scan; the second placement's true seed ranks below 65536
+    on the first placement's stage 1, so it cannot be rescored from that scan's own candidates.
+  - CHG_K_ALT 512 lost 17:57 (back to the re-read), 1024 keeps both; effect A alone also lost 17:57.
+- Narrowed reads (carried candidates, stream windows), re-reads, the Normal Boots / Hallway / Jr. Troopa profiles and High Caps'
+  Lakilester read (`test_high_caps_lkcharge.js`: 80 / 80) are unchanged.
+
+Test: `test_v274_ub.js`.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

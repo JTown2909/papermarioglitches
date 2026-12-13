@@ -29,6 +29,7 @@
 #define CEIL __builtin_ceilf
 #define EXPORT(n) __attribute__((export_name(n)))
 __attribute__((no_builtin("memset"))) void *memset(void *d, int c, unsigned long n) { unsigned char *p = d; while (n--) *p++ = (unsigned char)c; return d; }   /* no libc in the wasm build */
+__attribute__((no_builtin("memcpy"))) void *memcpy(void *d, const void *src, unsigned long n) { unsigned char *p = d; const unsigned char *q = src; while (n--) *p++ = *q++; return d; }   /* v274: the same */
 #endif
 #ifndef EXPORT
 #define EXPORT(n)
@@ -38,6 +39,11 @@ __attribute__((no_builtin("memset"))) void *memset(void *d, int c, unsigned long
 #define KMAX 65536
 static int N = 48, ND = 96;
 static float S[NMAX * 360 * (NDMAX + 1)], C[NMAX * 360 * (NDMAX + 1)];
+/* v274: the second placement's maps (ALT: the same pictures one game frame over, charge_live.js chgSearch opts.alt). MAPSEL picks the maps
+ * seg() reads (0: S / C, 1: S2 / C2) for everything after stage 1 (the joint scores, stage 2, the fits); stage 1 builds its own tables
+ * from each and scores both in one scan (heaps 4 / 5) */
+static float S2[NMAX * 360 * (NDMAX + 1)], C2[NMAX * 360 * (NDMAX + 1)];
+static int ALT = 0, MAPSEL = 0;
 static float T[2][3 * 360 * 121], MX[2][3][360], UB[2][361];
 #define IDX(n, t, d) (((n) * 360 + (t)) * (ND + 1) + (d))
 static const int ALPHA_P[11] = {0, 78, 149, 206, 242, 255, 242, 206, 149, 78, 0};
@@ -54,13 +60,16 @@ static inline uint32_t r100(uint32_t *s) { uint32_t v = RI(s, 1009); return v / 
 static inline uint32_t r1(uint32_t *s) { uint32_t v = RI(s, 1000); return v >= 501; }
 
 EXPORT("ptrS") float *ptrS(void) { return S; }
+EXPORT("ptrS2") float *ptrS2(void) { return S2; }
+EXPORT("ptrC2") float *ptrC2(void) { return C2; }
 EXPORT("ptrC") float *ptrC(void) { return C; }
 static float seg(int n, int th, float D0, float D1) {
     int b0 = (int)FLOOR(D0 / 4.0f), b1 = (int)CEIL(D1 / 4.0f);
     if (b0 < 0) b0 = 0; if (b1 > ND) b1 = ND; if (b1 <= b0) return 0;
-    float c = C[IDX(n, th, b1)] - C[IDX(n, th, b0)];
+    const float *Sp = MAPSEL ? S2 : S, *Cp = MAPSEL ? C2 : C;
+    float c = Cp[IDX(n, th, b1)] - Cp[IDX(n, th, b0)];
     if (c < 3) return 0;
-    float m = (S[IDX(n, th, b1)] - S[IDX(n, th, b0)]) / c;
+    float m = (Sp[IDX(n, th, b1)] - Sp[IDX(n, th, b0)]) / c;
     if (m > 80) m = 80; if (m < -80) m = -80;
     return m;
 }
@@ -74,6 +83,7 @@ static uint32_t JA[64], JC[64];
  * effect A / B on the held tables (K2 each). HOLD2 0: no held tables, stage1g as before */
 static int HOLD2 = 0, K2 = 4096;
 static float TH[2][3 * 360 * 121], MXH[2][3][360], UBH[2][361];
+static float TA[2][3 * 360 * 121], MXA[2][3][360], UBA[2][361];     /* v274: the second placement's plain tables */
 EXPORT("setHold2") void setHold2(int h, int k2) { HOLD2 = h < 0 ? 0 : h > 255 ? 255 : h; K2 = k2 > KMAX ? KMAX : k2; }
 static void build(int hold, float (*Tt)[3 * 360 * 121], float (*MXt)[3][360], float (*UBt)[361]) {
     int save = HOLD; HOLD = hold;
@@ -98,15 +108,19 @@ static void build(int hold, float (*Tt)[3 * 360 * 121], float (*MXt)[3][360], fl
 EXPORT("prepare") void prepare(int n, int nd) {
     N = n; ND = nd;
     uint32_t a = 1, c = 0; for (int k = 0; k < 64; k++) { JA[k] = a; JC[k] = c; a = a * MUL; c = c * MUL + 1u; }
-    build(HOLD, T, MX, UB);
+    MAPSEL = 0; build(HOLD, T, MX, UB);
     if (HOLD2 > 0) build(HOLD2, TH, MXH, UBH);
+    if (ALT) { MAPSEL = 1; build(HOLD, TA, MXA, UBA); MAPSEL = 0; }
 }
-EXPORT("ub") float ub(int e, int b) { return e >= 2 ? UBH[e - 2][b] : UB[e][b]; }
+EXPORT("setAlt") void setAlt(int a) { ALT = a < 0 ? 0 : a > 2 ? 2 : a; }
+EXPORT("ub") float ub(int e, int b) { return e >= 4 ? UBA[e - 4][b] : e >= 2 ? UBH[e - 2][b] : UB[e][b]; }
 
 /* ---- stage 1: per-effect top-K min-heap ---- */
-static float HS[4][KMAX]; static uint32_t HD[4][KMAX]; static int HN[4], K = 2048;
-EXPORT("setK") void setK(int k) { K = k > KMAX ? KMAX : k; HN[0] = HN[1] = HN[2] = HN[3] = 0; }
-static inline int kOf(int e) { return e >= 2 ? K2 : K; }
+static float HS[6][KMAX]; static uint32_t HD[6][KMAX]; static int HN[6], K = 2048;
+EXPORT("setK") void setK(int k) { K = k > KMAX ? KMAX : k; HN[0] = HN[1] = HN[2] = HN[3] = HN[4] = HN[5] = 0; }
+static int KA = 4096;
+EXPORT("setKA") void setKA(int k) { KA = k > KMAX ? KMAX : k < 1 ? 1 : k; }
+static inline int kOf(int e) { return e >= 4 ? KA : e >= 2 ? K2 : K; }
 static void push(int e, float sc, uint32_t sd) {
     float *h = HS[e]; uint32_t *d = HD[e]; int n = HN[e], KK = kOf(e);
     if (n < KK) { int i = n; HN[e] = n + 1; h[i] = sc; d[i] = sd;
@@ -180,10 +194,7 @@ static void stage1g1(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
         }
     }
 }
-/* v248: both tables in one scan (HOLD2 > 0, effect A): the parts in the plain tables' bound order (any order gives a valid bound for each), a run
- * or a seed is dropped once neither table's score can reach its heap's threshold */
-EXPORT("stage1g") void stage1g(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
-    if (HOLD2 <= 0 || e == 1) { stage1g1(e, b, lo, cnt, ext); return; }     /* effect A only: B's held rays never found a seed (v247) */
+static void stage1gh(int e, int b, uint32_t lo, uint32_t cnt, float ext) {     /* v248 (v274: its own function, kept as it was: the generalised scan below is slower) */
     int pi[10]; float pm[10], cum[11], cuh[11]; const float *tp[10], *th[10]; uint32_t pa[10], pc[10], qa[10], qc[10];
     for (int i = 0; i < 10; i++) { pi[i] = i + 1; pm[i] = MX[e][(i + 1) % 3][(i * 36 + b) % 360]; }
     for (int x = 0; x < 10; x++) for (int y = x + 1; y < 10; y++) if (pm[y] > pm[x]) { float t = pm[x]; pm[x] = pm[y]; pm[y] = t; int u = pi[x]; pi[x] = pi[y]; pi[y] = u; }
@@ -215,10 +226,92 @@ EXPORT("stage1g") void stage1g(int e, int b, uint32_t lo, uint32_t cnt, float ex
         }
     }
 }
+/* v248: both tables in one scan (HOLD2 > 0, effect A): the parts in the plain tables' bound order (any order gives a valid bound for each), a run
+ * or a seed is dropped once neither table's score can reach its heap's threshold */
+/* v274: the second placement's tables in the same scan (ALT): written out per combination (a loop over table sets ran the scan 2-3x slower) -
+ * effect A with the held tables: plain (heap 0), held (2), second placement (4); otherwise plain (heap e) and second placement (e + 4) */
+static void stage1g3(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
+    int pi[10]; float pm[10], cum[11], cuh[11], cua[11]; const float *tp[10], *th[10], *ta[10]; uint32_t pa[10], pc[10], qa[10], qc[10];
+    for (int i = 0; i < 10; i++) { pi[i] = i + 1; pm[i] = MX[e][(i + 1) % 3][(i * 36 + b) % 360]; }
+    for (int x = 0; x < 10; x++) for (int y = x + 1; y < 10; y++) if (pm[y] > pm[x]) { float t = pm[x]; pm[x] = pm[y]; pm[y] = t; int u = pi[x]; pi[x] = pi[y]; pi[y] = u; }
+    cum[10] = cuh[10] = cua[10] = 0;
+    for (int x = 9; x >= 0; x--) { int i = pi[x], q = ((i - 1) * 36 + b) % 360; cum[x] = cum[x + 1] + pm[x]; cuh[x] = cuh[x + 1] + MXH[e][i % 3][q]; cua[x] = cua[x + 1] + MXA[e][i % 3][q]; }
+    for (int x = 0; x < 10; x++) { int i = pi[x], o = ((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121; tp[x] = T[e] + o; th[x] = TH[e] + o; ta[x] = TA[e] + o;
+        pa[x] = JA[2 * i - 1]; pc[x] = JC[2 * i - 1]; qa[x] = JA[2 * i]; qc[x] = JC[2 * i]; }
+    int i0 = pi[0]; if (!GSTEP[i0]) gpick(i0);
+    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0];
+    float t = thr(e), t2 = thr(e + 2), t3 = thr(e + 4); if (ext > t) t = ext;
+    for (uint32_t r = 0; r < g && r < cnt; r++) {
+        uint32_t s = lo + r, n = (cnt - r + g - 1) / g, u = pa[0] * s + pc[0], w = qa[0] * s + qc[0];
+        for (uint32_t k = 0; k < n;) {
+            uint32_t m = cellrun(u, du), m2 = cellrun(w, dw); if (m2 < m) m = m2; if (m > n - k) m = n - k;
+            int c0 = (w / D10) * 11 + u / D10; float s0 = tp[0][c0], h0 = th[0][c0], z0 = ta[0][c0];
+            int a1 = s0 + cum[1] > t, a2 = h0 + cuh[1] > t2, a3 = z0 + cua[1] > t3;
+            if (a1 | a2 | a3) {
+                for (uint32_t j = 0; j < m; j++) {
+                    uint32_t ss = s + g * j; float sc = s0, hc = h0, zc = z0; int p1 = a1, p2 = a2, p3 = a3, x = 1;
+                    for (; x < 10; x++) { uint32_t uu = pa[x] * ss + pc[x], ww = qa[x] * ss + qc[x]; int c = (ww / D10) * 11 + uu / D10;
+                        if (p1) { sc += tp[x][c]; if (sc + cum[x + 1] <= t) p1 = 0; }
+                        if (p2) { hc += th[x][c]; if (hc + cuh[x + 1] <= t2) p2 = 0; }
+                        if (p3) { zc += ta[x][c]; if (zc + cua[x + 1] <= t3) p3 = 0; }
+                        if (!(p1 | p2 | p3)) break; }
+                    if (p1) { push(e, sc, ss); t = thr(e); if (ext > t) t = ext; a1 = s0 + cum[1] > t; }
+                    if (p2) { push(e + 2, hc, ss); t2 = thr(e + 2); a2 = h0 + cuh[1] > t2; }
+                    if (p3) { push(e + 4, zc, ss); t3 = thr(e + 4); a3 = z0 + cua[1] > t3; }
+                    if (!(a1 | a2 | a3)) break;
+                }
+            }
+            k += m; s += g * m; u += (uint32_t)du * m; w += (uint32_t)dw * m;
+        }
+    }
+}
+static void stage1g2a(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
+    int pi[10]; float pm[10], cum[11], cua[11]; const float *tp[10], *ta[10]; uint32_t pa[10], pc[10], qa[10], qc[10];
+    for (int i = 0; i < 10; i++) { pi[i] = i + 1; pm[i] = MX[e][(i + 1) % 3][(i * 36 + b) % 360]; }
+    for (int x = 0; x < 10; x++) for (int y = x + 1; y < 10; y++) if (pm[y] > pm[x]) { float t = pm[x]; pm[x] = pm[y]; pm[y] = t; int u = pi[x]; pi[x] = pi[y]; pi[y] = u; }
+    cum[10] = cua[10] = 0;
+    for (int x = 9; x >= 0; x--) { int i = pi[x]; cum[x] = cum[x + 1] + pm[x]; cua[x] = cua[x + 1] + MXA[e][i % 3][((i - 1) * 36 + b) % 360]; }
+    for (int x = 0; x < 10; x++) { int i = pi[x], o = ((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121; tp[x] = T[e] + o; ta[x] = TA[e] + o;
+        pa[x] = JA[2 * i - 1]; pc[x] = JC[2 * i - 1]; qa[x] = JA[2 * i]; qc[x] = JC[2 * i]; }
+    int i0 = pi[0]; if (!GSTEP[i0]) gpick(i0);
+    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0];
+    float t = thr(e), t3 = thr(e + 4); if (ext > t) t = ext;
+    for (uint32_t r = 0; r < g && r < cnt; r++) {
+        uint32_t s = lo + r, n = (cnt - r + g - 1) / g, u = pa[0] * s + pc[0], w = qa[0] * s + qc[0];
+        for (uint32_t k = 0; k < n;) {
+            uint32_t m = cellrun(u, du), m2 = cellrun(w, dw); if (m2 < m) m = m2; if (m > n - k) m = n - k;
+            int c0 = (w / D10) * 11 + u / D10; float s0 = tp[0][c0], z0 = ta[0][c0];
+            int a1 = s0 + cum[1] > t, a3 = z0 + cua[1] > t3;
+            if (a1 | a3) {
+                for (uint32_t j = 0; j < m; j++) {
+                    uint32_t ss = s + g * j; float sc = s0, zc = z0; int p1 = a1, p3 = a3, x = 1;
+                    for (; x < 10; x++) { uint32_t uu = pa[x] * ss + pc[x], ww = qa[x] * ss + qc[x]; int c = (ww / D10) * 11 + uu / D10;
+                        if (p1) { sc += tp[x][c]; if (sc + cum[x + 1] <= t) p1 = 0; }
+                        if (p3) { zc += ta[x][c]; if (zc + cua[x + 1] <= t3) p3 = 0; }
+                        if (!(p1 | p3)) break; }
+                    if (p1) { push(e, sc, ss); t = thr(e); if (ext > t) t = ext; a1 = s0 + cum[1] > t; }
+                    if (p3) { push(e + 4, zc, ss); t3 = thr(e + 4); a3 = z0 + cua[1] > t3; }
+                    if (!(a1 | a3)) break;
+                }
+            }
+            k += m; s += g * m; u += (uint32_t)du * m; w += (uint32_t)dw * m;
+        }
+    }
+}
+EXPORT("stage1g") void stage1g(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
+    int useH = HOLD2 > 0 && e == 0, useA = ALT && (e == 0 || ALT > 1);     /* held: effect A only (v247); second placement: A, and B with ALT 2 */
+    if (!useA) { if (useH) stage1gh(e, b, lo, cnt, ext); else stage1g1(e, b, lo, cnt, ext); return; }
+    if (useH) stage1g3(e, b, lo, cnt, ext); else stage1g2a(e, b, lo, cnt, ext);
+}
 /* exact initial-ray score of effect e from s1 */
 EXPORT("s1score") float s1score(int e, uint32_t s1) {
     int b = s1 / D360; float sc = 0; uint32_t s = s1;
     for (int i = 1; i <= 10; i++) { int sp = r10(&s), ph = r10(&s); sc += T[e][((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121 + ph * 11 + sp]; }
+    return sc;
+}
+EXPORT("s1scoreA") float s1scoreA(int e, uint32_t s1) {     /* v274: the same on the second placement's tables */
+    int b = s1 / D360; float sc = 0; uint32_t s = s1;
+    for (int i = 1; i <= 10; i++) { int sp = r10(&s), ph = r10(&s); sc += TA[e][((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121 + ph * 11 + sp]; }
     return sc;
 }
 EXPORT("s1scoreH") float s1scoreH(int e, uint32_t s1) {     /* v248: the same on the held tables */
@@ -379,6 +472,8 @@ EXPORT("fb2end") void fb2end(uint32_t a, int p, int q, int upto) {
     END[0] = s; END[1] = (uint32_t)coin_next; union { float f; uint32_t u; } c; c.f = sc; END[2] = c.u;
 }
 EXPORT("setN") void setN(int n) { N = n; VAOK = 0; }
+/* v274: the maps the later stages read; every per-candidate cache built from them is dropped */
+EXPORT("setMapSel") void setMapSel(int k);
 EXPORT("fb2npat") int fb2npat(void) { return NPAT; }
 /* the upper bound fb2cand tests (any insertion pattern, the best k on every frame), for ordering the candidates */
 EXPORT("fb2ub") float fb2ub(uint32_t a) {
@@ -648,3 +743,6 @@ EXPORT("lkend") void lkend(uint32_t a, int f1, int q, int upto) {
     }
     LEND[0] = s; LEND[1] = (uint32_t)coin_next; LEND[2] = (uint32_t)nf; union { float f; uint32_t u; } c; c.f = sc; LEND[3] = c.u;
 }
+
+/* v274 (defined last: it drops the caches declared above) */
+EXPORT("setMapSel") void setMapSel(int k) { MAPSEL = k ? 1 : 0; VAOK = 0; AVA = 0xFFFFFFFFu; LVA = 0xFFFFFFFFu; for (int v = 0; v <= A_VMAX; v++) AOK[v] = 0; for (int v = 0; v < LKV; v++) LOK[v] = 0; VOK[0] = VOK[1] = VOK[2] = VOK[3] = 0; }
