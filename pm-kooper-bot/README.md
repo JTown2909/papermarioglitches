@@ -5484,12 +5484,32 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
     through the synthetic 1280x720 capture and `shake_read` (19 glyphs, 1254 absolute bits), then `shake_search2`
     (one seed 86b47fc0, ~29 s), then `phases_from_gaps` (one candidate: P5 4, P30 4, coin at tick 82), then the carry.
     Result: **ef2c1a60 = the emulator's gRandSeed before the first menu frame** (next coin +6).
-- **Mashing:** an A (or holding B) while a page prints sets print-quickly (12 glyphs a tick). That moves the speech blips,
-  and on page 1 the shake growth, so the carry above assumes the runner lets each page finish and then presses A once.
-  With the real per-tick printing given (`check --observed`) the same model is exact on two mashed runs (A every 4 / 7
-  frames). So the missing piece is a print-quickly simulator, which needs the frame of the first A or B on each page.
-  Mashing saves about 130 ticks (4.3 s) over letting the pages print here, so it matters. Until then, letting the 3
-  pages print costs about 4 s.
+- **Mashing and B held (the runner's normal play): solved.** `quickprint.py` ports the printer from `msg.c`: the PRINTING,
+  WAITING and SCROLLING states and `msg_copy_to_print_buffer` (12 glyphs a tick once print-quickly is on, 6 with A held,
+  pauses end a chunk, B held advances a waiting page and keeps print-quickly on, an A or B during a scroll speeds it up to
+  12 px a tick). The shaking line stays drawn while it has scrolled less than 15 px: 3 ticks after the advance at 6 px a
+  tick, 2 at 12. `carry_fb1.py check --sim` uses the run's presses and is exact on **24 of 24** debug-core runs: 13 with
+  one A per finished page, A every 2, 3, 4, 5 and 7 ticks, and **B held from tick 0, 3, 9, 25 and 60 through every box**.
+- **The printing is read from the capture (no input display needed):** `print_watch.py`.
+  - Ink: the dark pixels in the bubble on each frame; a frame shows the previous tick's printing.
+  - Fast printing: more than 2.5 glyphs of new ink in one tick.
+  - An advance: the ink dropping while the bubble stays (2 ticks after the advance), or the bubble closing (1 tick).
+  - Inputs: an advance followed by fast printing is B held, otherwise an A press.
+  - Scroll speed: whether the scroll after an advance ran quickly (an A pressed mid-scroll) comes from the text's measured
+    upward offset per frame (`scroll_seen`: 18 capture px a tick = plain, 36 = quick).
+  - `--recon` (the presses rebuilt from the simulator's printing) is exact on the 24 runs.
+  - `pw_check.py` on rendered captures: the printing rebuilt from the capture equals the true one, tick for tick, for
+    B held (seed 5eed0b0b) and A every 3 ticks (seed 7a7a7a7a).
+- **End to end with B held or mashing:** `fb1_e2e_cap.py`. The page reads 4-5 frames: B held shows 4 static full frames
+  (3-6) before the line scrolls away; the scrolling frames are unreadable.
+  - B held: the read gives one seed, acf49b59 (frames 3-6). A every 3 ticks: one seed, e670ecfc (frames 3-7). Both
+    were searched with gap range 1..20, because speech blips fall inside the read frames.
+  - The lightning phases come out unique (P5 4, P30 4). The next coin tick does not (no coin draw inside 4 frames):
+    **44-45 candidates, 30-31 distinct menu states, and the emulator's seed before the menu is among them in both runs**
+    (b3a6f9fe, 352d5dd7).
+  - The status-bar coin in battle settles it: its icon restarts its spin on each draw, so the next coin tick is visible at
+    the first menu. That leaves 1-2 states, and the first shine picks one. A longer read, by holding the page, removes it
+    altogether.
 - **On screen** (1280x720, picture at x 310, 3 px per game px): page 1's shaking line "おおお...っ!" is the bubble's top
   line, about x 482-1100, y 60-95 (game x 57-262, y 20-31), 19 glyphs. Lines 2-3 do not shake.
 
@@ -5522,7 +5542,7 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 | `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range |
 | `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
 | `verify_results.json` | the emulator measurements and search results above |
-| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `carry_gen.py`, `sm_mkstate.py` | the carry to the first menu (section 7) |
+| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py` | the carry to the first menu (section 7) |
 | `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`
