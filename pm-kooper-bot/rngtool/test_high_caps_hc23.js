@@ -59,7 +59,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   ok(!r.lakiAfter, '4. page: a 3.4 s coin hide drops the held Lakilester state');
   ok(r.turn === 2 && r.hp === 50 - 8 - 3, '4. page: route mode followed the turn by itself: turn ' + r.turn + ', Lakilester HP ' + r.hp + ' (8 bounces + Belly Flop 3) ' + r.log.join(' '));
   ok(r.dmgRush === 3 && /Power Rush/.test(r.line), '4. page: Power Rush at HP 4 makes the first hit ' + r.dmgRush + '; the plan line: "' + r.line.slice(0, 90) + '"');
-  ok(/^v23/.test(r.ver), '4. header ' + r.ver); ok(!errs.length, '4. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  ok(/^v2[3-9]/.test(r.ver), '4. header ' + r.ver); ok(!errs.length, '4. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + (e && e.stack || e)); fails++; done(); });
 function done() { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0); }

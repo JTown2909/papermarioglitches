@@ -1,0 +1,352 @@
+=== f_base
+# NS 400 hold max 60 s search 10.0 s spread fit38 HB on dmg 2
+# strategy | mean s | sd | p10 | median | p90 | P(kill T2) | P(T3) | P(T4+) | mean T1 cap
+no hold, expected-time plan in battle        |   61.9 |   5.1 |  54.8 |  62.4 |  68.0 |  42.0% |  57.5% |   0.5% | 13.5
+    aimed exact cap 15.9, wait in battle 0.7 s, T1 press at 15.5 s
+no read: T1 Power Bounce at once (blind)     |   57.5 |   2.4 |  57.4 |  57.5 |  59.6 |   7.2% |  92.8% |   0.0% | 11.1
+    aimed exact cap 11.0, wait in battle 0.0 s, T1 press at 8.5 s
+hold <= 15 s, expected-time plan             |   61.9 |   5.1 |  54.8 |  62.4 |  68.0 |  42.0% |  57.5% |   0.5% | 13.5
+    aimed exact cap 0.0, wait in battle 0.0 s, T1 press at 0.0 s
+hold <= 20 s, expected-time plan             |   74.9 |   5.5 |  67.5 |  74.6 |  81.6 |  41.2% |  58.5% |   0.2% | 13.7
+    aimed exact cap 16.1, wait in battle 0.7 s, T1 press at 28.5 s
+hold <= 25 s, expected-time plan             |   74.8 |   5.2 |  67.9 |  74.8 |  81.2 |  40.8% |  59.0% |   0.2% | 13.7
+    aimed exact cap 16.1, wait in battle 0.7 s, T1 press at 28.5 s
+hold <= 30 s, expected-time plan             |   75.0 |   5.6 |  67.3 |  74.9 |  82.2 |  40.2% |  59.2% |   0.5% | 13.5
+    aimed exact cap 16.1, wait in battle 0.7 s, T1 press at 28.7 s
+hold <= 40 s, expected-time plan             |   74.7 |   5.7 |  66.7 |  74.8 |  81.8 |  42.0% |  57.8% |   0.2% | 13.8
+    aimed exact cap 16.1, wait in battle 0.7 s, T1 press at 28.5 s
+hold <= 60 s, expected-time plan             |   75.2 |   5.4 |  67.7 |  75.6 |  81.5 |  36.0% |  63.5% |   0.5% | 13.6
+    aimed exact cap 16.0, wait in battle 0.7 s, T1 press at 28.3 s
+hold for exact 16+ (60 s), aim 16+           |   77.6 |   5.9 |  69.2 |  78.3 |  85.5 |  41.2% |  58.8% |   0.0% | 13.4
+    aimed exact cap 16.6, wait in battle 1.4 s, T1 press at 31.2 s
+hold for exact 18+ (60 s), aim 18+           |   83.9 |  11.1 |  71.0 |  82.7 |  97.0 |  43.2% |  56.5% |   0.2% | 14.0
+    aimed exact cap 18.4, wait in battle 8.1 s, T1 press at 38.2 s
+hold for exact 20+ (60 s), aim 20+           |   99.3 |  23.7 |  75.6 |  92.0 | 137.3 |  43.5% |  56.2% |   0.2% | 14.8
+    aimed exact cap 20.0, wait in battle 20.7 s, T1 press at 54.3 s
+hold for exact 22+ (60 s), aim 22+           |  131.2 |  32.6 |  91.0 | 126.4 | 177.0 |  43.0% |  56.2% |   0.8% | 14.8
+    aimed exact cap 20.5, wait in battle 25.3 s, T1 press at 86.0 s
+no hold, aim exact 16+ in battle             |   62.7 |   5.6 |  55.2 |  63.2 |  68.8 |  36.8% |  62.5% |   0.8% | 13.1
+    aimed exact cap 16.5, wait in battle 1.2 s, T1 press at 15.9 s
+no hold, aim exact 18+ in battle             |   71.0 |  11.5 |  57.6 |  69.3 |  86.8 |  43.0% |  56.8% |   0.2% | 14.0
+    aimed exact cap 18.4, wait in battle 10.5 s, T1 press at 25.2 s
+no hold, aim exact 20+ in battle             |   92.9 |  24.6 |  64.8 |  88.6 | 128.0 |  45.8% |  53.8% |   0.5% | 14.6
+    aimed exact cap 19.7, wait in battle 33.2 s, T1 press at 47.9 s
+no hold, aim exact 22+ in battle             |   95.9 |  24.8 |  65.6 |  93.4 | 132.9 |  44.2% |  55.2% |   0.5% | 14.6
+    aimed exact cap 19.8, wait in battle 36.1 s, T1 press at 50.8 s
+=== f_s45
+# NS 300 hold max 60 s search 10.0 s spread 45 HB on dmg 2
+# strategy | mean s | sd | p10 | median | p90 | P(kill T2) | P(T3) | P(T4+) | mean T1 cap
+no hold, expected-time plan in battle        |   61.6 |   5.0 |  54.9 |  62.0 |  67.3 |  46.3% |  53.0% |   0.7% | 13.8
+    aimed exact cap 16.4, wait in battle 0.8 s, T1 press at 15.5 s
+no read: T1 Power Bounce at once (blind)     |   57.4 |   2.4 |  57.4 |  57.5 |  59.6 |   6.7% |  93.3% |   0.0% | 11.2
+    aimed exact cap 11.0, wait in battle 0.0 s, T1 press at 8.5 s
+hold <= 15 s, expected-time plan             |   61.6 |   5.0 |  54.9 |  62.0 |  67.3 |  46.3% |  53.0% |   0.7% | 13.8
+    aimed exact cap 0.0, wait in battle 0.0 s, T1 press at 0.0 s
+hold <= 20 s, expected-time plan             |   74.4 |   5.7 |  66.4 |  74.4 |  81.9 |  43.3% |  56.0% |   0.7% | 13.7
+    aimed exact cap 16.6, wait in battle 0.7 s, T1 press at 28.3 s
+hold <= 25 s, expected-time plan             |   74.0 |   5.4 |  65.9 |  74.3 |  80.5 |  47.3% |  52.7% |   0.0% | 14.1
+    aimed exact cap 16.6, wait in battle 0.7 s, T1 press at 28.3 s
+hold <= 30 s, expected-time plan             |   74.9 |   5.7 |  66.7 |  75.3 |  82.5 |  41.3% |  58.3% |   0.3% | 13.8
+    aimed exact cap 16.6, wait in battle 0.8 s, T1 press at 28.6 s
+hold <= 40 s, expected-time plan             |   74.7 |   5.8 |  66.3 |  75.1 |  82.0 |  41.7% |  58.0% |   0.3% | 13.9
+    aimed exact cap 16.6, wait in battle 0.8 s, T1 press at 28.4 s
+hold <= 60 s, expected-time plan             |   74.2 |   5.6 |  66.6 |  74.8 |  81.6 |  44.7% |  55.0% |   0.3% | 14.1
+    aimed exact cap 16.4, wait in battle 0.7 s, T1 press at 28.2 s
+hold for exact 16+ (60 s), aim 16+           |   77.2 |   6.1 |  68.8 |  77.6 |  84.8 |  44.0% |  56.0% |   0.0% | 13.6
+    aimed exact cap 16.5, wait in battle 1.4 s, T1 press at 31.0 s
+hold for exact 18+ (60 s), aim 18+           |   83.1 |  11.7 |  70.6 |  81.8 |  97.0 |  47.3% |  52.7% |   0.0% | 14.3
+    aimed exact cap 18.4, wait in battle 8.3 s, T1 press at 38.0 s
+hold for exact 20+ (60 s), aim 20+           |   98.6 |  24.0 |  75.6 |  90.9 | 138.6 |  47.3% |  52.3% |   0.3% | 15.2
+    aimed exact cap 20.1, wait in battle 20.1 s, T1 press at 54.0 s
+hold for exact 22+ (60 s), aim 22+           |  130.4 |  32.7 |  88.3 | 127.5 | 178.7 |  52.3% |  47.3% |   0.3% | 15.5
+    aimed exact cap 20.5, wait in battle 25.3 s, T1 press at 86.2 s
+no hold, aim exact 16+ in battle             |   62.4 |   5.5 |  54.9 |  63.1 |  68.6 |  38.7% |  61.0% |   0.3% | 13.4
+    aimed exact cap 16.5, wait in battle 1.2 s, T1 press at 15.8 s
+no hold, aim exact 18+ in battle             |   69.9 |  11.6 |  56.7 |  68.7 |  86.7 |  53.0% |  47.0% |   0.0% | 14.8
+    aimed exact cap 18.4, wait in battle 10.5 s, T1 press at 25.1 s
+no hold, aim exact 20+ in battle             |   93.7 |  25.0 |  63.3 |  90.9 | 128.3 |  52.3% |  47.7% |   0.0% | 15.5
+    aimed exact cap 19.7, wait in battle 34.8 s, T1 press at 49.5 s
+no hold, aim exact 22+ in battle             |   96.0 |  24.8 |  64.1 |  93.4 | 132.9 |  48.0% |  51.0% |   1.0% | 15.0
+    aimed exact cap 19.8, wait in battle 36.6 s, T1 press at 51.2 s
+=== f_hb4
+# NS 300 hold max 60 s search 10.0 s spread fit38 HB on dmg 4
+# strategy | mean s | sd | p10 | median | p90 | P(kill T2) | P(T3) | P(T4+) | mean T1 cap
+no hold, expected-time plan in battle        |   55.8 |   4.1 |  51.6 |  54.9 |  61.6 |  91.0% |   9.0% |   0.0% | 13.6
+    aimed exact cap 14.2, wait in battle 0.5 s, T1 press at 15.2 s
+no read: T1 Power Bounce at once (blind)     |   51.8 |   4.3 |  46.8 |  49.3 |  57.8 |  63.3% |  36.7% |   0.0% | 11.3
+    aimed exact cap 10.9, wait in battle 0.0 s, T1 press at 8.5 s
+hold <= 15 s, expected-time plan             |   55.8 |   4.1 |  51.6 |  54.9 |  61.6 |  91.0% |   9.0% |   0.0% | 13.6
+    aimed exact cap 0.0, wait in battle 0.0 s, T1 press at 0.0 s
+hold <= 20 s, expected-time plan             |   69.0 |   4.7 |  63.7 |  67.9 |  75.6 |  88.3% |  11.7% |   0.0% | 13.5
+    aimed exact cap 14.2, wait in battle 0.5 s, T1 press at 28.1 s
+hold <= 25 s, expected-time plan             |   69.4 |   4.7 |  64.0 |  68.3 |  76.5 |  86.0% |  14.0% |   0.0% | 13.4
+    aimed exact cap 14.0, wait in battle 0.5 s, T1 press at 28.3 s
+hold <= 30 s, expected-time plan             |   69.3 |   4.6 |  64.3 |  68.3 |  75.9 |  87.0% |  13.0% |   0.0% | 13.3
+    aimed exact cap 14.1, wait in battle 0.5 s, T1 press at 28.3 s
+hold <= 40 s, expected-time plan             |   68.9 |   4.6 |  63.7 |  68.1 |  74.7 |  89.7% |  10.3% |   0.0% | 13.3
+    aimed exact cap 14.2, wait in battle 0.5 s, T1 press at 28.3 s
+hold <= 60 s, expected-time plan             |   68.8 |   4.2 |  63.6 |  68.1 |  74.5 |  87.0% |  13.0% |   0.0% | 13.4
+    aimed exact cap 14.2, wait in battle 0.5 s, T1 press at 27.7 s
+hold for exact 16+ (60 s), aim 16+           |   73.3 |   5.5 |  66.9 |  72.1 |  80.8 |  76.3% |  23.7% |   0.0% | 13.0
+    aimed exact cap 16.6, wait in battle 1.4 s, T1 press at 31.5 s
+hold for exact 18+ (60 s), aim 18+           |   80.4 |  11.4 |  68.9 |  78.1 |  95.5 |  74.3% |  25.7% |   0.0% | 13.8
+    aimed exact cap 18.4, wait in battle 8.7 s, T1 press at 38.6 s
+hold for exact 20+ (60 s), aim 20+           |   95.0 |  23.4 |  74.2 |  87.2 | 134.5 |  79.7% |  20.3% |   0.0% | 14.8
+    aimed exact cap 20.0, wait in battle 20.1 s, T1 press at 53.9 s
+hold for exact 22+ (60 s), aim 22+           |  126.7 |  33.5 |  85.0 | 121.0 | 177.4 |  80.0% |  20.0% |   0.0% | 15.0
+    aimed exact cap 20.5, wait in battle 24.8 s, T1 press at 85.8 s
+no hold, aim exact 16+ in battle             |   57.8 |   5.4 |  52.0 |  56.7 |  65.6 |  73.0% |  27.0% |   0.0% | 12.9
+    aimed exact cap 16.5, wait in battle 1.2 s, T1 press at 15.8 s
+no hold, aim exact 18+ in battle             |   66.5 |  11.2 |  54.5 |  64.9 |  83.6 |  76.7% |  23.3% |   0.0% | 14.0
+    aimed exact cap 18.4, wait in battle 10.5 s, T1 press at 25.2 s
+no hold, aim exact 20+ in battle             |   90.8 |  25.2 |  60.0 |  86.5 | 127.3 |  74.3% |  25.7% |   0.0% | 14.6
+    aimed exact cap 19.7, wait in battle 34.5 s, T1 press at 49.2 s
+no hold, aim exact 22+ in battle             |   91.9 |  25.1 |  61.2 |  88.3 | 128.6 |  80.7% |  19.3% |   0.0% | 14.7
+    aimed exact cap 19.7, wait in battle 36.1 s, T1 press at 50.8 s
+=== f_nohb
+# NS 300 hold max 60 s search 10.0 s spread fit38 HB off dmg 2
+# strategy | mean s | sd | p10 | median | p90 | P(kill T2) | P(T3) | P(T4+) | mean T1 cap
+no hold, expected-time plan in battle        |   63.8 |   4.0 |  60.3 |  63.8 |  68.1 |   5.0% |  93.3% |   1.7% | 13.4
+    aimed exact cap 14.6, wait in battle 0.4 s, T1 press at 15.1 s
+no read: T1 Power Bounce at once (blind)     |   58.6 |   3.9 |  57.4 |  57.5 |  57.6 |   1.0% |  89.3% |   9.7% | 11.3
+    aimed exact cap 11.1, wait in battle 0.0 s, T1 press at 8.5 s
+hold <= 15 s, expected-time plan             |   63.8 |   4.0 |  60.3 |  63.8 |  68.1 |   5.0% |  93.3% |   1.7% | 13.4
+    aimed exact cap 0.0, wait in battle 0.0 s, T1 press at 0.0 s
+hold <= 20 s, expected-time plan             |   76.7 |   4.6 |  73.5 |  76.4 |  81.9 |   7.0% |  91.0% |   2.0% | 13.3
+    aimed exact cap 14.9, wait in battle 0.4 s, T1 press at 28.2 s
+hold <= 25 s, expected-time plan             |   76.6 |   5.0 |  73.5 |  75.9 |  82.9 |   8.0% |  88.3% |   3.7% | 13.1
+    aimed exact cap 14.5, wait in battle 0.4 s, T1 press at 28.0 s
+hold <= 30 s, expected-time plan             |   76.9 |   4.9 |  73.6 |  76.7 |  82.9 |   7.7% |  88.0% |   4.3% | 13.3
+    aimed exact cap 14.9, wait in battle 0.4 s, T1 press at 28.2 s
+hold <= 40 s, expected-time plan             |   76.8 |   4.6 |  73.5 |  76.7 |  81.4 |   7.3% |  90.3% |   2.3% | 13.2
+    aimed exact cap 14.5, wait in battle 0.4 s, T1 press at 28.3 s
+hold <= 60 s, expected-time plan             |   76.6 |   5.4 |  73.3 |  76.6 |  82.2 |   9.7% |  86.0% |   4.3% | 13.3
+    aimed exact cap 14.9, wait in battle 0.4 s, T1 press at 28.1 s
+hold for exact 16+ (60 s), aim 16+           |   79.9 |   6.2 |  73.4 |  79.6 |  87.5 |   9.7% |  83.3% |   7.0% | 13.2
+    aimed exact cap 16.5, wait in battle 1.3 s, T1 press at 31.0 s
+hold for exact 18+ (60 s), aim 18+           |   85.7 |  11.9 |  73.6 |  84.2 | 100.1 |  21.0% |  74.7% |   4.3% | 13.8
+    aimed exact cap 18.4, wait in battle 8.4 s, T1 press at 38.4 s
+hold for exact 20+ (60 s), aim 20+           |   98.9 |  24.2 |  75.7 |  91.5 | 141.2 |  34.3% |  59.3% |   6.3% | 14.9
+    aimed exact cap 20.0, wait in battle 19.1 s, T1 press at 52.9 s
+hold for exact 22+ (60 s), aim 22+           |  133.3 |  34.4 |  91.0 | 130.0 | 184.0 |  30.0% |  64.0% |   6.0% | 14.7
+    aimed exact cap 20.4, wait in battle 25.9 s, T1 press at 86.8 s
+no hold, aim exact 16+ in battle             |   64.9 |   6.1 |  58.2 |  64.4 |  72.1 |   9.3% |  82.0% |   8.7% | 13.3
+    aimed exact cap 16.5, wait in battle 1.2 s, T1 press at 15.8 s
+no hold, aim exact 18+ in battle             |   73.2 |  12.8 |  58.1 |  70.9 |  91.8 |  20.0% |  71.0% |   9.0% | 13.9
+    aimed exact cap 18.4, wait in battle 10.5 s, T1 press at 25.2 s
+no hold, aim exact 20+ in battle             |   95.3 |  25.1 |  65.9 |  91.4 | 132.9 |  29.7% |  65.7% |   4.7% | 14.7
+    aimed exact cap 19.7, wait in battle 34.4 s, T1 press at 49.0 s
+no hold, aim exact 22+ in battle             |   96.4 |  26.2 |  64.1 |  93.0 | 133.4 |  34.3% |  59.3% |   6.3% | 15.3
+    aimed exact cap 19.7, wait in battle 35.7 s, T1 press at 50.4 s
+=== f_search5
+# NS 300 hold max 60 s search 5.0 s spread fit38 HB on dmg 2
+# strategy | mean s | sd | p10 | median | p90 | P(kill T2) | P(T3) | P(T4+) | mean T1 cap
+no hold, expected-time plan in battle        |   61.8 |   5.0 |  54.9 |  62.1 |  68.0 |  42.3% |  57.0% |   0.7% | 13.5
+    aimed exact cap 15.9, wait in battle 0.7 s, T1 press at 15.4 s
+no read: T1 Power Bounce at once (blind)     |   57.4 |   2.5 |  57.4 |  57.5 |  59.6 |   7.7% |  92.3% |   0.0% | 11.2
+    aimed exact cap 11.0, wait in battle 0.0 s, T1 press at 8.5 s
+hold <= 15 s, expected-time plan             |   67.7 |   7.4 |  57.3 |  67.1 |  77.7 |  42.3% |  57.0% |   0.7% | 13.7
+    aimed exact cap 8.9, wait in battle 0.4 s, T1 press at 14.5 s
+hold <= 20 s, expected-time plan             |   73.1 |   5.6 |  65.5 |  73.5 |  80.3 |  44.0% |  55.7% |   0.3% | 13.6
+    aimed exact cap 16.1, wait in battle 0.7 s, T1 press at 26.9 s
+hold <= 25 s, expected-time plan             |   73.8 |   5.3 |  66.6 |  74.0 |  80.4 |  35.7% |  64.3% |   0.0% | 13.7
+    aimed exact cap 16.2, wait in battle 0.8 s, T1 press at 27.1 s
+hold <= 30 s, expected-time plan             |   73.3 |   5.8 |  65.2 |  73.7 |  80.6 |  40.0% |  59.7% |   0.3% | 13.6
+    aimed exact cap 16.1, wait in battle 0.7 s, T1 press at 27.1 s
+hold <= 40 s, expected-time plan             |   74.0 |   5.8 |  65.3 |  74.3 |  81.2 |  36.3% |  63.3% |   0.3% | 13.6
+    aimed exact cap 16.2, wait in battle 0.7 s, T1 press at 27.2 s
+hold <= 60 s, expected-time plan             |   73.3 |   5.6 |  65.5 |  73.8 |  79.8 |  41.3% |  58.3% |   0.3% | 13.8
+    aimed exact cap 16.2, wait in battle 0.7 s, T1 press at 27.0 s
+hold for exact 16+ (60 s), aim 16+           |   76.7 |   5.9 |  68.1 |  77.4 |  83.7 |  37.3% |  62.3% |   0.3% | 13.1
+    aimed exact cap 16.5, wait in battle 1.4 s, T1 press at 29.9 s
+hold for exact 18+ (60 s), aim 18+           |   82.8 |  11.3 |  70.3 |  81.1 |  96.7 |  41.0% |  58.7% |   0.3% | 13.8
+    aimed exact cap 18.4, wait in battle 8.1 s, T1 press at 36.9 s
+hold for exact 20+ (60 s), aim 20+           |   96.8 |  23.5 |  73.7 |  90.1 | 135.9 |  42.3% |  57.3% |   0.3% | 14.7
+    aimed exact cap 20.0, wait in battle 19.3 s, T1 press at 51.7 s
+hold for exact 22+ (60 s), aim 22+           |  129.0 |  34.0 |  87.5 | 125.7 | 183.6 |  45.3% |  53.7% |   1.0% | 14.9
+    aimed exact cap 20.5, wait in battle 23.5 s, T1 press at 84.1 s
+no hold, aim exact 16+ in battle             |   62.8 |   5.5 |  55.9 |  63.1 |  69.5 |  36.3% |  63.0% |   0.7% | 13.1
+    aimed exact cap 16.5, wait in battle 1.2 s, T1 press at 15.9 s
+no hold, aim exact 18+ in battle             |   70.5 |  11.1 |  57.1 |  68.8 |  86.7 |  43.3% |  56.7% |   0.0% | 14.0
+    aimed exact cap 18.4, wait in battle 10.1 s, T1 press at 24.7 s
+no hold, aim exact 20+ in battle             |   94.3 |  25.2 |  63.0 |  90.1 | 130.2 |  45.0% |  55.0% |   0.0% | 14.6
+    aimed exact cap 19.7, wait in battle 34.6 s, T1 press at 49.3 s
+no hold, aim exact 22+ in battle             |   96.7 |  25.4 |  65.6 |  95.1 | 134.0 |  45.3% |  54.0% |   0.7% | 14.6
+    aimed exact cap 19.8, wait in battle 37.0 s, T1 press at 51.7 s
+=== f_oracle
+# NS 300 hold max 20 s search 10.0 s spread fit38 HB on dmg 2
+# strategy | mean s | sd | p10 | median | p90 | P(kill T2) | P(T3) | P(T4+) | mean T1 cap
+no hold, expected-time plan in battle        |   55.7 |   4.4 |  49.0 |  57.7 |  60.2 |  38.7% |  61.0% |   0.3% | 13.7
+    aimed exact cap 15.9, wait in battle 0.7 s, T1 press at 9.1 s
+no read: T1 Power Bounce at once (blind)     |   57.3 |   2.6 |  57.4 |  57.5 |  59.6 |   9.7% |  90.3% |   0.0% | 11.4
+    aimed exact cap 11.0, wait in battle 0.0 s, T1 press at 8.5 s
+hold <= 15 s, expected-time plan             |   55.7 |   4.4 |  49.0 |  57.7 |  60.2 |  38.7% |  61.0% |   0.3% | 13.7
+    aimed exact cap 0.0, wait in battle 0.0 s, T1 press at 0.0 s
+hold <= 20 s, expected-time plan             |   71.0 |   4.4 |  64.9 |  73.5 |  75.8 |  45.0% |  55.0% |   0.0% | 13.9
+    aimed exact cap 16.3, wait in battle 0.7 s, T1 press at 25.3 s
+hold <= 25 s, expected-time plan             |   71.6 |   4.4 |  64.9 |  73.6 |  76.3 |  40.7% |  59.0% |   0.3% | 13.6
+    aimed exact cap 16.2, wait in battle 0.7 s, T1 press at 25.4 s
+hold <= 30 s, expected-time plan             |   71.6 |   4.3 |  65.1 |  73.6 |  76.1 |  41.3% |  58.7% |   0.0% | 13.6
+    aimed exact cap 16.4, wait in battle 0.7 s, T1 press at 25.3 s
+hold <= 40 s, expected-time plan             |   71.9 |   4.4 |  65.1 |  73.7 |  76.5 |  38.7% |  61.0% |   0.3% | 13.8
+    aimed exact cap 16.3, wait in battle 0.7 s, T1 press at 25.4 s
+hold <= 60 s, expected-time plan             |   71.4 |   4.6 |  64.9 |  73.7 |  76.4 |  42.3% |  57.3% |   0.3% | 14.2
+    aimed exact cap 16.3, wait in battle 0.6 s, T1 press at 25.3 s
+hold for exact 16+ (60 s), aim 16+           |   72.3 |   4.7 |  65.2 |  73.8 |  77.7 |  38.7% |  61.3% |   0.0% | 13.4
+    aimed exact cap 16.6, wait in battle 1.3 s, T1 press at 25.8 s
+hold for exact 18+ (60 s), aim 18+           |   79.2 |  11.8 |  67.6 |  77.3 |  93.8 |  41.3% |  58.0% |   0.7% | 13.8
+    aimed exact cap 18.4, wait in battle 8.7 s, T1 press at 33.3 s
+hold for exact 20+ (60 s), aim 20+           |   97.2 |  25.9 |  70.8 |  87.7 | 142.0 |  43.3% |  55.7% |   1.0% | 14.7
+    aimed exact cap 19.9, wait in battle 25.5 s, T1 press at 52.1 s
+hold for exact 22+ (60 s), aim 22+           |  106.4 |  26.8 |  77.5 | 104.1 | 148.9 |  41.3% |  58.7% |   0.0% | 14.2
+    aimed exact cap 19.7, wait in battle 33.1 s, T1 press at 61.2 s
+no hold, aim exact 16+ in battle             |   56.5 |   4.6 |  49.3 |  57.9 |  61.2 |  36.3% |  63.3% |   0.3% | 13.2
+    aimed exact cap 16.5, wait in battle 1.3 s, T1 press at 9.8 s
+no hold, aim exact 18+ in battle             |   63.8 |  10.9 |  51.1 |  62.2 |  78.2 |  44.3% |  55.3% |   0.3% | 14.1
+    aimed exact cap 18.4, wait in battle 9.8 s, T1 press at 18.3 s
+no hold, aim exact 20+ in battle             |   87.4 |  25.7 |  57.6 |  82.8 | 124.8 |  48.3% |  51.0% |   0.7% | 14.9
+    aimed exact cap 19.7, wait in battle 34.1 s, T1 press at 42.6 s
+no hold, aim exact 22+ in battle             |   90.0 |  25.6 |  59.1 |  85.8 | 127.3 |  45.0% |  54.3% |   0.7% | 14.7
+    aimed exact cap 19.7, wait in battle 36.5 s, T1 press at 45.0 s
+=== f_perfect
+# NS 300 hold max 60 s search 10.0 s spread perfect HB on dmg 2
+# strategy | mean s | sd | p10 | median | p90 | P(kill T2) | P(T3) | P(T4+) | mean T1 cap
+no hold, expected-time plan in battle        |   58.2 |   4.5 |  53.3 |  57.4 |  64.9 |  89.0% |  11.0% |   0.0% | 17.1
+    aimed exact cap 17.1, wait in battle 1.3 s, T1 press at 16.0 s
+no read: T1 Power Bounce at once (blind)     |   57.3 |   2.5 |  57.5 |  57.5 |  59.6 |   8.7% |  91.3% |   0.0% | 11.0
+    aimed exact cap 11.0, wait in battle 0.0 s, T1 press at 8.5 s
+hold <= 15 s, expected-time plan             |   58.2 |   4.5 |  53.3 |  57.4 |  64.9 |  89.0% |  11.0% |   0.0% | 17.1
+    aimed exact cap 0.0, wait in battle 0.0 s, T1 press at 0.0 s
+hold <= 20 s, expected-time plan             |   68.9 |   4.0 |  65.0 |  68.2 |  74.5 |  95.0% |   5.0% |   0.0% | 18.1
+    aimed exact cap 18.1, wait in battle 1.0 s, T1 press at 28.2 s
+hold <= 25 s, expected-time plan             |   69.0 |   4.1 |  65.1 |  68.2 |  75.0 |  95.0% |   5.0% |   0.0% | 18.1
+    aimed exact cap 18.1, wait in battle 1.0 s, T1 press at 28.2 s
+hold <= 30 s, expected-time plan             |   68.7 |   3.8 |  64.9 |  68.1 |  74.2 |  93.7% |   6.3% |   0.0% | 18.1
+    aimed exact cap 18.1, wait in battle 0.9 s, T1 press at 27.9 s
+hold <= 40 s, expected-time plan             |   68.7 |   3.7 |  65.1 |  67.9 |  73.0 |  96.3% |   3.7% |   0.0% | 18.1
+    aimed exact cap 18.1, wait in battle 1.0 s, T1 press at 28.1 s
+hold <= 60 s, expected-time plan             |   69.2 |   3.9 |  65.1 |  68.2 |  75.1 |  93.3% |   6.7% |   0.0% | 18.1
+    aimed exact cap 18.1, wait in battle 1.0 s, T1 press at 28.2 s
+hold for exact 16+ (60 s), aim 16+           |   73.9 |   5.7 |  67.1 |  73.2 |  82.3 |  83.0% |  17.0% |   0.0% | 16.6
+    aimed exact cap 16.6, wait in battle 1.3 s, T1 press at 30.9 s
+hold for exact 18+ (60 s), aim 18+           |   74.5 |   5.2 |  68.3 |  73.8 |  81.6 |  98.3% |   1.7% |   0.0% | 18.4
+    aimed exact cap 18.4, wait in battle 4.4 s, T1 press at 34.1 s
+hold for exact 20+ (60 s), aim 20+           |   78.3 |   6.4 |  70.9 |  77.8 |  86.6 | 100.0% |   0.0% |   0.0% | 20.4
+    aimed exact cap 20.4, wait in battle 5.7 s, T1 press at 39.8 s
+hold for exact 22+ (60 s), aim 22+           |  118.7 |  34.0 |  80.5 | 114.1 | 172.4 |  99.0% |   1.0% |   0.0% | 21.1
+    aimed exact cap 21.1, wait in battle 18.9 s, T1 press at 80.3 s
+no hold, aim exact 16+ in battle             |   58.6 |   5.0 |  52.9 |  57.6 |  67.0 |  85.3% |  14.7% |   0.0% | 16.5
+    aimed exact cap 16.5, wait in battle 1.2 s, T1 press at 15.8 s
+no hold, aim exact 18+ in battle             |   65.4 |  10.5 |  55.1 |  62.9 |  80.3 |  99.3% |   0.7% |   0.0% | 18.3
+    aimed exact cap 18.3, wait in battle 10.3 s, T1 press at 25.1 s
+no hold, aim exact 20+ in battle             |   88.4 |  24.6 |  58.2 |  84.0 | 124.2 |  97.0% |   3.0% |   0.0% | 19.7
+    aimed exact cap 19.7, wait in battle 34.6 s, T1 press at 49.2 s
+no hold, aim exact 22+ in battle             |   90.3 |  25.0 |  59.2 |  87.1 | 127.0 |  97.7% |   2.3% |   0.0% | 19.8
+    aimed exact cap 19.8, wait in battle 36.6 s, T1 press at 51.2 s
+=== pol (blsim pol 2000 1)
+after a Power Bounce that did c with h HP before it (pb Power Bounces left after it): partner choice, expected s to the kill from the last hit
+h 30 pbLeft 2: 8:43.3 9:41.6 10:40.1 11:38.8 12:37.6 13:36.3 14:HB 34.5 15:HB 31.8 16:HB 28.9 17:HB 26.3 18:HB 24.2 19:22.5 20:20.4 21:19.1 22:18.0
+h 29 pbLeft 2: 8:41.6 9:40.1 10:38.8 11:37.6 12:36.3 13:HB 34.5 14:HB 31.8 15:HB 28.9 16:HB 26.3 17:HB 24.2 18:22.5 19:20.4 20:19.1 21:18.0 22:17.1
+h 28 pbLeft 2: 8:40.1 9:38.8 10:37.6 11:36.3 12:HB 34.5 13:HB 31.8 14:HB 28.9 15:HB 26.3 16:HB 24.2 17:22.5 18:20.4 19:19.1 20:18.0 21:17.1 22:16.3
+h 27 pbLeft 2: 8:38.8 9:37.6 10:36.3 11:HB 34.5 12:HB 31.8 13:HB 28.9 14:HB 26.3 15:HB 24.2 16:22.5 17:20.4 18:19.1 19:18.0 20:17.1 21:16.3 22:15.4
+h 26 pbLeft 2: 8:37.6 9:36.3 10:HB 34.5 11:HB 31.8 12:HB 28.9 13:HB 26.3 14:HB 24.2 15:22.5 16:20.4 17:19.1 18:18.0 19:17.1 20:16.3 21:15.4 22:14.5
+h 25 pbLeft 2: 8:36.3 9:HB 34.5 10:HB 31.8 11:HB 28.9 12:HB 26.3 13:HB 24.2 14:22.5 15:20.4 16:19.1 17:18.0 18:17.1 19:16.3 20:15.4 21:14.5 22:13.7
+h 24 pbLeft 2: 8:HB 34.5 9:HB 31.8 10:HB 28.9 11:HB 26.3 12:HB 24.2 13:22.5 14:20.4 15:19.1 16:18.0 17:17.1 18:16.3 19:15.4 20:14.5 21:13.7 22:HB 5.1
+h 23 pbLeft 2: 8:HB 31.8 9:HB 28.9 10:HB 26.3 11:HB 24.2 12:22.5 13:20.4 14:19.1 15:18.0 16:17.1 17:16.3 18:15.4 19:14.5 20:13.7 21:HB 5.1 22:HB 4.3
+h 22 pbLeft 2: 8:HB 28.9 9:HB 26.3 10:HB 24.2 11:22.5 12:20.4 13:19.1 14:18.0 15:17.1 16:16.3 17:15.4 18:14.5 19:13.7 20:HB 5.1 21:HB 4.3
+h 21 pbLeft 2: 8:HB 26.3 9:HB 24.2 10:22.5 11:20.4 12:19.1 13:18.0 14:17.1 15:16.3 16:15.4 17:14.5 18:13.7 19:HB 5.1 20:HB 4.3
+h 20 pbLeft 2: 8:HB 24.2 9:22.5 10:20.4 11:19.1 12:18.0 13:17.1 14:16.3 15:15.4 16:14.5 17:13.7 18:HB 5.1 19:HB 4.3
+h 19 pbLeft 2: 8:22.5 9:20.4 10:19.1 11:18.0 12:17.1 13:16.3 14:15.4 15:14.5 16:13.7 17:HB 5.1 18:HB 4.3
+h 18 pbLeft 2: 8:20.4 9:19.1 10:18.0 11:17.1 12:16.3 13:15.4 14:14.5 15:13.7 16:HB 5.1 17:HB 4.3
+h 17 pbLeft 2: 8:19.1 9:18.0 10:17.1 11:16.3 12:15.4 13:14.5 14:13.7 15:HB 5.1 16:HB 4.3
+h 16 pbLeft 2: 8:18.0 9:17.1 10:16.3 11:15.4 12:14.5 13:13.7 14:HB 5.1 15:HB 4.3
+h 15 pbLeft 2: 8:17.1 9:16.3 10:15.4 11:14.5 12:13.7 13:HB 5.1 14:HB 4.3
+h 14 pbLeft 2: 8:16.3 9:15.4 10:14.5 11:13.7 12:HB 5.1 13:HB 4.3
+h 13 pbLeft 2: 8:15.4 9:14.5 10:13.7 11:HB 5.1 12:HB 4.3
+h 12 pbLeft 2: 8:14.5 9:13.7 10:HB 5.1 11:HB 4.3
+h 11 pbLeft 2: 8:13.7 9:HB 5.1 10:HB 4.3
+h 10 pbLeft 2: 8:HB 5.1 9:HB 4.3
+h  9 pbLeft 2: 8:HB 4.3
+h 30 pbLeft 1: 8:HB 60.3 9:HB 56.4 10:HB 52.4 11:HB 48.7 12:HB 44.6 13:HB 40.7 14:HB 36.8 15:HB 33.2 16:HB 29.5 17:HB 26.5 18:HB 24.2 19:22.7 20:20.4 21:19.1 22:18.0
+h 29 pbLeft 1: 8:HB 56.4 9:HB 52.4 10:HB 48.7 11:HB 44.6 12:HB 40.7 13:HB 36.8 14:HB 33.2 15:HB 29.5 16:HB 26.5 17:HB 24.2 18:22.7 19:20.4 20:19.1 21:18.0 22:17.1
+h 28 pbLeft 1: 8:HB 52.4 9:HB 48.7 10:HB 44.6 11:HB 40.7 12:HB 36.8 13:HB 33.2 14:HB 29.5 15:HB 26.5 16:HB 24.2 17:22.7 18:20.4 19:19.1 20:18.0 21:17.1 22:16.3
+h 27 pbLeft 1: 8:HB 48.7 9:HB 44.6 10:HB 40.7 11:HB 36.8 12:HB 33.2 13:HB 29.5 14:HB 26.5 15:HB 24.2 16:22.7 17:20.4 18:19.1 19:18.0 20:17.1 21:16.3 22:15.4
+h 26 pbLeft 1: 8:HB 44.6 9:HB 40.7 10:HB 36.8 11:HB 33.2 12:HB 29.5 13:HB 26.5 14:HB 24.2 15:22.7 16:20.4 17:19.1 18:18.0 19:17.1 20:16.3 21:15.4 22:14.5
+h 25 pbLeft 1: 8:HB 40.7 9:HB 36.8 10:HB 33.2 11:HB 29.5 12:HB 26.5 13:HB 24.2 14:22.7 15:20.4 16:19.1 17:18.0 18:17.1 19:16.3 20:15.4 21:14.5 22:13.7
+h 24 pbLeft 1: 8:HB 36.8 9:HB 33.2 10:HB 29.5 11:HB 26.5 12:HB 24.2 13:22.7 14:20.4 15:19.1 16:18.0 17:17.1 18:16.3 19:15.4 20:14.5 21:13.7 22:HB 5.1
+h 23 pbLeft 1: 8:HB 33.2 9:HB 29.5 10:HB 26.5 11:HB 24.2 12:22.7 13:20.4 14:19.1 15:18.0 16:17.1 17:16.3 18:15.4 19:14.5 20:13.7 21:HB 5.1 22:HB 4.3
+h 22 pbLeft 1: 8:HB 29.5 9:HB 26.5 10:HB 24.2 11:22.7 12:20.4 13:19.1 14:18.0 15:17.1 16:16.3 17:15.4 18:14.5 19:13.7 20:HB 5.1 21:HB 4.3
+h 21 pbLeft 1: 8:HB 26.5 9:HB 24.2 10:22.7 11:20.4 12:19.1 13:18.0 14:17.1 15:16.3 16:15.4 17:14.5 18:13.7 19:HB 5.1 20:HB 4.3
+h 20 pbLeft 1: 8:HB 24.2 9:22.7 10:20.4 11:19.1 12:18.0 13:17.1 14:16.3 15:15.4 16:14.5 17:13.7 18:HB 5.1 19:HB 4.3
+h 19 pbLeft 1: 8:22.7 9:20.4 10:19.1 11:18.0 12:17.1 13:16.3 14:15.4 15:14.5 16:13.7 17:HB 5.1 18:HB 4.3
+h 18 pbLeft 1: 8:20.4 9:19.1 10:18.0 11:17.1 12:16.3 13:15.4 14:14.5 15:13.7 16:HB 5.1 17:HB 4.3
+h 17 pbLeft 1: 8:19.1 9:18.0 10:17.1 11:16.3 12:15.4 13:14.5 14:13.7 15:HB 5.1 16:HB 4.3
+h 16 pbLeft 1: 8:18.0 9:17.1 10:16.3 11:15.4 12:14.5 13:13.7 14:HB 5.1 15:HB 4.3
+h 15 pbLeft 1: 8:17.1 9:16.3 10:15.4 11:14.5 12:13.7 13:HB 5.1 14:HB 4.3
+h 14 pbLeft 1: 8:16.3 9:15.4 10:14.5 11:13.7 12:HB 5.1 13:HB 4.3
+h 13 pbLeft 1: 8:15.4 9:14.5 10:13.7 11:HB 5.1 12:HB 4.3
+h 12 pbLeft 1: 8:14.5 9:13.7 10:HB 5.1 11:HB 4.3
+h 11 pbLeft 1: 8:13.7 9:HB 5.1 10:HB 4.3
+h 10 pbLeft 1: 8:HB 5.1 9:HB 4.3
+h  9 pbLeft 1: 8:HB 4.3
+turn-2+ menu, need h, pb left: action, expected s
+h  1 pb 2: Headbonk first (Z) 2.8
+h  2 pb 2: Headbonk first (Z) 3.7
+h  3 pb 2: PB at once 4.7
+h  4 pb 2: PB at once 5.5
+h  5 pb 2: PB at once 6.4
+h  6 pb 2: PB at once 7.3
+h  7 pb 2: PB at once 8.1
+h  8 pb 2: PB at once 9.0
+h  9 pb 2: PB at once 10.1
+h 10 pb 2: PB at once 11.4
+h 11 pb 2: PB at once 13.5
+h 12 pb 2: PB at once 16.1
+h 13 pb 2: PB at once 19.0
+h 14 pb 2: PB at once 21.7
+h 15 pb 2: PB at once 24.1
+h 16 pb 2: PB at once 25.9
+h 17 pb 2: PB at once 27.3
+h 18 pb 2: PB at once 28.6
+h 19 pb 2: PB at once 29.8
+h 20 pb 2: PB at once 31.1
+h 21 pb 2: PB at once 32.6
+h 22 pb 2: PB at once 34.3
+h 23 pb 2: PB at once 36.4
+h 24 pb 2: PB at once 38.8
+h 25 pb 2: PB at once 41.6
+h 26 pb 2: PB at once 44.8
+h 27 pb 2: PB at once 48.3
+h 28 pb 2: PB at once 51.9
+h 29 pb 2: PB at once 55.7
+h 30 pb 2: PB at once 59.6
+h  1 pb 1: Headbonk first (Z) 2.8
+h  2 pb 1: Headbonk first (Z) 3.7
+h  3 pb 1: PB at once 4.7
+h  4 pb 1: PB at once 5.5
+h  5 pb 1: PB at once 6.4
+h  6 pb 1: PB at once 7.3
+h  7 pb 1: PB at once 8.1
+h  8 pb 1: PB at once 9.0
+h  9 pb 1: PB at once 10.1
+h 10 pb 1: PB at once 11.4
+h 11 pb 1: PB at once 13.7
+h 12 pb 1: PB at once 16.7
+h 13 pb 1: PB at once 20.4
+h 14 pb 1: PB at once 24.0
+h 15 pb 1: PB at once 27.9
+h 16 pb 1: PB at once 31.8
+h 17 pb 1: PB at once 35.9
+h 18 pb 1: PB at once 39.6
+h 19 pb 1: PB at once 43.6
+h 20 pb 1: PB at once 47.5
+h 21 pb 1: PB at once 51.6
+h 22 pb 1: PB at once 55.3
+h 23 pb 1: PB at once 59.3
+h 24 pb 1: PB at once 63.2
+h 25 pb 1: PB at once 67.3
+h 26 pb 1: PB at once 71.0
+h 27 pb 1: PB at once 75.0
+h 28 pb 1: PB at once 78.9
+h 29 pb 1: PB at once 83.0
+h 30 pb 1: PB at once 86.7

@@ -216,6 +216,7 @@
   function plan(t) {
     const L = X.lock, last = L.rows[L.rows.length - 1], w = BM.worldReady(X.world || []);
     X.worldMsg = w ? 'coin and drips known' : worldMsg();
+    if (G.BLPLAN && G.BLPLAN.noHold && G.BLPLAN.noHold()) { X.plan = null; return; }     // v24: the Blooper plan does not hold the message (bl_plan.js)
     if (!w) return;
     const now = last.row, rate = RATE();
     if (X.plan && !X.plan.stale && (X.plan.none ? now - X.plan.made < 300 : X.plan.A > now - 30)) { beep(t); return; }     // (a passed release: no new plan for 1 s - the closing box comes)
@@ -320,7 +321,9 @@
   G.hcxStatus = function () {
     const s = oStatus ? oStatus.apply(this, arguments) : ''; if (boss() !== 'blooper' || !X.on) return s;
     let m;
-    if (X.st === 'off' && !X.msg) m = 'Message: not visible. Walk into Blooper and <b>hold his message</b> (do not press A): the page reads its shake.';
+    const noHold = !!(G.BLPLAN && G.BLPLAN.noHold && G.BLPLAN.noHold());     // v24: the Blooper plan (bl_plan.js) releases at once
+    if (noHold && (X.st === 'off' || X.st === 'reading' || X.st === 'locked')) m = 'Message: <b>press A at once</b> (Blooper plan: holding costs more than it saves). ' + (X.st === 'off' ? '' : X.msg);
+    else if (X.st === 'off' && !X.msg) m = 'Message: not visible. Walk into Blooper and <b>hold his message</b> (do not press A): the page reads its shake.';
     else if (X.st === 'locked') { const Pl = X.plan, last = X.lock.rows[X.lock.rows.length - 1], rate = RATE();
       m = X.msg + ' Tracking row ' + last.row + ' · ' + (X.worldMsg || worldMsg()) + '.';
       if (Pl && !Pl.none) m += ' <b>Hold… release (A) on row ' + Pl.A + ' in ' + Math.max(0, (Pl.A - last.row) * rate / 1000).toFixed(1) + ' s for ' + Pl.K + '+</b> (in battle: mash A through the intro text, then the Power Bounce plan).';

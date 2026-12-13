@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v20'`; v19, v18, v17 and v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v24'`; v23 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1163,3 +1163,74 @@ follows (`hcHpRead`, `hcAtkBonus`). The plan line says it: "Plan assumes first h
 
 Tests: `test_high_caps_hc23.js`; boots / caps / hc22 / hc221 updated for the first-hit rule and the header.
 Not verified on console: the turn following (no route-mode run yet), the HUD read under another capture layout.
+
+## v24: the Blooper plan - the mathematically fastest kill (the runner: "we should do what is mathematically best for blooper")
+
+**Question.** From Blooper's intro message to the kill, on the runner's route (Normal Boots Power Bounce at 1 damage a hit, no Super
+Charge, no Power Rush, Goombario, Blooper 30 HP / defence 0 / 3 damage a hit on Mario), what minimises the expected time? The runner's
+idea: hold the message for a 22 on T1, then 8 on T2.
+
+**Answer: don't hold, don't wait. Release the message at once, mash the intro text, Power Bounce at once on every turn; Goombario
+Do Nothing except where a Headbonk saves a turn.** Expected **57.5 s** (sd 2.4 s) from the message to the kill; the kill comes on T2
+7%, **T3 93%**, T4 under 1%. The runner's "hold for 22" averages **131 s** (sd 33 s). Every plan that reads the seed first is slower:
+
+| Strategy (400 random fights, fitted press spread 7/23/38/27/5%) | mean s | sd | p10 / median / p90 | kill T2 / T3 / T4+ | T1 cap |
+|---|---|---|---|---|---|
+| **No hold, Power Bounce at once every turn (the plan)** | **57.5** | 2.4 | 57.4 / 57.5 / 59.6 | 7 / 93 / 0% | 11.1 |
+| No hold, the seed carried to battle, best expected-time frame after the 2-shine confirm | 61.9 | 5.1 | 54.8 / 62.4 / 68.0 | 42 / 58 / 0.5% | 13.5 |
+| No hold, aim the soonest exact 16+ | 62.7 | 5.6 | 55.2 / 63.2 / 68.8 | 37 / 63 / 1% | 13.1 |
+| No hold, aim 18+ | 71.0 | 11.5 | 57.6 / 69.3 / 86.8 | 43 / 57 / 0% | 14.0 |
+| Hold (planned release, expected-time objective), budget 20 / 30 / 60 s | 74.9 / 75.0 / 75.2 | 5.5 | ~68 / 75 / 82 | ~41 / 59 / 0.3% | 13.7 |
+| Hold for an exact 16+ / 18+ / 20+ (the v22 hold planner, 60 s budget) | 77.6 / 83.9 / 99.3 | 6-24 | | ~43 / 57% | 13-15 |
+| **Hold for an exact 22+ (the runner's idea)**, T2 then optimal | **131.2** | 32.6 | 91 / 126 / 177 | 43 / 56 / 1% | 14.8 |
+| No hold, aim 20+ / 22+ in battle | 92.9 / 95.9 | 25 | | ~45 / 55% | 14.6 |
+
+Variants (same fights, `blooper_plan/results.txt`): press spread 45% on time - plan 57.4, best read-first 61.6; a Super rank
+Headbonk (4 damage) - plan 51.8 s (T2 kill 63%), read-first 55.8; no Headbonk - plan 58.6; the seed search 5 s instead of 10 s -
+holds still 67.7+; **a perfect press** - read-first 58.2 vs the plan 57.3; **an oracle** (the exact state known the moment the menu
+opens, no confirm) - 55.7 vs 57.3: the most any read could ever buy here is ~1.6 s. If the plain Charge badge is equipped, T1 Charge
+costs ~13.6 s (menu, 154-frame animation, partner, Blooper's turn) and saves 3 bounces (~2.6 s): ~8 s slower. Items (Thunder Rage 5,
+Fire Flower, POW Block 2, Snowman Doll) replace a Power Bounce that does 8+: never better, except Thunder Rage at exactly 5 HP (~0.4 s).
+
+**Why.** (1) A Power Bounce gives 8+ on every frame (the first six chances are >= 100%), mean 11.3: three of them kill 30 HP almost
+always, so the fight is three turns unless a T1 cap is 19-20+. (2) An extra turn costs only ~11-12 s (last hit -> partner menu 50
+frames, Do Nothing 41, Blooper's turn 177-181, Mario's menu 35, first-hit lead). (3) The total bounce time is fixed (30 bounces x 26
+frames, whatever the split). (4) Every planned frame needs the read first - the hold planner needs the seed search and the coin and 4
+drips seen (~11 s) plus the 4.8 s release lead (no release before ~16 s), the battle confirm 2 coin shines (~6 s after the menu), a
+turn-2 re-find 3 shines (~10 s) - and the runner's release and press each land the exact frame only ~38%, so a planned 22 lands about
+1 time in 7 (release x press) and a miss falls back to an ordinary count. A 2-turn kill saves one turn (~11 s) but costs more than
+that in waiting, on average, at every hold length 0-60 s and every T1 aim 16-22.
+
+**Model** (`blooper_plan/blsim.c`; ported from the repo's models and checked against them with `blsim chk`: 400 / 400 bounces vs
+`blmodel.js`, 200 / 200 battle states and `textSafe` vs `bl_msg.js`): random message states (seed, coin phase, 4 drip timers); every
+release row 0-60 s and its 3 load phases (`msgRun`, the battle after the mashed intro); the battle's coin and the 2-shine confirm; the
+bounce for every press frame (kill at 30); the press error drawn from the spread (release and target A both). Turns 2+ by a dynamic
+programme over (HP left, Power Bounces left, Goombario's turn used): blind press / wait for the re-find and plan / Goombario first; FP
+for 3 Power Bounces (10 FP), Jump + Headbonk after. Turn timings measured in the emulator (`blooper_plan/tm.py`, 10 + 10 random seeds,
+`turn_timing.json`; JP, Goombario Normal rank, the action commands landed): target A -> hit k at 54 + 26 (k - 1) frames (A at 52 + 26k
+keeps the chain), last hit -> partner menu 50, Headbonk 131 frames to Blooper's turn (2 damage; its command is A at +51..54), Do
+Nothing 11, Blooper's turn 177 / 181 (Spin Drop / Ink Blast, 50/50 on `RandInt(100) < 50`, 3 damage each), release -> first menu
+215 frames (ff_map). Human menu times assumed: Mario's menu -> target A 35 frames, partner menu 24 (Headbonk) / 30 (Do Nothing).
+**Not on console:** the turn timings are emulator frames; the menu times are guesses (they shift every strategy alike).
+
+**Goombario** (Normal rank Headbonk = 1 + 1 with the command; `blsim pol`): after a T1 bounce of 14-18 Headbonk (it brings T2's need
+into one Power Bounce's reach), otherwise Do Nothing (a Headbonk costs ~4 s); on a later turn Headbonk when it kills (1-2 HP left, also
+first with Z on a Mario menu at 1-2 HP).
+
+**In the page (`bl_plan.js`, "Blooper plan (fastest kill)" in the live row, on by default for Blooper):**
+- The status leads with the plan's line: T1 "don't hold the message - press A at once, mash the text, Power Bounce at once"; after a
+  bounce "T1 bounce: 10 -> Blooper 20 HP. Goombario: Do Nothing" (or Headbonk / "Headbonk - it kills"); then "T2 · Blooper 20 HP:
+  Power Bounce at once - kills now under 1%", "T3 · 7 HP: kills on any frame", with the expected time left.
+- **HP tracking without a lock:** the coin's hide after Mario's bounce gives the count: hidden ms / frame = 73 + 26 (c - 1) (12-09
+  console: 10233 ms = 10 hits, 12867 ms = 13, residuals 0.03 / 0.00); a hide of 2.5-6 s is Goombario's Headbonk, a short one Do
+  Nothing (Blooper's attack keeps the coin in view). A press read (a planned press on a lock) takes over when the hide sits between
+  two counts. One-tap corrections: "Last bounce was 8 ... 22", "Goombario did 0 / 1 / 2", "New fight (30 HP)"; HP and Power Bounces
+  left are worked out again from the fight's record. Enemy HP left follows. A new message read starts a new fight.
+- **With a lock** (one that happens to be there before the press), Route test's Blooper plan picks the frame with the least expected
+  time to the kill under the press spread (the wait counts; e.g. a kill frame 4 frames on is worth it, one 20 s on is not) and beeps it.
+- **No hold:** the message read keeps reading but `bl_msg_live.js` makes no release plan and says "press A at once" (`BLPLAN.noHold()`).
+  Untick the plan to get v22's hold planner back. Max mode, if picked, still beeps the highest cap (the line says so).
+- Logs: `blPlanCfg`, `blPlanFight`, `blPlanHide` (every hide with its ms: calibrates the Headbonk window on the first console run),
+  `blPlanBounce`, `blPlanPartner`, `blPlanFix`, `blPlanPick`.
+Tests: `test_high_caps_hc24.js` (tables, a Monte Carlo on `blmodel.js` matching the tables within 0.1 s, the console hides, the frame
+pick, the page end to end). Not verified on console: the Headbonk's hide length (assumed 2.5-6 s), the turn timings.

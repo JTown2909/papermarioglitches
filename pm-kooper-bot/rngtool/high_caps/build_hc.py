@@ -81,6 +81,8 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          # v22: Blooper's message read (the shake search kernel and the detection template inlined)
          + '\nwindow.BLMSG_WASM = ' + json.dumps(rd('high_caps', 'shake_kernel', 'shake_kernel.wasm.b64').strip()) + '; window.BLMSG_TMPL = ' + json.dumps(rd('high_caps', 'bl_msg_tmpl.b64').strip()) + ';\n'
          + rd('high_caps', 'bl_msg.js') + '\n' + rd('high_caps', 'bl_msg_live.js')
+         # v24: the Blooper plan (the fastest kill: guidance, HP tracking, Goombario's advice, the expected-time frame)
+         + '\n' + rd('high_caps', 'bl_plan.js')
          # v23: attack badges and Mario's HP from the HUD
          + '\nwindow.HC_HP_DIGITS = ' + rd('high_caps', 'hp_digits.json').strip() + ';\n' + rd('high_caps', 'hc_badges.js')
          + '\nwindow.HC_CAPS_TABLES = ' + rd('high_caps', 'caps_tables.json').strip() + ';\n' + rd('high_caps', 'hc_caps.js'))
