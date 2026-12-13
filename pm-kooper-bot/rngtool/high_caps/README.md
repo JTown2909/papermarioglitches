@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v24'`; v23 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v25'`; v24 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1234,6 +1234,53 @@ first with Z on a Mario menu at 1-2 HP).
   `blPlanBounce`, `blPlanPartner`, `blPlanFix`, `blPlanPick`.
 Tests: `test_high_caps_hc24.js` (tables, a Monte Carlo on `blmodel.js` matching the tables within 0.1 s, the console hides, the frame
 pick, the page end to end). Not verified on console: the Headbonk's hide length (assumed 2.5-6 s), the turn timings.
+
+## v25: "Farm a high cap (hold the message)" (the runner wants very high Power Bounce caps on Blooper)
+
+v24's plan is the fastest kill; it is not the highest cap. v25 adds the other goal as a mode, and makes the hold planner usable for long
+holds (a held message runs ~390 draws a second, 13 a row, against ~31 in battle: the stream is searched ~12x faster while holding).
+
+**How the runner uses it:** Blooper picked, **Blooper mode = "Farm a high cap (hold the message)"** (the select at the front of the
+Blooper panel; remembered). Set **Target cap** (e.g. 23) and **Hold up to (s)** (5-600; 0 = no limit, with a target). Walk into Blooper and
+**hold his message** (do not press A). The page reads the shake (seed, then the coin and the 4 drips: ~10-15 s), then the status and the
+countdown say **"Holding — best so far K at release in N s (target T)"** with the odds; when a release reaching T on all 3 load timings
+is found (or, with none before the limit, the best found once scanned to the limit), it becomes **"Hold… release (A) in N s for K+"** and
+the release is beeped (~4.5 s of beeps, release on the last). Then as before: mash A through the intro text, stay on Mario's menu with the
+coin in view (2-3 shines confirm the carried seed), and press A on the target screen beep. "Fastest kill" switches back (the v24 plan: no
+hold, Route test).
+
+**What the mode switch does (`bl_plan.js`):** `BLPLAN.mode` 'fast' | 'farm' (stored in `hc-blplan-cfg`). Farm: the plan stays on (HP /
+turn tracking, Goombario's advice) but `noHold()` is false (the hold planner runs), its Route test frame pick is not used, and the page
+mode is set to **Max** (the battle beeps the highest cap once the carried seed is confirmed). T1's guidance line says hold. Fast: `noHold()`
+true, Route test (v24 unchanged). The "Blooper plan" tick box stays (off = v22's hold planner without the plan).
+
+**The rolling scan (`bl_msg.js` rollNew / rollStep / rollPick / rollPrune, `bl_msg_live.js` plan / pick / slice):** once the world is
+known the held rows are fixed, so each release row is scanned **once**, ahead of now, in `setTimeout` slices of <= 10 ms (2 rows a step;
+15 ms between slices) and kept compact ({ A, K = the cap on all 3 load phases, text-safe only, hi, d }). It scans from now + 4.8 s up to
+the hold limit (counted from the message's first picture; no limit: 120 s ahead of now, moving with it), and stops at the first release
+reaching the target. Every tracked row re-picks among the reachable rows (>= now + 4.8 s, <= the limit): the earliest K >= T; else, once
+scanned to the limit, the best (highest K, its earliest row). A missed release (the box still up 1 s after it) re-picks from what is left.
+Every tracked row the roll walks its own world to that row and checks the seed against the tracked one; a mismatch (the world was wrong)
+rebuilds it (`blMsgRollReset`). Logs: `blMsgRoll`, `blMsgPlan` (+ target, hit, scanned, cpuMs), `blMsgCfg` (+ target).
+
+**Battle window in farm mode:** the press frames start **9 s after the intro text** (B0 + 9 s, ~8 s after Mario's first menu: the
+2-shine confirm ~6 s plus the beeps' lead), so the planned frame is reachable after the confirm; the look-ahead stays the "Battle
+look-ahead" (default 10 s). The fast / off modes keep v22's 3 s.
+
+**Cost:** ~880 release rows a second on one thread (node, 1.1 ms a row: 3 load phases x 568 battle frames); a held second is 30 rows, so
+keeping up is ~3-4% of one core and a full 600 s hold (18,000 rows) ~20 s of CPU spread over the hold; the first catch-up runs ~15x
+faster than the hold. Workers are not needed (4 cores would give ~3,500 rows/s). In the page test the longest slice was 13 ms and the
+longest event-loop gap while scanning 19 ms.
+
+**What is realistic (README "Tables", Blooper; one exact frame, and the hold at ~390 new stream places a second, one load phase - the plan
+needs all 3, so slower):** 20+ 1 in 3,151 (~6 s of hold); 21+ 1 in 13k (~23 s); **22+ 1 in 58k (~1.7 min)**; **23+ 1 in 311k (~9 min)**;
+24+ 1 in 1.8 M (~53 min); 25+ 1 in 12 M (~6 h). The page prints this line for the target. After the release the runner's press still
+lands the exact frame ~38% (the fitted spread), and the release itself must land its row.
+
+Tests: `test_high_caps_hc25.js` (rolling = one scan; the earliest target release = holdPick need 3; the best fallback = holdBest; the
+cost; the page: the mode switch remembered, farm target 22 with no limit -> the earliest 22 release, beeped, "Holding — best so far",
+no capture stall; target 30 with a 25 s limit -> the best before the limit). Not verified on console: a long hold (the tracker over
+minutes of shake), the 9 s battle lead against the real confirm time.
 
 ## Spike route study (Lakilester, Flower Fields): does Power Bounce beat the RTA route? (no: document only, no v25)
 

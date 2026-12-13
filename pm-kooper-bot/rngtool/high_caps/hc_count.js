@@ -158,7 +158,8 @@
       const Mx = G.BLMSGX, Pl = Mx.plan, last = Mx.lock && Mx.lock.rows[Mx.lock.rows.length - 1]; cls = 'on'; big = 'HOLD';
       if (Mx.st === 'reading') { l1 = 'Keep holding the message: reading its shake'; l2 = Mx.msg || ''; }
       else if (Pl && !Pl.none && last) { const sec = Math.max(0, (Pl.tPress != null ? Pl.tPress - now : (Pl.A - last.row) * 33.43) / 1000); big = sec.toFixed(1); l1 = 'Hold… release (A) in ' + sec.toFixed(1) + ' s for ' + Pl.K + '+'; l2 = 'The beeps start about 4 s before the release · then mash A through the intro text'; }
-      else { l1 = 'Seed found: keep holding'; l2 = Mx.scan ? 'Planning the release…' : (Mx.worldMsg ? 'Waiting: ' + Mx.worldMsg : ''); }
+      else { const hl = G.__blMsg && G.__blMsg.holdLine ? G.__blMsg.holdLine() : null;     // v25: the rolling scan's best so far
+        if (hl && hl.l1) { l1 = hl.l1; l2 = hl.l2 || ''; } else { l1 = 'Seed found: keep holding'; l2 = Mx.scan ? 'Planning the release…' : (Mx.worldMsg ? 'Waiting: ' + Mx.worldMsg : ''); } }
     } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';
       // v17 (12-12 13:06 phase 2: "no lock, 4 cap, 2 charges"): Bowser's aura read locked, the plain Super Charge read did not - say so here
       if (id === 'laki' && G.LAKIR && G.LAKIR.on && G.LAKIR.deadline && G.LAKIR.reread && typeof G.lakiParseRoute === 'function' && (G.lakiParseRoute(G.LAKIR.text)[G.LAKIR.turn - 1] || {}).m === 'B') { big = 'RE-READ'; l1 = 'New bounce turn: re-read the flowers now (stay on Mario\'s menu).'; l2 = 'Nothing carries from the last bounce turn.'; }

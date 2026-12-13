@@ -70,10 +70,13 @@
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(G.localStorage.getItem('hc-blplan-' + k) || 'null'); G.localStorage.setItem('hc-blplan-' + k, JSON.stringify(v)); } catch (e) { return null; } };
   const RATE = () => { const p = P(); const r = p && typeof p.consoleRate === 'function' ? p.consoleRate() : 0; return r > 30 && r < 36 ? r : 33.43; };
   const cfg0 = LS('cfg') || {};
-  const BP = G.BLPLAN = { on: cfg0.on !== false, hb: cfg0.hb != null ? cfg0.hb : 2, hp: HP0, pb: PB0, turn: 1, stage: 'mario', pu: false, last: null, hist: [], msgAt: null };
+  const BP = G.BLPLAN = { on: cfg0.on !== false, mode: cfg0.mode === 'farm' ? 'farm' : 'fast', hb: cfg0.hb != null ? cfg0.hb : 2, hp: HP0, pb: PB0, turn: 1, stage: 'mario', pu: false, last: null, hist: [], msgAt: null };
   const boss = () => { const h = HC(); return h ? h.hcBoss() : ''; };
   const active = () => BP.on && boss() === 'blooper';
-  BP.noHold = () => active();
+  /* v25: the Blooper mode - 'fast' (the v24 plan: release at once) or 'farm' (farm a high cap: hold the message, bl_msg_live.js's rolling
+   * hold scan beeps the release for the Target cap; in battle Max mode beeps the highest cap after the 2-shine confirm) */
+  BP.farm = () => active() && BP.mode === 'farm';
+  BP.noHold = () => active() && BP.mode !== 'farm';
   const sec = f => (f / 30).toFixed(1);
   function setHpField() { const e = el('hc-hp'); if (e && +e.value !== BP.hp) { e.value = BP.hp; e.dispatchEvent(new Event('change')); } }
   function newFight(why) { Object.assign(BP, { hp: HP0, pb: PB0, turn: 1, stage: 'mario', pu: false, last: null, hist: [] }); slog('blPlanFight', { why, hb: BP.hb }); if (active() && (why === 'button' || why === 'message')) setHpField(); show(); }
@@ -117,7 +120,7 @@
   /* Route test's plan for Blooper (hc_route.js hcRoutePlan, called by hc_live.js hcxPlan when a lock exists): the least expected time */
   const oRoute = G.hcRoutePlan;
   G.hcRoutePlan = function (id, B, S, now, rate) {
-    if (id !== 'blooper' || !active() || !G.HCMAXCORE || typeof HC().hcTarget() === 'number') return oRoute ? oRoute.apply(this, arguments) : null;     // (Bounces needed set to a number: Route test's own plan)
+    if (id !== 'blooper' || !active() || BP.mode === 'farm' || !G.HCMAXCORE || typeof HC().hcTarget() === 'number') return oRoute ? oRoute.apply(this, arguments) : null;     // (Bounces needed set to a number: Route test's own plan)
     const p = P(), h = HC(), lead = Math.max(0.6, (p ? p.num('lead') : 1) || 1) * 1000, from = Math.ceil(B.frameNow(now + lead)) + 1;
     const kMax = Math.round(30000 / rate), ctx = { dmg0: h.hcDmg0(), hp: BP.hp, dm: !!G.hcxDM }, C = G.HCMAXCORE;
     const rows = S.map(o => { const r = new Int8Array(kMax + 5), sc = C.scanner('blooper', o, from - 2, ctx); for (let k = 0; k < kMax + 5; k++) r[k] = Math.min(127, sc.next()); return r; });
@@ -138,12 +141,13 @@
       L.push(a.partner === 'hb' ? '<b>Goombario: Headbonk</b>' + (a.kill ? ' — it kills.' : ' (→ ' + Math.max(0, h - hb) + ' HP).') : '<b>Goombario: Do Nothing</b>' + (hb > 0 ? ' (a Headbonk costs ~4 s and saves no turn here).' : '.'));
       L.push('Expected ~' + sec(a.f) + ' s to the kill from the last hit.'); return L; }
     const ad = advice(h, BP.pb, hb, BP.pu), tag = 'T' + n + ' · Blooper <b>' + h + ' HP</b>' + (BP.pu ? ' (Goombario went first)' : '');
-    if (n === 1 && h === HP0) L.push('<b>T1: don\'t hold the message</b> — press A at once and mash the intro text, then <b>Power Bounce at once</b> (any frame gives 8+). Holding or waiting for a high cap costs more than it saves (study: ~57.5 s from the message to the kill, vs ~131 s for "hold for 22").');
+    if (n === 1 && h === HP0 && BP.mode === 'farm') { const X = G.BLMSGX; L.push('<b>Farm a high cap: HOLD the message</b> (do not press A) — the page reads its shake and beeps the release' + (X && X.target > 0 ? ' for <b>' + X.target + '+</b>' : ' for the best cap') + ' (Target cap / Hold up to below); then mash the intro text, stay on Mario\'s menu for 2 coin shines, and press A on the target screen beep.'); }
+    else if (n === 1 && h === HP0) L.push('<b>T1: don\'t hold the message</b> — press A at once and mash the intro text, then <b>Power Bounce at once</b> (any frame gives 8+). Holding or waiting for a high cap costs more than it saves (study: ~57.5 s from the message to the kill, vs ~131 s for "hold for 22").');
     else if (BP.pb <= 0) L.push(tag + ': no Power Bounce left (FP): Jump, and Goombario Headbonk.');
     else if (ad.act === 'hbfirst') L.push(tag + ': <b>Goombario first (Z): Headbonk</b> (→ ' + Math.max(0, h - hb) + ' HP)' + (h - hb > 0 ? ', then <b>Power Bounce at once</b>.' : ' — it kills.'));
     else L.push(tag + ': <b>Power Bounce at once</b> — ' + (h <= 8 ? 'kills on any frame.' : 'kills now ' + (ad.p < 0.005 ? 'under 1%' : Math.round(100 * ad.p) + '%') + ' (any frame).') + (ad.act === 'plan' ? ' (A lock, if one comes first, beeps a better frame.)' : ''));
     L.push('Expected ~' + sec(ad.f) + ' s from this menu to the kill · Power Bounces left ' + BP.pb + '.');
-    { const hh = HC(); if (hh && hh.hcMode && hh.hcMode() === 'max') L.push('(Max mode is on: it beeps the highest cap, not the plan; switch to Route test.)'); }
+    { const hh = HC(); if (hh && hh.hcMode && hh.hcMode() === 'max' && BP.mode !== 'farm') L.push('(Max mode is on: it beeps the highest cap, not the plan; switch to Route test.)'); }
     return L;
   }
   BP.guide = guide;
@@ -159,16 +163,18 @@
     if (el('hc-blplan')) return;
     const box = document.createElement('div'); box.id = 'hc-blplan-box'; box.style.cssText = 'flex:1 1 100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center';
     let btns = ''; for (let c = 8; c <= 22; c++) btns += '<button type="button" class="hc-blplan-c" data-c="' + c + '">' + c + '</button>';
-    box.innerHTML = '<label class="f" style="flex-direction:row;align-items:center;gap:6px;font-weight:bold"><input type="checkbox" id="hc-blplan"> Blooper plan (fastest kill)</label>'
+    box.innerHTML = '<label class="f" style="font-weight:bold">Blooper mode<select id="hc-blplan-mode"><option value="fast">Fastest kill (don\'t hold the message)</option><option value="farm">Farm a high cap (hold the message)</option></select></label>'
+      + '<label class="f" style="flex-direction:row;align-items:center;gap:6px;font-weight:bold"><input type="checkbox" id="hc-blplan"> Blooper plan (fastest kill)</label>'
       + '<label class="f">Goombario Headbonk<select id="hc-blplan-hb"><option value="2">2 (Normal rank)</option><option value="4">4 (Super rank)</option><option value="0">not used</option></select></label>'
       + '<span class="note" id="hc-blplan-st"></span>'
       + '<span class="note">Last bounce was:</span>' + btns
       + '<span class="note">Goombario did:</span><button type="button" id="hc-blplan-p0">0</button><button type="button" id="hc-blplan-p1">1</button><button type="button" id="hc-blplan-p2">2</button>'
       + '<button type="button" id="hc-blplan-new">New fight (30 HP)</button>';
     row.insertBefore(box, row.firstChild);
-    const cb = el('hc-blplan'), hbs = el('hc-blplan-hb'); cb.checked = BP.on; hbs.value = String(BP.hb);
-    const save = () => LS('cfg', { on: BP.on, hb: BP.hb });
-    cb.addEventListener('change', () => { BP.on = cb.checked; save(); slog('blPlanCfg', { on: BP.on, hb: BP.hb }); if (active()) toRoute(); show(); });
+    const cb = el('hc-blplan'), hbs = el('hc-blplan-hb'), md = el('hc-blplan-mode'); cb.checked = BP.on; hbs.value = String(BP.hb); md.value = BP.mode;
+    const save = () => LS('cfg', { on: BP.on, hb: BP.hb, mode: BP.mode });
+    cb.addEventListener('change', () => { BP.on = cb.checked; save(); slog('blPlanCfg', { on: BP.on, hb: BP.hb, mode: BP.mode }); if (active()) (BP.mode === 'farm' ? toMax : toRoute)(); show(); });
+    md.addEventListener('change', () => setMode(md.value));
     hbs.addEventListener('change', () => { BP.hb = +hbs.value; save(); slog('blPlanCfg', { on: BP.on, hb: BP.hb }); show(); });
     for (const b of box.querySelectorAll('.hc-blplan-c')) b.addEventListener('click', () => fixBounce(+b.dataset.c));
     for (const d of [0, 1, 2]) el('hc-blplan-p' + d).addEventListener('click', () => fixPartner(d === 2 ? (BP.hb || 2) : d));
@@ -176,9 +182,17 @@
     const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => { if (active()) newFight('boss'); });
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => { if (active()) newFight('reset'); });
     setInterval(() => { box.hidden = boss() !== 'blooper'; }, 500);
-    slog('blPlanCfg', { on: BP.on, hb: BP.hb, why: 'load' });
+    slog('blPlanCfg', { on: BP.on, hb: BP.hb, mode: BP.mode, why: 'load' });
     show();
   }, 0);
+  /* v25: the mode switch (remembered): farm turns the plan on with the hold planner (noHold off) and Max mode (the highest cap in battle);
+   * fastest kill turns noHold back on and Route test */
+  function setMode(m) { BP.mode = m === 'farm' ? 'farm' : 'fast'; BP.on = true; const cb = el('hc-blplan'), md = el('hc-blplan-mode'); if (cb) cb.checked = true; if (md && md.value !== BP.mode) md.value = BP.mode;
+    LS('cfg', { on: BP.on, hb: BP.hb, mode: BP.mode }); slog('blPlanCfg', { on: BP.on, hb: BP.hb, mode: BP.mode, why: 'mode' });
+    const X = G.BLMSGX; if (X && X.plan) X.plan.stale = true;
+    if (boss() === 'blooper') (BP.mode === 'farm' ? toMax : toRoute)(); show(); }
+  BP.setMode = setMode;
+  function toMax() { const m = el('hc-mode'); if (m && m.value !== 'max') { m.value = 'max'; m.dispatchEvent(new Event('change')); slog('blPlanMode', { mode: 'max' }); } }
   /* the plan is Route test's (the kill from Enemy HP left): Max mode would beep the highest cap instead */
   function toRoute() { const m = el('hc-mode'), t = el('hc-target');
     if (m && m.value !== 'route') { m.value = 'route'; m.dispatchEvent(new Event('change')); slog('blPlanMode', { mode: 'route' }); }
@@ -202,5 +216,5 @@
     if (!e || (ie < ip && BP.stage === 'partner')) { partnerDid(d, 'tap'); return; }     // Goombario's turn not seen yet: this is it
     slog('blPlanFix', { partner: d, was: e.dmg }); e.dmg = d; e.kind = d ? 'hb' : 'dn'; recompute();
   }
-  G.__blPlan = Object.assign({ BP, onHide, marioBounce, partnerDid, fixBounce, fixPartner, newFight, guide, recompute }, API);
+  G.__blPlan = Object.assign({ BP, setMode, onHide, marioBounce, partnerDid, fixBounce, fixPartner, newFight, guide, recompute }, API);
 })(typeof window !== 'undefined' ? window : globalThis);

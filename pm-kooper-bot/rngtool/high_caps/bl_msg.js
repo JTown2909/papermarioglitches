@@ -187,6 +187,29 @@
   }
   function holdBest(scan, need) { let best = null; for (const o of scan) { const hs = o.hi.map((h, i) => (o.safe[i] ? h : 0)).sort((a, b) => b - a), k = hs[(need || 1) - 1]; if (!best || k > best.K) best = { A: o.A, K: k, hi: o.hi, d: o.d }; } return best; }
 
+  /* ---------- v25: the rolling hold scan (farm a high cap) ----------
+   * The held message's rows are fixed once the world (coin + 4 drips) is known, so each release row is scanned once, ahead of now, in
+   * small steps (the page runs them in setTimeout slices) and kept compact: { A, K (the cap on all 3 load phases, text-safe ones only:
+   * holdBest / holdPick's need 3), hi, d }. R = { st (the state at the start of row at), at (the next row to scan), lead, W, rows }. */
+  function rollNew(st, a0, lead, W) { let cur = { s: st.s >>> 0, cn: st.cn, drips: (st.drips || []).slice() }; for (let r = st.A; r < a0; r++) cur = holdRow(cur, r);
+    return { st: { s: cur.s, A: a0, cn: cur.cn, drips: cur.drips }, at: a0, a0, lead, W, rows: [], n: 0 }; }
+  function rollStep(R, n, bounces) {
+    const b = R.at + Math.max(1, n) - 1, part = holdScan(R.st, R.at, b, R.lead, R.W, bounces), out = [];
+    for (const o of part) { const x = { A: o.A, K: Math.min(...o.hi.map((h, i) => (o.safe[i] ? h : 0))), hi: o.hi, d: o.d }; R.rows.push(x); out.push(x); }
+    let c = { s: R.st.s, cn: R.st.cn, drips: R.st.drips }; for (let r = R.at; r <= b; r++) c = holdRow(c, r);
+    R.st = { s: c.s, A: b + 1, cn: c.cn, drips: c.drips }; R.at = b + 1; R.n += out.length; return out;
+  }
+  /* the scanned rows in [lo, hi]: the earliest whose cap reaches T on all 3 phases (hit), and the best (highest K, its earliest row) */
+  function rollPick(R, lo, hi, T) { let hit = null, best = null;
+    for (const o of R.rows) { if (o.A < lo || o.A > hi) continue; if (T > 0 && !hit && o.K >= T) hit = o; if (!best || o.K > best.K) best = o; }
+    return { hit, best }; }
+  function rollPrune(R, lo) { let i = 0; while (i < R.rows.length && R.rows[i].A < lo) i++; if (i) R.rows.splice(0, i); }
+  /* the odds of a T+ cap (README "Tables", Blooper value 90: one exact frame in battle, 1 in N) and the median hold for one: a held
+   * second runs ~390 draws (13 a row) where the battle runs ~31, so ~390 new stream places a second; one phase only (the plan needs
+   * all 3 load phases: slower) */
+  const CAP_N = { 15: 17, 16: 33, 17: 100, 18: 268, 19: 873, 20: 3151, 21: 13000, 22: 58000, 23: 311000, 24: 1.8e6, 25: 12e6, 26: 97e6, 27: 886e6, 28: 9e9 };
+  function capOdds(T) { const n = CAP_N[Math.max(15, Math.min(28, T | 0))]; if (!n) return null; return { n, holdS: Math.LN2 * n / 390, battleS: Math.LN2 * n / 30 }; }
+
   /* ---------- the world while the message is held: the coin and the 4 sewer drips (tik_01) ----------
    * Tracking gives, per row r, the extra draws between that row's shake and the next row's (after its 12 shake draws: the drips due,
    * then the coin due, then the step). A hypothesis { cn: the coin's next row or null (not seen yet), dr: the known drops' next rows,
@@ -319,7 +342,7 @@
     return out;
   }
 
-  const API = { relPos, relCons, relCheck, relSearch, charPresence, PRESENT, worldNew, worldRow, worldReady, DROPS, RG, CHARS, CY, toGray, ncc, msgDetect, msgMeasure, adv, rint, shakeBits, holdRow, msgRun, fastSpeech, battleState, textSafe, shakeCons, shakeSearch, shakeCheck, shiftsToBits, trackNext, holdScan, holdPick, holdBest,
+  const API = { relPos, relCons, relCheck, relSearch, charPresence, PRESENT, worldNew, worldRow, worldReady, DROPS, RG, CHARS, CY, toGray, ncc, msgDetect, msgMeasure, adv, rint, shakeBits, holdRow, msgRun, fastSpeech, battleState, textSafe, shakeCons, shakeSearch, shakeCheck, shiftsToBits, trackNext, holdScan, holdPick, holdBest, rollNew, rollStep, rollPick, rollPrune, capOdds, CAP_N,
     SHAKE_DIV, SHAKE_AFTER_A, BURST, DRIP_K, LOAD_MIN, TEXT_AT, TEXT_N, TEXT_P1, TEXT_SPAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.BLMSG = API;
 })(typeof window !== 'undefined' ? window : globalThis);

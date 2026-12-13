@@ -1,4 +1,4 @@
-/* High Caps v22: Blooper's intro message live (page glue for bl_msg.js). Loaded after bl_charge.js and hc_count.js.
+/* High Caps v22 (v25: the rolling hold scan, Target cap, holds up to 600 s - see plan()): Blooper's intro message live (page glue for bl_msg.js). Loaded after bl_charge.js and hc_count.js.
  * Every capture frame (hcxFrame) while Blooper is picked:
  *  1. sample the message's text region (game x 44..252, y 14..68) at 3 samples a game px; a new game frame when the picture changed
  *     (the capture shows each game frame twice at 60 fps); the message is up when the region matches the stored template (NCC >= 0.6)
@@ -22,9 +22,9 @@
   const TMPL = (() => { try { const b = typeof atob === 'function' ? atob(G.BLMSG_TMPL || '') : Buffer.from(G.BLMSG_TMPL || '', 'base64').toString('binary'); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.length === BM.RG.gw * BM.RG.gh ? a : null; } catch (e) { return null; } })();
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(G.localStorage.getItem('hc-blmsg-' + k) || 'null'); G.localStorage.setItem('hc-blmsg-' + k, JSON.stringify(v)); } catch (e) { return null; } };
   const X = G.BLMSGX = { on: true, st: 'off', msg: '', last: null, ref: null, roff: null, seenAt: null, fr: [], tries: new Set(), searching: false, workers: [],
-    lock: null, world: null, plan: null, scan: null, release: null, holdS: 20, winS: 10 };
+    lock: null, world: null, plan: null, scan: null, roll: null, release: null, holdS: 20, winS: 10, target: 0 };
   function boss() { const h = HC(); return h ? h.hcBoss() : ''; }
-  function reset(why) { stopWorkers(); Object.assign(X, { st: 'off', msg: why || '', last: null, ref: null, roff: null, seenAt: null, fr: [], tries: new Set(), searching: false, lock: null, world: null, plan: null, scan: null, release: null }); }
+  function reset(why) { stopWorkers(); Object.assign(X, { st: 'off', msg: why || '', last: null, ref: null, roff: null, seenAt: null, fr: [], tries: new Set(), searching: false, lock: null, world: null, plan: null, scan: null, roll: null, best: null, rollMore: false, release: null }); }
 
   /* ---------- 2. per game frame ---------- */
   function sampleGray() {
@@ -49,7 +49,7 @@
     const pr = BM.charPresence(g, TMPL, det);
     if (idle) {
       if (pr.some(x => x < FULL)) return;
-      Object.assign(X, { st: 'reading', ref: g, roff: det, seenAt: t, fr: [], tries: new Set(), lock: null, cands: null, world: null, wHist: [], plan: null, scan: null, release: null, down: 0, goneSearch: false });
+      Object.assign(X, { st: 'reading', ref: g, roff: det, seenAt: t, fr: [], tries: new Set(), lock: null, cands: null, world: null, wHist: [], plan: null, scan: null, roll: null, best: null, rollMore: false, release: null, down: 0, goneSearch: false });
       slog('blMsgSeen', { score: +det.score.toFixed(3), ox: det.ox, oy: det.oy, pres: pr });
     }
     const any = pr.filter(x => x >= BM.PRESENT).length;
@@ -63,7 +63,7 @@
    * image-free entry (tests feed it directly) */
   function onRel(t, rel, pr) {
     if (X.st === 'gone' || X.st === 'released' || X.st === 'carried') return;     // (onFrame starts a new read on a new full picture)
-    if (X.st === 'off') Object.assign(X, { st: 'reading', seenAt: t, fr: [], tries: new Set(), lock: null, cands: null, world: null, wHist: [], plan: null, scan: null, release: null, down: 0, goneSearch: false });
+    if (X.st === 'off') Object.assign(X, { st: 'reading', seenAt: t, fr: [], tries: new Set(), lock: null, cands: null, world: null, wHist: [], plan: null, scan: null, roll: null, best: null, rollMore: false, release: null, down: 0, goneSearch: false });
     X.fr.push({ t, rel, pr });
     if (X.st === 'reading') { if (X.cands) narrow(); else tryLock(); } else if (X.st === 'locked') track(t, X.fr.length - 1);
   }
@@ -212,36 +212,75 @@
     }
     return null;
   }
-  // the hold plan: once the world (coin + 4 drips) is known; scanned in slices so the capture keeps running
-  function plan(t) {
-    const L = X.lock, last = L.rows[L.rows.length - 1], w = BM.worldReady(X.world || []);
-    X.worldMsg = w ? 'coin and drips known' : worldMsg();
-    if (G.BLPLAN && G.BLPLAN.noHold && G.BLPLAN.noHold()) { X.plan = null; return; }     // v24: the Blooper plan does not hold the message (bl_plan.js)
-    if (!w) return;
-    const now = last.row, rate = RATE();
-    if (X.plan && !X.plan.stale && (X.plan.none ? now - X.plan.made < 300 : X.plan.A > now - 30)) { beep(t); return; }     // (a passed release: no new plan for 1 s - the closing box comes)
-    if (X.scan) return;
-    const lead = Math.round(4800 / rate), a0 = now + lead, a1 = now + Math.round(X.holdS * 1000 / rate), st = { s: last.s, A: now, cn: w.cn, drips: w.dr.slice() };
-    const h = HC(), dmg0 = h ? h.hcDmg0() : 1, dm = !!G.hcxDM, kmax = 60;
-    const bounces = (s, nc) => G.blBounces(s, 0, { coinNext: nc, dm, dmg0, kmax });
-    const W2 = Math.round(X.winS * 1000 / rate), leadB = Math.round(3000 / rate);
-    X.scan = { a0, a1, rows: [], at: a0, st, made: now };
-    const slice = () => {
-      const S = X.scan; if (!S || X.st !== 'locked') { X.scan = null; return; }
-      const b = Math.min(S.a1, S.at + 20); const part = BM.holdScan(S.st, S.at, b, leadB, W2, bounces);
-      S.rows.push(...part);
-      let c = { s: S.st.s, cn: S.st.cn, drips: S.st.drips }; for (let r = S.st.A; r <= b; r++) c = BM.holdRow(c, r);
-      S.st = { s: c.s, A: b + 1, cn: c.cn, drips: c.drips }; S.at = b + 1;
-      if (S.at <= S.a1) { setTimeout(slice, 0); return; }
-      const best = BM.holdBest(S.rows, 3), pick = best && best.K > 2 ? BM.holdPick(S.rows, best.K, 3) : null;
-      X.scan = null; if (!pick) { X.plan = { none: true, made: X.lock.rows[X.lock.rows.length - 1].row }; return; }
-      const rowNow = X.lock.rows[X.lock.rows.length - 1].row;
-      X.plan = { A: pick.A, K: pick.K, d: pick.d, hi: pick.hi, made: rowNow, from: S.made };
-      slog('blMsgPlan', { A: pick.A, K: pick.K, hi: pick.hi, rowNow, holdS: +((pick.A - rowNow) * rate / 1000).toFixed(1), scanned: S.rows.length });
-      show(); beep(performance.now());
-    };
-    setTimeout(slice, 0);
+  /* the hold plan (v25: a rolling scan). Once the world (coin + 4 drips) is known every release row from now + 4.8 s on is scanned ONCE,
+   * ahead of now, in setTimeout slices of <= 10 ms (BM.rollStep: ~1-2 ms a row with a 10 s look-ahead; a held second is 30 rows, so the
+   * scan runs ~15x faster than the hold and then ~5% of one core), never blocking the capture. Scanned to the hold limit ("Hold up to",
+   * from the message's first picture; 0 = no limit: 120 s ahead of now). The pick, every tracked row: the earliest release whose cap
+   * reaches the Target cap on all 3 load phases; none before the limit -> the best found (once scanned to the limit). The world is
+   * checked every row (the roll's own walk must give the tracked row's seed; else it is rebuilt). */
+  const LEAD_FARM_S = 9, LEAD_S = 3, AHEAD_S = 120, SLICE_MS = 10, SLICE_GAP = 15;
+  const farm = () => !!(G.BLPLAN && typeof G.BLPLAN.farm === 'function' && G.BLPLAN.farm());
+  const lastRow = () => X.lock.rows[X.lock.rows.length - 1];
+  function limS() { return X.holdS > 0 ? X.holdS : (X.target > 0 ? Infinity : 600); }
+  function limRow(c) { const L = limS(); return isFinite(L) ? Math.floor((X.seenAt + L * 1000 - c.t0) / c.rate) : Infinity; }
+  function rollWalk(R, last) {     // the roll's world, walked to the tracked row: its seed must be the tracked one
+    const k = R.walk; if (last.row < k.row) return true; let c = { s: k.s, cn: k.cn, drips: k.drips };
+    for (let r = k.row; r < last.row; r++) c = BM.holdRow(c, r); R.walk = { row: last.row, s: c.s, cn: c.cn, drips: c.drips };
+    return (c.s >>> 0) === (last.s >>> 0);
   }
+  function plan(t) {
+    const L = X.lock, last = lastRow(), w = BM.worldReady(X.world || []);
+    X.worldMsg = w ? 'coin and drips known' : worldMsg();
+    if (G.BLPLAN && G.BLPLAN.noHold && G.BLPLAN.noHold()) { X.plan = null; X.roll = null; X.scan = null; return; }     // v24: the Blooper plan (fastest kill) does not hold the message (bl_plan.js)
+    if (!w || !L) return;
+    const now = last.row, rate = RATE(), leadB = Math.round((farm() ? LEAD_FARM_S : LEAD_S) * 1000 / rate), W2 = Math.round(X.winS * 1000 / rate);
+    let R = X.roll;
+    if (R && (R.lead !== leadB || R.W !== W2 || !rollWalk(R, last))) { slog('blMsgRollReset', { row: now, scanned: R.n, why: R.lead !== leadB || R.W !== W2 ? 'cfg' : 'world' }); R = X.roll = null; X.scan = null; if (X.plan && !X.plan.beeped) X.plan = null; }
+    if (!R) { R = X.roll = BM.rollNew({ s: last.s, A: now, cn: w.cn, drips: w.dr.slice() }, now + Math.round(4800 / rate), leadB, W2);
+      Object.assign(R, { walk: { row: now, s: last.s, cn: w.cn, drips: w.dr.slice() }, made: now, cpu: 0, t0: performance.now() });
+      slog('blMsgRoll', { row: now, a0: R.a0, lead: leadB, W: W2, farm: farm(), target: X.target, holdS: X.holdS }); }
+    pick(t);
+    if (!X.scan && X.rollMore) { X.scan = R; setTimeout(slice, 0); }
+  }
+  function pick(t) {
+    const R = X.roll; if (!R || !X.lock) return; const now = lastRow().row, rate = RATE(), c = rowClock();
+    const lo = now + Math.round(4800 / rate), lim = limRow(c), hz = isFinite(lim) ? lim : now + Math.round(AHEAD_S * 1000 / rate), T = X.target || 0;
+    BM.rollPrune(R, now - 60);
+    const pk = BM.rollPick(R, lo, lim, T), done = R.at > lim;
+    X.best = pk.best; X.rollHit = !!pk.hit; X.rollHz = hz; X.rollLim = lim; X.rollMore = !pk.hit && R.at <= hz;
+    const Pl = X.plan;
+    if (Pl && !Pl.none && !Pl.stale && Pl.A > now - 30) { beep(t); return; }     // (a passed release: no new plan for 1 s - the closing box comes)
+    const ch = pk.hit || (done ? pk.best : null);
+    if (ch && ch.K > 2) { X.plan = { A: ch.A, K: ch.K, d: ch.d, hi: ch.hi, made: now, from: R.made, target: T, hit: !!pk.hit };
+      slog('blMsgPlan', { A: ch.A, K: ch.K, hi: ch.hi, rowNow: now, target: T, hit: !!pk.hit, holdS: +((ch.A - now) * rate / 1000).toFixed(1), scanned: R.n, cpuMs: Math.round(R.cpu) });
+      show(); beep(performance.now()); }
+    else X.plan = done ? { none: true, made: now } : null;
+  }
+  function slice() {
+    const R = X.roll; if (!R || X.st !== 'locked') { X.scan = null; return; }
+    const t1 = performance.now(), h = HC(), dmg0 = h ? h.hcDmg0() : 1, dm = !!G.hcxDM, T = X.target || 0, lo = lastRow().row + Math.round(4800 / RATE());
+    const bounces = (s, nc) => G.blBounces(s, 0, { coinNext: nc, dm, dmg0, kmax: 60 });
+    while (R.at <= X.rollHz && performance.now() - t1 < SLICE_MS) { const out = BM.rollStep(R, 2, bounces); if (T > 0 && out.some(o => o.K >= T && o.A >= lo)) break; }
+    { const dt = performance.now() - t1; R.cpu += dt; R.maxSlice = Math.max(R.maxSlice || 0, dt); }
+    if (X.roll !== R) { X.scan = null; return; }
+    pick(performance.now()); show();
+    if (X.rollMore) setTimeout(slice, SLICE_GAP); else X.scan = null;
+  }
+  /* the live line while holding: the plan, or the best so far, and the odds of the target */
+  function holdLine() {
+    if (!X.lock || X.st !== 'locked') return null; const last = lastRow(), rate = RATE(), T = X.target || 0, Pl = X.plan, R = X.roll, b = X.best;
+    const sIn = A => Math.max(0, (A - last.row) * rate / 1000).toFixed(1), heldS = Math.max(0, (performance.now() - X.seenAt) / 1000);
+    const lim = limS(), scanS = R ? Math.max(0, (R.at - last.row) * rate / 1000) : 0;
+    let l1, l2;
+    if (Pl && !Pl.none) { l1 = 'Hold… release (A) in ' + sIn(Pl.A) + ' s for ' + Pl.K + '+' + (T ? (Pl.hit ? ' (target ' + T + ' reached)' : ' (no ' + T + '+ before the limit: the best found)') : ''); }
+    else if (b) l1 = 'Holding — best so far ' + b.K + ' at release in ' + sIn(b.A) + ' s' + (T ? ' (target ' + T + ')' : '');
+    else l1 = R ? 'Holding — scanning the releases…' + (T ? ' (target ' + T + ')' : '') : null;
+    if (R) l2 = 'held ' + heldS.toFixed(0) + ' s' + (isFinite(lim) ? ' of ' + lim + ' s' : ' (no limit)') + ' · scanned ' + scanS.toFixed(0) + ' s ahead (' + R.n + ' releases)';
+    return { l1, l2 };
+  }
+  function oddsLine(T) { const o = T > 0 ? BM.capOdds(T) : null; if (!o) return '';
+    const f = s => (s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h');
+    return T + '+ is 1 in ' + o.n.toLocaleString('en-US') + ' frames (README table): about ' + f(o.holdS) + ' of hold for one (median, held ~390 draws/s; all 3 load phases need it: longer) vs ' + f(o.battleS) + ' waiting in battle.'; }
   function worldMsg() { const Hs = X.world || []; if (!Hs.length) return 'working out the coin and drips'; const h = Hs[0];
     return (h.cn == null ? 'coin not seen yet' : 'coin seen') + ', drips seen ' + (BM.DROPS - h.un) + ' of ' + BM.DROPS + (Hs.length > 1 ? ' (' + Hs.length + ' ways)' : ''); }
   // the page time of row r: least squares over the tracked rows' times
@@ -324,10 +363,12 @@
     const noHold = !!(G.BLPLAN && G.BLPLAN.noHold && G.BLPLAN.noHold());     // v24: the Blooper plan (bl_plan.js) releases at once
     if (noHold && (X.st === 'off' || X.st === 'reading' || X.st === 'locked')) m = 'Message: <b>press A at once</b> (Blooper plan: holding costs more than it saves). ' + (X.st === 'off' ? '' : X.msg);
     else if (X.st === 'off' && !X.msg) m = 'Message: not visible. Walk into Blooper and <b>hold his message</b> (do not press A): the page reads its shake.';
-    else if (X.st === 'locked') { const Pl = X.plan, last = X.lock.rows[X.lock.rows.length - 1], rate = RATE();
-      m = X.msg + ' Tracking row ' + last.row + ' · ' + (X.worldMsg || worldMsg()) + '.';
-      if (Pl && !Pl.none) m += ' <b>Hold… release (A) on row ' + Pl.A + ' in ' + Math.max(0, (Pl.A - last.row) * rate / 1000).toFixed(1) + ' s for ' + Pl.K + '+</b> (in battle: mash A through the intro text, then the Power Bounce plan).';
-      else if (Pl && Pl.none) m += ' No release plan in the hold budget.'; else if (X.scan) m += ' Planning the release…'; }
+    else if (X.st === 'locked') { const Pl = X.plan, hl = holdLine();
+      m = X.msg + ' Tracking row ' + lastRow().row + ' · ' + (X.worldMsg || worldMsg()) + '.';
+      if (hl && hl.l1) m += ' <b>' + hl.l1 + '</b>' + (Pl && !Pl.none ? ' (in battle: mash A through the intro text, then stay on Mario\'s menu: 2 shines confirm, then the beep for the frame).' : '') + (hl.l2 ? ' <small>' + hl.l2 + '</small>' : '');
+      else if (Pl && Pl.none) m += ' No release plan in the hold budget.';
+      if (X.target > 0) m += ' <small>' + oddsLine(X.target) + '</small>'; }
+    else if (X.st === 'reading' && X.target > 0 && !noHold) m = (X.msg || 'Message: reading the shake…') + ' <small>Farm: ' + oddsLine(X.target) + '</small>';
     else m = X.msg || ('Message: ' + X.st);
     const parts = s.split('<br>'); return parts[0] + '<br>' + m + (parts.length > 1 ? '<br>' + parts.slice(1).join('<br>') : '');
   };
@@ -336,17 +377,19 @@
     if (!document.getElementById('hc-blmsg')) {
       const lab = document.createElement('label'); lab.className = 'f'; lab.style.cssText = 'flex-direction:row;align-items:center;gap:6px';
       lab.innerHTML = '<input type="checkbox" id="hc-blmsg"> Message read (Blooper)'; dm.parentNode.parentNode.insertBefore(lab, dm.parentNode);
-      const h = document.createElement('label'); h.className = 'f'; h.innerHTML = 'Hold up to (s)<input id="hc-blmsg-hold" type="number" min="5" max="60" step="1" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(h, dm.parentNode);
+      const h = document.createElement('label'); h.className = 'f'; h.title = 'How long the message may be held, from its first picture (5-600 s; 0 = no limit, with a Target cap)'; h.innerHTML = 'Hold up to (s, 0 = no limit)<input id="hc-blmsg-hold" type="number" min="0" max="600" step="5" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(h, dm.parentNode);
+      const tg = document.createElement('label'); tg.className = 'f'; tg.title = 'Beep the earliest release whose cap reaches this on all 3 load timings; none before the hold limit: the best found (0 = the best before the limit)'; tg.innerHTML = 'Target cap (0 = best)<input id="hc-blmsg-target" type="number" min="0" max="30" step="1" style="width:4em">'; dm.parentNode.parentNode.insertBefore(tg, dm.parentNode);
       const w2 = document.createElement('label'); w2.className = 'f'; w2.innerHTML = 'Battle look-ahead (s)<input id="hc-blmsg-win" type="number" min="2" max="60" step="1" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(w2, dm.parentNode);
-      const cb = document.getElementById('hc-blmsg'), hs = document.getElementById('hc-blmsg-hold'), ws = document.getElementById('hc-blmsg-win');
-      const v = LS('cfg') || {}; X.on = v.on !== false; X.holdS = v.hold || 20; X.winS = v.win || 10; cb.checked = X.on; hs.value = X.holdS; ws.value = X.winS;
-      slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS, why: 'load', tmpl: !!TMPL, wasm: !!G.BLMSG_WASM });
-      const save = () => { X.on = cb.checked; X.holdS = Math.max(5, Math.min(60, +hs.value || 20)); X.winS = Math.max(2, Math.min(60, +ws.value || 10)); LS('cfg', { on: X.on, hold: X.holdS, win: X.winS }); if (X.plan) X.plan.stale = true; slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS }); };
-      cb.addEventListener('change', () => { save(); if (!X.on) reset(''); }); hs.addEventListener('change', save); ws.addEventListener('change', save);
-      setInterval(() => { const b = boss() === 'blooper'; lab.hidden = h.hidden = w2.hidden = !b; }, 500);
+      const cb = document.getElementById('hc-blmsg'), hs = document.getElementById('hc-blmsg-hold'), ws = document.getElementById('hc-blmsg-win'), ts = document.getElementById('hc-blmsg-target');
+      const holdOf = v => { v = +v; return !isFinite(v) || v <= 0 ? 0 : Math.max(5, Math.min(600, v)); };
+      const v = LS('cfg') || {}; X.on = v.on !== false; X.holdS = v.hold != null ? holdOf(v.hold) : 20; X.winS = v.win || 10; X.target = Math.max(0, Math.min(30, v.target | 0)); cb.checked = X.on; hs.value = X.holdS; ws.value = X.winS; ts.value = X.target;
+      slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target, why: 'load', tmpl: !!TMPL, wasm: !!G.BLMSG_WASM });
+      const save = () => { X.on = cb.checked; X.holdS = hs.value === '' ? 20 : holdOf(hs.value); X.winS = Math.max(2, Math.min(60, +ws.value || 10)); X.target = Math.max(0, Math.min(30, (+ts.value) | 0)); LS('cfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target }); if (X.plan) X.plan.stale = true; slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target }); show(); };
+      cb.addEventListener('change', () => { save(); if (!X.on) reset(''); }); hs.addEventListener('change', save); ws.addEventListener('change', save); ts.addEventListener('change', save);
+      setInterval(() => { const b = boss() === 'blooper'; lab.hidden = h.hidden = w2.hidden = tg.hidden = !b; }, 500);
     }
     const rs = document.getElementById('hc-reset'); if (rs) rs.addEventListener('click', () => reset('Reset.'));
     const bs = document.getElementById('hc-boss'); if (bs) bs.addEventListener('change', () => reset(''));
   }, 0);
-  G.__blMsg = { X, onFrame, onRel, worldStep, reset, followFrom, closing, released, carry, sampleGray, search, plan, releaseT };
+  G.__blMsg = { X, onFrame, onRel, worldStep, reset, followFrom, closing, released, carry, sampleGray, search, plan, pick, slice, holdLine, oddsLine, releaseT, LEAD_FARM_S, LEAD_S };
 })(typeof window !== 'undefined' ? window : globalThis);
