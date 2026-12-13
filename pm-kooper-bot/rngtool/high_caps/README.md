@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v29'`; v28 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v30'`; v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1451,3 +1451,9 @@ Not verified on console: the 3-shine carry lock (needs a run), whether the load'
 allows 0-110).
 Tests: `test_high_caps_hc29.js` (the traces against the model; B = A; the 10:56 stream's shine draws and the 51-frame offset; both
 runs' windows, v28 and v29; Enemy HP 30 on a new read; the release line).
+
+## v30: the coin's spin phase (ChargeTime v284)
+
+The page engine reads the coin's picture each frame (shared/coin_phase.js, charge_live/README.md v284): the Coin line shows `phase locked`
+and the next draw's countdown, and a shine the pictures show but the flash detector missed (a fade, the first second after an action) is
+fed as a shine, so Blooper's and Lakilester's coin reads get it too. Their own models do not use the no-shine draws yet.

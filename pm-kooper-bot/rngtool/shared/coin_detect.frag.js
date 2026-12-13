@@ -29,3 +29,4 @@
     V.curPeak = Math.max(V.curPeak, white);
     if (white < thr * 0.6) { if (++V.below >= 3) { V.inShine = false; V.shinePeaks.push(V.curPeak); if (V.shinePeaks.length > 20) V.shinePeaks.shift(); } } else V.below = 0;
   }
+  if (typeof cphFrame === 'function') cphFrame(t, d, present, V.lastOnset === t && V.inShine, white, gold);     // v284: the coin's spin phase (shared/coin_phase.js)

@@ -8509,6 +8509,99 @@ are the Japanese game's, so these lines are not read; they are kept as clips tha
 
 **Tests.** test_v283_shake_console (1a six reads + the watch, 1b four capture faults and the old reader's failure, 1c phase 1's carry both models, 1d the gate;
 2a-2d the page). test_v275 / v276 / v277 unchanged and passing.
+## v284: the coin's spin phase (every coin draw's frame, not only the shines)
+
+The runner: "it would only help since once it's locked in, it will know that the next loop is 24 frames". HES_StatusCoin (decomp
+src/global_hud_scripts.c): a normal spin shows pictures 0,1,4,5,6,7,8,9 for 3 frames each and ends on `hs_RandomRestart(100, 70)`
+(rand_int(100): < 70 another normal spin, >= 70 a shine spin: 0x3, 1x2, 2x1, 3x1, 4x2, 5-9 x3, then `hs_Restart`, no draw). So a spin
+starts on a draw exactly when the spin before it was normal, and every spin start, draw or not, is on the coin's 24-frame grid.
+
+- **`shared/coin_phase.js`** (both pages, from the coin detector's 32x32 coin box sample each picture, ~0.1 ms):
+  - the picture (0-9): NCC on a 12x12 grid of the box (colour mean and gain removed) against 10 templates learned from the console clips
+    (`charge_live/tools/coin_phase_train.py`, 4.3 kB); the alignment and size inside the box are searched on the pictures themselves
+    (sizes 0.8-1.25x, shifts +-4 of 32), so another box works; NCC under 0.85 = no coin (a menu or a message over it).
+  - the phase: each picture votes for the spin-start offsets (0.25-frame bins) it fits, decayed over 4 s, reset after 1.5 s without the
+    coin; locked when the best leads every offset 2+ frames away by 12 nats (about 20 pictures).
+  - each spin start, once its frames 5-6 are seen: `draw` (the spin before was normal) / no draw (it shone) / unread, `shine` (the flash, or
+    pictures 2 / 3 with some white), `c` (the lock's confidence, at most 0.95). Its `t` is on the shine taps' clock (start + 5.2 frames),
+    so each model maps it as it maps a tap. A shine the pictures show and the flash detector missed (a fade, the first second after the
+    coin is back) is fed as a shine (`coinPhaseShine`). Log: `coinPhaseLock` / `coinPhaseLost` / `coinPhaseShift`, `coinPhaseDraws`
+    (16 starts a line: [t, draw 1/0/-1, shine 1/0/-1]), `coinPhaseKeep`.
+  - the status card's Coin line: `visible · phase locked · next draw 0.4 s`.
+- **The reads** (soft factors only against states, never for: a state whose coin fits keeps its weight; a wrong read costs a true state at
+  most x0.1 a draw, `CPH_MIS`; with no phase lock everything is as before):
+  - the zero-wait tracker (`zwStep`: Hallway, Jr. Troopa, the Duplighosts, the plans' re-scores): a state's draw off the measured grid, on
+    a start that did not draw, or a measured draw it does not have: x max(0.1, 1 - c).
+  - the turn-1 menu's q weights (`chgQBack`): each q's backward chain against the measured draws (`chargeLock` info `qPhase`).
+  - Final Bowser phase 2 / phase 1 coin weighs (`fb14Weigh`, `fbp1Weigh`): measured draws off the grid each state's shines imply
+    (`cphShineGridLog`).
+  - the lock itself (`cphPhaseKeep`, the 10:08 phase 1: the menu coin drew on 19 mod 24, q 6 or 30; every fit within FB14_TOL drew on q
+    17): `fbp1Build` and fb14's fresh fits weigh each state by the last 8 spin starts before the Charge (x max(0.1, 1 - c) per start off
+    the grid, -1 .. +2 frames); a wide fit (v282) on the grid joins the kept ones, so the Spiny Flip splits it at once. Nothing changes
+    with fewer than 2 starts or no state on the grid.
+  - not wired: the shaking-line carry (shake_live.js, v281 in progress), FB2 T6-T7 (fb2Tap) and High Caps' Blooper / Laki reads, which
+    get only the missed shines.
+- **Measured** (`test_v284_coin_phase.js`):
+  - the 15:13 clip's 97 hand-labelled pictures: 97 right. On 8 console clips (the 09:27 / 09:28 seed watch included) every flash the
+    detector read on a locked phase (48) fell on a start the phase read as a shine, 0.13 frames after it on average (worst clip 0.33);
+    the same with 15% of the pictures dropped and 6 ms jitter, and with a 20% bigger shifted box. 145 draws placed, 95+ of them no-shine
+    draws the flashes alone could not place.
+  - the menu q weights, 30 synthetic seeds, 3.3 s of menu: q's left 11.3 -> 5.7 of 48, the true q always kept and on top.
+  - the tracker after a lock (10 q x 2 lags): the true q holds 99% of the weight after 1.4 s of menu coin (median) against 2.5 s
+    flash-only (flash-only not at all in 1 of 20 within 36 s); never later; the true q on top at the end every time.
+  - the 10:08 phase 1 lock with the menu's starts on 19: 99 kept states on the grid (2 without), the heaviest on it, 11484 split at the
+    Spiny Flip at once (0 without: they waited for the 240 shine). Logs carry no coin pictures, so an older log replays as before.
+
+### After v284: 10:08 phase 1 on the emulator - the model is right, the lock's lightning / coin pairing is not (investigated, no page change)
+
+Follows "After v282: 10:08 past the Spiny Flip". Frames on the page's clock (0 = the Charge confirm); "watch" = the seed watch (Wk2 / Wk3 tables, k as there).
+
+- **Emulator** (`fb2_route/p1watch_log.py`; battle 2303 state; setup-only RAM write: gRandSeed set on frame 62 to eff17da7 + 168, the watch's index).
+  C = 8596 idle frames before the Charge confirm puts the lightning on ph [14, 74] (probe `fit` 0 errors) and the coin on 19 mod 24 (67 + 24k)
+  as on console (each + 2860 in C keeps the lightning and moves the coin 4 frames earlier mod 24; C = 2876: [14, 74], coin on 3 mod 24).
+  The target screen ignores its first A (frame 116): the confirm lands on 118 (W3 = 2) or 117 (W3 = 1); the energy on confirm + 39. The throw
+  needs the stick held right (R = T - 1: aim on Bowser) and A at confirm + 44..54; with no stick or A earlier than + 44 / later than + 54 the
+  throw misses or times out (AI on 339). Impact = A + 24, AI = impact + 43, as fbStep. Confirm 118, A + 44 (impact 186, AI 229), guard A on
+  AI + 66: a guarded Body Slam; the per-frame index stays within 1-2.5 frames of the watch from 62 to 480 (97 of 106 samples within 1 draw).
+- **fbStep replays that emulator run exactly** (same root state, ph [14, 74], confirm 118, impact 186, guarded: index equal every frame 62-480).
+  The Spiny Flip / Bowser T1 model (spin, impact draws, AI + 43, p1hit, the lightning through Bowser's turn) is not what is wrong. The
+  "bolt on 250" was the lock's lightning ([18, 148]); the "6 draws at 451" were an unguarded Claw's second swipe (the console guarded).
+- **What the watch and the shines pick** (scratch `p1d/t42.js`: the q 30 root's seed on 61, index 167, every lightning pair x confirm x
+  impact x guard, run to 945): the six shines of the run (235, 475, 595, 667, 763, 931 after the Spiny Flip) and 131 of 137 watch samples
+  within 1 draw: **ph [18, 88]**, coin on 67 (q 30), confirm 114 (F - 1), impact 185 (+ 71), AI 228, **guarded Claw** (10 sparks on 292,
+  the watch's burst). The same lineage comes out of the lock's own **best** fit (pattern "one bolt on 60", ph [18, 88], q 17, seed index
+  167 on 61) with only its coin moved from 78 to 67 on frame 61 (`root [18, 88, 78]`, `reph {f: 61, nc: 67}`). Moving it on 112 instead
+  (after the wrong coin rolled on 78 / 102) does not. The q 30 fits the page keeps ([18, 148] etc.: a bolt on 30 where q 17 has the coin)
+  have the wrong 220-source lightning; [18, 148]'s best lineage fits 2 of the 6 shines. The menu coin (v284's read) was on 19 mod 24 before
+  the Charge, so the window's draw near 30 the q 17 fit gives to the coin is something else (not found: no bolt, coin or Charge draw on the
+  emulator explains it); the residual 2-3 draws the watch has on 219-229 that no emulator run or model has are also still open.
+- **Tried, not shipped** (reverted): re-phasing the heaviest core fits' coin onto the read / shine phase at the lock (v284 read) or at the
+  first shine. [18, 88] q 17 is the 536th state by weight (1073rd after the read's weights), past any root count the Spiny Flip split can
+  take (FBP1_SPIN_MAX 40000 = ~345 parents x 4 shifts x 29 impacts), so the true lineage never got split; and the extra states let wrong
+  lineages fit all six shines.
+- **Risk found on v284 (no change made):** on this fixture with the menu coin read injected as `test_v284_coin_phase.js` does (8 starts on
+  19), the phase 1 doubt falls to 0.025 by 300 and 0.002 by 500-939 while no state of the true lineage is in the list (the heaviest are
+  [8, 148] / [28, 148] / [128, 208] states). Without the read it stays 0.67-0.95 as v282. A plan there would be on wrong states: the doubt's
+  background (fbp1Weigh, ZW_BG0 x exp(-rho x visible frames)) does not account for ~40000 split states matching 6 shines by chance.
+- Next step: (1) bound the phase 1 doubt by the number of split states (or require the leading states to agree on the plan) before a
+  beep, check 10:08 with the read stays over FBP1_GIVEUP; (2) give fbp1Build a coin-phase-free variant of the best fits (the lock's seed and
+  lightning with the coin on the read's phase from 61) weighted with the fit, not after it, and a split budget that reaches it
+  (e.g. split variants with the impacts the bar hide allows only); verify the [18, 88] / 114 / 185 / guarded Claw lineage leads on 10:08.
+  Scratch (session scratchpad `p1d/`): t40.js (model vs an emulator run), t41.js (the v282 test flow tracking one lineage, CPH=1 injects
+  the v284 read), t42.js (the lightning / input scan against the watch and the shines), t43.js (the lock's fit scores per pattern).
+
+## v285 (hotfix): phase 1 does not use v284's coin spin-phase read
+
+The risk in "After v284" was live: on the 10:08 fixture with the menu coin read (8 spin starts on 19 mod 24, injected as
+`test_v284_coin_phase.js` does), phase 1's doubt fell to 0.025 at 300 and 0.002 from 500 to 939 with no state of the true lineage left, so a
+beep would have been planned on wrong states. `FBP1_CPH` (false; `window.__fbp1Cph = true` turns it on) now gates the read's two phase 1
+uses: `cphPhaseKeep` in fbp1Build and `cphShineGridLog` in fbp1Weigh. The read's missed shines still reach the taps (addShine), and phase 2
+and the other pages keep the read. With the read injected, 10:08 now runs as v282 did: doubt 0.665 / 0.946 / 0.891 / 0.891 at 300 / 500 / 700 /
+939 (over FBP1_GIVEUP, no beep). `test_v284_coin_phase` C runs its lock checks with the flag on and adds a check that the default ignores the read.
+Tests on v285: test_v279_jr_fbp1 (09:34), test_v280_fb_t4 (09:48), test_v185b (11:24), test_v175, test_v185, test_v132,
+test_v282_fbp1_phase, test_v284_coin_phase: all ok. The doubt bound (step 1 of "After v284") is still to do before the read can be turned
+back on for phase 1.
+
 
 ## v286: the Duplighost carry when the third hammer hit comes early; the shaking lines as route steps (watched in route order only)
 

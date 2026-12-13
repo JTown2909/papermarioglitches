@@ -372,6 +372,7 @@ function fb14Lock(res) {
   if (window.__fb14seeds) FB14.tCombos = combos;     // (diagnostic: v105 fb14TruthLock)
   if (turn === 1) { const D0 = fb14FadeD(0); let wi = 0, wa = 0; for (const S of fresh) { wa += S.w; if (fb14FadeW(S.ph, S.l) === 1) wi += S.w; }
     slog('fb14FadeUse', { D0: D0 == null ? null : +D0.toFixed(1), fadeT: FBFADE.t == null ? null : Math.round(FBFADE.t), n: fresh.length, shareIn: wa ? +(wi / wa).toFixed(4) : 0 }); }     // v144
+  if (typeof cphPhaseKeep === 'function' && FB14.t0 != null) cphPhaseKeep(fresh, t => fbPic(t) - 4.8, 'fb14 T' + turn, CHG.trig && CHG.trig.t);     // v284: the menu coin's spin phase (shared/coin_phase.js)
   return fresh; };
   const J = res.joint && res.joint.keep && res.joint.keep.size ? res.joint : null;
   /* v247 (console 12-05 10:21 T4 after T3's KO: the rays' seed was 3182 steps on from T2's lock, the carry drew them, but none of T4's 12000
@@ -1220,8 +1221,9 @@ function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (
   const Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), nlo = FB14.wide ? FB14_WIDE[0] : -2, nhi = FB14.wide ? FB14_WIDE[1] : 4.5, near = (x, f) => x - f >= nlo && x - f <= nhi;
   let mx = 0, tot0 = 0; const out = [], cnt = { fire: 0, cls: 0, bolt: 0 }, bolts = !noV && FB14_BOLT_D != null && FB14.bolts.length ? FB14.bolts.map(t => fbPic(t) - FB14_BOLT_D) : null, useV = !noV && (bolts || Object.keys(FB14.atk || {}).length);
   const Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
+  const PH = !noV && typeof cphFrames === 'function' ? cphFrames(t => fbPic(t) - 4.8, -1e9, h - 6) : null;     // v284: the coin's spin phase (shared/coin_phase.js)
   for (const S of FB14.states) {
-    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, fireF.length ? inFire : null, null, null, nlo, nhi); const lc = na * lLm + nb * lLf + nc * lPm; let lw = Math.exp(lc), err = nb + nc, mh = 0;
+    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, fireF.length ? inFire : null, null, null, nlo, nhi); const lc = na * lLm + nb * lLf + nc * lPm + (PH ? cphShineGridLog(PH, S.sh, S.l, S.from + S.l, h - 6) : 0); let lw = Math.exp(lc), err = nb + nc, mh = 0;
     if (FB14.missed) for (const k in FB14.missed) { const o = S.out[k]; if (o && (o.off || (o.v != null && !o.miss))) { lw *= FB14_MISSW; err++; mh++; } }
     if (FB14.hits) for (const k in FB14.hits) { const o = S.out[k]; if (o && (o.off || (o.v != null && o.miss))) { lw *= FB14_MISSW; err++; mh++; } }   // v129: Bowser was seen to hit that turn   // v86: Bowser was seen to miss that turn
     // v271 (logging only, fb14_dump.js): each factor kept on the state for the stop records (S.pc coin log, S.pm miss / hit count, S.pv / S.pb)

@@ -83,6 +83,11 @@ function fbp1Trigger() {
   FBP1.pT = null; FBP1.pbT = null; FBP1.burstT = performance.now(); slog('fbP1StepByBurst', { from: routeStep, to: j }); setStep(j); st.lastStepClose = { t: performance.now(), to: j };     // v173: burstT, the Charge's own time (the lock can come after Lakilester's action)
 }
 /* the lock's fits -> model states (fb14Lock's fresh path, no carry and no joint read: Phase 1's first Charge) */
+/* v285 (hotfix): v284's coin spin-phase read is not used by phase 1 (fbp1Build's cphPhaseKeep, fbp1Weigh's cphShineGridLog) unless
+ * window.__fbp1Cph is set. On the 10:08 fixture with the menu coin read (8 starts on 19 mod 24) the read split the q 30 fits at once and
+ * the doubt fell to 0.002 from frame 500 on with no state of the true lineage left (README "After v284"): a beep there would be planned on
+ * wrong states. The read's missed shines still reach the phase 1 taps (addShine); phase 2 and the other pages keep the read. */
+const FBP1_CPH = false, fbp1Cph = () => FBP1_CPH || !!window.__fbp1Cph;
 function fbp1Build(res, trigT) {
   const H = res && res.fb1 && res.fb1.hyps; if (!H || !H.hy || !H.hy.length) { FBP1.why = 'no hypotheses from the rays'; return 0; }
   const rate = chgRate(), P = fb2Patterns(), M = 0; FBP1.rate = rate; FBP1.t0 = trigT - 16 * rate;
@@ -109,6 +114,7 @@ function fbp1Build(res, trigT) {
       }
     }
   }
+  if (fbp1Cph() && typeof cphPhaseKeep === 'function') cphPhaseKeep(fresh, t => fbp1Pic(t) - 4.8, 'fbp1', trigT);     // v284: the menu coin's spin phase picks the q at the lock (shared/coin_phase.js)
   fresh.sort((x, y) => (x.wide ? 1 : 0) - (y.wide ? 1 : 0) || y.w - x.w); FBP1.states = fresh.slice(0, FBP1_MAXS); FBP1.n0 = fresh.length; FBP1.wGone = 0;
   slog('fbP1States', { fits: H.hy.length, combos: nOk, states: FBP1.states.length, wide: FBP1.states.filter(S => S.wide).length, of: fresh.length, menuF, fadeD: (D => D == null ? null : +D.toFixed(1))(fb14FadeD(0, true)) });
   return FBP1.states.length;
@@ -190,11 +196,12 @@ function fbp1Weigh(h) {
   const V = FBP1V, vis = V.vis.concat(V.visFrom != null ? [[V.visFrom, null]] : []).map(([a, b]) => [fbp1Pic(a) + 30, Math.min(b == null ? h - 4 : fbp1Pic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
   const tapF = V.taps.map(t => fbp1Pic(t) - 4.8), Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), near = (x, f) => x - f >= -2 && x - f <= 4.5;
   let mx = 0, tot0 = FBP1.wGone || 0; const out = [], Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
+  const PH = fbp1Cph() && typeof cphFrames === 'function' ? cphFrames(t => fbp1Pic(t) - 4.8, -1e9, h - 6) : null;
   for (const S of FBP1.states) {
     // v185 (console 11-29 11:24: a guarded Fire Breath; the guard's star and the fire read as a shine on its hit, AI + ~45): the coin is not read
     // while Bowser's T1 attack lands (FBP1_HITMASK frames from his AI), either way
     const m0 = S.aiF != null ? S.aiF + S.l + FBP1_HITMASK[0] : null, m1 = m0 != null ? S.aiF + S.l + FBP1_HITMASK[1] : null, inM = x => m0 != null && x >= m0 && x <= m1;
-    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, null, m0, m1, -2, 4.5); let lw = Math.exp(na * lLm + nb * lLf + nc * lPm), err = nb + nc;     // v200: one pass (fb14_live.js fbCoinCount)
+    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, null, m0, m1, -2, 4.5); let lw = Math.exp(na * lLm + nb * lLf + nc * lPm + (PH ? cphShineGridLog(PH, S.sh, S.l, S.from + S.l, h - 6) : 0)), err = nb + nc;     // v282: + the coin's spin phase     // v200: one pass (fb14_live.js fbCoinCount)
     S.lw = lw; S.err = err; if (err > FB_MAXERR) continue; out.push(S); mx = Math.max(mx, S.w * lw);
   }
   const keep = out.filter(S => S.w * S.lw >= mx * ZW_CUT), sum = keep.reduce((a, S) => a + S.w * S.lw, 0);

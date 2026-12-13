@@ -1307,6 +1307,7 @@ function mixPlan(C) {
   slog('plan', { prof: PROF().id, step: routeStep, mix: st.plan.mix, type, target, tPress: Math.round(tPress), beeps: nBeeps(), carried: true });
   render(); return true;
 }
+/*@include shared/coin_phase.js*/
 /* ---------- Zero-wait candidate tracker: Hallway Bowser with B held (zerowait/README.md) ----------
  * The runner never stops. The walk after Jr. Troopa gives a lock (or up to 64 candidate seeds); the coin is then gone
  * through the hallway scene and the battle intro. With B held that stretch is exact (346-frame scene, 124 x rand_int(15)
@@ -1329,7 +1330,7 @@ function zwMerge(dst, src) {
 }
 function zwClone(p) {
   return { S: { s: p.S.s, nc: p.S.nc, inst: p.S.inst.map(I => ({ rm: I.rm, per: I.per, p: I.p.slice() })), extra: p.S.extra ? new Map(p.S.extra) : undefined, branch: p.S.branch, ccAt: p.S.ccAt, cc: p.S.cc, ccHit: p.S.ccHit, unknown: p.S.unknown },
-    g: p.g, ev: zwMerge(new Map(), p.ev), evMax: p.evMax, pauseAt: p.pauseAt, pause: p.pause, w: p.w, m: new Set(p.m), fx: new Set(p.fx || []), err: p.err || 0 };
+    g: p.g, ev: zwMerge(new Map(), p.ev), evMax: p.evMax, pauseAt: p.pauseAt, pause: p.pause, w: p.w, m: new Set(p.m), fx: new Set(p.fx || []), err: p.err || 0, pm: new Set(p.pm || []), pk: p.pk || 0 };
 }
 const zwF = (t, lat) => (t - num('vlag') - zw.t0) / zw.rate - lat;     // clock frame of a game event seen at time t
 function zwVisible(f) { return zw.vis.some(([a, b]) => f >= a && f <= b) || (zw.visTo != null && f >= zw.visFrom && f <= zw.visTo); }
@@ -1353,17 +1354,31 @@ function zwLR() {
   const W = 1.5 + (zw.tapLate || 1.5), d = W * (ZW_RHO + ZW_FALSE);
   return { match: (1 - ZW_PMISS) / d, miss: ZW_PMISS, fals: ZW_FALSE / (ZW_RHO + ZW_FALSE) };
 }
+/* v284: the coin's spin phase in clock frames (shared/coin_phase.js cphFrames; rebuilt when an event comes in) */
+function zwPh() {
+  if (typeof cphFrames !== 'function' || !zw.on) return null;
+  const k = CPH.nEv + ':' + zw.t0 + ':' + zw.rate; if (zw.phK === k) return zw.ph;
+  zw.phK = k; zw.ph = cphFrames(t => zwF(t, 6), (zw.f0 || 0) - 2, 1e9); return zw.ph;
+}
+function zwPhDraw(p, f, E, L) {      // a state's draw on clock frame f against the phase: off it = x cphMisW (no err: a soft factor)
+  const i = cphNear(E, f);
+  if (i >= 0) { const e = E[i]; if (e.d === false) p.w *= cphMisW(e.c); else if (e.d === true) { (p.pm || (p.pm = new Set())).add(i); } return; }
+  if (cphCovered(zw.t0 + num('vlag') + (f + 6) * zw.rate)) p.w *= cphMisW(zwPhC(E, f));
+}
+const zwPhC = (E, f) => { let c = 0; for (const e of E) if (Math.abs(e.f - f) < 30) c = Math.max(c, e.c); return c; };
 function zwStep(p, to, L) {      // simulate particle p up to frame `to`, weighing it by the coin seen; false = drop it
-  L = L || zwLR(); if (!p.fx) p.fx = new Set(); if (p.err == null) p.err = 0;
+  L = L || zwLR(); if (!p.fx) p.fx = new Set(); if (p.err == null) p.err = 0; const PH = zwPh();
   while (p.g < to) {
     if (p.pause && p.g === p.pauseAt) { p.S.nc += p.pause; p.g += p.pause; continue; }   // console lag: clock runs, game does not
     const f = p.g, r = R.frameEv(p.S, f, p.ev); p.g++;
+    if (r !== null && PH) zwPhDraw(p, f, PH, L);     // v284: the coin's spin phase (shared/coin_phase.js)
     if (!r) continue;                         // no coin draw, or a plain spin (a seen shine near it is charged below)
     const k = zw.taps.findIndex(x => x - f >= -1.5 && x - f <= (zw.tapLate || 1.5));   // tapLate: a dropped picture reads a flash late
     if (k >= 0) { if (!p.m.has(k)) { p.m.add(k); p.w *= L.match; } }
     else if (zwVisible(f)) { p.w *= L.miss; p.err++; }                         // a shine where the coin was steady and none was seen
   }
   for (let k = 0; k < zw.taps.length; k++) if (zw.taps[k] < to - 2 && zw.taps[k] >= zw.f0 && !p.m.has(k) && !p.fx.has(k)) { p.fx.add(k); p.w *= L.fals; p.err++; }   // a seen shine it does not have
+  if (PH) { let k = p.pk || 0; for (; k < PH.length && PH[k].f < p.g - 2; k++) if (PH[k].d === true && !(p.pm && p.pm.has(k))) p.w *= cphMisW(PH[k].c); p.pk = k; }     // v284: a measured draw it does not have
   return p.err <= ZW_MAXERR;
 }
 function zwUpdate(to) {
@@ -2765,7 +2780,7 @@ function onFrame0(t) {
   // readouts and preview (throttled)
   if (V.frames % 10 === 0 && st.lock && !st.plan && !st.searching) render();   // keep the 'no beeps yet' match % current
   if (V.frames % 2 === 0) {
-    $('r-coin').textContent = present ? 'visible' : 'hidden';
+    $('r-coin').textContent = present ? 'visible' + (typeof cphLabel === 'function' ? cphLabel(t) : '') : 'hidden';
     $('r-wbar').style.width = Math.min(100, white / 0.08 * 100) + '%'; $('r-thr').style.left = Math.min(100, thr / 0.08 * 100) + '%';
     $('r-shines').textContent = V.shines;
     const need = Math.round(num('tmatch') * 100);
