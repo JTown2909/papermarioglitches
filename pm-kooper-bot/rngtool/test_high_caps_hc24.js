@@ -96,7 +96,7 @@ const T = BP.T;
   ok(r.plan && r.plan.how === 'blplan' && r.plan.g === 8 && r.plan.p === 1, '5. with a lock: Route test\'s Blooper plan for the kill at 8 HP ' + JSON.stringify(r.plan));
   ok(r.planOff && r.planOff.how !== 'blplan' && !r.noHoldOff, '5. plan off: Route test\'s own plan, the hold planner back ' + JSON.stringify(r.planOff));
   ok(/Goombario: Headbonk — it kills/.test(r.s5) && r.afterHb.hp === 0 && r.afterHb.stage === 'done', '5. 14 + 14 hits: 2 HP left, "Goombario: Headbonk — it kills"; a 3.6 s hide (the Headbonk) -> down ' + JSON.stringify(r.afterHb));
-  ok(/^v2[4-9]/.test(r.ver), '5. header ' + r.ver); ok(!errs.length, '5. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  ok(/^v(2[4-9]|[3-9][0-9])/.test(r.ver), '5. header ' + r.ver); ok(!errs.length, '5. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + e); fails++; done(); });
 function done() { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exitCode = fails ? 1 : 0; }

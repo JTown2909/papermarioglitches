@@ -113,7 +113,7 @@ const LEAD = 269, WIN = 299;     // the page at 29.92 fps: 9 s (farm) and 10 s
   await pg.selectOption('#hc-blplan-mode', 'fast'); await pg.waitForTimeout(100);
   const m4 = await pg.evaluate(() => ({ noHold: window.BLPLAN.noHold(), hcMode: document.getElementById('hc-mode').value, ver: document.getElementById('ver').textContent }));
   ok(m4.noHold && m4.hcMode === 'route', '4. back to Fastest kill: noHold, Route test');
-  ok(/^v2[5-9]/.test(m4.ver), '4. header ' + m4.ver); ok(!errs.length, '5. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  ok(/^v(2[5-9]|[3-9][0-9])/.test(m4.ver), '4. header ' + m4.ver); ok(!errs.length, '5. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   if (fails) console.log(r5.log.join('\n') + '\n' + r6.log.join('\n'));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + (e && e.stack || e)); fails++; done(); });

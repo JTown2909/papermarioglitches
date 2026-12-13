@@ -78,7 +78,7 @@ const ev = k => FX.logs[k], one = (k, e) => ev(k).find(x => x.ev === e);
     out.hp = +$('hc-hp').value; out.no = [...document.querySelectorAll('#hc-caps tbody tr.no')].map(tr => +tr.dataset.cap); out.rows = [...document.querySelectorAll('#hc-caps tbody tr')].map(tr => +tr.dataset.cap);
     out.win = window.__hcBl.blWindow({}, 1160, { F: 1053, n: 11592, span: 4, msg: true }); out.winOld = window.__hcBl.blWindow({}, 1160, { F: 1053, n: 11592, span: 4 });
     out.ver = $('ver').textContent; return out; });
-  ok(r.no17.includes(21) && r.hp === 30 && !r.no.some(K => K <= 30), '2. Enemy HP left 17 (rows past the kill: ' + r.no17.slice(0, 3).join(', ') + '...) -> a new message read sets 30: rows up to ' + Math.max(...r.rows) + ' selectable');
+  ok(r.no17.includes(21) && r.hp === 0 && !r.no.some(K => K <= 30), '2. Enemy HP left 17 (rows past the kill: ' + r.no17.slice(0, 3).join(', ') + '...) -> a new message read in farm mode sets 0 (v31: no limit; Blooper\'s own 30 HP gives the kill) : rows up to ' + Math.max(...r.rows) + ' selectable');
   ok(r.win[0] === r.winOld[0] - 110 && r.win[1] === r.winOld[1], '1. the page\'s window for a message carry: ' + JSON.stringify(r.win) + ' (v28: ' + JSON.stringify(r.winOld) + ')');
   const src = fs.readFileSync(page, 'utf8');
   ok(/Release the message \(B or A\) on the last beep/.test(src) && /RELEASE \(B\)/.test(src), '4. the release line: "Release the message (B or A) on the last beep", "RELEASE (B)"');

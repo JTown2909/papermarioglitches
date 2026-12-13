@@ -57,11 +57,14 @@
     return best;
   }
   /* the coin's hide after Mario's Power Bounce -> the bounce count (hidden ms / frame = 73 + 26 (c - 1)) and how well it fits */
-  function hideCount(ms, rate) { const x = (ms / (rate || 33.43) - T.HIDE0) / T.PER + 1, c = Math.max(1, Math.round(x)); return { c, res: +(x - c).toFixed(2) }; }
+  function hideCount(ms, rate, per) { const x = (ms / (rate || 33.43) - T.HIDE0) / (per || T.PER) + 1, c = Math.max(1, Math.round(x)); return { c, res: +(x - c).toFixed(2) }; }
   /* what a hide was: Mario's Power Bounce (8+ hits: 8.5 s and more), Goombario's Headbonk (~3-4 s), or nothing (Do Nothing, menus) */
   const HIDE_PB = 6000, HIDE_HB = 2500;
   const hideKind = ms => (ms >= HIDE_PB ? 'pb' : ms >= HIDE_HB ? 'hb' : 'none');
-  const API = { TABS, T, CAPD, V, pol, W, wpol, pKill, afterPb, costFrom, advice, pickFrame, hideCount, hideKind, HP0, PB0, HIDE_PB, HIDE_HB };
+  /* v31 (14:56 console: a 9-hit bounce with first hit 6 was booked as 9 damage, Blooper 30 -> 21; the video shows 6, 5, 4, 3, 2, 1, 1, 1, 1
+   * = 24, Blooper at 6): the damage of c hits from first hit d0 (-1 a hit, at least 1) */
+  const dealt = (c, d0) => { let s = 0; for (let i = 0; i < c; i++) s += Math.max(1, (d0 || 1) - i); return s; };
+  const API = { dealt, TABS, T, CAPD, V, pol, W, wpol, pKill, afterPb, costFrom, advice, pickFrame, hideCount, hideKind, HP0, PB0, HIDE_PB, HIDE_HB };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   /* ---------- the page ---------- */
@@ -78,15 +81,20 @@
   BP.farm = () => active() && BP.mode === 'farm';
   BP.noHold = () => active() && BP.mode !== 'farm';
   const sec = f => (f / 30).toFixed(1);
-  function setHpField() { const e = el('hc-hp'); if (e && +e.value !== BP.hp) { e.value = BP.hp; e.dispatchEvent(new Event('change')); } }
-  function newFight(why) { Object.assign(BP, { hp: HP0, pb: PB0, turn: 1, stage: 'mario', pu: false, last: null, hist: [] }); slog('blPlanFight', { why, hb: BP.hb }); if (active()) setHpField(); show(); }     // v29 (12-13 10:51 / 10:56: Enemy HP left stayed 17 / 20 from an earlier fight, so Max capped every plan at the kill and the Caps rows 21+ were 'past kill'): every new fight sets it to 30
+  /* v31 (the runner: "idc if blooper dies early, all im interested in is getting the highest bounce we can"): in farm mode Enemy HP left is
+   * 0 (no limit: Max scans the highest cap the RNG gives); the in-game kill comes from BP.hp (hc_max.js killNow) and is only a warning,
+   * or the aim when a pick is past it. Fastest kill keeps Enemy HP left = Blooper's HP (Route test's kill) */
+  function setHpField() { const e = el('hc-hp'), v = BP.mode === 'farm' ? 0 : BP.hp; if (e && +e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } }
+  function newFight(why) { Object.assign(BP, { hp: HP0, pb: PB0, turn: 1, stage: 'mario', pu: false, last: null, hist: [], charge: null }); slog('blPlanFight', { why, hb: BP.hb }); if (active()) setHpField(); show(); }     // v29 (12-13 10:51 / 10:56: Enemy HP left stayed 17 / 20 from an earlier fight, so Max capped every plan at the kill and the Caps rows 21+ were 'past kill'): every new fight sets it to 30
   BP.newFight = newFight;
   function record(kind, o) { BP.hist.push(Object.assign({ kind, turn: BP.turn, at: Math.round(typeof performance !== 'undefined' ? performance.now() : 0) }, o)); if (BP.hist.length > 40) BP.hist.shift(); }
   /* Mario's Power Bounce did c (src: 'hide' | 'press' | 'tap') */
   function marioBounce(c, src, extra) {
-    const hp0 = BP.hp, pu = BP.pu; BP.hp = Math.max(0, BP.hp - c); BP.pb = Math.max(0, BP.pb - 1);
+    const h = HC(), d0 = (extra && extra.d0) || (h && h.hcDmg0 ? h.hcDmg0() : 1), dmg = dealt(c, d0);
+    extra = Object.assign({}, extra || {}, { d0, dmg }); BP.charge = null;     // (a Charge is used up by the bounce)
+    const hp0 = BP.hp, pu = BP.pu; BP.hp = Math.max(0, BP.hp - dmg); BP.pb = Math.max(0, BP.pb - 1);
     BP.last = { c, src, hp0, turn: BP.turn, pu }; record('pb', Object.assign({ c, src, hp0, hp: BP.hp, pu }, extra || {}));
-    const a = BP.hp > 0 ? afterPb(hp0, c, BP.pb, BP.hb, pu) : null;
+    const a = BP.hp > 0 ? afterPb(hp0, Math.min(hp0, dmg), BP.pb, BP.hb, pu) : null;
     // Goombario already went first this turn: Blooper's turn, then Mario's next menu
     if (BP.hp <= 0) BP.stage = 'done'; else if (pu) { BP.stage = 'mario'; BP.turn++; BP.pu = false; } else BP.stage = 'partner';
     slog('blPlanBounce', Object.assign({ turn: BP.turn, c, src, hp0, hp: BP.hp, pbLeft: BP.pb, partner: a ? a.partner : null, expS: a ? +(a.f / 30).toFixed(1) : 0 }, extra || {}));
@@ -107,11 +115,11 @@
      * last picture, or longer than any bounce can be (more hits than Blooper's HP + 2) */
     { const X = G.BLMSGX, now = performance.now(), from = now - ms, msgT = X && (X.release && X.release.t != null ? X.release.t : X.seenAt);
       if (k === 'pb' && msgT != null && msgT >= from - 2000 && msgT <= now) k = 'start';
-      else if (k === 'pb' && hideCount(ms, rate).c > BP.hp + 2) k = 'long'; }
+      else if (k === 'pb' && hideCount(ms, rate, perNow()).c > BP.hp + 2) k = 'long'; }
     slog('blPlanHide', { ms: Math.round(ms), kind: k, stage: BP.stage, turn: BP.turn });
     if (k === 'start' || k === 'long') return;
     if (k === 'pb') {
-      const hc = hideCount(ms, rate), rd = G.HCCNT && G.HCCNT.read, pr = rd && rd.r && rd.pr && rd.pr.boss !== 'laki' && rd.pr.t != null && performance.now() - rd.pr.t < ms + 3000 ? rd.r.got : null;
+      const hc = hideCount(ms, rate, perNow()), rd = G.HCCNT && G.HCCNT.read, pr = rd && rd.r && rd.pr && rd.pr.boss !== 'laki' && rd.pr.t != null && performance.now() - rd.pr.t < ms + 3000 ? rd.r.got : null;
       // the hide is measured to ~0.1 hit (12-09: 10 and 13 hits within 0.05); a press read (a planned press on a lock) when the hide sits between two counts
       const c = Math.abs(hc.res) > 0.3 && pr != null ? pr : hc.c;
       if (BP.stage !== 'mario') { BP.stage = 'mario'; BP.turn++; BP.pu = false; }     // (a partner turn not seen: a new Mario turn all the same)
@@ -119,6 +127,25 @@
     } else if (k === 'hb') partnerDid(BP.hb || 2, 'hide');
     else if (BP.stage === 'partner') partnerDid(0, 'hide');
   }
+  const perNow = () => (typeof G.hcBootsPer === 'function' ? G.hcBootsPer() : T.PER);     // v31: the hits' rhythm by Boots (Ultra 27 frames)
+  /* v31: a Charge read in battle (bl_charge.js onLock). Farm / Max are about the highest bounce and plan with no Charge; a Charge raises the
+   * first hit, so Blooper dies sooner and the highest possible cap drops to the kill: say so plainly; Max re-plans on the new first hit */
+  function onCharge(d0, plus) {
+    if (!active()) return; const X = G.BLMSGX, Pl = X && X.plan && !X.plan.none ? X.plan : null, rel = X && X.release;
+    const kill = (() => { let n = 0, s = 0; while (s < BP.hp && n < 200) { s += Math.max(1, d0 - n); n++; } return n; })();
+    const name = plus.length > 1 ? plus.length + ' Charges' : plus[0] === 2 ? 'Charge' : 'Super Charge';
+    BP.charge = { d0, kill, name, plan: Pl ? { A: Pl.A, K: Pl.K, d0: Pl.dmg0 } : null, afterRelease: !!(rel && Pl) };
+    slog('blFarmCharge', { mode: BP.mode, d0, charges: plus.length, hp: BP.hp, kill, holdK: Pl ? Pl.K : null, holdD0: Pl ? Pl.dmg0 : null, released: !!rel });
+    show();
+  }
+  BP.onCharge = onCharge;
+  function chargeLine() {
+    const C = BP.charge; if (!C) return '';
+    return '<b>' + C.name + ' used: first hit ' + C.d0 + ' → Blooper dies at bounce ' + C.kill + ', so ' + C.kill + ' is the highest possible cap now.</b>'
+      + (C.plan ? ' The hold plan (' + C.plan.K + '+ at release row ' + C.plan.A + ') assumed no Charge (first hit ' + (C.plan.d0 || '?') + '); a Charge draws the RNG and changes every hit, so that plan is gone.' : '')
+      + ' Re-planned on the Charge read with first hit ' + C.d0 + ': Max beeps the soonest ' + C.kill + ' (the kill). For the highest caps, skip the Charge in this mode.';
+  }
+  BP.chargeLine = chargeLine;
   const oBack = G.hcxCoinBack;
   G.hcxCoinBack = function (ms) { try { onHide(ms); } catch (e) { slog('blPlanError', { msg: String(e && e.message || e).slice(0, 160) }); } return oBack ? oBack.apply(this, arguments) : undefined; };
   // a new message read = a new fight
@@ -147,8 +174,9 @@
       L.push('<b>T' + n + ' bounce: ' + c + '</b> (' + (BP.last && BP.last.src === 'hide' ? 'from the coin\'s hide' : BP.last && BP.last.src === 'press' ? 'the press read' : 'typed') + ') → Blooper <b>' + h + ' HP</b>.');
       L.push(a.partner === 'hb' ? '<b>Goombario: Headbonk</b>' + (a.kill ? ' — it kills.' : ' (→ ' + Math.max(0, h - hb) + ' HP).') : '<b>Goombario: Do Nothing</b>' + (hb > 0 ? ' (a Headbonk costs ~4 s and saves no turn here).' : '.'));
       L.push('Expected ~' + sec(a.f) + ' s to the kill from the last hit.'); return L; }
+    if (BP.charge && BP.mode === 'farm') { L.push(chargeLine()); return L; }
     const ad = advice(h, BP.pb, hb, BP.pu), tag = 'T' + n + ' · Blooper <b>' + h + ' HP</b>' + (BP.pu ? ' (Goombario went first)' : '');
-    if (n === 1 && h === HP0 && BP.mode === 'farm') { const X = G.BLMSGX; L.push('<b>Farm a high cap: HOLD the message</b> (do not press A) — the page reads its shake and beeps the release' + (X && X.target > 0 ? ' for <b>' + X.target + '+</b>' : ' for the best cap') + ' (Target cap / Hold up to below); then mash the intro text, stay on Mario\'s menu for 2-3 coin shines (do nothing else first: Goombario first or a Charge loses the carried seed), then Power Bounce and press A on the target screen beep.'); }
+    if (n === 1 && h === HP0 && BP.mode === 'farm') { const X = G.BLMSGX; L.push('<b>Farm a high cap: HOLD the message</b> (do not press A) — the page reads its shake and beeps the release' + (X && X.target > 0 ? ' for <b>' + X.target + '+</b>' : ' for the best cap') + ' (Target cap / Hold up to below); then mash the intro text, stay on Mario\'s menu for 2-3 coin shines (do nothing else first: Goombario first or a Charge loses the carried seed), then Power Bounce and press A on the target screen beep. <b>No Charge in this mode</b> (it plans with the Boots\' first hit; a Charge makes Blooper die sooner and lowers the highest cap).'); }
     else if (n === 1 && h === HP0) L.push('<b>T1: don\'t hold the message</b> — press A at once and mash the intro text, then <b>Power Bounce at once</b> (any frame gives 8+). Holding or waiting for a high cap costs more than it saves (study: ~57.5 s from the message to the kill, vs ~131 s for "hold for 22").');
     else if (BP.pb <= 0) L.push(tag + ': no Power Bounce left (FP): Jump, and Goombario Headbonk.');
     else if (ad.act === 'hbfirst') L.push(tag + ': <b>Goombario first (Z): Headbonk</b> (→ ' + Math.max(0, h - hb) + ' HP)' + (h - hb > 0 ? ', then <b>Power Bounce at once</b>.' : ' — it kills.'));
@@ -187,7 +215,7 @@
     for (const d of [0, 1, 2]) el('hc-blplan-p' + d).addEventListener('click', () => fixPartner(d === 2 ? (BP.hb || 2) : d));
     el('hc-blplan-new').addEventListener('click', () => newFight('button'));
     const bs = el('hc-boss'); if (bs) bs.addEventListener('change', () => { if (active()) { newFight('boss'); if (BP.mode === 'farm') toMax(); } });
-    if (active() && BP.mode === 'farm') toMax();     // v27: farm mode remembered -> Max on load too
+    if (active() && BP.mode === 'farm') { toMax(); setHpField(); }     // v27 (v31: and Enemy HP left 0): farm mode remembered -> Max on load too
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => { if (active()) newFight('reset'); });
     setInterval(() => { box.hidden = boss() !== 'blooper'; }, 500);
     slog('blPlanCfg', { on: BP.on, hb: BP.hb, mode: BP.mode, why: 'load' });
@@ -198,6 +226,7 @@
   function setMode(m) { BP.mode = m === 'farm' ? 'farm' : 'fast'; BP.on = true; const cb = el('hc-blplan'), md = el('hc-blplan-mode'); if (cb) cb.checked = true; if (md && md.value !== BP.mode) md.value = BP.mode;
     LS('cfg', { on: BP.on, hb: BP.hb, mode: BP.mode }); slog('blPlanCfg', { on: BP.on, hb: BP.hb, mode: BP.mode, why: 'mode' });
     const X = G.BLMSGX; if (X && X.plan) X.plan.stale = true;
+    if (boss() === 'blooper') setHpField();     // v31: farm = no HP limit, fastest kill = Blooper's HP
     if (boss() === 'blooper') (BP.mode === 'farm' ? toMax : toRoute)(); show(); }
   BP.setMode = setMode;
   function toMax() { const m = el('hc-mode'); if (m && m.value !== 'max') { m.value = 'max'; m.dispatchEvent(new Event('change')); slog('blPlanMode', { mode: 'max' }); } }
@@ -208,7 +237,7 @@
   /* one-tap corrections: the last Mario bounce did c; Goombario's last action did d. HP and Power Bounces left are worked out again
    * from the fight's record (30 less every bounce and Headbonk) */
   function recompute() {
-    let hp = HP0, pb = PB0; for (const e of BP.hist) { if (e.kind === 'pb') { hp -= e.c; pb--; } else if (e.kind === 'hb' || e.kind === 'dn') hp -= e.dmg || 0; }
+    let hp = HP0, pb = PB0; for (const e of BP.hist) { if (e.kind === 'pb') { hp -= e.dmg != null ? e.dmg : e.c; pb--; } else if (e.kind === 'hb' || e.kind === 'dn') hp -= e.dmg || 0; }
     BP.hp = Math.max(0, hp); BP.pb = Math.max(0, pb);
     const lastEv = BP.hist[BP.hist.length - 1];
     if (BP.hp <= 0) BP.stage = 'done'; else if (BP.stage === 'done') BP.stage = lastEv && lastEv.kind === 'pb' && !lastEv.pu ? 'partner' : 'mario';
@@ -216,7 +245,7 @@
   }
   function fixBounce(c) {
     const e = BP.hist.slice().reverse().find(x => x.kind === 'pb'); if (!e) { marioBounce(c, 'tap'); return; }
-    slog('blPlanFix', { c, was: e.c, turn: e.turn }); e.c = c; e.src = 'tap'; if (BP.last) BP.last = Object.assign({}, BP.last, { c, src: 'tap' }); recompute();
+    slog('blPlanFix', { c, was: e.c, turn: e.turn }); e.c = c; e.dmg = dealt(c, e.d0 || 1); e.src = 'tap'; if (BP.last) BP.last = Object.assign({}, BP.last, { c, src: 'tap' }); recompute();
   }
   function fixPartner(d) {
     const ip = BP.hist.map(x => x.kind).lastIndexOf('pb'), e = BP.hist.slice().reverse().find(x => x.kind === 'hb' || x.kind === 'dn');
@@ -224,5 +253,5 @@
     if (!e || (ie < ip && BP.stage === 'partner')) { partnerDid(d, 'tap'); return; }     // Goombario's turn not seen yet: this is it
     slog('blPlanFix', { partner: d, was: e.dmg }); e.dmg = d; e.kind = d ? 'hb' : 'dn'; recompute();
   }
-  G.__blPlan = Object.assign({ BP, setMode, onHide, marioBounce, partnerDid, fixBounce, fixPartner, newFight, guide, recompute }, API);
+  G.__blPlan = Object.assign({ BP, onCharge, chargeLine, setMode, onHide, marioBounce, partnerDid, fixBounce, fixPartner, newFight, guide, recompute }, API);
 })(typeof window !== 'undefined' ? window : globalThis);

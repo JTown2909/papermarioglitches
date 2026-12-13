@@ -33,7 +33,7 @@ ok(C.audioLagFrom({ state: 'running', out: 2 }) === 400, '1. clamped to 400 ms')
     return { real: real === null || typeof real === 'object', lag: S && S.lag, big, want, ev, ver: document.getElementById('ver').textContent }; });
   ok(r.real, '3. __hcPage.audioClock reads the engine\'s audio context (null until the beeps\' audio starts)');
   ok(r.lag === 100 && Math.abs(r.big - r.want) < 0.15 && r.ev && r.ev.lag === 100, '3. a series is drawn 100 ms later than scheduled with a 100 ms output lag (' + r.big + ' s shown, ' + r.want.toFixed(2) + ' s to the heard press; hcCount lag ' + (r.ev && r.ev.lag) + ')');
-  ok(/^v(19|2[0-9])(\.\d+)?$/.test(r.ver), '3. header ' + r.ver);
+  ok(/^v(19|[2-9][0-9])(\.\d+)?$/.test(r.ver), '3. header ' + r.ver);
   ok(!errs.length, '3. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + e); fails++; done(); });

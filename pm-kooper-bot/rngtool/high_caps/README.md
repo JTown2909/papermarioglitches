@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v30'`; v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v31'`; v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1457,3 +1457,52 @@ runs' windows, v28 and v29; Enemy HP 30 on a new read; the release line).
 The page engine reads the coin's picture each frame (shared/coin_phase.js, charge_live/README.md v284): the Coin line shows `phase locked`
 and the next draw's countdown, and a shine the pictures show but the flash detector missed (a fade, the first second after an action) is
 fed as a shine, so Blooper's and Lakilester's coin reads get it too. Their own models do not use the no-shine draws yet.
+
+## v31 (12-13 14:56, 15:07 and 15:12 console farm runs: "9 cap ... it just says 'past kill'", "it never locked")
+
+Logs `HighCaps-v30-blooper-2026-12-13_14-56-46`, `_15-07-47`, `_15-12-16` (one page session) and the 10:52 / 10:56 v28 runs
+(`fixtures/hc31_console_1213d.json`). The runner: "idc if blooper dies early, all im interested in is getting the highest bounce we can"
+and "the page should not omit information from me if it takes more than 1 minute. if it knows how long we have to wait, then just say it".
+
+**14:56 (a 9 cap).** Hold plan 21+ (planned with first hit 1: the page was on Normal Boots then, `hcCount dmg0 1`; Ultra by the
+Charge), Caps pick 21, released 2 rows early, then a **Super Charge** in battle: the Charge read locked seed 30cab7ed (first hit 6 =
+Ultra 3 + 3) and the coin kept it (`blChLock` 121.8 s, 133.6 s). With first hit 6 Blooper (30 HP) dies on bounce 15
+(6+5+4+3+2+1 = 21, then 1 a hit), so no frame can give 21: Max said "No 21+ frame" and never beeped; the Caps rows 16+ said "past kill".
+The bounce did 9 (video: 6, 5, 4, 3, 2, 1, 1, 1, 1 = 24 damage; v30 booked 9 damage, Blooper "21 HP").
+
+**15:07 / 15:12 ("it never locked").** Released 1 row early; the carry locked 16340 on 3 shines at 758.7 s, and it was right (at
+1040.6 s the runner picked 22 by hand: Max beeped frame 9376, the press read 22, the coin's hide counted 22). For the 282 s between,
+nothing: the persisted pick 21 had no frame in farm mode's 1-min window, the window never moved on, and the badge by the Hit Line said
+NOT LOCKED (it only knows ChargeTime's trackers).
+
+**Changes:**
+1. **The kill is a warning, not a wall.** Farm mode sets Enemy HP left to 0 (no limit; v29's 30 on each read is now fastest-kill only);
+   Max scans the highest cap the RNG gives. The in-game kill (`hc_max.js killInfo` / `killNow`: Enemy HP left if set, else Blooper's
+   tracked HP; first hit by Boots + charges read) caps what a frame can give. Only a pick past it is moved to it, said plainly:
+   "Super Charge: first hit 6 → Blooper dies at bounce 15; aiming 15 (the kill), not 21: 21+ can't happen in this fight" (`hcMaxKillAim`).
+2. **Caps table**: no "past kill"; rows past the kill stay selectable, Next says "Blooper dies first", the tooltip gives HP, first hit
+   and the kill bounce; the hint says "Blooper dies at 15".
+3. **Farm + Charge**: farm / Max plan with no Charge (the plan line says "no Charge in this mode"). A Charge read in battle
+   (`blFarmCharge`) says that the hold plan assumed no Charge, that the cap is now at most the kill, and that Max re-planned with the new
+   first hit. The hold scan starts over when the Boots or first hit change during the hold (`blMsgRollReset why 'boots ...'`); the hold
+   line names the Boots and first hit it planned with.
+4. **Never silent after a lock.** Farm mode looks as far as Max's "Look up to" (60 min; 60 min of one state scans in ~0.2 s), aims at
+   the pick or else the farm's Target cap, and always shows the best it knows with its wait, however long: "best: 30 s 19+ in 0:16,
+   1 min 20+ in 0:59, all 22+ in 52:00" (Max line and the countdown box). A pick with no frame in the whole horizon aims at the best
+   there and says so (`hcMaxShort`); while scanning: "no 21+ in the first m:ss worked out yet; best so far ...". The window slides on
+   once half of it has passed (`hcMaxSlide`). The lock badge shows High Caps' own locks (`hcxLockBadge`, a hook in `build_hc.py`).
+5. **Release offset**: v22-v30 learned the release into 'blmsg', seeded with the battle presses (+1.35 rows), from plan-relative
+   errors, so the release beeps came 1.35 rows early and the -2s were rejected as outliers (after the four farm runs -2, -1, -2, -1 the
+   offset was still +0.41). Now 'blrel' (hc_ext.js): no seed, the error against the beep (err + the offset used), and on those runs
+   all four are learned (-0.65, +0.35, -1.24, -0.24: offset -0.44, the beeps move 0.44 rows later). Logged in `blMsgRelease`
+   (errBeep, bias, biasNext) and `blMsgBeep` (bias).
+6. **HP after a bounce** counts the damage (`bl_plan.js dealt`: c hits from first hit d0), and the hide count uses the Boots' rhythm
+   (Ultra 27 frames).
+7. **Late shines** (Charge Timer v290: the spin-phase read gives a missed shine ~19 frames late): the Blooper read's taps are shines
+   only (an out-of-order one is rejected), but the silence check could rule out the true place before its late shine came; it now
+   waits 22 frames more (`BL_QUIET_LATE`). No lock in these logs was lost to a late shine (14:56: the one phase-fed shine came before
+   the battle's coin-back and was cleared with it); the 14:56 carry found no place on 4 shines (SSSS) - not explained here.
+8. The `coinPhaseDraws` log records (the list in place of the event name) were shared/coin_phase.js logging under `ev`: fixed in
+   Charge Timer v290 (`starts`); nothing changed here.
+
+Tests: `test_high_caps_hc31.js`. Not verified on console: the 22-frame silence delay, the release offset from 0.

@@ -27,7 +27,11 @@
   const bossId = b => b || (typeof document !== 'undefined' && document.getElementById('hc-boss') ? document.getElementById('hc-boss').value : (G.__hcBossForBias || 'blooper'));
   const lsGet = k => { try { const a = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(a) ? a : null; } catch (e) { return null; } };
   const lsSet = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) {} };
-  const pbLoad = b => { const a = lsGet(PB_V2 + bossId(b)); if (a) return a; const v1 = lsGet(PB_KEY); const s = v1 ? v1.filter(x => Math.abs(x) < 2.999) : null; return s && s.length ? s : PB_SEED.slice(); };
+  /* v31: 'blrel' = Blooper's message release (bl_msg_live.js): its own offset, learned from the release row against the BEEP (not the
+   * plan), and not seeded from the battle presses (v28-v30: the release beeps took the battle seed's ~+1.35 rows, so they came early and
+   * the runner released 1-2 rows early; the -2s were then rejected as outliers against that seed's median) */
+  const NO_SEED = { blrel: true };
+  const pbLoad = b => { const a = lsGet(PB_V2 + bossId(b)); if (a) return a; if (NO_SEED[bossId(b)]) return []; const v1 = lsGet(PB_KEY); const s = v1 ? v1.filter(x => Math.abs(x) < 2.999) : null; return s && s.length ? s : PB_SEED.slice(); };
   const pbBias = b => { if (G.__hcNoPressBias) return 0; const a = pbLoad(b).slice(-8); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; };
   const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
   G.hcPressBias = pbBias;

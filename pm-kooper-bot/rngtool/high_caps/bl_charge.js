@@ -75,10 +75,14 @@
   /* no shine since the last tap: a seed whose coin would have shone by now (draw + 10 frames before now) is out. seed = before the
    * pattern's first draw; in a menu the stream moves only by the coin and the per-frame step, so draw k + 1 is 24 / 48 steps on */
   const stepN = (R, s, n) => { for (let i = 0; i < n; i++) s = R.adv(s); return s; };
+  /* v31 (Charge Timer v290: the coin spin-phase read reports a shine the flash detector missed ~19 frames late, cphMissedShine): the
+   * silence only counts against a draw once that late shine could have come in - else the true place is ruled out by its own missed
+   * shine (and a false one can lock from the silence) before the late shine arrives */
+  const BL_QUIET_LATE = 22;
   function blQuietOk(R, seed, pattern, framesSinceLast) {
     let s = seed >>> 0;
     for (let i = 0; i < pattern.length; i++) { s = R.adv(s); s = stepN(R, s, s >= R.SHINE_MIN ? 48 : 24); }
-    for (let f = 48; f + 10 < framesSinceLast; f += 24) { s = R.adv(s); if (s >= R.SHINE_MIN) return false; s = stepN(R, s, 24); }
+    for (let f = 48; f + 10 + BL_QUIET_LATE < framesSinceLast; f += 24) { s = R.adv(s); if (s >= R.SHINE_MIN) return false; s = stepN(R, s, 24); }
     return true;
   }
   /* the Charge reader watches (wants) while no Charge read is held, and also once turn 2 is locked or a later turn's re-find runs:
@@ -103,7 +107,7 @@
       // charges stack until a bounce uses them (blChNext clears them): the first hit is the Boots' damage + every charge held
       BLX.plus = plus.concat([BLX.chg === 'charge' ? BL_CHG_PLUS : BL_SUPER_PLUS]);
       const d = el('hc-dmg0'), v = blDmg0Now(); if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); }
-      BLX.msg = 'Charge read: seed ' + seed.toString(16).padStart(8, '0') + '.' + (BLX.plus.length > 1 ? ' Charges held: ' + BLX.plus.length + ' (first hit ' + v + ').' : '') + (was ? ' (A new Charge: the earlier read is replaced.)' : ''); log('blChargeLock', { seed: seed.toString(16), qs, fresh: !!was, charges: BLX.plus.length, dmg0: v }); show();
+      BLX.msg = 'Charge read: seed ' + seed.toString(16).padStart(8, '0') + '.' + (BLX.plus.length > 1 ? ' Charges held: ' + BLX.plus.length + ' (first hit ' + v + ').' : '') + (was ? ' (A new Charge: the earlier read is replaced.)' : ''); log('blChargeLock', { seed: seed.toString(16), qs, fresh: !!was, charges: BLX.plus.length, dmg0: v });  try { if (G.BLPLAN && G.BLPLAN.onCharge) G.BLPLAN.onCharge(v, BLX.plus.slice()); } catch (e) {} show();
     }
   };
   /* v22: Blooper's message read (bl_msg_live.js) hands over the stream: o = { seed: the seed at its row 0, t0 / rate: its row clock,
