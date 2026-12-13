@@ -91,7 +91,15 @@ h2 { font-family: var(--display); font-size: 1.05rem; letter-spacing: .06em; tex
 .pctb.good { background: var(--run3); color: #fff; } .pctb.bad { background: var(--run1); color: #fff; }
 .lockb.no { background: var(--lock-no); color: var(--lock-no-ink); }
 .lockb.doubt { background: var(--lock-doubt); color: var(--lock-doubt-ink); }
-.lockb.reading { background: #e8630c; color: #ffffff; }     /* v207: READING SEED (a Charge being read) */
+.lockb.reading { background: #e8630c; color: #ffffff; }     /* v207: READING SEED (a Charge being read); v283 also READING LINE / LINE READ */
+/* v283: the route's shaking-line rows (shake_live.js shkRowHtml): one compact line above the fight, grey / orange / green / red */
+#route-list .shkrow { list-style: none; margin: 8px 0 -4px -1.4em; font-family: var(--body); text-transform: none; letter-spacing: 0; font-size: .74rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; padding-left: 7px; border-left: 3px solid #8a8f98; }
+#route-list .shkrow .shkq { font-style: italic; }
+#route-list .shkrow.shk-read { color: #c4570a; border-left-color: #e8630c; }
+#route-list .shkrow.shk-ok { color: #1f7a35; border-left-color: #2e9e4b; }
+#route-list .shkrow.shk-bad { color: #b3261e; border-left-color: #d93a30; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #route-list .shkrow.shk-read { color: #ff9a4d; } :root:not([data-theme="light"]) #route-list .shkrow.shk-ok { color: #6fd08a; } :root:not([data-theme="light"]) #route-list .shkrow.shk-bad { color: #ff7b72; } }
+:root[data-theme="dark"] #route-list .shkrow.shk-read { color: #ff9a4d; } :root[data-theme="dark"] #route-list .shkrow.shk-ok { color: #6fd08a; } :root[data-theme="dark"] #route-list .shkrow.shk-bad { color: #ff7b72; }
 .lockb.reading b { font-size: 1.12rem; letter-spacing: .03em; }
 .side details#route-details > summary { font-size: .8rem; margin: 0; }
 .side details#route-details[open] > summary { margin-bottom: 6px; }
@@ -2143,7 +2151,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v282';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v283';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2329,10 +2337,13 @@ function lockBadgeShow() {
   // v207 (the runner: "should the green box that says locked also say reading seed (make it orange)?"): while a Charge's rays are read
   // and searched the badge says so, orange, whatever the last seed was (the held one is named small: it may be replaced in a moment)
   if (typeof CHG !== 'undefined' && (CHG.state === 'capture' || CHG.state === 'maps' || CHG.state === 'search')) B = { state: 'reading', why: B.state === 'ok' || B.state === 'doubt' ? 'Charge read · last seed held' : 'reading the Charge' };
+  // v283 (the runner: "have the red bar go orange while trying to read the clip of the shaking text"): NOT LOCKED turns orange while a shaking line
+  // is read and searched (READING LINE), then LINE READ until its T1 Charge (shake_live.js shkBadge)
+  if (B.state === 'no' && typeof shkBadge === 'function') { const K = shkBadge(); if (K) B = K; }
   // v112 (4, oo): with a plan beeping, the badge's number is that plan's realistic chance (the strip's), not the seed confidence
   { const P = st.plan, now = performance.now(); if (B.state !== 'no' && P && P.mix && P.mix.p != null && !P.measured && !P.stopped && P.tPress > now - 1500) B = Object.assign({}, B, { why: 'plan ' + Math.round(100 * P.mix.p) + '%' }); }
   const el = $('lock-badge'); if (!el) return B;
-  if (el.dataset.state !== B.state) { el.dataset.state = B.state; el.className = 'lockb ' + B.state; $('lock-badge-text').textContent = LOCKB_TEXT[B.state]; }
+  { const tx = B.text || LOCKB_TEXT[B.state]; if (el.dataset.state !== B.state || $('lock-badge-text').textContent !== tx) { el.dataset.state = B.state; el.className = 'lockb ' + B.state; $('lock-badge-text').textContent = tx; } }
   if ($('lock-badge-why').textContent !== B.why) $('lock-badge-why').textContent = B.why;
   pctBoxShow();
   return B;
@@ -2843,7 +2854,8 @@ function applyProfile() {
     let k = 0; const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     // v110 (ff): a fight's shown heading (disp), phase sub-headings, and a star on a text-only turn marked timed (not beeped yet)
     const starSpan = (on, title) => '<span class="rngstar" aria-hidden="true" title="' + title + '" style="flex:0 0 1.1em; width:1.1em; line-height:1.6; color:var(--gold)">' + (on ? '★' : '') + '</span>';
-    $('route-list').innerHTML = endgameNow().map(f => '<li style="list-style:none; margin:8px 0 2px -1.4em; font-weight:600; color:var(--ink)">' + (f.disp || f.h) + '</li>' +
+    // v283 (the runner: "a line between the fights that acknowledges if the page has read the shaking text"): shake_live.js shkRowHtml above each fight with a line
+    $('route-list').innerHTML = endgameNow().map(f => (typeof shkFightOf === 'function' && shkFightOf(f) ? shkRowHtml(shkFightOf(f)) : '') + '<li style="list-style:none; margin:8px 0 2px -1.4em; font-weight:600; color:var(--ink)">' + (f.disp || f.h) + '</li>' +
       f.turns.map(tu => {
         // v114: the backup ending's turns only after the T6 Close Call failed (fb2BackupOn); then they stand in for the main T6 / T7
         const bk = typeof fb2BackupOn === 'function' && fb2BackupOn(), main67 = !tu.backup && tu.steps.some(s => (s.turn === 'fb2_k' || s.turn === 'fb2_pb'));

@@ -8419,3 +8419,68 @@ Follows "After v280: Final Bowser phase 1 drift". `test_v282_fbp1_phase.js` (fix
   of the log), so reading where it is in its 24-frame spin would have given the draw phase (19 mod 24 on the page's clock, i.e. q 6 or 30) and
   ruled out every fit within FB14_TOL; with this change's wider fits it would pick the q 30 fits directly instead of waiting for the 240 shine.
 - Tests: test_v282_fbp1_phase, test_v279_jr_fbp1 (09:34), test_v175, test_v185, test_v185b (11:24), test_v132, test_v280_fb_t4: all ok.
+
+## v283: the shaking lines on console (09:48 on v278, 10:08 on v279): every line watched at once, told by its own glyphs; frame faults; phase 1's carry with B held; the route's status lines
+
+`test_v283_shake_console.js`, fixture `fixtures/shake_console_1213.json.gz` (the six console reads of the two runs, the Koopa statue's line,
+frames of the three US English clips 10:20-10:22; truth = each fight's own T1 Charge lock in the run's log, and the seed watch where on screen).
+
+**What went wrong.** Both runs' logs and clips (09-48-00.mkv, log 3e6ac0f8; 10-08-46.mkv, log 5b93d781):
+
+| Line | Live | Cause |
+|---|---|---|
+| Duplighosts 09:48 | not read | the route sat on Jr. T2 from the attempt before; the watcher only looked for the route's next line |
+| Jr. 09:48 | read, 365 states, T1 locked 0.5 s after the rays | (kept) |
+| phase 1 09:48 at 330 s, 10:08 at 185 s | false start: "4 frames, no characters" | the Koopa statue's "うおおおおおおおおおおおおおおおぉっ! わからなくなってきたぞ~っ!!" in the same bubble: 16 of 19 "お" glyphs match Bowser's at 0.9 (its first glyph "う" 0.27). No shake, nAbs 0 |
+| phase 1 09:48 at 593 s | "no seed fits" (chain 0, 1, 2, 3, 5) | frame labels from the capture's time: a lagging game frame (3 video frames) and a copy of a picture put a frame at the wrong place in the chain |
+| Duplighosts 10:08 | read and confirmed (0369fd06, 0.38 s) | (kept) |
+| Jr. 10:08 | never watched | the Duplighost read was confirmed 47 s before Jr.'s line; the panel kept a judged read on for 90 s, so the watcher stayed on the Duplighosts |
+| phase 1 10:08 at 428 s | "no seed fits" (chain 0, 1, 1, 2, 3, 4) | the same picture taken as two game frames; also the printing frame's glyph 9 (next to the glyph being printed) measured -1 x: both its bits wrong |
+
+Offline, each of the six real lines reads to one seed (Duplighosts 09:48: two, a gap apart on the printing frame) and the fight's own T1 Charge lock
+is on that stream: phase 1 669 steps on in both runs (0921: 668), Jr. 666 in both, Duplighosts 723 / 743. On 10:08 the seed watch on screen is
+exactly the seed after each read frame's shake block (0d2bfa72 0241a1bc 27b24912 b6c32d59 5849234f f2226115).
+
+**Phase 1's carry.** With the read right, 10:08's carry still put every state at 775-781 steps, past the T1 Charge's 669. The ink's
+advances came a frame earlier than 09:48's (3, 12, 124 against 4, 13, 125), `refine` took the advance as a lone B tick, and the printer model shook
+the line 4 frames longer (152 draws). The runner holds B through the text: with B held on every tick (the ink giving only the advances) both runs
+carry to 623-632 steps, the Charge ~40 steps on, as 09:21 and 09:33.
+
+**Changes.**
+- **Watching** (`shake_live.js` `shkFrame`). In Any% (No ACE) on the route, all three lines are watched whatever the route's step (the route's own
+  fight first). Each line is looked at on a 1/3-scale sample (`SHK.detectSmall`, ~6 k px); the full sample and the glyph match only run when it
+  finds the line. Watching goes on in every state but a read in progress (reading / search / carrying): a new start supersedes a carried read
+  that was not used (`shakeSuperseded`), a failed one, or a confirmed one.
+- **The line by its own glyphs** (`SHK.gate`). A start needs the line's first glyph and an unbroken run from it (1 hole in 10), median NCC 0.8+.
+  Rejected looks are logged (`shakeReject`: line, why, score, glyphs, run, median, every glyph's NCC; once per 2 s a line). On the clips: the
+  statue 0 of 5 pictures (first glyph 0.24-0.28), the Jr. / Duplighost lines under the phase 1 template and the other way round 0, the US clips 0;
+  every real line starts on its first or second picture. A read whose frames do not move (nAbs < 12) is a false start: logged
+  (`shakeFallback` falseStart) and the watcher is back at once (no 5 s wait, the route line as it was).
+- **Binding to the fight.** The line names its fight. Once its seed is found, a route on a later fight (the attempt before) moves to that fight's T1
+  (`shakeRouteMove`); a route still before it is left to move on (`shakeRouteBehind`). The carried states feed that fight's T1 Charge as before.
+- **The chain** (`shake_core.js`). `plan` drops a picture whose every measured shift equals the one before (16+ axes, same glyph count: the same game
+  frame) (`dups`), and labels the frames by order, a jump only from 1.75 frames of time. `SHK.solve` runs `verify` strict on the labels, then a
+  partial frame (printing / closing) may miss 2 bits, then spans one hidden frame wider either way; the labels are then set from the gaps found
+  (`relabel`). The run of frames holding the reference allows gaps of 3.
+- **Phase 1's carry** (`shkFb1Carry`): both input models, the ink's and B held; the states of both kept (`shakeCands` `stepsInk`, `stepsB`).
+- **Logs.** `shakeSeen` (route step / fight, armed or not, run, median), `shakeFrames` (`pf`: every picture's ms, score, glyphs, median, glyph
+  mask; `dups`), `shakeSearch` (`hit0`, `pass`, `relabel`, chain), `shakeReject`, `shakeRouteMove` / `shakeRouteBehind`, `shakeSuperseded`,
+  `shakeNoRead` (a fight's T1 Charge with no read of its line: why).
+
+**The route's status lines and the badge** (the runner: "a line between the fights that acknowledges if the page has read the shaking text, and
+have the red bar go orange while trying to read the clip of the shaking text"; "name those boxes after what they say in the english text, but keep
+it short on the ghosts side").
+- One line just above the Duplighosts, Jr. Troopa and Final Bowser (both boots routes), titled with the US text: "No!! Ow! Stop it!",
+  "I found you, Mario!!!!!", "Uuuuaaaaahhhhh!!!!!! Yes!!!" (read off the runner's US clips 10:20-10:22). Grey "watching…", orange
+  "reading…" / "searching the seed…" / "seed read (…), carrying…", green "read ✓ (1 seed, N states)" / "confirmed ✓ at T1 (seed)", red
+  "not read (why): Charge read instead" / "not seen: Charge read instead" / "off the carried stream: Charge read used". A final state goes back to
+  watching when the route is before that fight again a minute later.
+- The lock badge: while it would say NOT LOCKED and a line is read or searched it says READING LINE (orange, the READING SEED style), then LINE
+  READ "waiting for the Charge" until the T1 Charge. Screenshots at 1280x720, light and dark: the rows fit the route column (275 px wide).
+
+**The US clips** (10:20 Duplighosts "No!! Ow! Stop it! / Please don't!!! / Help me, King Bowser!!!!", 10:21 Jr. "Uaaaaaaghhhh!!! / I found you,
+Mario!!!!!", 10:22 Bowser "Uuuuaaaaahhhhh!!!!!! Yes!!! / Oh, Kammy Koopa! ..."): English text, no seed watch. The reader's templates and carry specs
+are the Japanese game's, so these lines are not read; they are kept as clips that must never start a read (none does).
+
+**Tests.** test_v283_shake_console (1a six reads + the watch, 1b four capture faults and the old reader's failure, 1c phase 1's carry both models, 1d the gate;
+2a-2d the page). test_v275 / v276 / v277 unchanged and passing.

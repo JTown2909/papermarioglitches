@@ -60,6 +60,12 @@
       const c = ncc(L.tmpl, L.w, 0, 0, g, L.W, PAD + ox, PAD + oy, L.w, L.h); if (c > fine.score || fine === best) fine = { score: c, ox, oy }; }
     return fine;
   }
+  /* v283: the coarse stage alone on a picture sampled at 1/3 scale (floor(W / 3) x floor(H / 3)): the watcher's cheap look at every line */
+  function detectSmall(L, gs) {
+    const GW = Math.floor(L.W / 3), GH = Math.floor(L.H / 3), R = Math.floor(PAD / 3) - 1, P0 = Math.floor(PAD / 3); let best = -1;
+    for (let oy = -R; oy <= R; oy++) for (let ox = -R; ox <= R; ox++) { if (P0 + ox < 0 || P0 + oy < 0 || P0 + ox + L.sw > GW || P0 + oy + L.sh > GH) continue; const c = ncc(L.ts, L.sw, 0, 0, gs, GW, P0 + ox, P0 + oy, L.sw, L.sh); if (c > best) best = c; }
+    return best;
+  }
   /* each glyph against its template patch near the line's offset (+-R capture px) -> { sc: [best NCC], loc: [[dx, dy]] } */
   function presence(L, g, off, R) {
     R = R == null ? 4 : R; const sc = [], loc = [];
@@ -122,15 +128,20 @@
   /* each kernel hit s_A followed over the chain: forward from A, then back from A, each step trying gaps in [gmin, gmax] (scaled when
    * frames were skipped); every frame's absolute bits pruned on the way, the pairs (equal to the reference's bit) at the end.
    * -> [{ s: [block start seed per chain frame], gaps: [draws between frame j's block end and j+1's start] }] (at most cap) */
-  function verify(sA, chain, A, refJ, eq, gmin, gmax, cap, NG) {
+  function verify(sA, chain, A, refJ, eq, gmin, gmax, cap, NG, wide, tol) {
     const J = chain.length, s = new Array(J), b = new Array(J), gaps = new Array(Math.max(0, J - 1)), out = []; cap = cap || 8;
     const n2 = j => 2 * chain[j].list.length;
-    const okAbs = (j, bb) => { const c = chain[j]; for (let i = 0; i < c.list.length; i++) { const k = c.list[i]; for (let a = 0; a < 2; a++) { const x = c.abs[k][a]; if (x != null && x !== bb[2 * i + a]) return false; } } return true; };
-    const span = j => { const d = chain[j + 1].f - chain[j].f; return d <= 1 ? [gmin, gmax] : [gmin * d, gmax * d + 2 * (NG || 64) * (d - 1)]; };
+    // v283 (console 12-13 10:08, phase 1: the printing frame's glyph 9, next to the glyph still printing, read -1 x: both its bits wrong, no seed):
+    // with tol, a partial frame (fewer glyphs drawn than the line has) may miss tol of its absolute bits; complete frames never
+    const part = j => !!tol && NG && chain[j].list.length < NG;
+    const okAbs = (j, bb) => { const c = chain[j]; let bad = 0, lim = part(j) ? tol : 0; for (let i = 0; i < c.list.length; i++) { const k = c.list[i]; for (let a = 0; a < 2; a++) { const x = c.abs[k][a]; if (x != null && x !== bb[2 * i + a] && ++bad > lim) return false; } } return true; };
+    // v283: wide (the second pass, solve()): a frame label off by one either way (capture timing: a duplicated or a lagging picture, a game frame
+    // never seen) -> from gmin up to one more hidden frame than the labels say
+    const span = j => { const d = chain[j + 1].f - chain[j].f; if (wide) { const e = Math.max(1, d) + 1; return [gmin, gmax * e + 2 * (NG || 64) * (e - 1)]; } return d <= 1 ? [gmin, gmax] : [gmin * d, gmax * d + 2 * (NG || 64) * (d - 1)]; };
     const order = []; for (let j = A + 1; j < J; j++) order.push(j); for (let j = A - 1; j >= 0; j--) order.push(j);
     const leaf = () => {     // pairs: an axis seen at one position only has the reference's bit on every frame it was measured
       const R = chain[refJ], rb = {}; R.list.forEach((k, i) => { rb[k] = [b[refJ][2 * i], b[refJ][2 * i + 1]]; });
-      for (let j = 0; j < J; j++) { const c = chain[j]; for (let i = 0; i < c.list.length; i++) { const k = c.list[i]; for (let a = 0; a < 2; a++) if (eq[k] && eq[k][a] && c.meas && c.meas[k] && c.meas[k][a] != null && rb[k] && rb[k][a] !== b[j][2 * i + a]) return false; } }
+      for (let j = 0; j < J; j++) { const c = chain[j]; if (part(j)) continue; for (let i = 0; i < c.list.length; i++) { const k = c.list[i]; for (let a = 0; a < 2; a++) if (eq[k] && eq[k][a] && c.meas && c.meas[k] && c.meas[k][a] != null && rb[k] && rb[k][a] !== b[j][2 * i + a]) return false; } }
       return true;
     };
     const rec = d => {
@@ -167,12 +178,57 @@
       chain.push({ f: fr[j].f, j, list, abs: B.abs[j], meas: rel[j], nvis: vis.length });
     }
     if (!chain.length) return { fail: 'no glyph read' };
-    // the longest run of frames (no gap of more than 2 frames) holding the reference
+    // v283 (console 12-13 10:08: chain 0, 1, 1, 2, 3, 4 -> no seed): the same game frame seen twice (a 60 Hz capture of a 30 fps game: the second
+    // copy passed as a changed picture on capture noise, or a lagging frame held 3 pictures) gives the same shifts on every glyph both frames
+    // measured. Two different frames agree on all of SHK_DUPAX+ axes with odds 2^-16: the later copy is dropped (the reference kept).
+    const dups = [];
+    for (let i = 1; i < chain.length; i++) {
+      const a = chain[i - 1], b = chain[i]; let n = 0, same = true;
+      for (let k = 0; k < L.n && same; k++) { const p = a.meas[k], q = b.meas[k]; if (!p || !q) continue; for (let x = 0; x < 2; x++) if (p[x] != null && q[x] != null) { n++; if (p[x] !== q[x]) { same = false; break; } } }
+      if (same && n >= (opt.dupAx || 16) && a.nvis === b.nvis) { const drop = b.j === ref ? i - 1 : i; dups.push(chain[drop].f); chain.splice(drop, 1); i--; }
+    }
+    // the labels: the capture's time says how many game frames lie between two pictures; a picture 1.5 frames on (a lagging frame) is the next
+    // one, so a jump counts only from 1.75 frames (verify's second pass takes a label off by one either way)
+    const lab = [];
+    for (let i = 0; i < chain.length; i++) { if (!i) { lab.push(chain[0].f); continue; } const dt = fr[chain[i].j].t != null && fr[chain[i - 1].j].t != null && opt.rate ? (fr[chain[i].j].t - fr[chain[i - 1].j].t) / opt.rate : chain[i].f - chain[i - 1].f; lab.push(lab[i - 1] + Math.max(1, dt < 1.75 ? 1 : Math.round(dt))); }
+    chain.forEach((c, i) => { c.f0 = c.f; c.f = lab[i]; });
+    // the longest run of frames (no gap of more than 3 frames) holding the reference
     const refJ = chain.findIndex(c => c.j === ref); let a = refJ, z = refJ;
-    while (a > 0 && chain[a].f - chain[a - 1].f <= 2) a--; while (z < chain.length - 1 && chain[z + 1].f - chain[z].f <= 2) z++;
+    // (v283: up to 3: a game frame never seen next to a lagging one, 09:48's vf 37 -> 42)
+    while (a > 0 && chain[a].f - chain[a - 1].f <= 3) a--; while (z < chain.length - 1 && chain[z + 1].f - chain[z].f <= 3) z++;
     const ch = chain.slice(a, z + 1), cons = anchorCons(ch);
-    return { chain: ch, ref: refJ - a, A: cons.A, cons, eq: B.eq, nAbs: cons.nAbs, rel };
+    return { chain: ch, ref: refJ - a, A: cons.A, cons, eq: B.eq, nAbs: cons.nAbs, rel, dups };
   }
-  const API = { adv, back, rint, bitsN, AC, fwdN, backN, toGray, ncc, lineOf, detect, presence, measure, bits, anchorCons, verify, scanJS, plan, PAD, DIV };
+  /* v283: every kernel hit through verify, the labels' spans first, then (no seed) the wide spans; the chain's frame labels are then set from
+   * the gaps found (a gap past gmax is a game frame not seen: its block and a gap). -> { sols, pass: 'narrow' | 'narrow+tol2' | 'wide' | 'wide+tol2' | null, relabel } */
+  function solve(hits, P, gmin, gmax, cap, NG, opt) {
+    opt = opt || {}; const max = opt.max || 32; let sols = [], pass = null;
+    // strict on the labels' spans, then a partial (printing / closing) frame allowed opt.tol (2) misread bits, then the wide spans
+    for (const [wide, tol] of [[false, 0], [false, opt.tol == null ? 2 : opt.tol], [true, 0], [true, opt.tol == null ? 2 : opt.tol]]) {
+      sols = []; for (const h of hits) { for (const s of verify(h, P.chain, P.A, P.ref, P.eq, gmin, gmax, cap, NG, wide, tol)) sols.push(s); if (sols.length > max) break; }
+      if (sols.length) { pass = (wide ? 'wide' : 'narrow') + (tol ? '+tol' + tol : ''); break; }
+    }
+    let relabel = null;
+    if (sols.length) {
+      const g = sols[0].gaps, C = P.chain, f = [C[0].f], mid = (gmin + gmax) / 2;
+      for (let j = 0; j < g.length; j++) { let k = 0; if (g[j] > gmax) { k = Math.max(1, Math.round((g[j] - mid) / (2 * C[j + 1].list.length + mid))); } f.push(f[j] + 1 + k); }
+      if (f.some((x, j) => x !== C[j].f)) { relabel = { from: C.map(c => c.f), to: f }; C.forEach((c, j) => { c.f = f[j]; }); }
+    }
+    return { sols, pass, relabel };
+  }
+  /* v283: is this picture the line itself (its first glyph and an unbroken run of glyphs from it), not another text in the same bubble?
+   * (console 12-13 09:48 / 10:08: the Koopa statue's "うおおおお…ぉっ! わからなくなってきたぞ~っ!!" before Final Bowser matched 16 of the 19
+   * "お" glyphs at 0.9; its first glyph "う" at 0.27.) -> { ok, why, run: [a, b], n, med } */
+  function gate(pres, opt) {
+    opt = opt || {}; const thr = opt.thr || 0.6, sc = pres.sc, n = sc.length, on = sc.map(v => v >= thr), idx = []; on.forEach((v, k) => { if (v) idx.push(k); });
+    if (idx.length < (opt.min || 3)) return { ok: false, why: 'few glyphs', n: idx.length };
+    const a = idx[0], b = idx[idx.length - 1], holes = b - a + 1 - idx.length, med = idx.map(k => sc[k]).sort((x, y) => x - y)[idx.length >> 1];
+    const r = { ok: true, run: [a, b], n: idx.length, holes, med: +med.toFixed(3) };
+    if (opt.start && a !== 0) return Object.assign(r, { ok: false, why: 'the first glyph missing (' + sc[0].toFixed(2) + ')' });
+    if (holes > Math.max(1, Math.floor(0.1 * idx.length))) return Object.assign(r, { ok: false, why: holes + ' glyphs missing inside the run' });
+    if (med < (opt.med || 0.8)) return Object.assign(r, { ok: false, why: 'weak glyphs (median ' + med.toFixed(2) + ')' });
+    return r;
+  }
+  const API = { adv, back, rint, bitsN, AC, fwdN, backN, toGray, ncc, lineOf, detect, presence, measure, bits, anchorCons, verify, scanJS, plan, solve, gate, detectSmall, PAD, DIV };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.SHK = API;
 })(typeof window !== 'undefined' ? window : globalThis);
