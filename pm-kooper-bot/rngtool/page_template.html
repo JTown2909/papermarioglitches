@@ -1356,8 +1356,13 @@ function zwLR() {
   return { match: (1 - ZW_PMISS) / d, miss: ZW_PMISS, fals: ZW_FALSE / (ZW_RHO + ZW_FALSE) };
 }
 /* v284: the coin's spin phase in clock frames (shared/coin_phase.js cphFrames; rebuilt when an event comes in) */
+/* v289 (console 12-13 13:02, Jr. T3): the coin spin-phase read weighed the Jr. carry's true state out (the seed watch: the carried
+ * state's RNG count equalled the game's through T3's Syrup; live doubt 0.80 before any shine, 0.995 at the first phase shine; the
+ * flash-only carry, replayed, kept 0.03 and planned T3 at p 0.84). The capture doubles frames, so the watch cannot say which side is
+ * a frame off; as v285 for phase 1, the Jr. carry does not use the phase read unless window.__jrCph is set (the shines still count). */
 function zwPh() {
   if (typeof cphFrames !== 'function' || !zw.on) return null;
+  if (zw.fight === 'jr' && !(typeof window !== 'undefined' && window.__jrCph)) return null;
   const k = CPH.nEv + ':' + zw.t0 + ':' + zw.rate; if (zw.phK === k) return zw.ph;
   zw.phK = k; zw.ph = cphFrames(t => zwF(t, 6), (zw.f0 || 0) - 2, 1e9); return zw.ph;
 }
@@ -2169,7 +2174,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v288';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v289';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

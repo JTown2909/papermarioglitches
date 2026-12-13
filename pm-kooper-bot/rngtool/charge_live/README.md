@@ -8743,3 +8743,20 @@ plan, untapped 0.52 with every item split in; the tap after the confirm; the pan
 test_v112, test_nb_cc_page, test_v276_shake_jr, test_v279_jr_fbp1 (with a 0.8 / 0.15 split on every item step its A. T7 check failed:
 the route's item now keeps 0.95), test_v284_coin_phase pass; test_v109 #6 and test_jr_plan (T4 Syrup / T5 Nothing chance claims) fail as
 on v287.
+
+## v289: the Jr. carry without the coin spin-phase read (console 12-13 13:02, T3)
+
+- 13:02 T3 (v288 above): the T2 lock and the carry's RNG count were right through T3's Syrup (the seed watch). Live the doubt was
+  0.80 before any shine and 0.995 at the first phase shine (`coinPhaseShine` 447878), so no plan, a blind Do Nothing, the roll 68, a death.
+  The log holds no phase reads, so a replay is the flash-only carry: doubt 0.03 until the 450322 shine, then 0.63, and a T3 plan (804,
+  p 0.85). The phase read alone weighed the true state out.
+- Which side is a frame off was not settled. The watch's per-frame draws after the Syrup put the coin's draws about a frame from the
+  carried state's (+36.5 vs +38 game frames after the Syrup). The capture repeats frames (pairs and 3-frame gaps), so the watch reads
+  them only to about half a frame. The phase read's frames for the Jr. carry (the battle clock, `zwF(t, 6)`) were not checked against it.
+- **Fix (as v285 for phase 1):** `zwPh()` returns null on the Jr. carry unless `window.__jrCph` is set. Shines read by the phase code
+  still count as shines; the other fights keep the read.
+- Note: the replayed T3 plan sits at zwDoubt 0.63, over the 0.5 beep gate. Without the phase read the live carry would have been weighed
+  as in the replay, but whether it would have beeped is not shown.
+- `test_v289_jr_cph.js` (fixture `console_1213_jr_1302.json`, the log's events): the gate, and 13:02 planning T3 from the T2 lock.
+  Re-run on v289: test_v288_jr_item (12:58), test_jr_v87, test_jr_restart, test_v112, test_nb_cc_page, test_v276_shake_jr,
+  test_v279_jr_fbp1, test_v284_coin_phase pass; test_v109 #6 and test_jr_plan (T4 Syrup / T5 Nothing) fail as on v287.
