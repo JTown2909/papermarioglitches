@@ -100,7 +100,7 @@ extra = ('window.HCX_WORKER_SRC = ' + json.dumps(lm + '\n' + ls) + ';\n' + lm + 
          + rd('high_caps', 'bl_charge.js') + '\n' + rd('high_caps', 'laki_charge.js') + '\n' + rd('high_caps', 'hc_fb2.js') + '\n' + rd('high_caps', 'hc_fb2sc.js') + '\n' + 'window.HCSC_WORKER_SRC = ' + json.dumps(rd('charge_live', 'nbg_model.js') + '\n' + rd('high_caps', 'hc_fb2sc.js')) + ';\n' + rd('high_caps', 'hc_fb2sc_page.js') + '\n' + rd('high_caps', 'hc_max.js') + '\n' + rd('high_caps', 'hc_count.js') + '\n' + rd('high_caps', 'hc_route.js') + '\n' + rd('high_caps', 'spike_plan.js')
          + '\n' + rd('high_caps', 'hc_strip.js')
          # v22: Blooper's message read (the shake search kernel and the detection template inlined)
-         + '\nwindow.BLMSG_WASM = ' + json.dumps(rd('high_caps', 'shake_kernel', 'shake_kernel.wasm.b64').strip()) + '; window.BLMSG_TMPL = ' + json.dumps(rd('high_caps', 'bl_msg_tmpl.b64').strip()) + ';\n'
+         + '\nwindow.BLMSG_WASM = ' + json.dumps(rd('shared', 'shake_kernel', 'shake_kernel.wasm.b64').strip()) + '; window.BLMSG_TMPL = ' + json.dumps(rd('high_caps', 'bl_msg_tmpl.b64').strip()) + ';\n'
          + rd('high_caps', 'bl_msg.js') + '\n' + rd('high_caps', 'bl_msg_live.js')
          # v24: the Blooper plan (the fastest kill: guidance, HP tracking, Goombario's advice, the expected-time frame)
          + '\n' + rd('high_caps', 'bl_plan.js')

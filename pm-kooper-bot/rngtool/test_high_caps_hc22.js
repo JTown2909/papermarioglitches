@@ -69,7 +69,7 @@ const C54 = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc22_clip1654.j
 const bits54 = B.shiftsToBits(C54.rel);
 ok(bits54.reduce((a, b) => a + b.filter(x => x != null).length, 0) === 82 * 12, '4. 16:54: 82 game frames, every character axis read both ways: 984 of 984 bits');
 let wasmX = null;
-{ const buf = Buffer.from(fs.readFileSync(path.join(HC, 'shake_kernel', 'shake_kernel.wasm.b64'), 'utf8').trim(), 'base64'); wasmX = new WebAssembly.Instance(new WebAssembly.Module(buf), {}).exports; }
+{ const buf = Buffer.from(fs.readFileSync(path.join(H, 'shared', 'shake_kernel', 'shake_kernel.wasm.b64'), 'utf8').trim(), 'base64'); wasmX = new WebAssembly.Instance(new WebAssembly.Module(buf), {}).exports; }
 function wsearch(obs) { const X = wasmX, M = new Uint32Array(X.memory.buffer), c = B.shakeCons(obs, null), n = c.abs.length;
   c.abs.forEach((x, i) => { M[X.ptrA() / 4 + i] = x.a >>> 0; M[X.ptrC() / 4 + i] = x.c >>> 0; M[X.ptrB() / 4 + i] = x.b; });
   const hits = []; for (let k = 0; k < 256; k++) { const m = X.scan((k * 0x1000000) >>> 0, 0x1000000, n, 1024); for (let i = 0; i < m; i++) hits.push(M[X.ptrOut() / 4 + i] >>> 0); }

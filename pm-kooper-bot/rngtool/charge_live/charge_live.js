@@ -916,7 +916,11 @@ if (window.__chgDebug) {
     const GW = !E && !SW && !SWK && !cands && !SWlate && typeof gapfFrom === 'function' ? (CHG.replay ? CHG.replay.gap || null : gapfFrom(chgP().id)) : null; CHG.gapW = GW;
     const gapfTry = (GW, wide) => gapfTryM(maps, GW, wide);
     if (CHG.rec && SWK) CHG.rec.weak = { seed: (SWK.seed >>> 0).toString(16).padStart(8, '0'), lo: FBS_LO, hi: SWK.hi || FBS_HI };
-    if (SWK) {
+    // v275: the shaking line's carried states (shake_live.js): the Charge searched on their stream first; no lock there = the searches below, as before
+    let SKR = null;
+    if (!E && !cands && !SW && !SWK && typeof shkChargeWin === 'function') { const SKW = CHG.replay ? (CHG.replay.shake || null) : shkChargeWin(chgP().id, CHG.trig ? CHG.trig.t : performance.now()); if (SKW) { CHG.tSearch = performance.now(); SKR = await shkTry(maps, SKW); if (!SKR) CHG.tSearch = performance.now(); } }
+    if (SKR) res = SKR;
+    else if (SWK) {
       res = await streamTry(SWK, true);
       if (!res && CHG.replay && CHG.replay.streamOnly) { CHG.state = 'nolock'; CHG.F0 = null; chgReplayDone({ state: 'nolock', streamOnly: true }); return; }
       if (!res) { CHG.tSearch = performance.now(); res = await chgSearch(maps); }
@@ -995,6 +999,7 @@ if (window.__chgDebug) {
       if (G2) { const c2 = chgCentre(G2), r4 = await chgSearch(await chgMapsA(G2, c2.cen, CHG_N)), b4 = r4.top && r4.top[0], ok4 = chgLockOk(r4);
         CHG.info.compactRedo = { ms: Math.round(performance.now() - t4), locked: ok4, before: b0 ? Math.round(b0.sc) : null, score: b4 ? Math.round(b4.sc) : null, seed: b4 ? (b4.seed >>> 0).toString(16).padStart(8, '0') : null };
         if (!CHG.replay) slog('chargeCompactRedo', CHG.info.compactRedo); if (ok4) res = r4; } }
+    if (typeof shkAfterSolve === 'function' && !CHG.replay) try { shkAfterSolve(res); } catch (e) { slog('shakeError', { msg: String(e && e.message || e).slice(0, 160) }); }
     CHG.res = res; CHG.tLock = performance.now(); CHG.attMs = CHG.tLock - t0; CHG.attStreamMs = CHG.info.stream && CHG.info.stream.ms ? CHG.info.stream.ms : 0; CHG.info.searchMs = Math.round(CHG.tLock - CHG.tSearch); CHG.info.lockAfterRaysMs = Math.round(CHG.tLock - CHG.tEnd);
     if (res.fb2) CHG.info.stage = res.fb2.times;
     chgDecide();
@@ -1504,7 +1509,7 @@ function chgShow() {
     (lost ? '<br><b style="color:var(--warn)">Seed lost ' + (zw.deadAt != null ? Math.round((zw.deadAt - zw.f0) * zw.rate / 100) / 10 + ' s after the Charge' : '') + ': the coin did something none of the tracked states fit (a missed or extra shine, an unseen input). Press normally; the next Charge reads it again.</b>' : '') +
     (CHG.prof && CHG.prof.id === 'dup' ? dupStatusLine(s, lost || doubt) : '') +
     (typeof JR_READY !== 'undefined' && JR_READY && ((CHG.prof && (CHG.prof.id === 'jr' || CHG.prof.id === 'nbhw')) || jrStepNow()) ? jrStatusLine(s, lost || doubt) : '') +
-    (typeof fbp1Line === 'function' ? fbp1Line() : '') +
+    (typeof fbp1Line === 'function' ? fbp1Line() : '') + (typeof shkStatus === 'function' ? shkStatus() : '') +
     (s === 'locked' && I.offStream ? '<br><b style="color:var(--warn)">Check this lock: its seed is not on the RNG stream from ' + ({ dj: 'the Duplighosts\' lock', jh: 'Jr. Troopa\'s last lock', hp: 'Hallway T1\'s lock' }[I.offStream.kind] || 'the last fight\'s lock') + ' (' + I.offStream.sec + ' s ago). Unless you reset or reloaded a save since, it is probably wrong: trust its beeps less.</b>' : '') +
     (I.best ? '<br><span class="note">seed ' + I.best.seed + ', q ' + (CHG.qs || [I.best.q]).join('/') + ', score ' + I.best.score + ' (' + I.best.ratio + 'x)' + (I.dxWorld ? ', Mario +' + I.dxWorld + ' units' : '') + '</span>' : '');
 }

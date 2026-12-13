@@ -1,4 +1,4 @@
-/* High Caps v22.1: the Blooper message shake search kernel (WebAssembly for the page's workers; build: build_shake_kernel.sh).
+/* High Caps v22.1 (shared with ChargeTime v275: shared/shake_search.js): the shake search kernel (WebAssembly for the page's workers; build: build_shake_kernel.sh).
  * Absolute constraints (n <= 512): output u_i = A[i] * s0 + C[i] (mod 2^32) must have floor(u_i / 429453) & 1 == B[i].
  * Pair constraints (np <= 512): bit(P1A[j] * s0 + P1C[j]) == bit(P2A[j] * s0 + P2C[j]) (a character axis that did not move between
  * two frames). scan(lo, count, n, np, cap) tests s0 = lo .. lo + count - 1, writes hits to OUT and returns their number.

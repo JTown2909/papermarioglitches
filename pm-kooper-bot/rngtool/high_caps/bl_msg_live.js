@@ -3,7 +3,7 @@
  *  1. sample the message's text region (game x 44..252, y 14..68) at 3 samples a game px; a new game frame when the picture changed
  *     (the capture shows each game frame twice at 60 fps); the message is up when the region matches the stored template (NCC >= 0.6)
  *  2. the 6 characters' 1-pixel shake against the first full frame (BLMSG.msgMeasure) -> each frame's 12 bits (shiftsToBits)
- *  3. seed search over all 2^32 (workers, WebAssembly kernel high_caps/shake_kernel; JS fallback) on 4 consecutive frames with >= 40
+ *  3. seed search over all 2^32 (workers, WebAssembly kernel shared/shake_kernel; JS fallback) on 4 consecutive frames with >= 40
  *     known bits; a hit is checked exactly on every frame seen; one seed left -> locked
  *  4. tracking: each new frame's place on the stream (BLMSG.trackNext: the step, a coin, a drip, a skipped picture); the coin and
  *     the 4 drips are worked out from the extra draws (BLMSG.worldRow) - once known, the hold planner runs (BLMSG.holdScan) and the
@@ -144,23 +144,13 @@
     return { s0, j0, rows, miss };
   }
   function stopWorkers() { X.workers.forEach(w => { try { w.terminate(); } catch (e) {} }); X.workers = []; }
-  const WSRC = 'let K=null;function inst(b64){const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);K=new WebAssembly.Instance(new WebAssembly.Module(u),{}).exports;}'
-    + 'self.onmessage=e=>{const d=e.data;if(!K)inst(d.wasm);const M=new Uint32Array(K.memory.buffer),n=d.A.length,np=d.P1A.length;'
-    + 'const put=(p,a)=>{const o=p/4;for(let i=0;i<a.length;i++)M[o+i]=a[i]>>>0;};put(K.ptrA(),d.A);put(K.ptrC(),d.C);put(K.ptrB(),d.B);put(K.ptrP1A(),d.P1A);put(K.ptrP1C(),d.P1C);put(K.ptrP2A(),d.P2A);put(K.ptrP2C(),d.P2C);'
-    + 'const o=K.ptrOut()/4,hits=[];let lo=d.lo,left=d.count;'
-    + 'while(left>0){const k=Math.min(left,1<<24),m=n>=4?K.scan(lo>>>0,k,n,np,1024):K.scanp(lo>>>0,k,n,np,1024);for(let i=0;i<m;i++)hits.push(M[o+i]>>>0);lo+=k;left-=k;}self.postMessage(hits);};';
-  /* all 2^32 seeds over N workers (WebAssembly; without it, BLMSG.relSearch in this thread, slower) -> hits (unchecked) */
+  /* all 2^32 seeds over the workers (WebAssembly; shared/shake_search.js since ChargeTime v275, the same search as ChargeTime's shaking-line
+   * reader; without it, BLMSG.relSearch in this thread, slower) -> hits (unchecked) */
   function search(cons) {
-    const A = cons.abs.map(x => x.a >>> 0), C = cons.abs.map(x => x.c >>> 0), B = cons.abs.map(x => x.b);
-    const P1A = cons.pairs.map(x => x.a1 >>> 0), P1C = cons.pairs.map(x => x.c1 >>> 0), P2A = cons.pairs.map(x => x.a2 >>> 0), P2C = cons.pairs.map(x => x.c2 >>> 0);
-    if (!G.BLMSG_WASM || typeof Worker === 'undefined' || typeof Blob === 'undefined') return Promise.resolve(BM.relSearch(cons, 0, 4294967296, 1024));
-    const n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1)), span = Math.ceil(4294967296 / n);
-    const url = URL.createObjectURL(new Blob([WSRC], { type: 'text/javascript' }));
-    stopWorkers();
-    return new Promise(res => { const out = []; let left = n;
-      const fin = () => { if (--left === 0) { stopWorkers(); URL.revokeObjectURL(url); res(out); } };
-      for (let i = 0; i < n; i++) { const w = new Worker(url); X.workers.push(w); w.onmessage = e => { out.push(...e.data); fin(); }; w.onerror = () => fin();
-        const lo = i * span, count = Math.min(span, 4294967296 - lo); w.postMessage({ wasm: G.BLMSG_WASM, A, C, B, P1A, P1C, P2A, P2C, lo, count }); } });
+    const R = G.BLMSG_WASM && G.SHKSEARCH ? G.SHKSEARCH.run(G.BLMSG_WASM, cons, {}) : null;
+    if (!R) return Promise.resolve(BM.relSearch(cons, 0, 4294967296, 1024));
+    stopWorkers(); X.workers = [{ terminate: R.stop }];
+    return R.done.then(h => { if (h == null) return new Promise(() => {}); X.workers = []; return h; });     // (stopped: never settles, as before)
   }
 
   /* ---------- 4. tracking, the world, the plan ---------- */

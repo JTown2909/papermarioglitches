@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path'), H = __dirname, HC = path.join(
 const B = require(path.join(HC, 'bl_msg.js'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const FX = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc221_clips.json'))).clips;
-const K = new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(fs.readFileSync(path.join(HC, 'shake_kernel', 'shake_kernel.wasm.b64'), 'utf8').trim(), 'base64')), {}).exports;
+const K = new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(fs.readFileSync(path.join(H, 'shared', 'shake_kernel', 'shake_kernel.wasm.b64'), 'utf8').trim(), 'base64')), {}).exports;
 function wsearch(cons) { const M = new Uint32Array(K.memory.buffer), n = cons.abs.length, np = cons.pairs.length;
   const put = (p, a) => a.forEach((v, i) => { M[p / 4 + i] = v >>> 0; });
   put(K.ptrA(), cons.abs.map(x => x.a)); put(K.ptrC(), cons.abs.map(x => x.c)); put(K.ptrB(), cons.abs.map(x => x.b));

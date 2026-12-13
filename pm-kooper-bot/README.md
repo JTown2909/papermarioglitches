@@ -5628,6 +5628,7 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 | `verify_results.json` | the emulator measurements and search results above |
 | `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` / `jr_spec_v.json`, `jr_e2e_cap.py`, `carry_dup.py` + `dup_spec.json` / `dup_spec_v.json`, `dup_e2e_cap.py`, `jr5e_log.py`, `carry_5e.py` + `j5_spec.json` | the carry to the first menu (section 7) |
 | `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
+| `layouts/read*.json`, `build_shake_data.py CAPROOT [ROM]`, `shk_fixture.py` | the learnt layouts (Final Bowser `readfbB`, Jr. `readjrL`, Duplighosts `readdupL`) -> `charge_live/shake_data.js` (regions, glyph boxes, templates, specs, message bytes) for ChargeTime's live reader (charge_live/README.md v275-v277); test fixtures `fixtures/shake_*.json.gz` |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`
 for the probes; renders need `DISPLAY`, `M64P_DATA=/usr/share/games/mupen64plus`, `M64P_GFX=...glide64mk2.so`.
