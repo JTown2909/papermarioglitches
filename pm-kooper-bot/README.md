@@ -5552,7 +5552,25 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
     coin's spin restart) leaves 1-3 states; the first shine picks.
   - `carry_render.py` has `COINLOG=1` (the coin draws, for the truth).
 - Not done for Jr.: the A-mash variant (`quickprint.py` covers the printer; the template would need re-anchoring on the
-  advances) and the mid-fight 005E.
+  advances).
+- **Jr.'s mid-fight line `MSG_CH8_005E` (B held): the carry is exact, the read is not practical.**
+  - Where: `EVS_TakeTurn` runs `EVS_Transform_Flying` at the start of his turn once his HP is below 65 % of 60; page 1
+    ("クソーーーッ!!! / つぎは これで しょうぶだーーーーっ!!", PrintRising) does not shake, page 2 ("スーパーパワーアーーーップ!!") has
+    15 shaking glyphs.
+  - `jr5e_log.py`: from the first menu of the B-held route (`states/jr_menu1.st`, made by the script), DIAGNOSTIC SETUP
+    Jr.'s HP written to 38 (this state's Mario does 0 damage); Mario Jumps, Bombette attacks, then B held through the boxes;
+    logged from R (005E printing) to Mario's next menu.
+  - The draws other than the coin are fixed frame by frame, except Jr.'s attack: the evt `RandInt(100)` is the first draw
+    of frame R + 90; < 50 Swoop (menu at R + 193), else Spike Dive (R + 203). In battle the status-bar coin is the first draw
+    of its frame (it matters on R + 12, inside the closing text). No load, so the glide64 core gives the same frames.
+  - `carry_5e.py` (`j5_spec.json`, fitted on 2 runs) simulates the RandInt, so the branch and the menu frame come out of the
+    seed: **exact on 20 of 20** (12 seeds / coin phases, 4 with A pressed during his attack, 4 on glide64).
+  - The read: with B held page 2 is on screen only while its bubble fades out (renders: 1 blank frame, then ~3 faded
+    frames over a panning battle camera, the start of the line clipped). `layout_read.py MOVE=N` (a common offset per
+    frame) still does not place the glyphs on the 0/1 grid there, so no seed comes out. A read of 005E needs page 2 held
+    for a few frames; that moves the timeline after it, so the template would then be anchored on the page-2 advance.
+  - The renders show the battle bubble ~9 frames after the printer state in the log (the opening animation); in kpa_83
+    the lag was 1. Not explained.
 - Two cores disagree on the load: the normal and debug cores put one battle-load tick a frame apart (the same seeds
   before and after), and so do the normal core with and without video. The console's frame grid is the reference, so
   the page should take M from the capture.
@@ -5604,10 +5622,10 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 | `synth_capture.py IN OUT` | emulator frames -> synthetic 1280x720 capture |
 | `shake_read.py DIR F0 F1 OUT BOX [PX THR R NS LAYOUT]` | layout-free reader: pieces -> glyphs (common motion), shifts -> absolute bits / constraints |
 | `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range, per-frame drawn glyphs (`F j k0 n` range, `D j k,k,..` list) |
-| `layout_read.py CAPDIR F0 F1 LAYOUT.json LAYOUTCAP LAYOUTREF` | short reads (1-4 frames) with absolute bits against a learnt layout; partial / clipped pages |
+| `layout_read.py CAPDIR F0 F1 LAYOUT.json LAYOUTCAP LAYOUTREF` | short reads (1-4 frames) with absolute bits against a learnt layout; partial / clipped pages (`CLIP=draw`), moving boxes (`MOVE=N`) |
 | `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
 | `verify_results.json` | the emulator measurements and search results above |
-| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` / `jr_spec_v.json`, `jr_e2e_cap.py`, `carry_dup.py` + `dup_spec.json` / `dup_spec_v.json`, `dup_e2e_cap.py` | the carry to the first menu (section 7) |
+| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` / `jr_spec_v.json`, `jr_e2e_cap.py`, `carry_dup.py` + `dup_spec.json` / `dup_spec_v.json`, `dup_e2e_cap.py`, `jr5e_log.py`, `carry_5e.py` + `j5_spec.json` | the carry to the first menu (section 7) |
 | `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`

@@ -11,6 +11,10 @@ into the gap; one missed or added before the end breaks the read, so use frames 
 CLIP=draw: glyphs hidden by the closing bubble are still drawn (they take their 2 draws; seen on Duplighost 002B, whose bubble
 shrinks around the text) -> "F j 0 k1+1" with constraints on the visible glyphs only. Default CLIP=skip (Jr. 005A page 2:
 the glyphs clipped off the left are not drawn).
+MOVE=N: the text box itself moves (a battle camera still panning, a closing bubble that drifts): each frame's common offset
+is found first (the whole line against the layout, +-N capture px), then each glyph around it; the bits come from the
+glyphs' positions relative to each other (the common offset = the lowest glyph position per axis, i.e. a glyph with bit 0;
+wrong only if every visible glyph has bit 1 on an axis).
 usage: layout_read.py CAPDIR F0 F1 LAYOUT.json LAYOUTCAPDIR LAYOUTREF [PX=3.0] [R=8] [THR=0.8]
 prints the shake_search2 constraint string (frames j = 0.. for F0..F1) and per frame the drawn range and match scores."""
 import sys, json, os
@@ -43,18 +47,40 @@ def sub(c, i):
     return float(i)
 
 
+MOVE = int(os.environ.get('MOVE', '0'))
+UX0, UY0, UX1, UY1 = min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
+
+
+def common(im):
+    """the line's offset against the layout (coarse step 3, then 1)"""
+    t = ref[UY0:UY1, UX0:UX1]; best = (-2, 0, 0)
+    for st, cy, cx, rr in ((3, 0, 0, MOVE), (1, None, None, 3)):
+        if cy is None: cy, cx = best[1], best[2]
+        for gy in range(cy - rr, cy + rr + 1, st):
+            for gx in range(cx - rr, cx + rr + 1, st):
+                if UY0 + gy < 0 or UX0 + gx < 0: continue
+                v = ncc(t, im[UY0 + gy:UY1 + gy, UX0 + gx:UX1 + gx]); best = max(best, (v, gy, gx))
+    return best[1], best[2]
+
+
 cons, info = [], []
 for j, f in enumerate(range(F0, F1 + 1)):
-    im = load(D, f); vis = []; bits = {}; sc = []
+    im = load(D, f); vis = []; bits = {}; sc = []; raw = {}
+    gy, gx = common(im) if MOVE else (0, 0)
     for k, (x0, y0, x1, y1) in enumerate(boxes):
         m = 2; t = ref[y0 - m:y1 + m, x0 - m:x1 + m]; S = np.full((2 * R + 1, 2 * R + 1), -1.0)
         for dy in range(-R, R + 1):
             for dx in range(-R, R + 1):
-                S[dy + R, dx + R] = ncc(t, im[y0 - m + dy:y1 + m + dy, x0 - m + dx:x1 + m + dx])
+                S[dy + R, dx + R] = ncc(t, im[y0 - m + dy + gy:y1 + m + dy + gy, x0 - m + dx + gx:x1 + m + dx + gx])
         iy, ix = np.unravel_index(np.argmax(S), S.shape)
         dy, dx = sub(S[:, ix], iy) - R, sub(S[iy, :], ix) - R; sc.append(round(float(S[iy, ix]), 2))
         if S[iy, ix] < THR: continue
-        bx, by = rb[(k, 0)] + round(dx / PX), rb[(k, 1)] + round(dy / PX)
+        raw[k] = (dx - PX * rb[(k, 0)], dy - PX * rb[(k, 1)])       # position of the glyph's bit-0 place against the layout
+    if MOVE and raw:
+        ox, oy = min(v[0] for v in raw.values()), min(v[1] for v in raw.values())
+    else: ox = oy = 0
+    for k, (rx, ry) in sorted(raw.items()):
+        bx, by = round((rx - ox) / PX), round((ry - oy) / PX)
         if bx in (0, 1) and by in (0, 1): vis.append(k); bits[k] = (bx, by)
     if not vis: info.append((f, None, sc)); continue
     k0, k1 = min(vis), max(vis)
