@@ -24,7 +24,7 @@
   const BL_NEXT = 300, BL_NEXT_HIDE = 700, BL_FAILS = 4, BL_STALE_F = 1800, BL_T2_MAX_F = 2700, BL_MIN_TAPS = 2, BL_CAP = 512;
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('hc-bl-' + k); localStorage.setItem('hc-bl-' + k, v); } catch (e) { return null; } };
   const bootsDmg = () => { const b = G.hcBoots ? G.hcBoots() : 'normal'; return { normal: 1, super: 2, ultra: 3 }[b] || 1; };
-  const blDmg0Now = () => Math.max(1, bootsDmg() + (BLX.plus || []).reduce((a, x) => a + x, 0));
+  const blDmg0Now = () => Math.max(1, bootsDmg() + (BLX.plus || []).reduce((a, x) => a + x, 0) + (typeof G.hcAtkBonus === 'function' ? G.hcAtkBonus().total : 0));     // v23: + the attack badges (hc_badges.js)
   const BLX = G.BLX = { mode: LS('mode') || 'charge', chg: LS('chg3') || 'super', ch: null, taps: [], seeds: null, msg: '' };
   const el = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
   const bossNow = () => { const e = el('hc-boss'); return e ? e.value : ''; };

@@ -126,7 +126,8 @@
   const dmg0Now = () => { const h = HC(); return h && h.hcDmg0 ? h.hcDmg0() : null; };
   function dmgHtml() { const h = HC(); if (!h) return ''; const d0 = h.hcDmg0(), hp = h.hcHp(), seq = []; for (let i = 0; i < 4; i++) seq.push(Math.max(1, d0 - i));
     const ch = G.BLX && boss() === 'blooper' && G.BLX.plus && G.BLX.plus.length ? ' (' + G.BLX.plus.length + ' Charge' + (G.BLX.plus.length > 1 ? 's' : '') + ' read)' : '';
-    return 'Plan assumes first hit <b>' + d0 + '</b>' + ch + ': ' + seq.join(', ') + ', … · ' + (hp === Infinity ? 'no HP limit' : 'kill at ' + hp + ' HP') + ' · wrong? fix it here:'; }
+    const ab = typeof G.hcAtkBonus === 'function' ? G.hcAtkBonus() : null, abT = ab && ab.parts.length ? ' (' + ab.text + ')' : '';
+    return 'Plan assumes first hit <b>' + d0 + '</b>' + ch + abT + ': ' + seq.join(', ') + ', … · ' + (hp === Infinity ? 'no HP limit' : 'kill at ' + hp + ' HP') + ' · wrong? fix it here:'; }
   const set = (id, h) => { const x = $(id); if (x && x.__h !== h) { x.innerHTML = h; x.__h = h; } };
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function readHtml() {

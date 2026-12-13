@@ -150,7 +150,29 @@
       { const v = LS('mhp'), f = LS('mfp'); if (v != null) $('hc-lr-mhp').value = v; if (f != null) $('hc-lr-mfp').value = f; }
       for (const id of ['hc-lr-mhp', 'hc-lr-mfp', 'hc-lr-guard']) $(id).addEventListener('change', () => { LS('mhp', $('hc-lr-mhp').value); LS('mfp', $('hc-lr-mfp').value); G.__hc.hcShow(); });
       $('hc-lr-spike').addEventListener('click', () => { R.text = G.SPIKE ? G.SPIKE.SPIKE_BEST : R.text; tx.value = R.text; LS('text', R.text); R.deadline = true; dl.checked = true; LS('deadline', true); spikeSetup(); G.__hc.hcShow(); });
-      $('hc-lr-new').addEventListener('click', () => { R.turn = 1; LS('turn', 1); tn.value = 1; R.reread = false; $('hc-lr-mhp').value = 10; $('hc-lr-mfp').value = 10; LS('mhp', 10); LS('mfp', 10); const e = hpEl(); if (e) { e.value = 50; e.dispatchEvent(new Event('change')); } G.__hc.hcShow(); });
+      /* v23 (the runner: "the page is very buggy right now. perhaps it would be best if it tracks all the turns here"): in route mode
+       * the turns are followed by themselves. A turn is Mario's action, Sushie's and Lakilester's Spiny Toss: three coin hides of 3 s or
+       * more (an action; a menu hides it under 3 s). The bounce count of the turn comes from the press read after the beeps (hc_count.js
+       * HCCNT.read: the count on the locked state at the frame pressed). After the third action Turn done runs by itself (HP, Mario's
+       * HP / FP, the next turn, the re-read); the button stays as a manual override (it restarts the count). */
+      R.acts = 0; R.got = null; R.readSeen = null; R.auto = LS('auto') !== false;
+      { const ab = document.createElement('label'); ab.className = 'f'; ab.style.cssText = 'flex-direction:row;align-items:center;gap:6px';
+        ab.innerHTML = '<input type="checkbox" id="hc-lr-auto"> Follow the turns by itself'; box.insertBefore(ab, box.children[1]);
+        const a = $('hc-lr-auto'); a.checked = R.auto; a.addEventListener('change', () => { R.auto = a.checked; LS('auto', R.auto); }); }
+      $('hc-lr-done').addEventListener('click', () => { R.acts = 0; R.got = null; });
+      const oBack = G.hcxCoinBack;
+      G.hcxCoinBack = function (ms) {
+        const r = oBack ? oBack.apply(this, arguments) : undefined;
+        try { if (R.on && R.auto && G.__hc && G.__hc.hcBoss() === 'laki' && ms != null && ms >= 3000) {
+          R.acts++; const C = G.HCCNT && G.HCCNT.read; if (C && C !== R.readSeen && C.r && C.r.got != null && C.pr && C.pr.boss === 'laki') { R.readSeen = C; R.got = C.r.got; }
+          if (G.__hcPage) G.__hcPage.slog('lakiAutoAct', { turn: R.turn, acts: R.acts, ms: Math.round(ms), got: R.got });
+          const hpLeft = hp();
+          if (R.acts >= 3 || hpLeft <= 0) { const g = $('hc-lr-got'); if (g && R.got != null) g.value = R.got; if (G.__hcPage) G.__hcPage.slog('lakiAutoTurn', { turn: R.turn, got: R.got });
+            R.acts = 0; R.got = null; done(); }
+        } } catch (e) { if (G.__hcPage) G.__hcPage.slog('lakiAutoError', { msg: String(e && e.message || e).slice(0, 120) }); }
+        return r;
+      };
+      $('hc-lr-new').addEventListener('click', () => { R.acts = 0; R.got = null; R.turn = 1; LS('turn', 1); tn.value = 1; R.reread = false; $('hc-lr-mhp').value = 10; $('hc-lr-mfp').value = 10; LS('mhp', 10); LS('mfp', 10); const e = hpEl(); if (e) { e.value = 50; e.dispatchEvent(new Event('change')); } G.__hc.hcShow(); });
     }, 0);
   }
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);

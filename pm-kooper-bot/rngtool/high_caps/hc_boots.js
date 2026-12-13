@@ -12,14 +12,24 @@
   G.hcBootsPer = () => PER[G.hcBoots()];
   /* the strats (the runner's, 12-08): only the Power Bounce turn gets a plan and beeps */
   const STRATS = {
-    blooper: [['T1', 'Super Charge; Do Nothing'], ['T2', 'Bounce']],
-    laki: [['T1', 'Super Charge; Do Nothing'], ['T2', 'Bounce']],
+    blooper: [['T1', '(a Charge, if used)'], ['T2', 'Bounce']],
+    laki: [['T1', '(a Super Charge, if used)'], ['T2', 'Bounce']],
     fb2: [['T1', 'Peach Beam; Do Nothing'], ['T2', 'Super Charge; Do Nothing'], ['T3', 'Bounce']] };
   G.HC_STRATS = STRATS;
   const stratKey = b => (b === 'fb2c' || b === 'fb2' ? 'fb2' : b);
   /* the strat's first-hit damage: boots + Super Charge (+3; Blooper's 'Charge used' may say the Charge badge, +2) */
   /* Final Bowser phase 2 has defence 2 (emulator, high_caps/fb2sc/sc_t3_log.py: Normal Boots + Super Charge hits 2, 1, 1, ...) */
-  G.hcStratDmg0 = b => { const blC = stratKey(b) === 'blooper' && G.BLX && G.BLX.chg === 'charge'; return Math.max(1, BASE[G.hcBoots()] + (blC ? 2 : 3) - (stratKey(b) === 'fb2' ? 2 : 0)); };
+  /* v23 (12-12 17:45-17:52 Lakilester: plans on first hit 4, the hits did 1): the default assumed a Super Charge in every fight, so a
+   * fight without one (the runner's Spike route, the run's Blooper) planned 3 too high - wrong spark draws on every hit. Now the first
+   * hit is the Boots + the charges actually read in this fight (Blooper: each Charge / Super Charge the reader saw; Lakilester: the
+   * Super Charge read; phase 2: its strat's Super Charge, as before) + the attack badges (hc_badges.js), less the defence */
+  G.hcStratDmg0 = b => { const k = stratKey(b);
+    let ch = 0;
+    if (k === 'blooper') ch = ((G.BLX && G.BLX.plus) || []).reduce((a, x) => a + x, 0);
+    else if (b === 'laki') ch = G.LKX && G.LKX.ch ? 3 : 0;
+    else if (k === 'fb2') ch = 3;     // phase 2's strat (both reads): T2 Super Charge, T3 Bounce - unchanged
+    const bonus = typeof G.hcAtkBonus === 'function' ? G.hcAtkBonus().total : 0;
+    return Math.max(1, BASE[G.hcBoots()] + ch + bonus - (k === 'fb2' ? 2 : 0)); };
   /* which strat turn the page is on: the bounce turn once the boss's state is locked (the Charge read, the turn-2 re-find, flowers or
    * coin + lightning), else the Charge turn (phase 2: T1 until a Charge is seen, then T2) */
   G.hcStratTurn = b => {
@@ -43,6 +53,7 @@
     sel.addEventListener('change', () => { ls(KEY, sel.value); setDmg(); render(); });
     bs.addEventListener('change', () => { setDmg(); render(); });
     G.__hcStratSetDmg = setDmg;
+    setTimeout(setDmg, 50);     // v23: the boss's first hit from the start too (the panel's default said 4: a Super Charge)
     render(); setInterval(render, 500);
   }, 0);
 })(typeof window !== 'undefined' ? window : globalThis);

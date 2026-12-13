@@ -176,7 +176,7 @@ function render(bits, drawn) {     // the region at 3 samples a game px: the tem
   ok(r2.carry && r2.carry.span <= 16 && r2.ch, '7. page: the battle carried to the Blooper read: ' + JSON.stringify(r2.carry));
   const want = shines[1] ? shines[1].before >>> 0 : null;
   ok(r2.lock && r2.lock.cands === 1 && r2.lock.s === (shines[2].before >>> 0), '7. page: the battle\'s 3 shines lock one state, the true one (the seed before the 3rd shine\'s draw ' + (shines[2].before >>> 0).toString(16) + '; ' + JSON.stringify(r2.lock) + '; ' + r2.msg + ')');
-  ok(/^v22(\.\d+)?$/.test(r2.ver), '7. header ' + r2.ver); ok(!errs.length, '7. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  ok(/^v2[2-9](\.\d+)?$/.test(r2.ver), '7. header ' + r2.ver); ok(!errs.length, '7. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   if (fails) console.log('log tail', r2.st, r2.lastRow, r2.nfr, r2.log.join('\n'));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + (e && e.stack || e)); fails++; done(); });

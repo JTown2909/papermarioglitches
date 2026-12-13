@@ -56,7 +56,7 @@ for (const name of ['clip1736', 'clip1738']) {     // tracked over every frame f
       const g = window.__blMsg.sampleGray(), d = window.BLMSG.msgDetect(g, tm);
       return { det: d.score, st: window.BLMSGX.st, seen: window.__tot.v106.SLOG.some(e => e.ev === 'blMsgSeen'), cfg: window.__tot.v106.SLOG.some(e => e.ev === 'blMsgCfg'), ver: document.getElementById('ver').textContent }; }, tmplB64);
     ok(r.det > 0.9 && r.seen && r.cfg, '3a. page capture path: the clip-placed message is seen (template NCC ' + r.det.toFixed(3) + ', blMsgSeen; v22: 0.52, never seen); blMsgCfg logged at load');
-    ok(/^v22\.1$/.test(r.ver), '3a. header ' + r.ver); await pg.close(); }
+    ok(/^v2[2-9](\.\d+)?$/.test(r.ver), '3a. header ' + r.ver); await pg.close(); }
   // 3b. no hold: the 17:38:49 frames, then the box gone
   { const pg = await open();
     const r = await pg.evaluate(async (fr) => { const t0 = performance.now(); fr.forEach((f, k) => window.__blMsg.onRel(t0 + k * 33.4, f.rel, f.pr));

@@ -72,7 +72,10 @@
   }
 
   /* ---------- Lakilester: flowers -> seed ---------- */
-  const LAKI_ACTION_MS = 4000;     // a coin hide longer than this is an action (attack, enemy turn): the flower chain is broken
+  /* a coin hide longer than this is an action (attack, enemy turn): the flower chain is broken. v23 (12-12 17:45-17:52: Lakilester's
+   * Spiny Toss and the bounce hid the coin 3.3-3.5 s, under v17's 4 s, so the held state ran on through his turn and was pruned to
+   * nothing 9 times, beeping on a wrong state meanwhile); the partner's menu hid it 2.7 s (12-08) */
+  const LAKI_ACTION_MS = 3000;
   function resetLaki(why) { X.T0 = null; X.fLast = -1; X.tracker = null; X.coins = []; X.searching = false; X.searchedAt = -1; G.hcxSetLock('laki', null); X.lakiMsg = why || ''; stopWorkers(); }
   /* the observations for the search: the tracked flowers (frames in the tracker's numbering), the last cfg().n .. 6 */
   /* 12-08 console: a flower the tracker missed breaks the chain (the search walks every spawn), so only the latest run of
@@ -103,8 +106,12 @@
     // v17: from the last lock's state first (after a lost lock or the bounce), then the Super Charge's turn 2 or the full search
     const an = lakiAnchorSearch(obs, coins);
     const p0 = an && an.cands.length ? Promise.resolve(an) : ((lk && G.__hcLk.search(obs, coins, X.T0, X.rate)) || (doubt || obs.length < cfg().n ? Promise.resolve({ cands: [] }) : runSearch(obs, coins)));
+    const tr = X.tracker;
     p0.then(res => {
       X.searching = false; const C = res.cands;
+      // v23 (12-12 17:50 console: "Cannot read properties of null (reading 'done')" twice): the coin hid (an action) while the search ran
+      // and reset the tracker; that search's result belongs to the old read
+      if (X.tracker !== tr || !X.tracker) { slog('hcxLakiSearchStale', { cands: C.length }); return; }
       slog('hcxLakiSearch', { obs: obs.length, cands: C.length, ms: Math.round(performance.now() - t0), coins: coins.length, anchored: !!(an && an.cands.length), doubt });
       if (!C.length) { X.lakiMsg = doubt ? 'The held state missed several flowers; the new flowers fit nothing else, so it is kept (doubtful).' : 'The flowers fit no seed (a misread flower?): reading on.'; if (X.tracker.done.length > 7) X.tracker.done.shift(); if (!doubt) setTimeout(maybeSearch, 0); return; }
       if (C.length > 128) { X.lakiMsg = C.length + ' seeds still fit: waiting for another flower.'; setTimeout(maybeSearch, 0); return; }

@@ -1120,3 +1120,46 @@ while Blooper is picked and nothing is read, so a silent miss shows in the log.
 logged as `hcMaxHidden`.
 
 Not verified on console: the carry and the battle confirm (no clip yet runs from the message through the battle's first shines).
+
+## v23 (12-12 Lakilester 17:45 / 17:49 / 17:52, Blooper 17:33 "power rush screwed me over")
+
+**What went wrong in the three Lakilester runs (logs `HighCaps-v22-laki` 17:47:34, 17:50:17, 17:52:43; the 17:52 video):**
+1. **Every plan used first hit 4; the hits did 1** (17:52 video: 1, 1, 1, ...). The strat default put a Super Charge into every fight
+   (Boots 1 + 3), and picking Lakilester after Blooper set it. Wrong first hit = wrong spark draws on every hit, so the planned frames
+   were not the ones the page thought (17:52: K11 on d 1499, the read said 4).
+2. **The held state ran on through Lakilester's turns.** His Spiny Toss (and the bounce) hid the coin 3.3-3.5 s, under v17's 4 s
+   "an action" line, so the read was not restarted; the next flowers pruned the state to nothing 9 times (misses up to 6 in a row,
+   "doubtful"), and the page beeped on those states meanwhile.
+3. **Two page errors** ("Cannot read properties of null (reading 'done')"): a flower search finished after the coin hide had reset the
+   tracker.
+4. **Max beeped a new target every ~4 s all fight** (21 and 44 series), also through actions (v22.1 already stops a new series while
+   the status bar is hidden).
+5. **Bar hides of other actions read as presses** (+27.7, +24.7 frames): flagged as outliers and not learned, but shown.
+6. **Turns were not followed**: Max mode only; the route mode's Turn done was manual.
+
+**Fixes:**
+- **First hit = the Boots + the charges read in this fight + the attack badges, less the defence** (hc_boots.js): Blooper adds each
+  Charge / Super Charge the reader saw, Lakilester the Super Charge read, phase 2 keeps its strat's Super Charge; set when the page
+  loads and on every boss change (the panel default is 1 now). The run's Blooper (no Super Charge) and the Spike route plan on 1.
+- **An action is a coin hide of 3 s or more** (was 4 s): the Lakilester read restarts after his turn and after the bounce.
+- A flower search that ends after a reset is dropped (`hcxLakiSearchStale`).
+- **Route mode follows the turns by itself** ("Follow the turns by itself", on by default): a turn is three actions (Mario, Sushie,
+  Lakilester: coin hides >= 3 s); the bounce count is the press read's (the count on the locked state at the frame pressed); after
+  the third action Turn done runs (Lakilester's HP, Mario's HP / FP, the next turn, the re-read). Turn done stays as the override.
+  Logged: `lakiAutoAct`, `lakiAutoTurn`.
+
+**Attack badges + Mario's HP from the HUD** (hc_badges.js, "Attack badges" in the live row; generic, nothing on by default):
+decomp `calc_player_damage_enemy`: the first hit = the Boots + Power Plus (+1 each) + the jump Charge + P-Up D-Down (+1) - P-Down
+D-Up (1) + Merlee / Turbo ("other") - HP Drain (1) / Mega HP Drain (2) + a Rush (Power Rush +2 at HP <= 5, Mega Rush +4 at HP 1,
+replacing it; set at the turn's start) + All or Nothing (+1), less the defence; each later hit one less, never below 1. **Mario's HP
+is read from the HUD** (`HP n/10`; digit templates from the runner's captures: 0 1 2 4 5 6 7 8 and the 1 of 10; 3 and 9 have not
+been on a capture: read as unknown, the typed HP is used) while a Rush badge is ticked; 3 equal reads in a row set it, the first hit
+follows (`hcHpRead`, `hcAtkBonus`). The plan line says it: "Plan assumes first hit 6 (+2 Power Rush (HP 4)): 6, 5, 4, ...".
+- **17:33 Blooper checked:** HP 4 (Danger), Super Charge read, Power Rush: 1 + 3 + 2 = 6, the video's 6, 5, 4, 3, 2, 1, 1, 1, 1.
+  Re-simulated from the video's seed overlay (frame 0 = 0x132c2300, coin due 14): the planned frame gave 20 with first hit 4 and 15
+  with 6; the press was one frame late (+0.8): 14 with 4, **9 with 6 - what happened**, and Blooper (24 HP left) died on hit 9 anyway.
+  Both the damage and the press. The press offset learns from times only (bar hide - beep), so a damage mismatch does not move it.
+- HUD read: 12 of 12 console captures (HP 1, 4, 6, 7, 8, 10) right (`fixtures/hc23_hud_hp.json`).
+
+Tests: `test_high_caps_hc23.js`; boots / caps / hc22 / hc221 updated for the first-hit rule and the header.
+Not verified on console: the turn following (no route-mode run yet), the HUD read under another capture layout.
