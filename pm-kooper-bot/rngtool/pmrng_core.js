@@ -448,7 +448,10 @@
    * c = rand(127 - a - b) (token RGB3 = -127). hw_spiny2: T2's Spiny Flip with Bowser STOPped: hw_spiny without his AI. */
   const RGB3 = -127;
   TURNS.hw_to = { pre: { 24: Array(72).fill(40000), 73: [].concat(...Array(40).fill([359, 10, 10])), 112: Array(72).fill(30000), 386: [100] }, post: {"402":[-127],"403":[20,20,-127],"405":[20,20,-127],"406":[20,20,-127],"408":[-127,20,20,-127],"409":[20,20,-127,20,20,-127],"411":[20,20,-127,20,20,-127],"412":[20,20,-127,20,20,-127],"414":[-127,20,20,-127,20,20,-127],"415":[20,20,-127,20,20,-127,20,20,-127],"417":[20,20,-127,20,20,-127],"418":[20,20,-127,20,20,-127],"420":[-127,20,20,-127,20,20,-127],"421":[20,20,-127,20,20,-127,20,20,-127],"423":[20,20,-127,20,20,-127],"424":[20,20,-127,20,20,-127],"426":[-127,20,20,-127,20,20,-127],"427":[20,20,-127,20,20,-127,20,20,-127],"429":[20,20,-127,20,20,-127],"430":[20,20,-127,20,20,-127],"432":[20,20,-127,20,20,-127],"433":[20,20,-127,20,20,-127],"435":[20,20,-127],"436":[20,20,-127],"438":[20,20,-127],"439":[20,20,-127]} };
-  TURNS.hw_spiny2 = { pre: {}, post: {}, eio: [[39, 119, 20]], impact: X359(8) };
+  /* v292 (console 12-13 15:27: Bowser's T1 Claw not guarded, Mario poisoned; emulator, pois.py in the v292 notes): a poisoned Mario
+   * takes 1 HP at every turn start, with 6 x rand(359) (the damage stars); after T2's Spiny Flip with Bowser STOPped that is on
+   * impact + 53 (emulator 53, console watch 53.4). Only for states whose T1 Claw hit unguarded (S.pois, bowserT1). */
+  TURNS.hw_spiny2 = { pre: {}, post: {}, eio: [[39, 119, 20]], impact: X359(8), pois: 53 };
   /* v208, the Normal Boots Hallway after Time Out (nb_cc/hw_route_log.py, the route with Time Out landing: every frame from the Time
    * Out confirm to the T5 Power Bounce's last roll matched): Time Out's draws are hw_to's (to_nb), Bowser STOPped draws nothing on T2 /
    * T3 / T4 after Goombario's Charge (nb_hwstop: his box A, the next menu 28-63 frames after it), Maple Syrup is nb_syrup, T4's Super
@@ -464,7 +467,8 @@
       for (const o in T.pre) get(f + +o).pre.push(...T.pre[o]);
       for (const o in T.post) get(f + +o).post.push(...T.post[o]);
       for (const [c, r, per] of T.eio || []) get(f + c).eio.push([f + r, per || 10]);
-      if (T.impact && imp != null) { get(f + imp).pre.push(...T.impact); if (T.ai != null) { const a = get(f + imp + T.ai); a.ai = id; a.guard = !!guard; a.danger = !!danger; } }     // v121 hw_spiny2: no AI (Bowser STOPped)
+      if (T.impact && imp != null) { get(f + imp).pre.push(...T.impact); if (T.ai != null) { const a = get(f + imp + T.ai); a.ai = id; a.guard = guard === 'skip' ? 'skip' : !!guard; a.danger = !!danger; } }     // v121 hw_spiny2: no AI (Bowser STOPped); v292 guard 'skip': not guarded, A mashed through the poison message
+      if (T.pois != null && imp != null) get(f + imp).pois = f + imp + T.pois;     // v292: a poisoned state's turn-start damage
       if (T.aiAt != null) { const a = get(f + T.aiAt); a.ai = id; a.guard = !!T.guard; a.danger = !T.safe; }      // v85 nb_hwcc: Bowser's AI at 3 HP (v220 nb_hwhit: out of Danger, no roll)
     }
     return m;
@@ -482,8 +486,13 @@
    * comes after the roll and changes nothing on either branch. S.cc = { f, v, lucky } once rolled. The impact frame stays
    * open (hw_spiny imp: the throw is the impact - 24); the page carries roll / no-roll by Mario's HP (charge_live/hwcc_live.js). */
   const HW_CC = { 'body slam': 54, 'claw swipe': 70, 'fire breath': 55 };
+  /* v292: an unguarded Claw Swipe poisons Mario (4 of 4 emulator runs: debuff 9, 3 turns; the rand(100) on +72 is its status roll).
+   * Its "poisoned" message holds the turn: the T2 start's damage (6 x rand(359)) comes on AI + 231 with no A, AI + 172 with A mashed
+   * through it (emulator; console 15:27: + 171), guard 'skip'. A guarded Claw does not poison (no status roll). */
+  const HW_POIS_T2 = { skip: 172, none: 231 };
   function bowserT1(S, f, guard, danger) {
     S.extra = S.extra || new Map();
+    const skip = guard === 'skip'; guard = guard === true;
     if (danger) {
       const a = randInt(S.s, 80); S.s = a[0];
       if (a[1] < 20) S.branch = 'body slam'; else { const b = randInt(S.s, 60); S.s = b[0]; S.branch = b[1] < 20 ? 'claw swipe' : 'fire breath'; }
@@ -499,7 +508,7 @@
     if (b[1] < 20) {
       S.branch = 'claw swipe';
       if (guard) S.extra.set(f + 72, Array(10).fill(359));
-      else { S.extra.set(f + 72, [100].concat(Array(10).fill(359))); S.extra.set(f + 231, Array(6).fill(359)); }
+      else { S.extra.set(f + 72, [100].concat(Array(10).fill(359))); S.extra.set(f + (skip ? HW_POIS_T2.skip : HW_POIS_T2.none), Array(6).fill(359)); S.pois = true; }
     } else S.branch = 'fire breath';
   }
   function drawAll(S, list) {      // v121: RGB3 = a STOP sparkle colour (three draws, ranges from the values)
@@ -514,6 +523,7 @@
     if (e) {
       drawAll(S, e.pre);
       if (e.ai) bowserT1(S, f, e.guard, e.danger);
+      if (e.pois != null && S.pois) { S.extra = S.extra || new Map(); S.extra.set(e.pois, (S.extra.get(e.pois) || []).concat(X359(6))); }     // v292
       for (const [rm, per] of e.eio) {
         S.s = randInt(S.s, 360)[0]; const p = [];
         for (let i = 0; i < 10; i++) { S.s = randInt(S.s, 10)[0]; const q = randInt(S.s, per); S.s = q[0]; p.push(-q[1]); }

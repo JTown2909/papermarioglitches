@@ -1332,15 +1332,16 @@ function mixPlan(C) {
 const ZW_SCENE = { 138: 7, 139: 11, 140: 12, 141: 2, 147: 10, 152: 12, 153: 11, 158: 12, 159: 10, 199: 5, 286: 12, 287: 12, 288: 8 };
 const ZW_UP = 450, ZW_SHIFT = 4, ZW_PAUSE = 8, ZW_MAXBASE = 64, ZW_MAXP = 40000, ZW_GAP = 10000;
 const zw = { on: false };
+const ZW_SHIFTS = { hw_to: [[0, 0.55], [-1, 0.3], [-2, 0.15]] };     // v292: the confirm's frame, split (zwInput): read on time or 1-2 frames late (a picture dropped); +1 made a wrong lineage lead 11-30 14:55 (test_v205)
 function zwSceneEv(f0) { const m = new Map(); for (const o in ZW_SCENE) m.set(f0 + +o, { pre: Array(ZW_SCENE[o]).fill(15), post: [], eio: [] }); return m; }
 function zwMerge(dst, src) {
   for (const [f, e] of src) { const d = dst.get(f);
-    if (!d) dst.set(f, { pre: e.pre.slice(), post: e.post.slice(), eio: e.eio.slice(), ai: e.ai, guard: e.guard, danger: e.danger });
-    else { d.pre.push(...e.pre); d.post.push(...e.post); d.eio.push(...e.eio); if (e.ai) { d.ai = e.ai; d.guard = e.guard; d.danger = e.danger; } } }
+    if (!d) dst.set(f, { pre: e.pre.slice(), post: e.post.slice(), eio: e.eio.slice(), ai: e.ai, guard: e.guard, danger: e.danger, pois: e.pois });
+    else { d.pre.push(...e.pre); d.post.push(...e.post); d.eio.push(...e.eio); if (e.ai) { d.ai = e.ai; d.guard = e.guard; d.danger = e.danger; } if (e.pois != null) d.pois = e.pois; } }     // v292: pois
   return dst;
 }
 function zwClone(p) {
-  return { S: { s: p.S.s, nc: p.S.nc, inst: p.S.inst.map(I => ({ rm: I.rm, per: I.per, p: I.p.slice() })), extra: p.S.extra ? new Map(p.S.extra) : undefined, branch: p.S.branch, ccAt: p.S.ccAt, cc: p.S.cc, ccHit: p.S.ccHit, unknown: p.S.unknown },
+  return { S: { s: p.S.s, nc: p.S.nc, inst: p.S.inst.map(I => ({ rm: I.rm, per: I.per, p: I.p.slice() })), extra: p.S.extra ? new Map(p.S.extra) : undefined, branch: p.S.branch, pois: p.S.pois, ccAt: p.S.ccAt, cc: p.S.cc, ccHit: p.S.ccHit, unknown: p.S.unknown },
     g: p.g, ev: zwMerge(new Map(), p.ev), evMax: p.evMax, pauseAt: p.pauseAt, pause: p.pause, w: p.w, m: new Set(p.m), fx: new Set(p.fx || []), err: p.err || 0, pm: new Set(p.pm || []), pk: p.pk || 0, dq: p.dq ? p.dq.slice() : undefined, mq: p.mq ? p.mq.slice() : undefined };
 }
 const zwF = (t, lat) => (t - num('vlag') - zw.t0) / zw.rate - lat;     // clock frame of a game event seen at time t
@@ -1497,13 +1498,25 @@ function zwInput(id, tObs, vanish, imps) {
   zwUpdate(Math.min(c - 3, zwHorizon(performance.now())));   // nothing is simulated past the confirm (shifted -2) before its events are in, nor past what was seen
   const ev = R.buildEv([{ f: c, id }]);
   if (!imps && zw.shadow) for (const p of zw.shadow) { zwMerge(p.ev, ev); p.evMax = Math.max(p.evMax, ...ev.keys()); }     // v79: the roll fallback follows later inputs too
-  if (!imps) { for (const p of zw.parts) { zwMerge(p.ev, ev); p.evMax = Math.max(p.evMax, ...ev.keys(), ...[...ev.values()].flatMap(e => e.eio.map(x => x[0]))); } }
+  if (!imps && ZW_SHIFTS[id]) {
+    // v292: Time Out's confirm is read from the bar hiding, up to 2 frames late (the press log's shifts -1 / 0 / -2 / +1); its STOP sparkles
+    // (+402..+439, three draws each) and its effects swap with the coin's draws by the frame, so one frame off is another future
+    // (console 12-13 15:27: the confirm 1 frame before the read; every state lost T2's Spiny Flip menu shine, 0.03 -> 0.62 doubt)
+    const out = [];
+    for (const p of zw.parts) for (const [sh, ws] of ZW_SHIFTS[id]) {
+      const q = zwClone(p); q.w = p.w * ws; const e2 = R.buildEv([{ f: c + sh, id }]);
+      zwMerge(q.ev, e2); q.evMax = Math.max(q.evMax, ...e2.keys(), ...[...e2.values()].flatMap(e => e.eio.map(x => x[0]))); out.push(q);
+    }
+    zw.parts = out;
+  } else if (!imps) { for (const p of zw.parts) { zwMerge(p.ev, ev); p.evMax = Math.max(p.evMax, ...ev.keys(), ...[...ev.values()].flatMap(e => e.eio.map(x => x[0]))); } }
   else {
     const out = []; zw.preSplit = id === 'hw_spiny' ? zw.parts : null;     // v79: hwHpSplit builds the roll fallback from these
     const shs = zw.shifts || [[0, 1]];      // the Charge lock: the confirm read from the bar hiding is +-1 frame
-    const gds = id === 'hw_spiny' ? [true, false] : [false];     // v121: the guard only matters to Bowser's AI (hw_spiny2 has none)
-    for (const p of zw.parts) for (const [sh, ws] of shs) for (const im of imps) for (const gd of gds) {
-      const q = zwClone(p); q.w = p.w * ws / (imps.length * gds.length); const e2 = R.buildEv([{ f: c + sh, id, imp: im, guard: gd }]);
+    // v121: the guard only matters to Bowser's AI (hw_spiny2 has none). v292: not guarded, with or without A mashed through a Claw's
+    // poison message ('skip'; the two only differ after a Claw), half the weight each: guarded / not stay 1 : 1 as before
+    const gds = id === 'hw_spiny' ? [[true, 0.5], [false, 0.25], ['skip', 0.25]] : [[false, 1]];
+    for (const p of zw.parts) for (const [sh, ws] of shs) for (const im of imps) for (const [gd, gw] of gds) {
+      const q = zwClone(p); q.w = p.w * ws * gw / imps.length; const e2 = R.buildEv([{ f: c + sh, id, imp: im, guard: gd }]);
       zwMerge(q.ev, e2); q.evMax = Math.max(q.evMax, c + sh + im + 45); out.push(q);
     }
     zw.parts = out;
@@ -2211,7 +2224,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v291';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v292';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

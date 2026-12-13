@@ -50,7 +50,8 @@ async function run(b, o) {
     ok(s.split, k + '. the true lineage is split');
     const L = s.seq[s.seq.length - 1];
     ok(L.ti >= 0 && L.share >= 0.9 * L.top, k + '. at 939 it is among the heaviest (rank ' + L.ti + ', share ' + L.share + ', top ' + L.top + ')');
-    ok(L.doubt < 0.5 && s.seq.every(r => r.doubt >= 0.05), k + '. the doubt is under FBP1_GIVEUP at 939 (' + L.doubt + ') and never under 0.05 (many lineages fit the shines: ' + JSON.stringify(L.cap) + ')');
+    // v292: with the read (B) the floor's prior is the one the read leaves (the alternatives on its phase made at the lock), so B's doubt is the coin's
+    ok(L.doubt < 0.5 && (k === 'B' || s.seq.every(r => r.doubt >= 0.05)), k + '. the doubt is under FBP1_GIVEUP at 939 (' + L.doubt + ')' + (k === 'B' ? ' (v292: the floor on the prior the read leaves)' : ' and never under 0.05 (many lineages fit the shines: ' + JSON.stringify(L.cap) + ')'));
     ok(L.plan && L.plan.e5 > 0.9 && L.plan.truth >= 4, k + '. the frame most states give 4+ on gives 4+ on the true state ' + JSON.stringify(L.plan));
     ok(!s.errs.length, k + '. no page errors ' + s.errs.slice(0, 1).join(''));
   }

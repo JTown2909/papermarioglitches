@@ -1513,10 +1513,10 @@ function chgShow() {
     '<br>Hypotheses left: ' + (h != null ? h + (zw.dead ? ' (none fit: No edge)' : '') : '–') +
     (s === 'locked' && zw.on && zw.src === 'charge' && !zw.dead ? ' · seed confidence ' + Math.round(100 * (1 - dz)) + '%' + (errs ? ' (best state: ' + errs + ' shine' + (errs > 1 ? 's' : '') + ' did not fit)' : '') : '') +
     (doubt ? '<br><b style="color:var(--warn)">Lock doubtful: the coin fits the tracked states badly (' + errs + ' missed or extra shines on the best one). No beeps; press normally.</b>' : '') +
-    (lost ? '<br><b style="color:var(--warn)">Seed lost ' + (zw.deadAt != null ? Math.round((zw.deadAt - zw.f0) * zw.rate / 100) / 10 + ' s after the Charge' : '') + ': the coin did something none of the tracked states fit (a missed or extra shine, an unseen input). Press normally; the next Charge reads it again.</b>' : '') +
+    (lost ? '<br><b style="color:var(--warn)">Seed lost ' + (zw.deadAt != null ? Math.round((zw.deadAt - zw.f0) * zw.rate / 100) / 10 + ' s after the Charge' : '') + ': the coin did something none of the tracked states fit (a missed or extra shine, an unseen input' + (zw.fight === 'hw' ? ', or something off the route: a missed Spiny Flip action command, Time Out failing, an item or a turn the route does not have' : '') + '). Press normally; the next Charge reads it again.</b>' : '') +
     (CHG.prof && CHG.prof.id === 'dup' ? dupStatusLine(s, lost || doubt) : '') +
     (typeof JR_READY !== 'undefined' && JR_READY && ((CHG.prof && (CHG.prof.id === 'jr' || CHG.prof.id === 'nbhw')) || jrStepNow()) ? jrStatusLine(s, lost || doubt) : '') +
-    (typeof fbp1Line === 'function' ? fbp1Line() : '') + (typeof shkStatus === 'function' ? shkStatus() : '') +
+    (typeof fbp1Line === 'function' ? fbp1Line() : '') + (typeof shkStatus === 'function' ? shkStatus() : '') + (typeof hwPoisonText === 'function' ? hwPoisonText() : '') +
     (s === 'locked' && I.offStream ? '<br><b style="color:var(--warn)">Check this lock: its seed is not on the RNG stream from ' + ({ dj: 'the Duplighosts\' lock', jh: 'Jr. Troopa\'s last lock', hp: 'Hallway T1\'s lock' }[I.offStream.kind] || 'the last fight\'s lock') + ' (' + I.offStream.sec + ' s ago). Unless you reset or reloaded a save since, it is probably wrong: trust its beeps less.</b>' : '') +
     (I.best ? '<br><span class="note">seed ' + I.best.seed + ', q ' + (CHG.qs || [I.best.q]).join('/') + ', score ' + I.best.score + ' (' + I.best.ratio + 'x)' + (I.dxWorld ? ', Mario +' + I.dxWorld + ' units' : '') + '</span>' : '');
 }

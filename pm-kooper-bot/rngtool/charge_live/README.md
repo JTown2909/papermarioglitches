@@ -8851,3 +8851,88 @@ caps)". FP 7 keeps v125's T4 "Jump x2; Do Nothing" / T5 "Jump x2". The FP row sh
 Tests on v291: test_v291_hw_fp10 (the damage model, the route text, a synthetic FP 10 T3 plan on 12 seeds: every beeped frame 3+ for every
 state, 4+ on most), test_v290_hw_cph (14:19), test_v284_coin_phase, test_v289_jr_cph, test_v121, test_v205, test_v256_hw, test_hw_t1,
 test_hw_steps, test_hw_nb_route, test_v226, test_v189: all ok.
+
+## v292: Hallway - an unguarded Claw poisons Mario (the poison's turn-start damage modelled, the status line says so), Time Out's confirm split; Final Bowser phase 1's doubt floor on the prior the coin read leaves
+
+Console 12-13 15:27, a full run on v290 (log 9b38104f, clip 15-17-06.mkv with the seed watch: video = log - 52.6 s; `tools/seed_ocr.py`, crop
+871,691 260x28, box 55,0,208,28, calibration frames read by eye). The runner: "i messed up hallway again but got lucky with the 5 cap. can this
+recognize when things are not right? (when claw poison is hitting mario). phase 1 never locked, phase 2 also didnt lock".
+`test_v292_hw_poison.js` (fixture `console_1213_hw_1527.json`), `test_v292_fbp1_floor.js` (fixture `console_1213_1527_fbp1.json.gz`).
+
+### The run, fight by fight
+
+| Fight | Page (live) | Game (video / watch) | Verdict |
+|---|---|---|---|
+| Duplighosts | shaking line read, carried lock a58bbf7d (`shakeConfirm`), plan p 0.95, pressed in window | 3+ copies | ok |
+| Jr. Troopa | shaking line, carried lock a92f41cc; Close Calls T2-T5 planned and dodged; PB 5+ planned (p 0.94) | as planned | ok |
+| Hallway T1 | lock aa91a28d, Spiny Flip (10 HP, no roll) | Bowser's **Claw not guarded**: 10 -> 4 HP, **poisoned** (Mario green) | the model had the T2 damage only |
+| Hallway T2 Time Out | plan p 0.95 (doubt 0.0001), pressed in window | STOP | ok |
+| Hallway T2 Spiny Flip -> T3 | doubt 1 from 351.6 s, `zwInconsistent` at 353.9 s: **no T3 plan** | poison damage at T3's start (watch: 6 draws 53 frames after the impact; HP 3 -> 2); T3 bounce 5 caps blind | **the poison's T3 damage was not modelled** (and Time Out's confirm was read 1 frame late) |
+| Phase 1 | shaking line, carried lock 7b49d877 (ratio 1.51; on the watch at video 434.37), 352 states, the coin read's 5 spin starts left 48 on its grid; `fbP1NoPlan` doubt 0.886, no plan to the PB | the lock right; replayed, the states the coin keeps are on the watch | **the v287 floor** (0.886 = 0.01 / (0.01 + r), r 0.0013) |
+| Phase 2 T1-T3 | T1 locked 4.6 s after the Cloud Nine confirm (Phase 1 -> 2 in 65 s: full search first), skip A planned; T2 / T3 Do Nothing planned (p 0.90 / 0.80), pressed in window | Fire Breath on T1, T2, T3 (video), all missed | ok ("didn't lock": T1's lock came after the confirm) |
+| Phase 2 T4 | Charge lock 0fe2d5ed (on the watch at video 559.3, +23 steps), but the states that fit the coin (doubt0 0.018, pp 0.99) are cut by the Fire Breath evidence; the ones left: pp 0.39-0.44, doubt 0.92-1; 53 `fb14NoEdge`, `fb14AllOut` at h 2602: **no T4 plan** | Fire Breath T1-T3 is right | not fixed (below) |
+
+### Hallway: the poison (emulator, `hw_ub_cc/pois_log.py`; setup-only RAM writes: gRandSeed, Mario's HP 10, POIS=1 Mario's debuff, T2=1 Bowser's STOP)
+
+- An unguarded **Claw Swipe poisons Mario every time** (4 of 4 seeds: debuff 9 for 3 turns; the rand(100) on AI + 72 is its status roll).
+  A guarded Claw has no status roll and does not poison. Unguarded Claw 10 -> 4 HP here (6).
+- A poisoned Mario takes **1 HP at every turn start** (T2, T3, and by the duration T4: 4 -> 3 -> 2 -> 1; the console showed 2 at T3), with
+  **6 x rand(359)** (the damage stars). Nothing else in the RNG changes (no frame shift of the coin, no other draw).
+- **T2's damage** (the old model's "+231" 6 draws of an unguarded Claw were this) comes after the "poisoned" message: AI + 231 with no A, **AI + 172
+  with A mashed** through it (emulator; the console's at AI + 171), so the two are now both tracked (guard variant `'skip'`).
+- **T3's damage** after T2's Spiny Flip with Bowser STOPped: **impact + 53** (emulator 53, console 53.4). Not in the model before: the poisoned
+  state's index ran 6 behind from T3's start, so every state died on T3's menu.
+- Mario's HP does not change any Hallway draw (Bowser is STOPped T2-T4 and takes no action on T5; Power Rush is damage only).
+
+### Hallway: the page
+
+- `pmrng_core.js`: `bowserT1` marks an unguarded Claw's state poisoned (`S.pois`; T2 damage on AI + 172 for guard `'skip'`, + 231 otherwise);
+  `TURNS.hw_spiny2.pois = 53`: a poisoned state draws the 6 on impact + 53. `zwClone` / `zwMerge` carry it.
+- `zwInput('hw_spiny')`: guarded 0.5, not guarded 0.25, not guarded with A mashed 0.25 (the two unguarded ones differ only after a Claw, so the
+  guard's 1 : 1 is as before).
+- **Time Out's confirm** (`ZW_SHIFTS.hw_to`): split over 0 / -1 / -2 frames (0.55 / 0.3 / 0.15). Its STOP sparkles (+402..439) and effects swap
+  with the coin's draws by the frame; 15:27's confirm was 1 frame before the read and both states left at the Time Out press lost T2's Spiny Flip
+  menu shine (doubt 0.03 -> 0.62). +1 is left out: it made a wrong lineage lead 11-30 14:55 (test_v205).
+- **The status line** (`hwPoisonText`, the Charge panel): "Mario is poisoned: Bowser's Claw hit without the guard. The poison takes 1 HP at each
+  turn start (T2, T3, T4: 4 -> 3 -> 2 -> 1 HP) ... the tracker models them" once 80% of the tracker's weight is on poisoned states ("may be
+  poisoned (x%)" from 20%); one `hwPoison` log event. The "Seed lost" line on the Hallway names what the model does not cover (a missed Spiny Flip
+  action command, Time Out failing, an item or a turn off the route). No buttons: the poisoned states are told apart by the coin.
+- 15:27 replayed (live lag for the spin starts): T3 menu doubt 0.09-0.25, then 0.02 -> 0.000, a plan every half second (p 0.90-1.00), the state left
+  on the watch's stream and poisoned. Without the T3 damage (the shift split alone): doubt 0.9-1 from 350.7 s, 0 states by 356 s; without the split (the damage
+  alone): doubt 0.62-0.97, a plan only from 354 s.
+- Not modelled: a missed Spiny Flip action command (another damage path), Danger-HP Hallway routes with a Claw (Close Call), poison in Final Bowser.
+
+### Final Bowser phase 1: the floor (`fbp1Cap`)
+
+- v287's floor is eps / (eps + r), r = the share of the lock's prior on the coin's phase. With the coin spin-phase read at the lock, the read puts the
+  phase in a small corner of the fits' prior whenever the fits' coin phase is wrong (10:08 and here), and the alternatives made on the read's phase
+  carry only FBP1_QALT_W of their roots' weight: live r 0.0013, floor 0.886 for the whole phase 1, while the coin's own doubt was ~0.01.
+- **Fix:** when fbp1Build made the alternatives on the read's phase and the read kept states on its grid, the floor's prior is the one the read leaves
+  (`FBP1.priorRead`, the states' weight after `cphPhaseKeep`). Without the read, or without alternatives (v284's risk: test_v287 C), it is v287's.
+  `window.__fbp1FloorAll = true` restores v287.
+- 15:27 replayed (the capture with the 600 seeds from 300 before the lock as cands; live had the shaking line's 692): with the read, doubt 0.01 at
+  h 420 / 543 / 692 / 902, the heaviest state on the watch's stream every time, the frame most states give 4+ gives 4+ on the states on the stream;
+  v287's floor 0.448 here (live 0.886). 10:08 (test_v287 B, the read): doubt 0.01 (v287: 0.234); the plan frame gives 4+ on the true state at
+  300 / 500 / 700 / 939 (checked, not in the test); B's "never under 0.05" now holds for A only.
+- Coin read lag (v290's double charge): fbp1Weigh and fb14Weigh weigh the spin starts from the whole list on every tick (`cphShineGridLog`), so a late
+  start counts once when it arrives; only zwStep's running product had the double charge.
+- CPU: 24 longTasks, 2 in the walk before phase 1 (583 / 949 ms), 1 in phase 1 (183 ms after the Charge maps), the rest phase 2 (150-450 ms around
+  fb14NoEdge / fb14Lock / bolt reads). Not what stopped either phase.
+
+### Phase 2 T4 (not fixed)
+
+T4's lock is right (watch), T1-T3 were Fire Breaths (video) and every T1-T3 plan worked, yet at T4 the states that fit the coin assume other attacks
+and the fire-consistent ones (62-70) fit badly (pp 0.39-0.44, doubt 0.92-1) until none was left (`fb14AllOut`, h 2602; sample shines 1956 / 2004 / 2052
+against taps 1935 / 2030 / 2102). Next step: replay T4 (fb1 capture 001797193587596-h5z5t9, the T3 carry) against the watch (video 548-598 s decodes
+with calibration 0=6905aabe, 400=895adb04, 800=79513a83, 1200=8a8d1440, 1600=6eebd5bb, 2000=15745c50, 2400=11c94c2d, 2800=75d92273 from 548 s) and find
+which part of the three missed Fire Breaths / Cloud Nine turns drifts.
+
+### The shaking lines (3 confirms)
+
+Duplighosts (a58bbf7d, ratio 7163), Jr. Troopa (a92f41cc, 7683) and phase 1 (7b49d877, 1.51: the runner-up another seed of the same window, as
+11:30's 1.36) all locked by the carry; phase 1's seed is on the seed watch. All three right.
+
+Tests on v292: test_v292_hw_poison, test_v292_fbp1_floor (new); test_v290_hw_cph, test_v291_hw_fp10, test_hw_cc_model, test_hw_hp, test_hw_nb_route,
+test_hw_steps, test_hw_t1, test_hw_carry, test_v121, test_v205, test_v256_hw, test_v279_jr_fbp1, test_v280_fb_t4, test_v185b, test_v175, test_v185,
+test_v132, test_v282_fbp1_phase, test_v284_coin_phase, test_v287_fbp1_qalt (B's check as above): ok. test_fb14_plan fails as on v291 (T3 / T4
+claimed 0.816 / 0.783 vs model 1 / 0.966); test_fb14_page / test_fb2_page need a served build and manifest (not run).

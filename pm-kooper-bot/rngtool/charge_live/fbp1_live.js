@@ -139,7 +139,12 @@ function fbp1Build(res, trigT) {
   if (fbp1Cph() && typeof cphKeepStarts === 'function' && fbp1QAltOn()) { const K = cphKeepStarts(t => fbp1Pic(t) - 4.8, trigT);     // v287: the read's phase: the roots' coin moved onto it, weighed as their fits
     if (K) { const m = fbp1MeanPhase(K.P), A = fbp1QAlts((nc, l) => { const r = (((m - nc - l) % 24) + 24) % 24; return r <= FBP1_QALT_R[1] || r >= 24 + FBP1_QALT_R[0]; }); nAlt = A.length; for (const S of A) fresh.push(S); FBP1.qaltMade = true; } }
   if (!FBP1.qaltMade && fbp1QAltOn()) for (const R of FBP1.qsrc) FBP1.uAll += R.w0 * FBP1_QALT_W * 23;     // the alternatives not made yet (fbp1Cap)
-  if (fbp1Cph() && typeof cphPhaseKeep === 'function') cphPhaseKeep(fresh, t => fbp1Pic(t) - 4.8, 'fbp1', trigT);     // v284: the menu coin's spin phase picks the q at the lock (shared/coin_phase.js)
+  FBP1.priorRead = null;
+  if (fbp1Cph() && typeof cphPhaseKeep === 'function') { const KP = cphPhaseKeep(fresh, t => fbp1Pic(t) - 4.8, 'fbp1', trigT);     // v284: the menu coin's spin phase picks the q at the lock (shared/coin_phase.js)
+    // v292: with the coin-phase alternatives made on the read's phase, the read is evidence the model can follow: the floor's prior is the
+    // one left after the read (fbp1Cap). Console 12-13 15:27: the lock 7b49d877 right (seed watch), 48 of its 352 states on the read's
+    // phase, the states the coin kept on the watch's stream, but the floor against the whole prior held the doubt at 0.886: no plan
+    if (KP && KP.on && nAlt > 0 && !window.__fbp1FloorAll) FBP1.priorRead = fresh.reduce((a, S) => a + S.w, 0); }
   fresh.sort((x, y) => (x.wide ? 1 : 0) - (y.wide ? 1 : 0) || y.w - x.w); FBP1.states = fresh.slice(0, FBP1_MAXS + nAlt); FBP1.n0 = fresh.length; FBP1.wGone = 0;
   slog('fbP1States', { fits: H.hy.length, combos: nOk, states: FBP1.states.length, wide: FBP1.states.filter(S => S.wide).length, qalt: nAlt, of: fresh.length, menuF, fadeD: (D => D == null ? null : +D.toFixed(1))(fb14FadeD(0, true)) });
   return FBP1.states.length;
@@ -242,7 +247,7 @@ function fbp1Cap(keep, h) {
   // the model floor: the share of the lock's prior still on the taps' (and the read's) phase; when the evidence leaves only a corner of
   // it (10:08 with the read and no alternatives: the q 30 wide fits, 1e-5 of the prior, fit while the true kind was not modelled), the
   // chance that the page's model lacks the true state (FBP1_MODEL_EPS) outweighs it
-  const r = FBP1.prior > 0 ? (U + T) / FBP1.prior : 1, cap = FBP1_MODEL_EPS / (FBP1_MODEL_EPS + r);
+  const P0 = FBP1.priorRead || FBP1.prior, r = P0 > 0 ? Math.min(1, (U + T) / P0) : 1, cap = FBP1_MODEL_EPS / (FBP1_MODEL_EPS + r);     // v292: priorRead (fbp1Build)
   FBP1.cap = { U: +U.toExponential(2), T: +T.toExponential(2), E: +E.toFixed(1), left: +cap1.toFixed(3), r: +r.toExponential(2), cap: +cap.toFixed(3) }; return cap;
 }
 /* the states' weights from the coin since their lock (fb14Weigh without the attack / bolt evidence) */

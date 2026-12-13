@@ -111,3 +111,17 @@ function hwHpFrame(t, present) {
 }
 // a new Hallway T1 (the Spiny Flip step entered again): read the HP afresh
 function hwHpStepChange() { const s = isRoute() && RT()[routeStep]; if (s && s.turn === 'hw_spiny') hwHpReset(); }
+/* v292 (console 12-13 15:27): Bowser's T1 Claw hit an unguarded Mario and poisoned him; the T3 start's poison damage was not in the
+ * model and the tracker lost the seed (no T3 plan). The states carry the poison now (pmrng_core.js bowserT1 / hw_spiny2): this line says
+ * so once most of the tracker's weight is on poisoned states, and the log gets one hwPoison event. */
+function hwPoisonShare() {
+  if (typeof zw === 'undefined' || !zw.on || zw.fight !== 'hw' || zw.dead || !zw.parts || !zw.parts.length) return null;
+  let w = 0, wp = 0; for (const p of zw.parts) { w += p.w; if (p.S.pois) wp += p.w; }
+  return w ? wp / w : null;
+}
+function hwPoisonText() {
+  const sh = hwPoisonShare(); if (sh == null || sh < 0.2) return '';
+  if (sh > 0.8 && !zw.poisLogged) { zw.poisLogged = true; slog('hwPoison', { share: +sh.toFixed(3), parts: zw.parts.length }); }
+  return '<br><b style="color:var(--warn)">' + (sh > 0.8 ? 'Mario is poisoned' : 'Mario may be poisoned (' + Math.round(100 * sh) + '% of the tracked states)') +
+    '</b>: Bowser\'s Claw hit without the guard. The poison takes 1 HP at each turn start (T2, T3, T4: 4 → 3 → 2 → 1 HP) and its damage stars draw 6 numbers; the tracker models them, so the beeps stay valid.';
+}
