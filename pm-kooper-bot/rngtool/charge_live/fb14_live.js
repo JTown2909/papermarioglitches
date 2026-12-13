@@ -2207,10 +2207,11 @@ async function fb1hSplit(W, call, msg) {
   const rs = (await Promise.all(W.slice(0, K).map((w, k) => call(w, Object.assign({}, msg, { parts: K, part: k }), 'fb1h')))).map(fb1hViews);
   return fb1hMerge(rs, K);
 }
+const fbp1FitTol = () => typeof FBP1_FIT_TOL !== 'undefined' && typeof chgP === 'function' && chgP() && chgP().id === 'fbp1' && !window.__fbp1NarrowFit ? FBP1_FIT_TOL : FB14_TOL;     // v282: Phase 1's fits are taken wider (fbp1_live.js FBP1_FIT_TOL)
 async function fb1Hyps(W, call, best, times, narrow) {
   const t4 = performance.now(), all = best ? [best] : [];
   // v87: on the carried stream (T2 / T4 narrowed) the fits are kept wider: the carried states pick among them
-  let hy = all.length ? await fb1hSplit(W, call, { type: 'fb1h', s0: all[0].seed, tol: narrow ? FB14_NTOL : FB14_TOL, max: narrow ? 20000 : 4000, light: narrow && !window.__fb14full }) : null;
+  let hy = all.length ? await fb1hSplit(W, call, { type: 'fb1h', s0: all[0].seed, tol: narrow ? FB14_NTOL : fbp1FitTol(), max: narrow ? 20000 : 4000, light: narrow && !window.__fb14full }) : null;
   // v192 (console 11-29 16:27, Phase 1: the fit within FB14_TOL of the best held 7 (other Phase 1 locks 120-200), 14 states, the coin ruled
   // them out (doubt 0.59 live, 1 replayed), no beep; replayed at 0.04 the true one is in: 1242 states, doubt 0.004, a 0.96 plan): a fit list
   // that thin is taken again FB14_TOL_WIDE wide

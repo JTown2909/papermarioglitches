@@ -8385,3 +8385,37 @@ the watch to logic frame ~128, then every phase 1 state the page keeps misses th
   see whether the 125 / 130 bolts happen; if they do, the console differs from the emulator there and the page needs a "background
   skipped" split at the Spiny Flip; if not, the lock's lightning phase is wrong and fbp1Build's phases need widening. Scratch tools:
   truth11-14.js (replay chargeCaptures[6] through chgReplay and score states against the watch).
+
+## v282: Final Bowser phase 1 - the 10:08 drift was the lock's coin phase, not the console (wider Phase 1 fits, a re-split on the first shine)
+
+Follows "After v280: Final Bowser phase 1 drift". `test_v282_fbp1_phase.js` (fixture `console_1213_1008_fbp1.json.gz`, the run's phase 1 capture).
+
+- **The emulator on the lock's state does what the page models.** `fb2_route/p1coin_probe.py`'s run with C = 2590 (lightning on ph [118, 8]), the
+  Charge mashed as the runner (Mario's turn ends 82 after the confirm, the partner menu on 93), the Spiny Flip confirmed on 116 and thrown on 118
+  (W1 10, W2 8, W3 0, TA 1: its energy on 157, as the clip's ~156): bolts on 70 / 80 / 90 / 95 / 125 / 130 / 170, as the model. So the lock's
+  lightning and coin phases were what was wrong, not a draw the console skipped (lag pictures play no part).
+- **What the watch shows** (frame k = (video - 263) / 2 from the rays, one lag picture between video 478 and 500): extra draws at 67-70 (2),
+  81-82, 91, 92, 94-98, 99-103, 108-118, 139-141, 146-151 and none in 119-137. The page's model run from the lock's seed on 61 (index 166 on the
+  watch) with the coin on 66-68 (q 29-30: draws on 43, 67, 91, 115, 139 ...) fits 29 of 33 watch samples to 152 (the lock's ph [118, 8] with
+  q 17: 16). Every shine of the run (240.4, 481.2, 601.8, 674.1, 769.3, 936.9, each - 4.8) is on that phase (draw = 19 mod 24); q 17's
+  states draw on 6 mod 24, so the coin ruled them all out (`fbP1AllOut` at 939).
+- **Why the lock missed it.** Its fits within FB14_TOL (22 points of 2751) were 167, q 17 for 123 of them (also 28, 33-47); the q 30 fits start
+  at -23.5 (rank 180: pattern 805, bolts on 30 and 60 where q 17's fits have the coin; the same draw count in the window). The best q 30 state
+  (ph [18, 148], coin on 67) also has the 220 source's bolt on 150 that the watch shows near 148 (the "extra draw" of the After-v280 notes).
+- **Fix.** Phase 1's fits are taken `FBP1_FIT_TOL` (0.02) wide (`fbp1FitTol` in fb1Hyps; phase 2 keeps FB14_TOL; `window.__fbp1NarrowFit`
+  restores v280). The states of the fits past FB14_TOL are tagged `wide` and are not split at the Spiny Flip (its 500 stay the core fits', so
+  09:34 / 11:24 / v175 split as before); every state left unsplit waits in `FBP1.pre`. `fbp1Resplit` (each fbp1Frame tick): on the first shine
+  after the Spiny Flip, if fewer than `FBP1_RESPLIT_MIN` (200) split states are on its phase (the coin draws every 24 frames from its phase
+  whatever it rolls: a shine fixes the phase mod 24), the waiting states on that phase (best 500) are split with the same shifts / impacts and
+  join the list (once; `window.__fbp1NoResplit` turns it off). On 10:08: 2942 states (1298 wide, 26 of them on the clip's phase, none of the
+  core), the 240 shine re-splits 206 of them (23896 states).
+- **Not fixed: 10:08 still does not plan.** After the re-split the on-phase states lose the shines from 476 on (best err 3 at 939, doubt
+  0.86-0.95, so no beep, as before). Against the watch the best on-phase states stay on it through the Spiny Flip's energy (~157) and then drift
+  by 2-4 draws around frames 210-250 (Bowser's T1 AI / attack, aiF 226-241), coming back by ~260: the model's timing of Bowser's T1 turn (after
+  the runner's early throw: confirm 116, throw 118) is off by a few frames there. Next step: the emulator on the corrected state (coin q 30,
+  lightning ~[18, 148]) with the clip's timings through Bowser's turn, against the watch (scratch: `p1c/t24.js` scores the split states of
+  the q 30 roots against the watch).
+- **The coin spin-phase read (being built separately):** the coin is on screen before the Charge (bar visible 434.96-436.64 s and 439.32-440.47 s
+  of the log), so reading where it is in its 24-frame spin would have given the draw phase (19 mod 24 on the page's clock, i.e. q 6 or 30) and
+  ruled out every fit within FB14_TOL; with this change's wider fits it would pick the q 30 fits directly instead of waiting for the 240 shine.
+- Tests: test_v282_fbp1_phase, test_v279_jr_fbp1 (09:34), test_v175, test_v185, test_v185b (11:24), test_v132, test_v280_fb_t4: all ok.
