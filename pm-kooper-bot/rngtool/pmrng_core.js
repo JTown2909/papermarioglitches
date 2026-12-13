@@ -425,6 +425,16 @@
   TURNS.nb_hb = { pre: { 54: X359(10), 80: X359(10), 143: [100] }, post: {} };
   TURNS.nb_hb_hit = { pre: { 54: X359(10), 80: X359(10), 170: X359(10) }, post: {} };
   TURNS.nb_whacka = { pre: { 118: [].concat(...Array(22).fill([359, 10, 10])) }, post: {} };
+  /* v288 (console 12-13 12:58: Maple Syrup on the partnerless T6 instead of Whacka's Bump, Mario at full HP after the T5 revive; the
+   * carry modelled 22 sparkles, the game drew 10, and T7 planned nothing). Mario's healing items as his turn's action, emulator (JP, debug
+   * core, jr_item_log.py: state boss_0207_route_menu, Bombette out; setup-only RAM writes: the seed, Mario's HP / FP, the item
+   * in inventory slot 0), 2 seeds x HP / FP 10/2, 2/0, 10/10, 5/5, 3 delays: every healing item draws only its sparkles, N x [359, 10, 10]
+   * on +118 (frame 0 = its target-screen A), whatever the HP / FP (full HP or FP heals nothing and draws the same); Bombette's menu opens
+   * on +154 for all. N: Whacka's Bump 22, Maple Syrup 10, Honey Syrup 10, Mushroom 12, Super Shroom 15, Life Shroom (used as an item) 15,
+   * Ultra Shroom 35. The Do Nothing after it is unchanged (the Close Call on +26 under 6 HP, the hit on +53). */
+  TURNS.item_mush = { pre: { 118: [].concat(...Array(12).fill([359, 10, 10])) }, post: {} };
+  TURNS.item_super = { pre: { 118: [].concat(...Array(15).fill([359, 10, 10])) }, post: {} };     // Super Shroom; the Life Shroom used as an item
+  TURNS.item_ultra = { pre: { 118: [].concat(...Array(35).fill([359, 10, 10])) }, post: {} };
   /* v121, Hallway Bowser after Time Out (hw_ub_cc/t3pb_log.py: the current route with the runner's badges, 12 emulator runs, 4
    * seeds, every draw the same frame and range): hw_to, frame 0 = Time Out's target-screen confirm: its effects (+24 / +73 /
    * +112, as the timeout profile), the roll on +386 (it worked: Bowser STOPped), then the STOP sparkles +402..+439 after the

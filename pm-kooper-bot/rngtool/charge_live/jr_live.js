@@ -144,7 +144,7 @@ function jrReset(why) {
   // PREVIOUS Charge's time: the restart consumed T1 with a stale burst)
   const seen = typeof CHG !== 'undefined' && CHG ? CHG.trig || null : null;
   if (JRT.bar) JRT.bar.held = null;
-  Object.assign(JRT, { on: false, k: 0, anchor: null, chargeK: null, inputs: [], dead: null, hp10: {}, out: {}, ccPend: null, snap: null, lockK: null, cross: null, t0: null, trigSeen: null, hides: [], hist: [], why: why || null, ccSnap: null, recon: null, lost: null, lastLock: null, lostF: null, shineTry: 0, shineRec: null, seq: null, cancel: null, hpd: null });
+  Object.assign(JRT, { on: false, k: 0, anchor: null, chargeK: null, inputs: [], dead: null, hp10: {}, out: {}, ccPend: null, snap: null, lockK: null, cross: null, t0: null, trigSeen: null, hides: [], hist: [], why: why || null, ccSnap: null, recon: null, lost: null, lastLock: null, lostF: null, shineTry: 0, shineRec: null, seq: null, cancel: null, hpd: null, itemPick: {} });
   JRT.trigSeen = seen;
   if (zw.on && zw.fight === 'jr') zw.on = false;
 }
@@ -466,7 +466,7 @@ function jrReviveCarry(k) {
     for (const [D, wD] of RD) { while (n < D) { x = R.adv(x); n++; }
       for (let ph = 0; ph < 48; ph++) { const key = x + ':' + (fm + ph), w = p.w * wD / 48, o = seen.get(key); if (o) { o.w += w; continue; }
         const np = { S: { s: x, nc: fm + ph, inst: [] }, g: fm, ev: new Map(), evMax: fm, pauseAt: null, pause: 0, w, m: new Set(mAll), fx: new Set(p.fx || []), err: p.err || 0, cc: p.cc ? Object.assign({}, p.cc) : null, rev: D };
-        seen.set(key, np); out.push(np); } }
+        if (JR_ITEM.has(p)) JR_ITEM.set(np, JR_ITEM.get(p)); seen.set(key, np); out.push(np); } }
   }
   zw.parts = out; zw.dead = false; zw.deadAt = null; zw.bg = 0; zwBgAdd(JR_REVIVE_BG);
   const lastM = Math.max(...out.map(p => p.g)); if (zw.visFrom != null && zw.visFrom < lastM) zw.visFrom = lastM;      // the coin watched from the menu on
@@ -572,15 +572,75 @@ function jrGchStart(inp, c) {
       if (typeof render === 'function') render();
     } });
 }
+/* v288 (console 12-13 12:58, log f9511490: "i used a maple instead of a whacka due to my hp being full. that threw it off"): Mario's
+ * item turns (T3 Maple Syrup, T6 Whacka's Bump on the partnerless route) took the route's item as given. Every healing item draws
+ * only its sparkles on +118 and opens Bombette's menu on +154 (pmrng_core.js TURNS.item_*, emulator), so the item used changes only
+ * how many draws: Whacka 22 sparkles, Maple / Honey Syrup 10, Mushroom 12, Super / Life Shroom 15, Ultra Shroom 35. On an item
+ * step the carry splits into one state per item, weighed by jrItemPrior (the route's item first; after a death the runner is at
+ * full HP and takes a Syrup for Whacka: 0.8), and the coin then weighs them like any other state. The runner can say which
+ * item he used with one tap on the Charge panel (jrItemPick): the other items' states go. */
+const JR_HEAL = [['nb_whacka', "Whacka's Bump", 'Whacka'], ['nb_syrup', 'Maple / Honey Syrup', 'Syrup'], ['item_mush', 'Mushroom', 'Mushroom'], ['item_super', 'Super / Life Shroom', 'Super / Life'], ['item_ultra', 'Ultra Shroom', 'Ultra']];
+const JR_HEAL_IDS = JR_HEAL.map(x => x[0]);
+const JR_ITEM = new WeakMap();     // state -> { k, id }: the item its split took (for the shares shown and the tap)
+const jrItemStep = s => !!s && !s.cancel && JR_HEAL_IDS.includes(s.id);
+function jrItemPrior(k) {
+  const s = JRS()[k], pick = JRT.itemPick && JRT.itemPick[k];
+  if (pick) return [[pick, 1]];
+  const full = Object.keys(JRT.out).some(x => +x < k && +x >= k - 2 && JRT.out[x] === 'death');     // revived on the turn before: 10 HP
+  // the route's item 0.95, the rest 0.05 shared (test_v279 A: a 0.2 share for the others spread T7's bounce classes on a run that took
+  // the route's items); Whacka after a death (full HP): Syrup 0.8, Whacka 0.15 (12-13 12:58 and 13:02: both T5 deaths, then a Syrup
+  // at T6; the 13:02 seed watch shows its 30 draws)
+  const m = new Map(JR_HEAL_IDS.map(id => [id, 0.05 / (JR_HEAL_IDS.length - 1)]));
+  if (s.id === 'nb_whacka' && full) { for (const id of JR_HEAL_IDS) m.set(id, 0.05 / 3); m.set('nb_whacka', 0.15); m.set('nb_syrup', 0.8); }
+  else m.set(s.id, 0.95);
+  const tot = [...m.values()].reduce((a, b) => a + b, 0);
+  return [...m].map(([id, w]) => [id, w / tot]);
+}
+function jrItemAlts(inp, s) {
+  if (!jrItemStep(s) || inp.id !== s.id || JRS() === HW_SEQ_NB || (typeof window !== 'undefined' && window.__jrItemOff)) return [[null, 1]];     // (the Hallway's Maple: not changed)     // __jrItemOff (tests): v287, the route's item only
+  return jrItemPrior(inp.k);
+}
+function jrItemShares(k) {
+  if (!(zw.on && zw.fight === 'jr') || !zw.parts.length) return null;
+  const m = new Map(); let tot = 0;
+  for (const p of zw.parts) { const T = JR_ITEM.get(p); if (!T || T.k !== k) continue; m.set(T.id, (m.get(T.id) || 0) + p.w); tot += p.w; }
+  if (!tot) return null; for (const [id, w] of m) m.set(id, w / tot); return m;
+}
+function jrItemPick(k, id) {
+  if (!JR_HEAL_IDS.includes(id) || !jrItemStep(JRS()[k])) return false;
+  JRT.itemPick = Object.assign({}, JRT.itemPick, { [k]: id });
+  let left = null;
+  if (zw.on && zw.fight === 'jr' && !zw.dead && JRT.inputs.some(x => x.k === k && x.c != null)) {
+    const keep = zw.parts.filter(p => { const T = JR_ITEM.get(p); return !T || T.k !== k || T.id === id; });
+    if (keep.length && keep.length < zw.parts.length) { zw.parts = keep; if (st.plan && st.plan.mix && st.plan.mix.zw) { cancelBeeps(); st.plan = null; } }
+    left = keep.length;
+  }
+  slog('jrItemPick', { k, id, states: left });
+  try { if (typeof chgShow === 'function') chgShow(); render(); } catch (e) {}
+  return true;
+}
+function jrItemLine() {
+  if (!JRT.on) return '';
+  let k = -1; for (let i = Math.min(JRT.k, JRS().length - 1); i >= Math.max(0, JRT.k - 3); i--) if (jrItemStep(JRS()[i])) { k = i; break; }
+  if (k < 0) return '';
+  // (no shares on the buttons: the items differ only in their draw count, which the revive's spread of draws (JR_REVIVE_D_PL, 13
+  // steps) also covers, so the coin cannot tell a Syrup from a Mushroom after a death: 12:58 replayed, its states put 98% on the Mushroom)
+  const pick = JRT.itemPick && JRT.itemPick[k];
+  const b = JR_HEAL.map(([id, , short]) => '<button type="button" class="jritem' + (pick === id ? ' on' : '') + '" data-jritem="' + id + '" data-k="' + k + '">' + short + '</button>').join(' ');
+  return '<br><span class="note">' + JRS()[k].t + ' item used' + (pick ? '' : ' (tap it; untapped: ' + jrItemPrior(k).filter(x => x[1] >= 0.5).map(x => (JR_HEAL.find(y => y[0] === x[0]) || [, x[0]])[1]).join('') + ' likeliest)') + ':</span> ' + b;
+}
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-jritem]'); if (b) jrItemPick(+b.dataset.k, b.dataset.jritem); });
 function jrSplit(p, inp, c, shifts, s) {
   const K = R.NB_K, nbRoll = (inp.cancel || inp.wait) && !!(s.ccP || s.ai) && inp.pid === s.cancel, cc = (s.cc && inp.id === s.id) || nbRoll;
-  for (var out = [], i = 0; i < shifts.length; i++) {
-    const [sh, ws] = shifts[i]; let f = c + sh;
+  const alts = jrItemAlts(inp, s);     // v288: a healing item step: one state per item the runner may have used (its own sparkles)
+  for (var out = [], i = 0; i < shifts.length; i++) for (const [aid, wa] of alts) {
+    const [sh, ws0] = shifts[i], ws = ws0 * wa; let f = c + sh;
     // v85: the box A only counts on +73..+132 after Goombario's Charge confirm (before: nothing; after: the box ran out)
     if (inp.cancel && inp.G != null) { if (f < inp.G + K.lo) continue; if (f > inp.G + K.hi) f = inp.G + K.none; }
     const q = zwClone(p); q.w = p.w * ws; q.cc = p.cc ? Object.assign({}, p.cc) : null; q.sh = sh;
     if (JR_GCH.has(p)) JR_GCH.set(q, JR_GCH.get(p));     // v209: the state's seed at Goombario's rays goes with it
-    const P = inp.wait ? f + K.none : f, list = inp.wait ? [{ f, id: inp.id }, { f: P, id: inp.pid }] : [{ f, id: inp.id }];
+    if (JR_ITEM.has(p)) JR_ITEM.set(q, JR_ITEM.get(p)); if (aid) JR_ITEM.set(q, { k: inp.k, id: aid });
+    const P = inp.wait ? f + K.none : f, list = inp.wait ? [{ f, id: inp.id }, { f: P, id: inp.pid }] : [{ f, id: aid || inp.id }];
     const ev = R.buildEv(list);
     zwMerge(q.ev, ev); q.evMax = Math.max(q.evMax, ...ev.keys(), ...[...ev.values()].flatMap(e => e.eio.map(x => x[0])), s.ai && (inp.cancel || inp.wait) ? P + K.hwai + 72 : 0);
     if (inp.id === 'nb_gch' && !inp.cancel) JR_GCH.set(q, { k: inp.k, P: f, seed: jrGchSeed(q, f) });
@@ -944,7 +1004,7 @@ function jrStatusLine(s, lost) {
   if (P && P.mix && stp && PROF().group === 'jr') body += (/^jrpb5[np]?$/.test(PROF().id) ? 'Power Bounce on the beep: ' + likelyText(P.mix, '6+') + ' · ' + ppText(P.mix, PROF().id) + ' (blind 67.5% / ' + pc(JR_BLIND.p6) + '; with your press spread 5+ ' + pc(P.mix.p) + ', 6+ ' + pc(P.mix.p4 || 0) + ')' : jrWhat(JRS()[stp.jr]) + ' on the beep: Close Call. ' + likelyText(P.mix) + ' · ' + ppText(P.mix, PROF().id) + ' (blind ' + pc(JR_BLIND.cc) + '; with your press spread ' + pc(P.mix.p) + ')');
   else if ((s === 'nolock' || s === 'failed' || s === 'notseen' || lost) && !(zw.on && zw.fight === 'jr' && !zw.dead)) body += 'play it blind (Close Call ' + pc(JR_BLIND.cc) + '; Power Bounce 5+ 67.5%, 6+ ' + pc(JR_BLIND.p6) + ').';
   else if (zw.on && zw.fight === 'jr') body += 'carried from the ' + ((JRS()[JRT.origin || 0] || {}).t || 'last') + ' Charge; the beeps start on each Close Call / Power Bounce target screen.';
-  return head + body + (outs ? ' <span class="note">(' + outs + ')</span>' : '');
+  return head + body + (outs ? ' <span class="note">(' + outs + ')</span>' : '') + jrItemLine();
 }
 /* for tests: the plan if the step's target screen showed on clock frame cScr (zwChoose over the tracker's states, the
  * 25/50/25 press spread), the states, the outcome classes per frame, and a tracker started as a lock starts it */

@@ -8670,3 +8670,76 @@ checked on the true state built from the lock's [18, 88] root with the coin on 6
 - Tests on v287: test_v279_jr_fbp1 (09:34), test_v280_fb_t4 (09:48), test_v185b (11:24), test_v175, test_v185, test_v132, test_v282_fbp1_phase
   (its check 3 now expects the doubt under FBP1_GIVEUP by 939), test_v284_coin_phase (C's off case now sets `__fbp1Cph = false`),
   test_v287_fbp1_qalt: all ok.
+
+## v288: Jr. Troopa's item turns take any healing item (console 12-13 12:58 and 13:02 on v287, Ultra Boots partnerless)
+
+The runner (12:58): "in this attempt i used a maple instead of a whacka due to my hp being full. that threw it off it seems".
+`test_v288_jr_item.js` replays 12:58 (fixture `console_1213_jr_maple.json`, the log's events).
+
+### 12:58 (log f9511490, clip 12-55-32; no seed watch on this clip)
+
+| Turn | Page | Press | Game | Verdict |
+|---|---|---|---|---|
+| T1 | shaking line read (11 / 17 glyphs), 1 seed in 4.8 s, 352 states; `shakeCharge` locked 6f218ec8 in 325 ms | Do Nothing (no roll) | hit, 3 HP | ok (T2's lock agreed) |
+| T2 | lock, cross-check agrees; plan 252, p 0.89 | +0.77, in | dodge | ok |
+| T3 | Syrup; plan 38, p 0.71 (doubt 0.40) | -0.30, in | dodge | ok |
+| T4 | lock agrees; plan 29, p 0.94 | +0.52, in | dodge | ok |
+| T5 | lock agrees (qs 31-33); plan 90, p 0.61 (doubt 0.48) | -0.82, in | **hit, Life Shroom** | odds (a 61% plan) |
+| T6 | revive carry (672 states); the route's **Whacka** put in (22 sparkles) | Maple Syrup (FP +10 on the clip), Do Nothing | hit | **the swap: 36 draws fewer than modelled** |
+| T7 | doubt 1 from the T6 menu on (58 -> 7 states), no plan | blind, 1318 | 4 bounces | no edge |
+
+Replayed from the T5 lock: v287 ends T7 at doubt 0.997 (live 1). With T6 told "Syrup" the carry fits (doubt 0.47) and T7 plans
+1385, 5+ 0.75, 6+ 0.58. Untapped (the split below) the doubt is 0.52: just over the 0.5 gate.
+
+### 13:02 (log 603482e5, clip 12-59-57: the seed watch, read with `tools/seed_ocr.py --box 923,691,208,28`, 7 frames read by eye; 10070 of 10171 frames on the stream)
+
+| Turn | Page | Game (watch) | Verdict |
+|---|---|---|---|
+| Duplighosts | shaking line locked 710ef68b | on the stream | ok |
+| T1 | shaking line, `shakeCharge` c39d705e | on the stream | ok |
+| T2 | lock 075aef94 (qs 20-22, tracker q 20; the replay: q 21 / 22 do not survive the dodge); plan p 0.97, press -0.57 | dodge | ok |
+| T3 | Syrup (the clip: Maple, FP +10). The carry's RNG count equals the watch's through the Syrup (603 steps after the lock, both). Live doubt 0.80 before any shine, 0.995 at the first (`coinPhaseShine` 447878): no plan | blind Do Nothing, the roll 68: **hit** | no edge: the coin weighed the right state out |
+| T4 | revive carry (624); the Do Nothing closed before the T4 lock finished (`jrLateRearm`) | 10 HP, no roll | ok |
+| T5 | lock ecb82093 on the stream; two placements one draw apart, 0.75 / 0.25 (cross-check d -2 / -1); plan p 0.71 | the watch: the 0.25 one; at the read frame the roll is 63 (hit), 7 / 12 a frame either side | **odds**: the true state was the 25% placement |
+| T6 | the route's Whacka (log ends here) | 30 draws on +118: **a Syrup again** (after the T5 death) | the swap |
+
+- T3 (13:02): a replay from the T2 lock without the coin's spin-phase read keeps doubt 0.03 until the second shine (450322), then 0.63,
+  and plans T3 (804, p 0.84). Live, with the phase read, the doubt was 0.80 before any shine. The watch puts the coin's draws after the
+  Syrup about a frame from the carried state's, too coarse (the capture doubles frames) to tell which is off. **Not fixed**: the coin
+  phase read's weight on the Jr. carry (v284 `zwPhDraw`) is the lead.
+
+### Emulator: Mario's healing items (`jr_item_log.py`)
+
+JP ROM, debug core, state `boss_0207_route_menu` (Bombette out, Ultra Boots; the partnerless route's loadout). Setup-only RAM writes
+right after the load: gRandSeed (both copies), Mario's HP and FP, the item in inventory slot 0. Item ids (by their effect): 0x93 Whacka's
+Bump (HP and FP), 0xA3 Maple Syrup (10 FP), 0x9E / 0xA4 5 FP (Honey Syrup), 0x8A Mushroom, 0x8C Super Shroom, 0x8E Ultra Shroom,
+0x95 Life Shroom. 2 seeds x HP / FP 10/2, 2/0, 10/10, 5/5, 3 delays: each item draws only its sparkles, N x [359, 10, 10] on +118 (frame 0
+= its target-screen A), the same at full HP / FP; Bombette's menu opens on +154 for all; the Do Nothing after it is unchanged (Close Call
+on +26 under 6 HP, the hit on +53).
+
+| Item | Sparkles (N) | TURNS |
+|---|---|---|
+| Whacka's Bump | 22 | `nb_whacka` |
+| Maple Syrup, Honey Syrup | 10 | `nb_syrup` |
+| Mushroom | 12 | `item_mush` |
+| Super Shroom, Life Shroom (used as an item) | 15 | `item_super` |
+| Ultra Shroom | 35 | `item_ultra` |
+
+### The fix (`jr_live.js`: `jrItemPrior`, `jrItemAlts`, `jrItemPick`, `jrItemLine`)
+
+- **Every item on an item step.** On a Jr. route's item step (T3 Syrup, T6 Whacka; not the Hallway's Maple) `jrSplit` makes one state per
+  item. Weights: the route's item 0.95, the others 0.05; Whacka after a death on the turn before (full HP): Syrup 0.8, Whacka 0.15, the
+  rest 0.05. The coin weighs them as any state. The items differ only in their number of draws, and after a death the revive's own spread
+  (`JR_REVIVE_D_PL`, 13 steps) covers the same: there the coin cannot tell a Syrup from a Mushroom (12:58: its states put 98% on the
+  Mushroom tag, the same RNG states as a Syrup with a revive 6 steps longer). So the panel shows no item odds.
+- **One tap.** The Charge panel (Jr. Troopa line) shows the item step's five buttons (Whacka, Syrup, Mushroom, Super / Life, Ultra)
+  from that step until three confirms later, and names the likeliest. A tap before the confirm makes the split that item only; after it,
+  the other items' states go (`jrItemPick`, logged), and a carried plan is dropped to be made again.
+- `window.__jrItemOff = true` gives v287 (the route's item only).
+- Not done: reading the item from the capture (the green FP number of a Syrup, Whacka's two numbers); the tap does that job.
+
+Tests: `test_v288_jr_item.js` (the core's sparkle counts; 12:58 replayed: v287 doubt 0.997 and no T7 plan, the Syrup tap 0.47 and a T7
+plan, untapped 0.52 with every item split in; the tap after the confirm; the panel's buttons). Jr. tests: test_jr_v87, test_jr_restart,
+test_v112, test_nb_cc_page, test_v276_shake_jr, test_v279_jr_fbp1 (with a 0.8 / 0.15 split on every item step its A. T7 check failed:
+the route's item now keeps 0.95), test_v284_coin_phase pass; test_v109 #6 and test_jr_plan (T4 Syrup / T5 Nothing chance claims) fail as
+on v287.
