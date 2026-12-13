@@ -8176,6 +8176,25 @@ Test: `test_v277_shake_dup.js`.
   - Fixture `fixtures/shake_fb1_console0921.json.gz`; test_v275 1c checks the lock is in the window for a Charge 20 / 53 / 150 / 250
     frames after the menu.
   - The gRandSeed watch is not on screen in this clip.
+- **More clips, after v277's first commit.**
+  - 09:27:45 Duplighosts, with the gRandSeed watch: 1st hit 002A "いやん!", 2nd hit 002B (the shaking one), 3rd hit 002C, then the
+    Duplighost. The read gives one seed, 72810ba4. The watch on each read frame is exactly the seed after that frame's shake block
+    (28 / 93 / 149 steps on). test_v277 1w.
+  - 09:28:18 Koopa Bros then Jr. Troopa, with the watch: 005A page 2 is in the clip (video frames ~474-478). The read gives one seed,
+    da71dc4c. The watch is the seed after each read frame's draws (24 / 64 / 99 steps on). test_v276 1w.
+    - Every watch value on the frames around the battle's first menu is among the carried states (they are one stream family; the
+      clip has no marker for the menu frame itself).
+    - The Koopa Bros' lines were not checked for shake.
+  - 09:30:42 Final Bowser, lagging (slow motion), with a RAM view of 0x800743f0 over the bubble. The line's first row is readable,
+    and the anchor frame's one kernel hit is on the watch's stream. But no frame-to-frame chain fits.
+    - The watch shows updates only one step apart: ticks with no picture.
+    - In a lagging game, ticks run without drawing the text (no shake block), and pictures no longer match ticks. Both the read's
+      chain and the carry's tick model break, and the page falls back (`shakeFallback` "no seed fits").
+  - 09:33:25 Final Bowser at normal speed: one seed, 07a65b61, gaps 8, 12, 13, 4, 4 (as 09:21). The carry gives advances 4, 12, 125
+    and 129 states, 625-631 steps on.
+    - The phase 1 Charge lock of the continuation (09:34:45, log 64a952a1: 5cb80a80) is 3935 steps after the read.
+    - That Charge came about 40 s or more after the menu (the next video). The window holds it for a Charge 1230-6700 frames after
+      the menu (rates 0.5-2.6 steps a frame), within the 180 s the carried states are kept.
 - **Normal Boots** (the runner: "integrate this to the normal boots no ace as well"). The Duplighost and Jr. Troopa lines arm on the Normal
   Boots routes' own T1 steps (`chg: 'dup'`; `chg: 'jr', jr: 1`) and feed their T1 Charge as on Ultra Boots.
   - Final Bowser's line arms before the first Final Bowser step of any route: Ultra Boots `fbp1`, the Normal Boots Goombario phase 1
