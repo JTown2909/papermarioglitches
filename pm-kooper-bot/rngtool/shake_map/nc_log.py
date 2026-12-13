@@ -1,9 +1,10 @@
 """Normal-core logger (the debug core crawls in kpa_83 / kpa_53): per frame the LCG advances (seed before / after), whether
 the status-bar coin drew (its HUD element's readPos leaves the HES_StatusCoin RandomRestart op 0x80108780), the ticks run
-(counter at 0x80156390: +1 per main-loop step), buttons, message state, battle state. From STATE: the pre-phase PRE
+(counter at 0x80156390: +1 per main-loop step), buttons, message state, battle state, gOverrideFlags (ov: kpa_53's Heart Block sparkle timer only runs while it is 0). From STATE: the pre-phase PRE
 (kpa83: A every 4 until the read; kpa53: walk to x 725 and hammer, A when waiting), then from the read frame R (the
 message MSGID first printing) the inputs: B held from frame HOLD (relative to R; negative = from the start) to the first
 menu. Writes OUT.json rows (f from R, s0, s1, n, coin, ticks, b, ws, mid, bs, gm) and menu.
+GRAB=DIR:N (with the glide64 core: DISPLAY, M64P_GFX) also saves the first N frames from R as DIR/f%03d.png (as carry_render.py).
 usage: PYTHONPATH=. nc_log.py STATE PRE MSGID HOLD OUT.json SEEDHEX [HITW]"""
 import sys, os, json
 sys.path.insert(0, os.getcwd())
@@ -43,6 +44,10 @@ while True:                                  # pre-phase until the read
     if any(e.u32(PR + i * PSZ + 8) == MSGID and e.u8(PR + i * PSZ + WS) == 4 for i in range(3)): break
     assert k < 3000
 rp = coin_rp(); menu = None; t = 0
+GD, GN = (os.environ['GRAB'].split(':')[0], int(os.environ['GRAB'].split(':')[1])) if os.environ.get('GRAB') else (None, 0)
+if GD:
+    from PIL import ImageGrab
+    os.makedirs(GD, exist_ok=True)
 while t < 2000:
     bs = bstate(e)
     b = B if (t >= HOLD and menu is None and bs not in (13, 14, 17)) else 0
@@ -53,7 +58,8 @@ while t < 2000:
     e.step(b, 0, 0, 2)
     s1 = e.u32(SEED); r1 = e.u32(rp) if rp else 0
     rows.append(dict(f=t, s0=s0, s1=s1, n=dist(s0, s1, 200000), coin=int(r0 == 0x80108780 and r1 != 0x80108780),
-                     ticks=(e.u32(CNT) - c0) & 0xFFFFFFFF, b=b, ws=wsn(), mid=e.u32(PR + 8), bs=bstate(e), gm=e.s16(GAME_MODE)))
+                     ticks=(e.u32(CNT) - c0) & 0xFFFFFFFF, ov=e.u32(0x8009A630), b=b, ws=wsn(), mid=e.u32(PR + 8), bs=bstate(e), gm=e.s16(GAME_MODE)))
+    if t < GN: ImageGrab.grab(bbox=(80, 60, 720, 540), xdisplay=os.environ.get('DISPLAY')).save('%s/f%03d.png' % (GD, t), compress_level=1)
     if menu is None and bstate(e) in (13, 14) and e.s16(GAME_MODE) != GM_WORLD: menu = t
     if menu is not None and t >= menu + 30: break
     t += 1

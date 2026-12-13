@@ -5449,7 +5449,7 @@ waits) and the battle start, so the read pins the seed at the line and the battl
 stretch (as `ff_map` did for Blooper); the bold lines are the last text before the battle, which keeps that stretch shortest.
 "During" lines (Goomba Bros, Koopa Bros, Jr. Troopa's transform, Twink) re-lock mid-fight at a known script point.
 
-### 7. Carrying the read to the first menu: Final Bowser phase 1 and Jr. Troopa done, Duplighosts started
+### 7. Carrying the read to the first menu: Final Bowser phase 1, Jr. Troopa and Duplighosts done
 
 Goal: carry a seed read from the shaking line to the state the Charge Timer starts from at the battle's first Mario menu,
 in its own format (`pmrng_core.js`: the seed just before the menu frame's draws + the frame of the next status-bar coin
@@ -5557,12 +5557,40 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
   before and after), and so do the normal core with and without video. The console's frame grid is the reference, so
   the page should take M from the capture.
 
-**Duplighosts (`MSG_CH8_002B`, kpa_53): logged, not modelled.**
-- `nc_log.py` with B held during text and B taps for the hammer (TEXTB=1): 002A, 002B, 002C and 002D, then battle 0x2402.
-- The fixed part is anchored on the third hit (the hammer tap, visible as the swing), plus a battle tail on M.
-- The torches: 13-draw frames at R + 42, 128 and 178 in some runs, and R + 98 and 148 in another (pre-read idle 33).
-  That is not the plain "12 every 50 frames" of `torch_log.py` (some periods are missing or shifted), so the torch part
-  of the model is open. Logs: `dupB_*`, `dupI_*` in the work dir (not committed).
+**Duplighosts (`MSG_CH8_002B`, kpa_53), B held through the text: carried exactly, end to end from the capture.**
+- Logs: `TEXTB=1 [IDLE53=N] nc_log.py states/sm_kpa53m.st kpa53 13002B 0 OUT SEED HITW` (B held while a box is up, B taps for
+  the hammer; IDLE53 = idle frames in the room first, which moves the sparkle phase). 002B, 002C, 002D, then battle 0x2402.
+  `nc_log.py` now also logs gOverrideFlags (`ov`, 0x8009A630) and can grab frames (`GRAB=DIR:N` with glide64).
+- **The "torches" are the Heart Block's sparkle.** kpa_53 has a Heart Block (`entity.c`, -415, 60, -75);
+  `entity_HeartBlockContent_anim_idle` calls `fx_stars_shimmer` (12 draws) every 50 frames, but its timer only runs while
+  `gOverrideFlags == 0`, and `DisablePlayerInput` sets `GLOBAL_OVERRIDES_40`. That is why the period looked broken: the
+  timer stops in the cutscenes. With B held it runs on frames [R + 21, H + 5) and [H + 41, G + 2) (one frame after the flag
+  reads 0 in the log: the flag changes after the entity update in that frame; a sparkle at G + 1 confirms it). The phase
+  is set by the room load and the time spent in the room before the read: TP = the timer frame of the first sparkle, 1-50.
+  The same 12-every-50 in kpa_114 is that room's Heart Block.
+- `carry_dup.py` (`dup_spec.json` no video, `dup_spec_v.json` glide64):
+  - frames [0, H) from the read frame R; frames [H, G) from H = the third hammer swing's B tap (G = H + 150, the game-mode
+    change); the battle load G .. M per M - G value (49-52 frames, read from the capture). Each load has M - G + 2 ticks and
+    2 extra draws, but their split into frames depends on the grid and the core, and the glide64 core has two variants for
+    51, so the spec keeps every variant per M - G and the carry tries each.
+  - The frame where the tick counter resets counts one tick per draw (2 here); frames that end between a tick and its
+    step draw (q < k: emulation jitter) are normalised in the fit.
+  - The sparkle is placed by TP (after the coin on a shared frame); the coin on its 24 / 48-tick schedule.
+  - **Exact:** no video 32 of 32 (fitted on 5: 27 held out), glide64 20 of 20 (fitted on 6: 14 held out). The runs cover
+    H 40-65, IDLE53 0-131 (TP 2, 12, 22, 32, 42), all four load lengths, 28 seeds.
+- **End to end** (`dup_e2e_cap.py`, glide64 run, seed 5a5a5a5a, H 47, IDLE53 70, synthetic capture):
+  - On screen: 3 lines, 27 shaking glyphs (capture x 486-871, y 80-202). Capture frame 2 shows 26 glyphs, 3 all 27, 4 the
+    bubble closing (it shrinks around the text and hides the start of each line), 5+ too faint/clipped to read.
+  - Here the shake block is the first thing in its emulator frame (in Jr.'s scene it is the last), so the seed found is the
+    seed before frame F0.
+  - **The hidden glyphs are still drawn** (unlike Jr.'s page 2, whose clipped glyphs take no draws): `layout_read.py
+    CLIP=draw`. `shake_search2` also takes `D j k,k,..` (an explicit glyph list per frame) for the other case.
+  - Layout from a held page (`GRAB=rdupL:120 nc_log.py states/sm_kpa53m.st kpa53 13002B 90 ...`, frames 40-88, box
+    450,76,900,212).
+  - Frames 2-4: 154 constraints -> **one seed** = the emulator's seed before frame 2. Carried with every sparkle phase,
+    next-coin tick and load variant of both templates: 96 menu states, 13 distinct seeds; **the emulator's seed before
+    the menu and its next coin (+17) are among them**. Knowing the next coin tick at the menu leaves 1-5 states. The sparkle
+    is also visible (stars around the Heart Block) when the block is on screen, which would fix TP.
 
 ### Files (`rngtool/shake_map/`)
 
@@ -5575,11 +5603,11 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 | `shake_render.py`, `fs_render.py` | glide64 renders + gRandSeed after each frame (truth) |
 | `synth_capture.py IN OUT` | emulator frames -> synthetic 1280x720 capture |
 | `shake_read.py DIR F0 F1 OUT BOX [PX THR R NS LAYOUT]` | layout-free reader: pieces -> glyphs (common motion), shifts -> absolute bits / constraints |
-| `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range, per-frame drawn glyph range (`F j k0 n`) |
+| `shake_search2.c` (`gcc -O3 -fopenmp`) | 2^32 search for N glyphs, absolute + relative constraints, per-frame gap range, per-frame drawn glyphs (`F j k0 n` range, `D j k,k,..` list) |
 | `layout_read.py CAPDIR F0 F1 LAYOUT.json LAYOUTCAP LAYOUTREF` | short reads (1-4 frames) with absolute bits against a learnt layout; partial / clipped pages |
 | `check_seed.py DIR F0 SEED` | found seed vs the render's gRandSeed trajectory |
 | `verify_results.json` | the emulator measurements and search results above |
-| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` / `jr_spec_v.json`, `jr_e2e_cap.py` | the carry to the first menu (section 7) |
+| `carry_log.py`, `carry_fb1.py` + `fb1_spec.json`, `carry_render.py`, `fb1_e2e.py`, `fb1_e2e_cap.py`, `quickprint.py`, `print_watch.py`, `carry_gen.py`, `sm_mkstate.py`, `nc_log.py`, `carry_nc.py` + `jr_spec.json` / `jr_spec_v.json`, `jr_e2e_cap.py`, `carry_dup.py` + `dup_spec.json` / `dup_spec_v.json`, `dup_e2e_cap.py` | the carry to the first menu (section 7) |
 | `build_boss.py` -> `boss_shake.json` | the per-boss table (before / during / after, pages, frames for a seed, contexts) |
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`

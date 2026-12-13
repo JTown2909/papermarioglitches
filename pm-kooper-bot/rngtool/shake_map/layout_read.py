@@ -5,10 +5,15 @@ after), where shake_read.py's relative method resolves too little.
 Layout: shake_read.py over a long hold of the same line (OUT.json: glyph_boxes, and frame 0's absolute bits), plus that
 capture's reference frame. A glyph counts as drawn in a frame when its patch matches (zero-mean NCC >= THR; contrast-free, so
 the closing bubble's fade does not matter) - msg_draw skips glyphs the closing bubble clips, and a page still printing draws
-only the glyphs printed so far, so each frame draws a contiguous range k0..k1 ("F j k0 n" for shake_search2).
+only the glyphs printed so far: "F j k0 n" (a contiguous range) or "D j k,k,.." (a list: on a page of several lines the
+closing bubble clips the start of every line) for shake_search2. Glyphs missed at the end of a frame's list only move draws
+into the gap; one missed or added before the end breaks the read, so use frames whose scores separate clearly.
+CLIP=draw: glyphs hidden by the closing bubble are still drawn (they take their 2 draws; seen on Duplighost 002B, whose bubble
+shrinks around the text) -> "F j 0 k1+1" with constraints on the visible glyphs only. Default CLIP=skip (Jr. 005A page 2:
+the glyphs clipped off the left are not drawn).
 usage: layout_read.py CAPDIR F0 F1 LAYOUT.json LAYOUTCAPDIR LAYOUTREF [PX=3.0] [R=8] [THR=0.8]
 prints the shake_search2 constraint string (frames j = 0.. for F0..F1) and per frame the drawn range and match scores."""
-import sys, json
+import sys, json, os
 import numpy as np
 from PIL import Image
 D, F0, F1, LJ, LD, LREF = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), json.load(open(sys.argv[4])), sys.argv[5], int(sys.argv[6])
@@ -53,8 +58,9 @@ for j, f in enumerate(range(F0, F1 + 1)):
         if bx in (0, 1) and by in (0, 1): vis.append(k); bits[k] = (bx, by)
     if not vis: info.append((f, None, sc)); continue
     k0, k1 = min(vis), max(vis)
-    if vis != list(range(k0, k1 + 1)): print('frame %d: drawn glyphs not contiguous %s' % (f, vis), file=sys.stderr)
-    cons.append('F %d %d %d' % (j, k0, k1 - k0 + 1))
+    if os.environ.get('CLIP') == 'draw': cons.append('F %d 0 %d' % (j, k1 + 1))
+    elif vis != list(range(k0, k1 + 1)): cons.append('D %d %s' % (j, ','.join(map(str, vis))))   # a closing bubble clips each line's start
+    else: cons.append('F %d %d %d' % (j, k0, k1 - k0 + 1))
     for k in vis:
         for a in (0, 1): cons.append('%d %d %d %d' % (j, k, a, bits[k][a]))
     info.append((f, (k0, k1), sc))
