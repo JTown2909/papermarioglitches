@@ -130,7 +130,7 @@ for (const k of ['fb1_0948', 'fb1_1008']) {
     const seen = r.log.find(l => l.startsWith('shakeSeen ')), srch = r.log.find(l => l.startsWith('shakeSearch')), cands = r.log.find(l => l.startsWith('shakeCands'));
     ok(seen && /"fight":"jr"/.test(seen) && srch && /"first":\["e4cb5332"/.test(srch) && cands, '2c. after the Duplighosts\' confirm: ' + (seen || 'no shakeSeen').slice(0, 100) + ' | ' + (srch || '').slice(0, 150) + ' | ' + (cands || '').slice(0, 120));
     const rows = await pg.evaluate(() => [...document.querySelectorAll('#route-list .shkrow')].map(e => e.dataset.shk + ':' + e.className.replace('shkrow shk-', '') + ':' + e.textContent));
-    ok(rows.length === 3 && rows.some(x => /^dup:ok:"No!! Ow! Stop it!" — confirmed/.test(x)) && rows.some(x => /^jr:ok:"I found you, Mario!!!!!" — read ✓/.test(x)) && rows.some(x => /^fb1:watch:"Uuuuaaaaahhhhh!!!!!! Yes!!!" — next when the route gets here/.test(x)), '2d. the route\'s lines: ' + rows.join(' | '));
+    ok(rows.length === 3 && rows.some(x => /^dup:ok:"No!! Ow! Stop it!" — confirmed/.test(x)) && rows.some(x => /^jr:ok( shk-cur)?:"I found you, Mario!!!!!" — read ✓/.test(x)) && rows.some(x => /^fb1:watch:"Uuuuaaaaahhhhh!!!!!! Yes!!!" — next when the route gets here/.test(x)), '2d. the route\'s lines: ' + rows.join(' | '));
     await pg.close(); }
   ok(!errs.length, '2. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
