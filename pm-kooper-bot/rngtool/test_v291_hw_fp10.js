@@ -45,7 +45,7 @@ function fight(c3, c4) {     // the turn and action on which Bowser reaches 0 (M
     o.prof10 = E('PROF().id'); o.p10 = plan('hwpb3');
     document.querySelector('[data-hwfp="7"]').click(); o.prof7 = E('PROF().id'); o.back = ['T4: Jump x2; Do Nothing'].every(x => txt().includes(x)); o.p7 = plan('hwpb4');
     return o; });
-  ok(r.v === 'v291', 'page v291');
+  ok(r.v >= 'v291', 'page v291+ (' + r.v + ')');
   ok(r.t7 && r.rows === 2, "2. FP 7: v125's T3 / T4 / T5 text, one pair of FP rows");
   ok(r.t10 && r.rows10 === 2 && r.prof10 === 'hwpb3', '2. FP 10: "Bounce x3+" / "Bounce x3; Spiny Flip" / "Jump x2; Spiny Flip", T3 on hwpb3');
   ok(r.back && r.prof7 === 'hwpb4', '2. back to FP 7: v125 text, hwpb4');

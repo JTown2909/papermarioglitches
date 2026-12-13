@@ -8934,5 +8934,6 @@ Duplighosts (a58bbf7d, ratio 7163), Jr. Troopa (a92f41cc, 7683) and phase 1 (7b4
 
 Tests on v292: test_v292_hw_poison, test_v292_fbp1_floor (new); test_v290_hw_cph, test_v291_hw_fp10, test_hw_cc_model, test_hw_hp, test_hw_nb_route,
 test_hw_steps, test_hw_t1, test_hw_carry, test_v121, test_v205, test_v256_hw, test_v279_jr_fbp1, test_v280_fb_t4, test_v185b, test_v175, test_v185,
-test_v132, test_v282_fbp1_phase, test_v284_coin_phase, test_v287_fbp1_qalt (B's check as above): ok. test_fb14_plan fails as on v291 (T3 / T4
+test_v132, test_v282_fbp1_phase, test_v284_coin_phase, test_v287_fbp1_qalt (B's check as above): ok (test_v185's 150 ms check and test_hw_carry are
+timing-sensitive: run alone; test_v291_hw_fp10's version check is now v291+). test_fb14_plan fails as on v291 (T3 / T4
 claimed 0.816 / 0.783 vs model 1 / 0.966); test_fb14_page / test_fb2_page need a served build and manifest (not run).
