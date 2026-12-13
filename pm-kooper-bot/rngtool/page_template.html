@@ -650,8 +650,13 @@ const ENDGAME = [
     { text: 'T2: Time Out; Spiny Flip', steps: [{ label: 'Time Out → STOP', cat: 'B', prof: 'timeout', turn: 'hw_to' },
       { label: 'Spiny Flip', cat: 'B', turn: 'hw_spiny2', hud: true, imps: Array.from({ length: 136 }, (_, i) => 40 + i) }] },     // v205: thrown with A, +40..+175 (CHG_IMPS); +138..+170 was the aim timer running out
     { text: 'T3: Bounce x5; Spiny Flip', textFp10: 'T3: Bounce x3+; Spiny Flip', steps: [{ label: 'Power Bounce → 5+ on the beep (4 still works)', labelFp10: 'Power Bounce → 3+ (FP 10: every frame gives 3; the beep aims at 4+)', cat: 'B', prof: 'hwpb4', aim5: true, hwfp: true }] },     // v290: FP 10 (the Whacka heal after Jr.): hwpb3, Settings s-hwfp (route row)     // v124 (the runner: "we should probably change the hallway bounce to 5+ only, but 4 is still technically fine")
-    { text: 'T4: Jump x2; Do Nothing', steps: [] },     // v125 (the runner, with T3's 5 cap: "T4: Jump x2; Do Nothing / T5: Jump x2")
-    { text: 'T5: Jump x2', steps: [] } ] },
+    { text: 'T4: Jump x2; Do Nothing', textFp10: 'T4: Bounce x3; Spiny Flip', steps: [] },     // v125 (the runner, with T3's 5 cap: "T4: Jump x2; Do Nothing / T5: Jump x2")
+    { text: 'T5: Jump x2', textFp10: 'T5: Jump x2; Spiny Flip (kills at exactly 0 with 3 / 3 caps)', steps: [] } ] },
+  // v291 (the runner, FP 10: "we would bounce again x3. do the math it would kill exactly"; charge_live/README.md v291): FP 10 - 4 (S.Jump
+  // Charge) - 3 - 3 = 0, so T4 is a second Power Bounce. Bowser 50 HP, def 1, STOPped T2-T5 (no Recover / Star Rod); Mario in Danger from
+  // his T1 hit (Power Rush +2). Spiny Flip x5 = 15, T3 PB 7,6,5 = 18 (3 hits is the minimum: the +74 cap roll always passes), T4 PB 4,3,2 = 9,
+  // T5 Jump 4+4 = 8: 50 at 3 / 3 caps, the kill on T5's Spiny Flip. T4's 3 hits come on every frame: no beep. T5 stays (T4 kills only when the
+  // two bounces make 38+: T3 5 / T4 7+, 6 / 5+, 7+ / 4+).
   // Final Bowser phase 2 (fb2_route/README.md). The T6 Super Charge locks the seed from its rays (the step below has it
   // as its pre, as Hallway T1); the page then beeps the A that closes the "+3" popup (the Close Call lever), reads the
   // frame it happened on from the popup closing, follows Bowser's turn with the coin, and beeps the Power Bounce A.
@@ -2206,7 +2211,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v290';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v291';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2917,14 +2922,14 @@ function applyProfile() {
         if (tu.backup ? !bk : (bk && main67)) { k += tu.steps.length; return ''; }
         // v227 (the runner: "in the ultra boots route, put the phase 1 4 / 5 cap thing below the phase 1 fight ... also remove the dropdown for that"):
         // two rows with a check, right before Phase 2 (v161: Phase 1 T2's Power Bounce cap sets what Phase 2 T7 needs)
-        const capPick = (tu.phase === 'Phase 2:' && bootsNow() !== 'normal' ? p1CapPickHtml() : '') + (tu.textFp10 && bootsNow() !== 'normal' ? hwFpPickHtml() : '');     // v290: the Hallway T3 bounce's FP row
+        const capPick = (tu.phase === 'Phase 2:' && bootsNow() !== 'normal' ? p1CapPickHtml() : '') + (tu.steps.some(x => x.hwfp) && bootsNow() !== 'normal' ? hwFpPickHtml() : '');     // v290: the Hallway T3 bounce's FP row
         const ph = capPick + (tu.phase ? '<li class="rphase" style="list-style:none; margin:4px 0 0 -1.4em; font-style:italic; color:var(--muted)">' + tu.phase + '</li>' : '');
         const fbK = tu.fbnbT && typeof fbnbKey === 'function' ? fbnbKey() : null;     // v262: the Normal Boots Goombario Final Bowser turn the page counts
         // v270 (the runner: "why can i not select t2, t3 of phase 1, and t1 of phase 2?"): those turns share the holding step; each line is a chip that picks the turn (fb2_live.js fbnbPick)
         const fbPick = tu.fbnbT && typeof fbnbPick === 'function' && typeof fbnbRouteOn === 'function' && fbnbRouteOn() ? ' data-fbnbt="' + tu.fbnbT + '"' : '';
-        if (!tu.steps.length && fbPick) { const on = fbK === tu.fbnbT; return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + starSpan(false, '') + '<span' + fbPick + ' class="chip' + (on ? ' on' : '') + '"' + (on ? ' aria-current="step"' : '') + ' title="' + (on ? 'The turn the page is on (counted off the status bar). ' : '') + 'Click if the game is on this turn: the page follows the turns from it" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (on ? '; font-weight:700' : '') + '">' + tu.text + (on ? ' ◀ now' : '') + '</span></li>'; }
-        if (!tu.steps.length && fbK && fbK === tu.fbnbT) return ph + '<li style="list-style:none; margin-left:-1.4em"><span class="chip on" aria-current="step" title="The turn the page is on (counted off the status bar; nothing to click here)" style="display:block; margin:2px 4px 2px 0; border-radius:10px; font-weight:700; cursor:default">' + tu.text + ' ◀ now</span></li>';
-        if (!tu.steps.length) return ph + (tu.timed ? '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + starSpan(true, 'RNG-manipulated turn (not beeped yet: untested)') + '<span style="flex:1 1 auto; min-width:0" title="' + esc(tu.untested || '') + '">' + tu.text + '</span></li>' : '<li style="list-style:none; margin-left:-1.4em">' + tu.text + '</li>');
+        if (!tu.steps.length && fbPick) { const on = fbK === tu.fbnbT; return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + starSpan(false, '') + '<span' + fbPick + ' class="chip' + (on ? ' on' : '') + '"' + (on ? ' aria-current="step"' : '') + ' title="' + (on ? 'The turn the page is on (counted off the status bar). ' : '') + 'Click if the game is on this turn: the page follows the turns from it" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (on ? '; font-weight:700' : '') + '">' + tuText(tu) + (on ? ' ◀ now' : '') + '</span></li>'; }
+        if (!tu.steps.length && fbK && fbK === tu.fbnbT) return ph + '<li style="list-style:none; margin-left:-1.4em"><span class="chip on" aria-current="step" title="The turn the page is on (counted off the status bar; nothing to click here)" style="display:block; margin:2px 4px 2px 0; border-radius:10px; font-weight:700; cursor:default">' + tuText(tu) + ' ◀ now</span></li>';
+        if (!tu.steps.length) return ph + (tu.timed ? '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + starSpan(true, 'RNG-manipulated turn (not beeped yet: untested)') + '<span style="flex:1 1 auto; min-width:0" title="' + esc(tu.untested || '') + '">' + tuText(tu) + '</span></li>' : '<li style="list-style:none; margin-left:-1.4em">' + tuText(tu) + '</li>');
         const i0 = k; k += tu.steps.length; const cur = routeStep >= i0 && routeStep < k && !(fbK && fbK !== '1.1' && fbK !== '0.1');
         // v109 (the runner): a star left of each turn the page times (a beeped lever), outside the clickable chip; the text is unchanged
         const timed = !!tu.star || tu.steps.some(s => !!s.prof || s.timed || s.fbp1pb || s.fb14role === 'lever' || s.turn === 'fb2_k' || s.turn === 'fb2_pb'), star = '<span class="rngstar" aria-hidden="true" title="' + (tu.steps.some(s => s.timed && s.nomodel) ? 'RNG-manipulated turn (not beeped yet: untested)' : 'RNG-manipulated: the page beeps this turn') + '" style="flex:0 0 1.1em; width:1.1em; line-height:1.6; color:var(--gold)">' + (timed ? '★' : '') + '</span>';

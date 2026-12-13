@@ -8823,3 +8823,31 @@ test_hw_cc_model, test_hw_t1, test_hw_steps, test_hw_hp, test_hw_nb_route, test_
 test_zw_mix (ok); test_hw_carry (5/6 planned, both), test_zw_hallway (no plan in 20 synthetic runs, both), test_zw_wait (seed 1badb002, both) fail as
 on v289; test_hw_v77, test_zw_tolerant, test_fix_proposal, test_session_plans need old commits not in this clone (both). The three tests with a fixed
 page path were run on copies pointed at each build.
+
+## v291: the Hallway on FP 10 - T4 Power Bounce x3, the kill on T5 at exactly 0 HP
+
+The runner (FP 10 after the Whacka heal): "we would bounce again x3. do the math it would kill exactly". `test_v291_hw_fp10.js`.
+
+**The math** (decomp `battle/area/kpa2/actor/hallway_bowser.c`, `battle/move/jump/power_bounce.c`, `attack.c`, `dmg_player.c`,
+`partner/lakilester.c`; emulator measurements in `hw_ub_cc/README.md`):
+- Bowser 50 HP, defence 1 (5 only after his Star Rod, which needs turn 2+; he is STOPped by Time Out through T2-T4's enemy phases and took
+  no action on T5 either, so no Star Rod and no Recover). Mario at 10 HP takes Bowser's T1 hit (6 / 7 / 8, guard -1): 2-5 HP, Danger, so
+  Power Rush (+2) is on every Mario jump hit from T2 (`dmg_player.c`: rush and charge apply to every DAMAGE_TYPE_JUMP hit).
+- Lakilester Super Spiny Flip 4 - 1 = **3** a turn (0 if its action command fails). Partner hits get no Power Rush.
+- Power Bounce (Ultra Boots, jump power 3): hit k = max(1, 3 + charge + 2 - 1 - (k - 1)); with the T1 S.Jump Charge (+3): **7, 6, 5, 4, 3, 2, 1**;
+  without (T4): **4, 3, 2, 1, 1**. Hits = 2 + cap rolls passed; the first roll (+74) passes at <= 130 of rand_int(100), so **3 hits is the
+  minimum on every frame** (T3 and T4 alike). Ultra Jump: 3 + 2 - 1 = 4 for both hits.
+- FP: 10 - 4 (S.Jump Charge) = 6 - 3 (T3 Power Bounce) = 3 - 3 (T4 Power Bounce) = **0**. On FP 7 the T4 bounce is not affordable (0 after T3).
+- **3 / 3 caps**: T1-T2 Spiny 6 -> 44; T3 7+6+5 = 18 and Spiny -> 23; T4 4+3+2 = 9 and Spiny -> 11; T5 Jump 4+4 -> 3, Spiny 3 -> **0 exactly**.
+  So the kill is on T5's last action, not on T4 (Bowser has 11 HP left after T4 at 3 / 3, 7 at T3 4, 4 at T3 5). Every cap pair from 3 / 3
+  kills by T5. T4 kills only when the two bounces make 38+ (T3 5 / T4 7+, 6 / 5+, 7+ / 4+), so T5 stays on the route.
+- A T3 4+ only adds margin (+4 for the 4th hit). The kill needs every Spiny Flip's action command (a missed one leaves 3 HP at 3 / 3 caps)
+  and the Time Out STOP (if Time Out fails, Bowser acts from T2).
+
+**The page:** on the FP 10 row (v290), T3 "Bounce x3+; Spiny Flip" (hwpb3, the beep aims at 4+), **T4 "Bounce x3; Spiny Flip"** (no beep:
+3 hits on every frame, and the carry does not model T3's bounce and Spiny Flip), T5 "Jump x2; Spiny Flip (kills at exactly 0 with 3 / 3
+caps)". FP 7 keeps v125's T4 "Jump x2; Do Nothing" / T5 "Jump x2". The FP row shows once, above T3.
+
+Tests on v291: test_v291_hw_fp10 (the damage model, the route text, a synthetic FP 10 T3 plan on 12 seeds: every beeped frame 3+ for every
+state, 4+ on most), test_v290_hw_cph (14:19), test_v284_coin_phase, test_v289_jr_cph, test_v121, test_v205, test_v256_hw, test_hw_t1,
+test_hw_steps, test_hw_nb_route, test_v226, test_v189: all ok.
