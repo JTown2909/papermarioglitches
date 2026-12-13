@@ -8509,3 +8509,45 @@ are the Japanese game's, so these lines are not read; they are kept as clips tha
 
 **Tests.** test_v283_shake_console (1a six reads + the watch, 1b four capture faults and the old reader's failure, 1c phase 1's carry both models, 1d the gate;
 2a-2d the page). test_v275 / v276 / v277 unchanged and passing.
+## v284: the coin's spin phase (every coin draw's frame, not only the shines)
+
+The runner: "it would only help since once it's locked in, it will know that the next loop is 24 frames". HES_StatusCoin (decomp
+src/global_hud_scripts.c): a normal spin shows pictures 0,1,4,5,6,7,8,9 for 3 frames each and ends on `hs_RandomRestart(100, 70)`
+(rand_int(100): < 70 another normal spin, >= 70 a shine spin: 0x3, 1x2, 2x1, 3x1, 4x2, 5-9 x3, then `hs_Restart`, no draw). So a spin
+starts on a draw exactly when the spin before it was normal, and every spin start, draw or not, is on the coin's 24-frame grid.
+
+- **`shared/coin_phase.js`** (both pages, from the coin detector's 32x32 coin box sample each picture, ~0.1 ms):
+  - the picture (0-9): NCC on a 12x12 grid of the box (colour mean and gain removed) against 10 templates learned from the console clips
+    (`charge_live/tools/coin_phase_train.py`, 4.3 kB); the alignment and size inside the box are searched on the pictures themselves
+    (sizes 0.8-1.25x, shifts +-4 of 32), so another box works; NCC under 0.85 = no coin (a menu or a message over it).
+  - the phase: each picture votes for the spin-start offsets (0.25-frame bins) it fits, decayed over 4 s, reset after 1.5 s without the
+    coin; locked when the best leads every offset 2+ frames away by 12 nats (about 20 pictures).
+  - each spin start, once its frames 5-6 are seen: `draw` (the spin before was normal) / no draw (it shone) / unread, `shine` (the flash, or
+    pictures 2 / 3 with some white), `c` (the lock's confidence, at most 0.95). Its `t` is on the shine taps' clock (start + 5.2 frames),
+    so each model maps it as it maps a tap. A shine the pictures show and the flash detector missed (a fade, the first second after the
+    coin is back) is fed as a shine (`coinPhaseShine`). Log: `coinPhaseLock` / `coinPhaseLost` / `coinPhaseShift`, `coinPhaseDraws`
+    (16 starts a line: [t, draw 1/0/-1, shine 1/0/-1]), `coinPhaseKeep`.
+  - the status card's Coin line: `visible · phase locked · next draw 0.4 s`.
+- **The reads** (soft factors only against states, never for: a state whose coin fits keeps its weight; a wrong read costs a true state at
+  most x0.1 a draw, `CPH_MIS`; with no phase lock everything is as before):
+  - the zero-wait tracker (`zwStep`: Hallway, Jr. Troopa, the Duplighosts, the plans' re-scores): a state's draw off the measured grid, on
+    a start that did not draw, or a measured draw it does not have: x max(0.1, 1 - c).
+  - the turn-1 menu's q weights (`chgQBack`): each q's backward chain against the measured draws (`chargeLock` info `qPhase`).
+  - Final Bowser phase 2 / phase 1 coin weighs (`fb14Weigh`, `fbp1Weigh`): measured draws off the grid each state's shines imply
+    (`cphShineGridLog`).
+  - the lock itself (`cphPhaseKeep`, the 10:08 phase 1: the menu coin drew on 19 mod 24, q 6 or 30; every fit within FB14_TOL drew on q
+    17): `fbp1Build` and fb14's fresh fits weigh each state by the last 8 spin starts before the Charge (x max(0.1, 1 - c) per start off
+    the grid, -1 .. +2 frames); a wide fit (v282) on the grid joins the kept ones, so the Spiny Flip splits it at once. Nothing changes
+    with fewer than 2 starts or no state on the grid.
+  - not wired: the shaking-line carry (shake_live.js, v281 in progress), FB2 T6-T7 (fb2Tap) and High Caps' Blooper / Laki reads, which
+    get only the missed shines.
+- **Measured** (`test_v284_coin_phase.js`):
+  - the 15:13 clip's 97 hand-labelled pictures: 97 right. On 8 console clips (the 09:27 / 09:28 seed watch included) every flash the
+    detector read on a locked phase (48) fell on a start the phase read as a shine, 0.13 frames after it on average (worst clip 0.33);
+    the same with 15% of the pictures dropped and 6 ms jitter, and with a 20% bigger shifted box. 145 draws placed, 95+ of them no-shine
+    draws the flashes alone could not place.
+  - the menu q weights, 30 synthetic seeds, 3.3 s of menu: q's left 11.3 -> 5.7 of 48, the true q always kept and on top.
+  - the tracker after a lock (10 q x 2 lags): the true q holds 99% of the weight after 1.4 s of menu coin (median) against 2.5 s
+    flash-only (flash-only not at all in 1 of 20 within 36 s); never later; the true q on top at the end every time.
+  - the 10:08 phase 1 lock with the menu's starts on 19: 99 kept states on the grid (2 without), the heaviest on it, 11484 split at the
+    Spiny Flip at once (0 without: they waited for the 240 shine). Logs carry no coin pictures, so an older log replays as before.

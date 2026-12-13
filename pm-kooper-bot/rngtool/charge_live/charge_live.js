@@ -1429,9 +1429,11 @@ function chgQBack(seed, qs) {
   const a = clk(M.from), b = clk(M.to) - 1, seen = M.taps.map(clk);
   if (b - a < 24) return {};
   const W = 1.5 + 4, d = W * (ZW_RHO + ZW_FALSE), Lm = (1 - ZW_PMISS) / d, Lmiss = ZW_PMISS, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE);
-  const w = {}; let mx = 0;
+  const w = {}; let mx = 0, phN = 0;
+  // v284: the menu coin's spin phase (shared/coin_phase.js): every draw, not only the shines, is where the phase says
+  const PH = typeof cphFrames === 'function' ? cphFrames(clk, a, b) : null, covF = x => cphCovered((x + 4.8) * rt + f0t);
   for (const q of qs) {
-    let f = q, coins = 0, good = true, lw = 1; const shines = [];
+    let f = q, coins = 0, good = true, lw = 1; const shines = [], drs = [];
     while (f - 24 > a - 48) {
       let next = null, n = 0;
       for (const gap of [24, 48]) {
@@ -1440,8 +1442,12 @@ function chgQBack(seed, qs) {
         if ((v >= 70) === (gap === 48)) { next = [f1, v]; n++; }
       }
       if (n !== 1) { if (!n) good = false; break; }
-      f = next[0]; coins++; if (next[1] >= 70) shines.push(f);
+      f = next[0]; coins++; drs.push(f); if (next[1] >= 70) shines.push(f);
     }
+    if (PH) { const pl = lw;
+      for (const e of PH) if (e.d === true && !drs.some(x => Math.abs(x - e.f) <= CPH_TOL)) lw *= cphMisW(e.c);
+      for (const x of drs) { if (x < a + 2 || x > b - 2) continue; const i = cphNear(PH, x); if (i >= 0 ? PH[i].d === false : covF(x)) lw *= cphMisW(i >= 0 ? PH[i].c : 0.9); }
+      if (lw < pl) phN++; }
     if (!good) lw *= 1e-3;
     const inWin = x => x >= a && x <= b, near = (y, x) => y - x >= -1.5 && y - x <= 4;
     for (const x of shines) if (inWin(x)) lw *= seen.some(y => near(y, x)) ? Lm : Lmiss;
@@ -1450,6 +1456,7 @@ function chgQBack(seed, qs) {
   }
   let tot = 0; for (const q of qs) { if (w[q] < mx * ZW_CUT) w[q] = 0; tot += w[q]; }
   for (const q of qs) w[q] /= tot;
+  if (PH) CHG.info && (CHG.info.qPhase = PH.filter(e => e.d === true).length + ' draws, ' + phN + '/' + qs.length + ' q off');
   return { w };
 }
 /* the zero-wait tracker from the Charge: clock frame 0 = the Charge's frame 0 (confirm + 13). The coin flash shows
