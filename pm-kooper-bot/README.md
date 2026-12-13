@@ -5632,3 +5632,109 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
 
 Work dir as for `ff_map` (repo `*.py`, `harness.so`, `pm-jp.z64`, `states/ff_tik01.st`, `states/nok13_e0_laki2.st`), `M64P_DBG=1`
 for the probes; renders need `DISPLAY`, `M64P_DATA=/usr/share/games/mupen64plus`, `M64P_GFX=...glide64mk2.so`.
+
+## Defeat / Star Point bursts as seed reads
+
+**Question (runner):** when an enemy is defeated a bunch of Star Points fly out of it. Can that pin the seed?
+**Answer:** each star is 3 draws in a fixed order (side, angle, speed), one star a frame, so the burst is a clean, fully
+modellable stretch of the one LCG stream. On screen the angle and speed only show through the star's sideways speed (well) and
+its depth (poorly): about **6 readable bits per star** when it is on its own. A real burst is a clump (14-50 stars), and a
+whole-picture match of a 14-star Duplighost burst brings 2^32 seeds down to **~3,800** (true seed ranked first, by a slim
+margin), not to one. **So one burst pins the seed only together with a seed window** (a seed known to within ~10^5 steps,
+e.g. an earlier lock). It is not worth building as a standalone read. Its only real use would be a mid-fight re-lock in the
+Duplighost fight. Files: `rngtool/defeat_burst/`.
+
+### 1. What a defeat draws (decomp, same code in JP)
+
+`EVS_Enemy_Death` (`standard_events.c`; the bosses call the same API themselves) spins the actor for 24 frames, then
+`PlayEffect(EFFECT_BIG_SMOKE_PUFF)` + `DropStarPoints` + a 12-frame tilt.
+
+- **Smoke puff:** `big_smoke_puff.c` uses `effect_rand_int` (its own effect PRNG, not `gRandSeed`), so it gives **no seed
+  information**. The death spin and tilt draw nothing.
+- **How many stars** (`DropStarPoints`, `1A5830.c`): `n = floor(((Le - Lm) * 0.5 * mult + 50) / 100)`. `Le` is the enemy's
+  blueprint level, `Lm` is Mario's level, and `mult` is 100 / 100 / 110 / 130 for 1 / 2 / 3 / 4+ enemies at the battle's
+  start (`initialEnemyCount`). There are **no stars if `Le < Lm` or Mario is level 27+**. Each star is
+  `make_item_entity_delayed(ITEM_STAR_POINT, actor pos, TOSS_FADE1/3, delay i)`, so **star i starts on frame i**.
+- **Per star, on its init frame** (`update_item_entity_physics`, battle camera yaw):
+  1. `rand_int(10000) < 5000` picks the side, yaw +90 or yaw -90 (JP ra `80139760`). This is 1 bit, and the screen shows it as
+     right or left.
+  2. `rand_int(60) - 30` sets the angle offset, ±30 deg around that side (ra `801397d4` / `80139774` by side).
+  3. `rand_int(2000) / 1000 + 1.5` sets the horizontal speed, 1.5-3.5 units a frame (ra `80139988`).
+
+  Then `vy = 15`, gravity 1.6, a life of 17 frames (20 if the actor was upside down), and the star fades out. The height, the
+  timing and the life are fixed. Only the 3 draws above vary.
+- **Raw entropy:** 1 + log2 61 + log2 2001 ≈ 17.9 bits a star. What the screen shows of it: `vx = v·cos δ` sideways (1.76
+  px/unit in a 640x480 capture) and `vz = v·sin δ` only as a 0.19 px/unit vertical shift with depth. Angle and speed are
+  mixed into those two numbers.
+- **Other defeat randomness:** world drops after the battle (`spawn_drops`, `enemy_ai.c`: `rand_int(100)` per drop chance /
+  count; the positions are fixed angles, not random) give a few bits as counts and only for ordinary enemies. Battle coins
+  (`player_events.c`) and Star Pieces tossed with a given angle draw nothing. The **Star Point counter / level-up** (`level_up.c`)
+  draws nothing either. The only HUD randomness is the coin shine (`HES_StatusCoin`, ra `80146d54`, every 24 frames), which is
+  already modelled.
+
+Star counts at Mario level 1 (the level in every route state here, `PlayerData+9`; recompute with the runner's real level):
+
+| Fight | enemy level | enemies | stars per defeat | Burst reach |
+|---|---|---|---|---|
+| Duplighosts (kpa_53, battle 2402) | 23 | 4 (x1.3) | 14 each | mid-fight (any ghost but the last) |
+| Blooper (tik) | 44 | 1 | 22 | battle end |
+| Jr. Troopa (last) | 74 | 1 | 37 | battle end |
+| Hallway Bowser | 100 | 1 | 50 | battle end |
+| Final Bowser 1 / 2 | - | - | none: no `DropStarPoints` (phase 1 ends in the cutscene) | - |
+
+### 2. Emulator (debug core, `deflog.py`; Duplighost fight `boss_2402_dchg_menu.st`, DIAGNOSTIC: seed, all ghosts HP 1, Jump)
+
+The log is exactly as the decomp says. The Jump's hit stars draw 8 x `rand_int(359)` (ra `e00861ec`) on frame 78. Then frames
+143-156 each draw, in order, `rand(10000)`, `rand(60)`, `rand(2000)` for one star, then the per-frame `rand_int(1)` (ra
+`800269ac`). The coin shine's `rand(100)` comes before the star on frame 156. That is **14 stars = 14 frames x 4 LCG steps**
+(+1 for the coin), with nothing else in between. After the burst only the per-frame draw and the coin run until the enemy
+turn. So **a burst seed carries forward exactly**, like any other lock.
+
+**Renders** (`defrender.py`, normal core + glide64, 640x480 = 2x game pixels; frame k is saved after step k):
+- **One star** (DIAGNOSTIC Mario level 22, so n = 1), 12 seeds. The star's yellow core, separated from a background made of
+  the other seeds' median, fits the decomp physics (1-frame display lag) with an affine-plus-quadratic projection to
+  **rms 0.8 px x, 0.7 px y** (`fit1.py`, `fit2.py`).
+- What that means for one isolated star tracked for about 12 frames: the side is exact, `|vx|` comes to about ±0.05 (range
+  1.3-3.5), and `vz` only to about ±0.4 (range ±1.75). That is **~6 bits a star**.
+- A 1280x720 console capture shows the game at 3x (960x720), 1.5x finer than this capture, but with blur and compression. Expect
+  about the same.
+- **The camera pans when Mario's turn ends** (from about frame 158 here). This cuts the usable track to about 12 frames
+  (0.4 s) for the first stars.
+- **14-star burst** (seed 5eed1234, background from the same inputs at level 27 = no stars, `mask14.py`):
+  - The true seed's 78 predicted star centres (frames 146-157, star age >= 2) land on star pixels 77 times.
+  - `solve14.c` searched all 2^32 seeds: each predicted centre must be on a star pixel (<= 2 misses), and each star pixel must
+    be within 12 px of a predicted star (<= 45 unexplained). **3,809 seeds pass** (5.7 min, 4 threads).
+  - `rank.py` scores them by distance in both directions: the **true seed ranks 1st, 10.12 vs 10.27 for the 2nd**. That margin is
+    too thin to trust from a real capture.
+  - The clump is the problem. Each star's side is clear, but at 16-20 px a star with 12-25 others in the same 100 px, which star
+    is which and its exact speed are mostly lost.
+  - About 20 bits survive. 3,809 / 2^32 ≈ 9e-7, so a window of 10^5 steps leaves ~0.09 false seeds. **The burst re-locks
+    uniquely inside a known window.**
+
+### 3. Where it would help in the route
+
+- **Battle-end defeats** (Blooper, Jr. Troopa, Hallway Bowser, the last Duplighost) are followed by the victory, the field and
+  free movement. That is not frame-exact, so there is **no fixed path from the burst to the next point that matters**. The next
+  fight is already read by its own text shake / Charge. **Not useful.**
+- **Mid-fight defeats** carry exactly (section 2). In the route that means only the Duplighost fight's non-last ghosts:
+  - each gives 14 stars at Mario level 1;
+  - ghosts that die together run their death scripts in parallel, so several fountains spawn one star each per frame;
+  - the fight already has the fake-Peach shake before it and the Charge reads in it.
+
+  The burst would only help **after a lost carry, with a window**.
+- **Mario's level:** a higher level means fewer stars (Duplighosts give none from level 23). Every star count above assumes
+  level 1.
+
+**Recommendation:** don't build it now. Text shakes (2 bits a glyph a frame, an exact seed from 1-3 frames) and Charge reads
+are strictly better wherever they exist. If a Duplighost-fight re-lock is ever needed, the workable form is a windowed check:
+predict the burst for each seed in the window and match it to the picture with `solve14`'s two-way test. A standalone
+2^32 burst read would need a per-star template tracker and the frames after the camera pan, and would still be marginal for
+14 stars.
+
+| File (`rngtool/defeat_burst/`) | What |
+|---|---|
+| `deflog.py STATE SEED OUT.json [LVL]` | debug core: every `rand_int` per frame through a defeat (DIAGNOSTIC seed, enemies HP 1) |
+| `defrender.py STATE SEED OUTDIR F0 F1` (env `LVL`) | normal core + glide64 renders of the same inputs, seeds per frame |
+| `fit1.py`, `fit2.py` | single-star tracks vs the decomp physics; projection fit and residuals |
+| `mask14.py [DIL] [core]` | 14-star masks, `coef.h`, `pts.h`, the true seed's hit count |
+| `solve14.c` (`gcc -O2 -fopenmp -lm`), `rank.py CANDS` | 2^32 search for a burst, ranking of the survivors |
