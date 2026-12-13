@@ -217,7 +217,7 @@
     return { sols, pass, relabel };
   }
   /* v283: is this picture the line itself (its first glyph and an unbroken run of glyphs from it), not another text in the same bubble?
-   * (console 12-13 09:48 / 10:08: the Koopa statue's "うおおおお…ぉっ! わからなくなってきたぞ~っ!!" before Final Bowser matched 16 of the 19
+   * (console 12-13 09:48 / 10:08: the Bowser door's (the stone Bowser face's) "うおおおお…ぉっ! わからなくなってきたぞ~っ!!" before Final Bowser matched 16 of the 19
    * "お" glyphs at 0.9; its first glyph "う" at 0.27.) -> { ok, why, run: [a, b], n, med } */
   function gate(pres, opt) {
     opt = opt || {}; const thr = opt.thr || 0.6, sc = pres.sc, n = sc.length, on = sc.map(v => v >= thr), idx = []; on.forEach((v, k) => { if (v) idx.push(k); });

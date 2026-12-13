@@ -37,15 +37,25 @@ function shkReset(fight, why) {
 shkReset(null);
 const SHKL_LINES = {};
 function shkLine(id) { if (!SHKL_LINES[id] && typeof SHK !== 'undefined' && typeof SHK_DATA !== 'undefined') SHKL_LINES[id] = SHK.lineOf(SHK_DATA.lines[id]); return SHKL_LINES[id]; }
-/* which fight's line to watch: the first of Duplighosts / Jr. Troopa / Final Bowser phase 1 whose T1 Charge step is at or after the route's
- * step (the route reaches a fight's step at its Charge at the latest) */
+/* which fight's line to watch. v286 (the runner: "it's not possible to encounter these lines out of order, which is why i suggested they be their
+ * own tabs so it wouldnt attempt to read something that's still minutes away"): only the line of the fight whose T1 step the route is on (the
+ * route moves there when the fight before ends; the line plays before that fight's T1 Charge). Each line is a clickable row of the route just
+ * above its fight (shkRowHtml): clicking it puts the route on that fight's T1 and arms the line again. v277: the same lines on every route
+ * (Final Bowser's first step: Ultra Boots' phase 1 T1 Charge fbp1, Normal Boots Goombario's phase 1 holding step fbnbP1, the cap route's fbcap) */
 function shkArmed() {
-  if (typeof isRoute !== 'function' || !isRoute()) return null;
-  // v277 (the runner: "integrate this to the normal boots no ace as well"): the same lines on every route. Final Bowser's first step: Ultra Boots'
-  // phase 1 T1 Charge (fbp1), Normal Boots Goombario's phase 1 holding step (fbnbP1), the Normal Boots cap route's Power Bounce step (fbcap)
-  const R = RT(), at = [['dup', R.findIndex(x => x.chg === 'dup')], ['jr', R.findIndex(x => x.chg === 'jr' && x.jr === 1)], ['fb1', R.findIndex(x => x.fbp1 || x.fbnbP1 || x.fbcap)]].filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]);
-  for (const [f, i] of at) if (i >= routeStep) return f;
+  if (typeof isRoute !== 'function' || !isRoute() || typeof routeStep !== 'number') return null;
+  for (const id of ['dup', 'jr', 'fb1']) if (shkT1(id) === routeStep) return id;
   return null;
+}
+// the runner clicked a line's row: the route on that fight's T1, the line watched again
+function shkArm(id) {
+  const i = shkT1(id); if (i < 0) return;
+  slog('shakeArm', { fight: id, from: typeof routeStep === 'number' ? routeStep : null, to: i, why: 'clicked' });
+  if (typeof setStep === 'function' && routeStep !== i) setStep(i);
+  if (!(SHKL.fight === id && ['reading', 'search', 'carrying'].includes(SHKL.st))) { shkReset(null, 'armed'); SHKR[id] = null; }
+  SHKL.visit = { id, step: i, t: performance.now() };
+  if (typeof applyProfile === 'function') try { applyProfile(); } catch (e) {}
+  shkRouteShow();
 }
 const shkRate = () => (typeof consoleRate === 'function' ? consoleRate() : FRAME);
 // a Charge read, or a beep within 4 s: no picture work, no search start
@@ -68,14 +78,13 @@ function shkSay(m) { SHKL.msg = m; if (typeof chgShow === 'function') chgShow();
 
 /* ---------- every capture frame ----------
  * v283 (console 12-13 09:48: the fake Peach's line played while the route still sat on Jr. T2 from the attempt before: not read; 09:48 / 10:08:
- * the Koopa statue's "うおおお…ぉっ!" in the same bubble started a false phase 1 read; 10:08: Jr.'s line came 47 s after the Duplighosts' confirm
+ * the Bowser door's "うおおお…ぉっ!" in the same bubble started a false phase 1 read; 10:08: Jr.'s line came 47 s after the Duplighosts' confirm
  * and the panel's 90 s hold kept the Duplighost read on, so Jr. was never watched): in Any% (No ACE) on the route, every line is watched at once
  * whatever the route's step (the route's own fight first). A line counts as seen only on its own glyphs: its first glyph and an unbroken run
  * from it, median NCC 0.8+ (SHK.gate). Seen, it binds the read to its fight; a route still on a later fight (the attempt before) is moved to that
  * fight's T1 once the read's seed is found (shakeRouteMove). Each line is looked at on a 1/3-scale sample; the full sample and the glyph
  * matching only run when that finds the line. Any state but a read in progress (reading / search / carrying) keeps watching, so a false or
  * failed read never holds up the next line. */
-const SHK_ORDER = ['dup', 'jr', 'fb1'];
 function shkCat() { return typeof catOther === 'function' ? !catOther() : true; }
 function shkSmall(L) { const [x, y, w, h] = L.region, P = SHK.PAD; return shkSample(shkBox(x - P, y - P, w + 2 * P, h + 2 * P), Math.floor(L.W / 3), Math.floor(L.H / 3)); }
 function shkRej(id, t, why, d) { const r = SHKL.rej || (SHKL.rej = {}); if (r[id] && t - r[id] < 2000) return; r[id] = t; slog('shakeReject', Object.assign({ line: id, why, route: shkArmed() }, d || {})); }
@@ -99,8 +108,12 @@ function shkFrame(t, present) {
   if (['search', 'carrying'].includes(SHKL.st)) return;
   // watching (also while a read waits for its Charge or after one failed: a new line start supersedes it)
   if (SHKL.fight === 'fb1' || shkArmed() === 'fb1') { const k = shkInk(); if (k) { SHKL.pre.push([t, k]); if (SHKL.pre.length > 6) SHKL.pre.shift(); } }
-  const arm = shkArmed(), order = SHK_ORDER.slice().sort((a, b) => (b === arm) - (a === arm));
-  for (const id of order) {
+  const arm = shkArmed();
+  // a new visit of a line's step (the route came onto that fight's T1): its route line back to watching (unless a read of it is on)
+  if (arm && !(SHKL.visit && SHKL.visit.id === arm && SHKL.visit.step === routeStep)) { SHKL.visit = { id: arm, step: routeStep, t: performance.now() }; if (!(SHKL.fight === arm && SHKL.cands)) { SHKR[arm] = null; shkRouteShow(); } slog('shakeArm', { fight: arm, step: routeStep, why: 'route' }); }
+  if (!arm) { if (SHKL.visit) { SHKL.visit = null; shkRouteShow(); } return; }
+  if (SHKL.fight === arm && ['confirmed', 'fallback'].includes(SHKL.st)) return;     // this line's T1 Charge is done
+  for (const id of [arm]) {
     if (SHKL.fight === id && SHKL.lastSeen && t - SHKL.lastSeen < 1500) continue;     // the same line still up after its own read ended (A presses): not a new start
     const r = shkLook(id, t, true); if (!r || r.same || !r.pres) continue;
     if (r.np < SHK_MINP) continue;
@@ -139,7 +152,7 @@ function shkInkStep(t) {
   if (f % 10 === 0) { const ev = SHKC.events(SHKL.ink, 67.5); if (ev.filter(e => e[1] === 'advance').length >= 3) { SHKL.inkDone = true; SHKL.ev = ev; slog('shakePrint', { fight: 'fb1', events: ev }); shkFb1Carry(); } }
 }
 function shkBarWatch(t, present) {
-  if (present && !SHKL.barOn) { SHKL.barOn = t; if (SHKL.bar == null && SHKL.tR != null && t > SHKL.tR + SHK_BARMIN[SHKL.fight] * SHKL.rate) {     /* (a field bar right after the line is not the battle's) */ SHKL.bar = t; const f = (t - SHKL.tR) / SHKL.rate; slog('shakeBar', { fight: SHKL.fight, frame: +f.toFixed(1), menuModel: SHKL.Mmodel || null }); if (SHKL.fight === 'dup' && SHKL.sol) shkDupCarry(); } }
+  if (present && !SHKL.barOn) { SHKL.barOn = t; if (SHKL.bar == null && SHKL.tR != null && t > SHKL.tR + SHK_BARMIN[SHKL.fight] * SHKL.rate) {     /* (a field bar right after the line is not the battle's) */ SHKL.bar = t; const f = (t - SHKL.tR) / SHKL.rate; slog('shakeBar', { fight: SHKL.fight, frame: +f.toFixed(1), menuModel: SHKL.Mmodel || (SHKL.fight === 'dup' ? 'from the bar: ' + (Math.round(f) + SHK_BAR.dup) : null) }); if (SHKL.fight === 'dup' && SHKL.sol) shkDupCarry(); } }
   if (!present && SHKL.barOn) { SHKL.barUp.push([SHKL.barOn, t]); SHKL.barOn = null; }
 }
 function shkShine(t) { if (SHKL && SHKL.fight && SHKL.cands) { SHKL.shines.push(t); if (SHKL.shines.length > 60) SHKL.shines.shift(); } }
@@ -252,16 +265,20 @@ function shkDupCarry() {
   if (SHKL.st !== 'carrying' || SHKL.dupJob) return;
   if (SHKL.dupR == null && !shkDupR()) return shkFail('the line never complete on one frame (B not held?)');
   const R = SHKL.dupR, ch = SHKL.chain, F0 = ch[0].f - R; if (F0 < 0 || F0 > 6) return shkFail('the line was up too long for the B-held model (A presses?)', { F0 });
-  const Mb = Math.round((SHKL.bar - SHKL.tR) / SHKL.rate) + SHK_BAR.dup, jobs = [];
+  // v286 (console 12-13 11:30: the bar 211 frames after R, the third hammer hit ~29 frames after the line, under the renders' Hmin 40: every
+  // job skipped, 0 states): H from the end of the line's own frames (SHKC.hLoDup)
+  const Mb = Math.round((SHKL.bar - SHKL.tR) / SHKL.rate) + SHK_BAR.dup, jobs = [], hLo = SHKC.hLoDup ? SHKC.hLoDup(SHK_DATA.specs.dup) : SHK_DATA.specs.dup.Hmin;
   for (const sol of SHKL.sol) for (const k of ['dup', 'dup_v']) { const sp = SHK_DATA.specs[k];
-    for (let M = Mb - SHK_DUPM; M <= Mb + SHK_DUPM; M++) for (const d in sp.loads) { const H = M - sp.GH - +d; if (H < sp.Hmin) continue; for (let lv = 0; lv < sp.loads[d].length; lv++) for (let TP = 1; TP <= 50; TP++) jobs.push([sol, k, M, H, lv, TP]); } }
+    for (let M = Mb - SHK_DUPM; M <= Mb + SHK_DUPM; M++) for (const d in sp.loads) { const H = M - sp.GH - +d; if (H < hLo) continue; for (let lv = 0; lv < sp.loads[d].length; lv++) for (let TP = 1; TP <= 50; TP++) jobs.push([sol, k, M, H, lv, TP]); } }
   const out = [], t1 = performance.now(); let i = 0; SHKL.dupJob = true; SHKL.Mmodel = [Mb - SHK_DUPM, Mb + SHK_DUPM];
   const slice = () => {
     if (SHKL.st !== 'carrying') return; const te = performance.now() + 12;
     while (i < jobs.length && performance.now() < te) { const [sol, k, M, H, lv, TP] = jobs[i++], sp = SHK_DATA.specs[k];
       for (let nc = F0; nc < F0 + 48; nc++) { const r = SHKC.carryDup(sp, sol.s[0], nc, H, M, TP, F0, 0, lv); if (r) out.push({ s: r[0], nc: r[1], st: r[2], M, R, base: sol.s[0] >>> 0, spec: k, H, TP }); } }
     if (i < jobs.length) { setTimeout(slice, shkBusy() ? 200 : 0); return; }
-    SHKL.dupJob = false; shkCandsDone(shkDedupe(out), { R, Mbar: Mb, ms: Math.round(performance.now() - t1) });
+    SHKL.dupJob = false;
+    if (!out.length) return shkFail('the carry fits no state (bar ' + Mb + ' frames after R)', { R, Mbar: Mb, jobs: jobs.length, hLo, F0 });     // (v286: never an empty carry: logged as a fallback)
+    shkCandsDone(shkDedupe(out), { R, Mbar: Mb, F0, H: [out.reduce((a, c) => Math.min(a, c.H), 1e9), out.reduce((a, c) => Math.max(a, c.H), -1)], jobs: jobs.length, ms: Math.round(performance.now() - t1) });
   };
   slice();
 }
@@ -341,8 +358,8 @@ function shkAfterSolve(res) {
  * read / fell back. Kept per fight (SHKR) across reads; a fight's line goes back to watching when the route returns before it a minute on. */
 function shkMark(id, cls, text) { if (!id || !(id in SHKR)) return; SHKR[id] = { cls, text, t: performance.now(), prev: cls === 'read' && SHKR[id] && SHKR[id].cls !== 'read' ? SHKR[id] : (SHKR[id] && SHKR[id].prev) || null }; shkRouteShow(); }
 function shkUnmark(id) { if (!id || !SHKR[id]) return; SHKR[id] = SHKR[id].prev || null; shkRouteShow(); }
-function shkRowHtml(id) { const r = SHKR[id], cls = r ? r.cls : 'watch', txt = r ? r.text : (shkOn() ? 'watching…' : 'off (Settings)');
-  return '<li class="shkrow shk-' + cls + '" data-shk="' + id + '" title="' + SHK_F[id].name + '\'s shaking line (' + SHK_F[id].text.replace(/"/g, '&quot;') + '): the page reads its seed off the capture and carries it to the T1 Charge. Hold B through the text."><span class="shkq">' + SHK_EN[id] + '</span> — <span class="shkt">' + txt + '</span></li>'; }
+function shkRowHtml(id) { const r = SHKR[id], cls = r ? r.cls : 'watch', txt = r ? r.text : !shkOn() ? 'off (Settings)' : shkArmed() === id ? 'watching… (hold B)' : 'next when the route gets here';
+  return '<li class="shkrow shk-' + cls + (shkArmed() === id ? ' shk-cur' : '') + '" data-shk="' + id + '" role="button" tabindex="0" title="Click: the route on this fight\'s T1 and this line watched again. ' + SHK_F[id].name + '\'s shaking line (' + SHK_F[id].text.replace(/"/g, '&quot;') + '): the page reads its seed off the capture and carries it to the T1 Charge. Hold B through the text."><span class="shkq">' + SHK_EN[id] + '</span> — <span class="shkt">' + txt + '</span></li>'; }
 // the fight of a route fight block (endgameNow(): { h, turns: [{ steps }] }) that has a line, or null
 function shkFightOf(f) { if (typeof window !== 'undefined' && window.__hcPage) return null;     // (High Caps: no shaking-line read, no row)
   const st = [].concat(...(f.turns || []).map(t => t.steps || [])); return st.some(x => x.chg === 'dup') ? 'dup' : st.some(x => x.chg === 'jr' && x.jr === 1) ? 'jr' : st.some(x => x.fbp1 || x.fbnbP1 || x.fbcap) ? 'fb1' : null; }
@@ -352,7 +369,7 @@ function shkRouteShow() {
     const r = SHKR[id];     // a final state from an attempt before: back to watching once the route is before this fight again
     if (r && r.cls !== 'read' && performance.now() - r.t > 60000 && typeof routeStep === 'number' && shkT1(id) >= 0 && routeStep < shkT1(id) && !(SHKL.fight === id && ['reading', 'search', 'carrying', 'carried'].includes(SHKL.st))) SHKR[id] = null;
     const el = document.querySelector('#route-list .shkrow[data-shk="' + id + '"]'); if (!el) continue;
-    const R = SHKR[id], cls = 'shkrow shk-' + (R ? R.cls : 'watch'), txt = R ? R.text : (shkOn() ? 'watching…' : 'off (Settings)');
+    const R = SHKR[id], cls = 'shkrow shk-' + (R ? R.cls : 'watch') + (shkArmed() === id ? ' shk-cur' : ''), txt = R ? R.text : !shkOn() ? 'off (Settings)' : shkArmed() === id ? 'watching… (hold B)' : 'next when the route gets here';
     if (el.className !== cls) el.className = cls; const tt = el.querySelector('.shkt'); if (tt && tt.textContent !== txt) tt.textContent = txt;
   }
 }
@@ -365,6 +382,6 @@ function shkBadge() {
 }
 function shkStatus() { if (!SHKL || !SHKL.msg || !shkOn() || SHKL.st === 'off') return ''; return '<br><span class="note">Shaking line: ' + SHKL.msg.replace(/[<>&]/g, '') + '</span>'; }
 if (typeof window !== 'undefined') {
-  window.__shk = { S: SHKL, F: SHK_F, frame: (t, p) => shkFrame(t, p), analyse: w => shkAnalyse(w), win: (pid, t) => shkChargeWin(pid, t), coin: t => shkCoin(t), reset: f => shkReset(f), armed: () => shkArmed(), shine: t => shkShine(t), afterSolve: r => shkAfterSolve(r), tryWin: (maps, W) => shkTry(maps, W), fb1Carry: () => shkFb1Carry(), dupCarry: () => shkDupCarry(), BAR: SHK_BAR, box: (x, y, w, h) => shkBox(x, y, w, h), R: SHKR, mark: (id, c, t) => shkMark(id, c, t), routeShow: () => shkRouteShow(), badge: () => shkBadge(), t1: id => shkT1(id) };
+  window.__shk = { S: SHKL, F: SHK_F, frame: (t, p) => shkFrame(t, p), analyse: w => shkAnalyse(w), win: (pid, t) => shkChargeWin(pid, t), coin: t => shkCoin(t), reset: f => shkReset(f), armed: () => shkArmed(), shine: t => shkShine(t), afterSolve: r => shkAfterSolve(r), tryWin: (maps, W) => shkTry(maps, W), fb1Carry: () => shkFb1Carry(), dupCarry: () => shkDupCarry(), BAR: SHK_BAR, box: (x, y, w, h) => shkBox(x, y, w, h), R: SHKR, mark: (id, c, t) => shkMark(id, c, t), routeShow: () => shkRouteShow(), arm: id => shkArm(id), badge: () => shkBadge(), t1: id => shkT1(id) };
   try { const el = document.getElementById('s-shk'); if (el) { const v = localStorage.getItem('tot-shkread'); if (v != null) el.checked = v === '1'; el.addEventListener('change', () => { try { localStorage.setItem('tot-shkread', el.checked ? '1' : '0'); } catch (e) {} slog('shakeSetting', { on: el.checked }); }); } } catch (e) {}
 }

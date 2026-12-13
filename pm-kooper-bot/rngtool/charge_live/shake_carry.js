@@ -173,10 +173,14 @@
   /* ---------- Duplighosts (carry_dup.py) ---------- */
   const TORCH = 12, OV0 = 21, OV1 = 5, OV2 = 41, OV3 = 2;
   const enabled = (f, H, Gm) => (OV0 <= f && f < H + OV1) || (H + OV2 <= f && f < Gm + OV3);
+  // v286: the earliest third hammer hit the frames allow: after the line's own frames (the last r_q / r_k entry that is not an idle 1 / 1)
+  function hLoDup(spec) { let i = spec.r_q.length; while (i > 0 && spec.r_q[i - 1] === 1 && spec.r_k[i - 1] === 1) i--; return i + 1; }
   function carryDup(spec, s, nc, H, M, TP, F0, c0, lv) {
     ST = 0; const Gm = H + spec.GH, ld = spec.loads[String(M - Gm)]; if (!ld || !ld[lv || 0]) return null; const [lq, lk] = ld[lv || 0];
     let T = 0, c = c0 || 0;
-    const fq = f => (f < spec.Hmin ? [spec.r_q[f], spec.r_k[f]] : f < H ? [1, 1] : f < Gm ? [spec.h_q[f - H], spec.h_k[f - H]] : [lq[f - Gm], lk[f - Gm]]);
+    // v286 (console 12-13 11:30: the third hammer hit came ~29 frames after the line, before the renders' earliest, Hmin 40: no state): the
+    // frames before H are the line's (r_q) and then idle; from H the hammer's, whatever H
+    const fq = f => (f < H ? (f < spec.r_q.length ? [spec.r_q[f], spec.r_k[f]] : [1, 1]) : f < Gm ? [spec.h_q[f - H], spec.h_k[f - H]] : [lq[f - Gm], lk[f - Gm]]);
     for (let f = 0; f < F0; f++) T += fq(f)[1];
     for (let f = F0; f < M; f++) {
       const [q, k] = fq(f); let torch = false;
@@ -200,6 +204,6 @@
     while (out.length < n) { for (; f < nc; f++) s = rint(s, 1)[0]; const r = rint(s, 100); s = r[0]; out.push([f, r[1] >= 70]); nc = f + (r[1] >= 70 ? 48 : 24); s = rint(s, 1)[0]; f++; }
     return out;
   }
-  const API = { rint, sim, events, toInputs, refine, printingFb1, carryFb1, phasesFb1, carryNc, carryDup, menuCoins, framesNc, enabled, hexb };
+  const API = { rint, sim, events, toInputs, refine, printingFb1, carryFb1, phasesFb1, carryNc, carryDup, hLoDup, menuCoins, framesNc, enabled, hexb };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.SHKC = API;
 })(typeof window !== 'undefined' ? window : globalThis);

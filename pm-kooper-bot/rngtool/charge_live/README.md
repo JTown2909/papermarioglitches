@@ -8447,7 +8447,7 @@ frame k - 1 against the watch at k. Scratch scripts in `scratchpad/p1c/` (t26-t3
 
 ## v283: the shaking lines on console (09:48 on v278, 10:08 on v279): every line watched at once, told by its own glyphs; frame faults; phase 1's carry with B held; the route's status lines
 
-`test_v283_shake_console.js`, fixture `fixtures/shake_console_1213.json.gz` (the six console reads of the two runs, the Koopa statue's line,
+`test_v283_shake_console.js`, fixture `fixtures/shake_console_1213.json.gz` (the six console reads of the two runs, the Bowser door's (the stone Bowser face's) line,
 frames of the three US English clips 10:20-10:22; truth = each fight's own T1 Charge lock in the run's log, and the seed watch where on screen).
 
 **What went wrong.** Both runs' logs and clips (09-48-00.mkv, log 3e6ac0f8; 10-08-46.mkv, log 5b93d781):
@@ -8456,7 +8456,7 @@ frames of the three US English clips 10:20-10:22; truth = each fight's own T1 Ch
 |---|---|---|
 | Duplighosts 09:48 | not read | the route sat on Jr. T2 from the attempt before; the watcher only looked for the route's next line |
 | Jr. 09:48 | read, 365 states, T1 locked 0.5 s after the rays | (kept) |
-| phase 1 09:48 at 330 s, 10:08 at 185 s | false start: "4 frames, no characters" | the Koopa statue's "うおおおおおおおおおおおおおおおぉっ! わからなくなってきたぞ~っ!!" in the same bubble: 16 of 19 "お" glyphs match Bowser's at 0.9 (its first glyph "う" 0.27). No shake, nAbs 0 |
+| phase 1 09:48 at 330 s, 10:08 at 185 s | false start: "4 frames, no characters" | the Bowser door's (the stone Bowser face's) "うおおおおおおおおおおおおおおおぉっ! わからなくなってきたぞ~っ!!" in the same bubble: 16 of 19 "お" glyphs match Bowser's at 0.9 (its first glyph "う" 0.27). No shake, nAbs 0 |
 | phase 1 09:48 at 593 s | "no seed fits" (chain 0, 1, 2, 3, 5) | frame labels from the capture's time: a lagging game frame (3 video frames) and a copy of a picture put a frame at the wrong place in the chain |
 | Duplighosts 10:08 | read and confirmed (0369fd06, 0.38 s) | (kept) |
 | Jr. 10:08 | never watched | the Duplighost read was confirmed 47 s before Jr.'s line; the panel kept a judged read on for 90 s, so the watcher stayed on the Duplighosts |
@@ -8478,7 +8478,7 @@ carry to 623-632 steps, the Charge ~40 steps on, as 09:21 and 09:33.
   that was not used (`shakeSuperseded`), a failed one, or a confirmed one.
 - **The line by its own glyphs** (`SHK.gate`). A start needs the line's first glyph and an unbroken run from it (1 hole in 10), median NCC 0.8+.
   Rejected looks are logged (`shakeReject`: line, why, score, glyphs, run, median, every glyph's NCC; once per 2 s a line). On the clips: the
-  statue 0 of 5 pictures (first glyph 0.24-0.28), the Jr. / Duplighost lines under the phase 1 template and the other way round 0, the US clips 0;
+  Bowser door 0 of 5 pictures (first glyph 0.24-0.28), the Jr. / Duplighost lines under the phase 1 template and the other way round 0, the US clips 0;
   every real line starts on its first or second picture. A read whose frames do not move (nAbs < 12) is a false start: logged
   (`shakeFallback` falseStart) and the watcher is back at once (no 5 s wait, the route line as it was).
 - **Binding to the fight.** The line names its fight. Once its seed is found, a route on a later fight (the attempt before) moves to that fight's T1
@@ -8509,3 +8509,37 @@ are the Japanese game's, so these lines are not read; they are kept as clips tha
 
 **Tests.** test_v283_shake_console (1a six reads + the watch, 1b four capture faults and the old reader's failure, 1c phase 1's carry both models, 1d the gate;
 2a-2d the page). test_v275 / v276 / v277 unchanged and passing.
+
+## v286: the Duplighost carry when the third hammer hit comes early; the shaking lines as route steps (watched in route order only)
+
+Console 12-13 11:30 on v283 (log 33bb613f, clip 11-30-01.mkv, no seed watch on screen). `test_v286_shake_dup_early.js`; the fixture
+`fixtures/shake_console_1213.json.gz` gains `dup_1130`, `door_1130`, `jrp1_1130` and the log's shake events (`log1141`).
+
+- **Jr. Troopa:** read, 362 states, T1 locked c0740a56 0.32 s into the carried window, `shakeConfirm`. Kept.
+- **Final Bowser phase 1:** read (5 pictures, labels 0, 1, 2, 3, 5 after the wide pass), 17 states, T1 locked e987258e on the carried window
+  (`shakeConfirm`). Its ratio there, 1.36, is just over GAPF_RATIO_FB (1.35): the runner-up is another seed of the same window, not a wrong
+  stream (v202: true seeds 1.38-1.42, wrong ones 1.01-1.12). The lock is 671 steps after the read's first block, against 669 / 669 / 668 in the three
+  earlier console runs (the runner's inputs from the line to the Charge are the same each time), and `fbP1Read` locked the same seed. No change.
+- **The two rejected "うおおお…" lines** (`shakeReject`, first glyph 0.27 / 0.25): at 265.5 s Jr. Troopa's own page 1 of 005A,
+  "うおおおおおおおおおおおおおおおっ!!" in a tailless bubble (off screen) 0.2 s before page 2; at 368.3 s the Bowser door (the stone Bowser face) with its
+  "うおおお…ぉっ! わからなくなってきたぞ~っ!!", the same line as the 09:48 / 10:08 false starts (v283 called it the Koopa statue: it is the Bowser door).
+- **Duplighosts: read, then 0 states.** The read was right (063b31b4; offline from the clip's 4 later pictures 46478741, 21 draws on, and the
+  Duplighosts' T1 Charge lock ec3b7c31 is 741 steps after the live seed). The status bar came 211.4 frames after R (10:08: 220.4), so the menu
+  M 228-234 and the third hammer hit H = M - 150 - (49..52) = 26-35. `carryDup` and the page's jobs took H only from the renders' earliest,
+  Hmin 40 (`r_q` is the line's own frames, then idle), so every job was skipped and `shakeCands` logged 0 states with no fallback.
+  - **Fix:** H from the end of the line's own frames (`SHKC.hLoDup`: 10); the frames before H are the line's and then idle, whatever H. The 11:30
+    read now carries (H 26-35, steps 679-704 from 46478741) and the T1 Charge lock (720, 44 frames after the menu) is in the window; the page
+    gives 1140 states and a 352-seed window holding it. The 10:08 read's carries are unchanged (all among the new ones).
+  - An empty carry is now a `shakeFallback` ("the carry fits no state"); `shakeBar` logs the Duplighost menu frame from the bar; `shakeCands`
+    logs F0, H and the job count.
+- **Route order** (the runner: "it's not possible to encounter these lines out of order, which is why i suggested they be their own tabs so it
+  wouldnt attempt to read something that's still minutes away"). Replaces v283's watching of all three lines at once:
+  - Each line's row above its fight (both boots routes) is a clickable step: click (or Enter) puts the route on that fight's T1 and arms the line
+    again (`shakeArm` clicked). Only the line of the fight whose T1 the route is on is watched; the route reaches it when the fight before ends,
+    and the line plays before that T1 Charge. The current row is bold with an orange tint; the others say "next when the route gets here".
+  - Each new visit of a fight's T1 sets its row back to watching (`shakeArm` route). The glyph check (`SHK.gate`) and the shake test stay.
+  - A line played with the route elsewhere (09:48's stale route) is not read; the runner clicks its row. `shakeRouteMove` can no longer happen.
+  - The route steps themselves are unchanged (no new step indices: saved steps, logs and the tests' step numbers stay valid).
+- **Tests:** test_v286 (the read, the old and new carry bounds, 10:08 unchanged, the two rejected lines, the page carry and window, the rows,
+  Jr.'s line not read on the Duplighosts' T1). test_v283 2a now checks the route-order behaviour (not read on Jr. T2, read after a click);
+  test_v275 sets the route on phase 1's T1.

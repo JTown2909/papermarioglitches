@@ -8,12 +8,12 @@
  *        (09:48 live: 0, 1, 2, 3, 5) -> the same seed;
  *     c. phase 1's carry with B held through the text puts the T1 Charge lock (669 steps on in both runs) in the window; the ink-input model of
  *        v275-v280 puts 10:08's states past it (775+);
- *     d. the line is told by its own glyphs (SHK.gate): the Koopa statue's "うおおお…ぉっ!" (the false phase 1 start of both runs), the Jr. and
+ *     d. the line is told by its own glyphs (SHK.gate): the Bowser door's "うおおお…ぉっ!" (the false phase 1 start of both runs), the Jr. and
  *        Duplighost lines under the phase 1 template, and the US English clips never start a read; the real lines do.
  *  2. the page (playwright, the build):
- *     a. the route left on Jr. T2 (09:48), the Duplighost line read anyway, the route moved to the Duplighosts' T1 (shakeRouteMove); the lock badge
- *        says READING LINE (orange) while it is read, the route's Duplighost line says so;
- *     b. the statue line, then (1 s later) the real phase 1 line with a picture shown twice: shakeReject for the statue, no false read, one seed;
+ *     a. (v286) the route left on Jr. T2 (09:48): the Duplighost line is not watched there; a click on its route line arms it and it is read; the lock
+ *        badge says READING LINE (orange) while it is read, the route's Duplighost line says so;
+ *     b. the Bowser door's line, then (1 s later) the real phase 1 line with a picture shown twice: shakeReject for the statue, no false read, one seed;
  *        carried with the clip's ink, the T1 Charge's window holds the run's lock eff17da7;
  *     c. Jr.'s line right after a Duplighost read was confirmed (10:08: never watched) is read;
  *     d. the route has the three status lines with the English text.
@@ -61,8 +61,8 @@ for (const k of ['fb1_0948', 'fb1_1008']) {
 }
 // ---- 1d. the line told by its own glyphs
 { const gateOf = (id, X) => { const L = SHK.lineOf(D.lines[id]), N = L.W * L.H; return X.map(x => { const g = un4(x.g4, N), off = SHK.detect(L, g); if (off.score < 0.3) return null; const pr = SHK.presence(L, g, off), np = pr.sc.filter(v => v >= 0.6).length; return np < 3 ? null : SHK.gate(pr, { start: true }); }); };
-  const st = gateOf('fb1', FX.lines.statue_0948.frames), old = st.filter(Boolean).length, starts = st.filter(g => g && g.ok).length;
-  ok(old >= 3 && starts === 0, '1d. the Koopa statue\'s line: ' + old + ' pictures the v275 watcher took for phase 1 (3+ glyphs at 0.6), ' + starts + ' starts now (' + [...new Set(st.filter(Boolean).map(g => g.why))].join('; ') + ')');
+  const st = gateOf('fb1', FX.lines.door_0948.frames), old = st.filter(Boolean).length, starts = st.filter(g => g && g.ok).length;
+  ok(old >= 3 && starts === 0, '1d. the Bowser door\'s line: ' + old + ' pictures the v275 watcher took for phase 1 (3+ glyphs at 0.6), ' + starts + ' starts now (' + [...new Set(st.filter(Boolean).map(g => g.why))].join('; ') + ')');
   const cross = [['fb1', 'jr_0948'], ['fb1', 'jr_1008'], ['jr', 'fb1_0948'], ['dup', 'fb1_1008'], ['jr', 'dup_0948'], ['dup', 'jr_0948']].map(([id, k]) => [id, k, gateOf(id, FX.lines[k].frames).filter(g => g && g.ok).length]);
   ok(cross.every(c => c[2] === 0), '1d. each line under the other templates: ' + cross.map(c => c[1] + ' as ' + c[0] + ' ' + c[2]).join(', ') + ' starts');
   const own = ['fb1_0948', 'fb1_1008', 'jr_0948', 'jr_1008', 'dup_0948', 'dup_1008'].map(k => [k, gateOf(FX.lines[k].line, FX.lines[k].frames.slice(0, 2)).some(g => g && g.ok)]);
@@ -95,21 +95,25 @@ for (const k of ['fb1_0948', 'fb1_1008']) {
     out.st = S.S.st; out.fight = S.S.fight; out.msg = S.S.msg; out.step = T.v106.st ? null : null; out.log = T.v106.SLOG.filter(e => /^shake/.test(e.ev)).map(e => e.ev + ' ' + JSON.stringify(e).slice(0, 260));
     return out; }, [lines, { fb1: D.lines.fb1, jr: D.lines.jr, dup: D.lines.dup }, opt || {}]);
   const L = k => ({ id: FX.lines[k].line, frames: FX.lines[k].frames });
-  // 2a. the route on Jr. T2 (left from the attempt before), the Duplighost line read anyway, the route moved to the Duplighosts' T1
+  // 2a. the route left on Jr. T2 (09:48): v286 watches only the route's current line step, so the Duplighost line is not read there; a click on
+  // its route line puts the route on the Duplighosts' T1 and reads it (the badge READING LINE, the line orange)
   { const pg = await open();
-    const s0 = await pg.evaluate(() => { const T = window.__tot; T.setStep(T.RT().findIndex(x => x.chg === 'jr' && x.jr === 1) + 1); T.v110.rerender(); return { step: T.v106.st && 0, jrT2: T.RT().findIndex(x => x.chg === 'jr' && x.jr === 1) + 1, dupT1: window.__shk.t1('dup') }; });
-    const r = await feed(pg, [L('dup_0948')], { wait: ['carrying', 'carried', 'failed', 'watch'] });
+    const s0 = await pg.evaluate(() => { const T = window.__tot; T.setStep(T.RT().findIndex(x => x.chg === 'jr' && x.jr === 1) + 1); T.v110.rerender(); return { dupT1: window.__shk.t1('dup'), armed: window.__shk.armed() }; });
+    const r0 = await feed(pg, [L('dup_0948')]);
+    ok(s0.armed === null && !r0.log.some(l => l.startsWith('shakeSeen ')), '2a. route on Jr. T2: no line armed (' + s0.armed + '), the Duplighost line not read: ' + (r0.log.filter(l => /^shake(Seen|Reject)/.test(l)).length) + ' shakeSeen / shakeReject');
+    await pg.evaluate(() => { const el = document.querySelector('#route-list .shkrow[data-shk="dup"]'); el.click(); });
+    const r = await feed(pg, [L('dup_0948')], { wait: ['carrying', 'carried', 'failed'] });
     const after = await pg.evaluate(() => { const T = window.__tot; return { step: JSON.parse(T.v111.ev('routeStep')), row: (document.querySelector('#route-list .shkrow[data-shk="dup"]') || {}).className, rowText: (document.querySelector('#route-list .shkrow[data-shk="dup"]') || {}).textContent }; });
-    const seen = r.log.find(l => l.startsWith('shakeSeen ')), mv = r.log.find(l => l.startsWith('shakeRouteMove')), srch = r.log.find(l => l.startsWith('shakeSearch'));
-    ok(seen && /"armed":false/.test(seen) && srch && /"seeds":[12]/.test(srch) && mv && after.step === s0.dupT1, '2a. route on Jr. T2: ' + (seen || 'no shakeSeen').slice(0, 120) + ' | ' + (srch || '').slice(0, 140) + ' | ' + (mv || 'no move').slice(0, 160) + ' -> step ' + after.step + ' (the Duplighosts\' T1 ' + s0.dupT1 + ')');
-    if (!(seen && srch && mv)) console.log('   ' + r.log.join('\n   '));
-    ok(r.badge[0] && r.badge[0].state === 'reading' && /LINE/.test(r.badge[0].text || '') && /shk-(read|ok)/.test(after.row || ''), '2a. badge while read: ' + JSON.stringify(r.badge[0]) + '; the route\'s line: ' + after.row + ' "' + after.rowText + '"');
+    const seen = r.log.find(l => l.startsWith('shakeSeen ')), arm = r.log.find(l => l.startsWith('shakeArm ') && /clicked/.test(l)), srch = r.log.find(l => l.startsWith('shakeSearch'));
+    ok(arm && seen && /"armed":true/.test(seen) && srch && /"seeds":[12]/.test(srch) && after.step === s0.dupT1, '2a. clicked the Duplighost line: ' + (arm || 'no shakeArm').slice(0, 110) + ' | ' + (srch || 'no search').slice(0, 140) + ' -> step ' + after.step + ' (the Duplighosts\' T1 ' + s0.dupT1 + ')');
+    if (!(seen && srch)) console.log('   ' + r.log.join('\n   '));
+    ok(r.badge[0] && r.badge[0].state === 'reading' && /LINE/.test(r.badge[0].text || '') && /shk-(read|ok)/.test(after.row || '') && /shk-cur/.test(after.row || ''), '2a. badge while read: ' + JSON.stringify(r.badge[0]) + '; the route\'s line: ' + after.row + ' "' + after.rowText + '"');
     await pg.close(); }
-  // 2b. the statue then the real phase 1 line (a picture shown twice), the route still on the Hallway
+  // 2b. the Bowser door's line then the real phase 1 line (a picture shown twice), the route on phase 1's T1
   { const pg = await open();
-    await pg.evaluate(() => { const T = window.__tot; T.setStep(window.__shk.t1('fb1') - 1); });
+    await pg.evaluate(() => { const T = window.__tot; T.setStep(window.__shk.t1('fb1')); });
     const real = L('fb1_1008'), F = real.frames; real.frames = [F[0], F[1], Object.assign({}, F[1], { t: F[1].t + 16.7 })].concat(F.slice(2));
-    const r = await feed(pg, [L('statue_0948'), { gap: 30 }, real], { wait: ['carrying', 'failed'] });
+    const r = await feed(pg, [L('door_0948'), { gap: 30 }, real], { wait: ['carrying', 'failed'] });
     const seen = r.log.filter(l => l.startsWith('shakeSeen ')), rej = r.log.filter(l => l.startsWith('shakeReject')), srch = r.log.find(l => l.startsWith('shakeSearch'));
     ok(seen.length === 1 && /"fight":"fb1"/.test(seen[0]) && rej.length >= 1 && srch && /"first":\["f561ad4a"/.test(srch), '2b. statue then the line: ' + rej.length + ' shakeReject (' + (rej[0] || '').slice(0, 150) + '), ' + seen.length + ' shakeSeen, ' + (srch || 'no search').slice(0, 200));
     if (!(seen.length === 1 && srch)) console.log('   ' + r.log.join('\n   '));
@@ -119,14 +123,14 @@ for (const k of ['fb1_0948', 'fb1_1008']) {
       return { st: 'carried', n: S.S.cands.length, win: W ? W.cands.length : 0, inW: !!W && W.cands.includes(x), row: (document.querySelector('#route-list .shkrow[data-shk="fb1"]') || {}).className, badge: window.__tot.lockBadgeState ? null : null }; }, [FX.lines.fb1_1008.inkNum, FX.lines.fb1_1008.truth.charge]);
     ok(w.st === 'carried' && w.inW, '2b. carried: ' + w.n + ' states; the T1 Charge 53 frames after the menu: ' + w.win + ' seeds, the run\'s lock eff17da7 in them: ' + w.inW + ' (' + (w.msg || w.row) + ')');
     await pg.close(); }
-  // 2c. Jr.'s line right after a confirmed Duplighost read (10:08: never watched)
+  // 2c. Jr.'s line right after a confirmed Duplighost read (10:08: never watched), the route on Jr.'s T1
   { const pg = await open();
-    await pg.evaluate(() => { const T = window.__tot, S = window.__shk; T.setStep(S.t1('dup')); S.reset('dup'); Object.assign(S.S, { st: 'confirmed', judged: true, used: true, cands: [{ s: 1, nc: 1, st: 1, M: 1, base: 1 }], readT: performance.now(), carriedT: performance.now() }); S.mark('dup', 'ok', 'confirmed ✓ at T1 (test)'); });
+    await pg.evaluate(() => { const T = window.__tot, S = window.__shk; T.setStep(S.t1('jr')); S.reset('dup'); Object.assign(S.S, { st: 'confirmed', judged: true, used: true, cands: [{ s: 1, nc: 1, st: 1, M: 1, base: 1 }], readT: performance.now(), carriedT: performance.now() }); S.mark('dup', 'ok', 'confirmed ✓ at T1 (test)'); });
     const r = await feed(pg, [L('jr_1008')], { wait: ['carried', 'failed'] });
     const seen = r.log.find(l => l.startsWith('shakeSeen ')), srch = r.log.find(l => l.startsWith('shakeSearch')), cands = r.log.find(l => l.startsWith('shakeCands'));
     ok(seen && /"fight":"jr"/.test(seen) && srch && /"first":\["e4cb5332"/.test(srch) && cands, '2c. after the Duplighosts\' confirm: ' + (seen || 'no shakeSeen').slice(0, 100) + ' | ' + (srch || '').slice(0, 150) + ' | ' + (cands || '').slice(0, 120));
     const rows = await pg.evaluate(() => [...document.querySelectorAll('#route-list .shkrow')].map(e => e.dataset.shk + ':' + e.className.replace('shkrow shk-', '') + ':' + e.textContent));
-    ok(rows.length === 3 && rows.some(x => /^dup:ok:"No!! Ow! Stop it!" — confirmed/.test(x)) && rows.some(x => /^jr:ok:"I found you, Mario!!!!!" — read ✓/.test(x)) && rows.some(x => /^fb1:watch:"Uuuuaaaaahhhhh!!!!!! Yes!!!" — watching/.test(x)), '2d. the route\'s lines: ' + rows.join(' | '));
+    ok(rows.length === 3 && rows.some(x => /^dup:ok:"No!! Ow! Stop it!" — confirmed/.test(x)) && rows.some(x => /^jr:ok:"I found you, Mario!!!!!" — read ✓/.test(x)) && rows.some(x => /^fb1:watch:"Uuuuaaaaahhhhh!!!!!! Yes!!!" — next when the route gets here/.test(x)), '2d. the route\'s lines: ' + rows.join(' | '));
     await pg.close(); }
   ok(!errs.length, '2. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();

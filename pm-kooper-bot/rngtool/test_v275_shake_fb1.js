@@ -59,7 +59,7 @@ const TR = FX.truth, L = SHK.lineOf(D.lines.fb1), N = FX.W * FX.H;
   const feed = async (pg, opt) => pg.evaluate(async ([FX, D, opt]) => {
     const T = window.__tot, S = window.__shk;
     if (opt.nb) { const sb = document.getElementById('s-boots'); sb.value = 'normal'; sb.dispatchEvent(new Event('change')); const fr = document.getElementById('s-fbnbroute'); fr.value = 'goomba'; fr.dispatchEvent(new Event('change')); await new Promise(z => setTimeout(z, 200)); }
-    T.setStep(opt.nb ? T.RT().findIndex(x => x.fbnbP1) - 1 : T.RT().findIndex(x => x.fbp1) - 1); S.reset(null);
+    T.setStep(opt.nb ? T.RT().findIndex(x => x.fbnbP1) : T.RT().findIndex(x => x.fbp1)); S.reset(null);     // (v286: a line is watched on its fight's T1 step only)
     const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d'); x.fillStyle = '#101018'; x.fillRect(0, 0, 1280, 720);
     const paint = (id, X, Y) => { const tc = document.createElement('canvas'); tc.width = id.width; tc.height = id.height; tc.getContext('2d').putImageData(id, 0, 0); const b = S.box(X, Y, id.width, id.height); x.imageSmoothingEnabled = true; x.drawImage(tc, b.x * 1280, b.y * 720, b.w * 1280, b.h * 720); };     // (the renders' placement through the page's raster map: console geometry)
     const b64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0)), [rx, ry, rw, rh] = D.region, P = 16, W = rw + 2 * P, H = rh + 2 * P;

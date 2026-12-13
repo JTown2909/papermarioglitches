@@ -95,6 +95,8 @@ h2 { font-family: var(--display); font-size: 1.05rem; letter-spacing: .06em; tex
 /* v283: the route's shaking-line rows (shake_live.js shkRowHtml): one compact line above the fight, grey / orange / green / red */
 #route-list .shkrow { list-style: none; margin: 8px 0 -4px -1.4em; font-family: var(--body); text-transform: none; letter-spacing: 0; font-size: .74rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; padding-left: 7px; border-left: 3px solid #8a8f98; }
 #route-list .shkrow .shkq { font-style: italic; }
+#route-list .shkrow { cursor: pointer; border-radius: 0 6px 6px 0; } #route-list .shkrow:hover { background: color-mix(in srgb, var(--muted) 12%, transparent); }
+#route-list .shkrow.shk-cur { font-weight: 700; background: color-mix(in srgb, #e8630c 12%, transparent); }     /* v286: the line the route is on (watched) */
 #route-list .shkrow.shk-read { color: #c4570a; border-left-color: #e8630c; }
 #route-list .shkrow.shk-ok { color: #1f7a35; border-left-color: #2e9e4b; }
 #route-list .shkrow.shk-bad { color: #b3261e; border-left-color: #d93a30; }
@@ -2151,7 +2153,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v283';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v286';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2908,7 +2910,8 @@ function userStep(i) { { const z = RT()[i]; if (z && z.backup && !(typeof fb2Bac
 function p1CapPickHtml() { const v = $('s-fbp1cap').value; const row = (val, txt) => '<button type="button" role="radio" data-p1cap="' + val + '" aria-checked="' + (v === val) + '"><span class="ck"></span>' + txt + '</button>';
   return '<li class="p1cap" style="list-style:none; margin:4px 0 0 -1.4em"><div class="bootspick" role="radiogroup" aria-label="Phase 1 T2 Power Bounce cap" style="margin:0" title="Phase 1 T2 Power Bounce cap: a 4 or 5 cap needs 6+ on Phase 2 T7 (then Spiny Flip), a 3 cap needs 7">' +
     row('5', 'Phase 1 bounce: 4 / 5 cap (T7 needs 6+)') + row('34', 'Phase 1 bounce: 3 cap (T7 needs 7)') + '</div></li>'; }
-$('route-list').addEventListener('click', e => { const cp = e.target.closest('[data-p1cap]'); if (cp) { const sel = $('s-fbp1cap'); if (sel.value !== cp.dataset.p1cap) { sel.value = cp.dataset.p1cap; sel.dispatchEvent(new Event('change')); } document.querySelectorAll('[data-p1cap]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.p1cap === sel.value))); return; }
+$('route-list').addEventListener('keydown', e => { const sr = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.shkrow'); if (sr && window.__shk) { e.preventDefault(); window.__shk.arm(sr.dataset.shk); } });
+$('route-list').addEventListener('click', e => { { const sr = e.target.closest('.shkrow'); if (sr && window.__shk) { window.__shk.arm(sr.dataset.shk); return; } }     /* v286: a shaking line's row arms it (shake_live.js shkArm) */ const cp = e.target.closest('[data-p1cap]'); if (cp) { const sel = $('s-fbp1cap'); if (sel.value !== cp.dataset.p1cap) { sel.value = cp.dataset.p1cap; sel.dispatchEvent(new Event('change')); } document.querySelectorAll('[data-p1cap]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.p1cap === sel.value))); return; }
   const fp = e.target.closest('[data-fbnbt]'); if (fp && typeof fbnbPick === 'function' && fbnbPick(fp.dataset.fbnbt)) return;     // v270: a Normal Boots Goombario Final Bowser turn picked
   const li = e.target.closest('[data-i]'); if (li) userStep(+li.dataset.i); });
 $('route-prev').onclick = () => userStep(routeStep - 1); $('route-next').onclick = () => userStep(routeStep + 1); $('route-reset').onclick = () => userStep(0);
