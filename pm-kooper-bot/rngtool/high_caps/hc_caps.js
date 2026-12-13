@@ -94,6 +94,7 @@
   G.hcCapPick = LS('cappick') || null;
   function PD() { const p = P(); return p ? p.hcPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]]; }
   const mmss = s => { s = Math.max(0, Math.round(s)); return s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const pc = x => (x >= 0.995 ? '100%' : Math.round(100 * x) + '%');
   const CSS = '#hc-caps .hc-ct{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}' +
     '#hc-caps .hc-ct th,#hc-caps .hc-ct td{height:24px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;line-height:24px}' +
@@ -102,7 +103,7 @@
     '#hc-caps .hc-ct tbody tr{cursor:pointer}#hc-caps .hc-ct tbody tr:nth-child(even){background:rgba(127,127,127,.08)}' +
     '#hc-caps .hc-ct tbody tr:hover{background:rgba(127,127,127,.2)}' +
     '#hc-caps .hc-ct tr.sel{background:rgba(212,160,23,.28) !important;font-weight:700;box-shadow:inset 3px 0 0 var(--gold,#d4a017)}' +
-    '#hc-caps .hc-ct tr.no td:last-child{font-style:italic;opacity:.75}' +
+    '#hc-caps .hc-ct .hc-kills{color:var(--muted,#888);font-weight:400;font-size:.8em}' +
     '#hc-caps .hc-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;height:24px;white-space:nowrap;overflow:hidden}' +
     '#hc-max-out{height:3.2em;overflow:hidden;line-height:1.6em;margin:0}#hc-max-out .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
   let built = '';     // the skeleton's key: boss, mode, rows (rebuilt only when it changes)
@@ -130,13 +131,17 @@
       const K = +tr.dataset.cap, r = rows.find(x => x.K === K); if (!r) continue;
       const no = K > kill, T = mode === 'max' && MX ? MX.target : null, sel = mode === 'route' ? tgt === K : (pick ? pick === K : !!(T && T.K === K));
       tr.classList.toggle('no', no); tr.classList.toggle('sel', !!sel); tr.removeAttribute('aria-disabled');
-      tr.title = K + '+ bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + ')' + (no ? '. ' + who + ' dies first: ' + (KI && KI.tip ? KI.tip : who + ' dies on bounce ' + kill + ' (Enemy HP left ' + hp + ', first hit ' + dmg0 + ').') + ' Max aims at ' + kill + ' (the kill) instead.' : '');
+      tr.title = K + '+ bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + ')' + (no ? '. In this fight ' + who + ' dies on bounce ' + kill + ' first (the time shown is when the RNG gives the cap): ' + (KI && KI.tip ? KI.tip : '(Enemy HP left ' + hp + ', first hit ' + dmg0 + ').') : '');
       const c = tr.cells, sp = pc(spreadP(r, pd));
-      let nx = mode === 'max' ? '…' : '–';
-      if (no) nx = who + ' dies first'; else if (T && T.K === K) nx = mmss(T.eta) + ' · ' + pc(T.pSK);     // the aimed frame (also once it is inside the lead time)
-      else if (soon) { const x = soon[K]; nx = x ? mmss(x.eta) + ' · ' + pc(x.p) : (MX.done ? 'none in ' + mmss(MX.horizonS || 0) : '…'); }
+      /* v32: always a time - the soonest frame with the cap (time · odds, past the kill too, with a grey "kills" note), else the
+       * expected wait from the Per frame odds (~1 in N frames: N frames at the console's rate); never "dies first", never blank */
+      const exp = '~' + fmtT(1 / Math.max(1e-12, r.p) / (API.FPS || 29.92)), raw = MX && MX.soonRaw ? MX.soonRaw : null;
+      let nx = exp, kn = false;
+      if (T && T.K === K && !no) nx = mmss(T.eta) + ' · ' + pc(T.pSK);     // the aimed frame (also once it is inside the lead time)
+      else if (soon || raw) { const x = (!no && soon && soon[K]) || (raw && raw[K]); if (x) { nx = mmss(x.eta) + ' · ' + pc(x.p); kn = no; } else nx = MX.done ? exp : (mode === 'max' ? '… ' + exp : exp); }
       if (c[3].textContent !== sp) c[3].textContent = sp;
-      if (c[4].textContent !== nx) c[4].textContent = nx;
+      const html = esc(nx) + (kn ? ' <small class="hc-kills" title="' + esc(who + ' dies on bounce ' + kill + ' first') + '">kills</small>' : '');
+      if (c[4].__h !== html) { c[4].innerHTML = html; c[4].__h = html; }
     }
   }
   function click(K) {

@@ -164,7 +164,7 @@
     MX.ranked = Math.max(MX.ranked, n);
     const now = performance.now(), lead = Math.max(1.2, num('lead') || 1) * 1000 + 600;
     const iNow = Math.max(2, Math.ceil(b.frameNow(now + lead)) - (MX.base - 2)), iFrom = MX.skipFrom != null ? Math.max(iNow, MX.skipFrom) : iNow;
-    let caps = c.mode === 'perfect' ? MX.capP : MX.capS;
+    let caps = c.mode === 'perfect' ? MX.capP : MX.capS; const capsRaw = caps;
     /* v31: the in-game kill caps what a frame can give (the scan has no HP limit when Enemy HP left is 0, as in farm mode) */
     const KI = MX.kill = killNow(b.id, b.ctx), kill = KI.kill;
     if (kill < 127) { const cc = new Int8Array(caps.length); for (let i = 0; i < caps.length; i++) cc[i] = Math.min(caps[i], kill); caps = cc; }
@@ -174,7 +174,11 @@
     /* hc16: the soonest frame for every cap (the table's Next column) and its chance with the spread (perfect press in 'perfect') */
     { const sk = {}; let top = 0; for (let i = iFrom; i < n; i++) { const cc = caps[i]; if (cc > top) { for (let K = top + 1; K <= cc; K++) sk[K] = i; top = cc; } }
       MX.soonK = {}; for (const K in sk) { const i = sk[K], d = MX.base - 2 + i; MX.soonK[K] = { d, eta: (b.pressT(d) - now) / 1000, p: pAtLeast(MX.rows, MX.w, i, +K, c.mode === 'perfect' ? [[0, 1]] : pd) }; }
-      MX.done = MX.filled >= MX.H + 3; MX.horizonS = c.min * 60; }
+      MX.done = MX.filled >= MX.H + 3; MX.horizonS = c.min * 60;
+      /* v32 (the runner: the Caps table's Next said "Blooper dies first" from 21+; "the user doesn't care whether Blooper dies"): the
+       * soonest frame for every cap the RNG gives, past the kill too (the table shows its time and odds, with a small "kills" note) */
+      const sr = {}; let tr = 0; for (let i = iFrom; i < n; i++) { const cc = capsRaw[i]; if (cc > tr) { for (let K = tr + 1; K <= cc; K++) sr[K] = i; tr = cc; } }
+      MX.soonRaw = {}; for (const K in sr) { const i = sr[K], d = MX.base - 2 + i; MX.soonRaw[K] = { d, eta: (b.pressT(d) - now) / 1000, p: pAtLeast(MX.rows, MX.w, i, +K, c.mode === 'perfect' ? [[0, 1]] : pd) }; } }
     /* hc16 (12-09 15:34 console): once the beeps are on, the aim stays on that frame until it passes (or a click / Skip / the lock
      * lost): the scan kept going and moved the target to a higher cap minutes away while the beeps for the first one still played,
      * so the strip and the list showed a different frame from the one being beeped */
@@ -266,7 +270,11 @@
        * held for minutes keeps getting plans (15:07 console: 68 s locked with nothing) */
       if (MX.key && MX.done && MX.H && !(MX.target && MX.beeped === MX.target.d)) { const i = b.frameNow(performance.now()) - (MX.base - 2);
         if (i > MX.H / 2) { slog('hcMaxSlide', { from: MX.base, i: Math.round(i), H: MX.H }); MX.key = null; } }
-      MX.b = b; sync(b, c); fill(18); rank(b, c); beepTick(b); show(b, c);
+      MX.b = b; sync(b, c); fill(18); rank(b, c);
+      /* v32 (15:34 / 15:36 console: nothing in the log between the lock and the runner's click - what Max aimed at was not known): each
+       * new aim is logged once, with where it came from (a pick, farm's Target cap, or the highest) */
+      { const T = MX.target; if (T && MX.planLog !== T.d + ':' + T.K) { MX.planLog = T.d + ':' + T.K; slog('hcMaxPlan', { d: T.d, K: T.K, eta: +T.eta.toFixed(1), from: MX.pickFrom || 'highest', pick: G.hcCapPick || null, farm: !!c.farm, done: !!MX.done, short: T.short || null, fallback: !!T.fallback }); } }
+      beepTick(b); show(b, c);
     } catch (e) { slog('hcMaxError', { msg: String(e && e.message || e).slice(0, 160) }); }
   }
   if (typeof document !== 'undefined') setTimeout(function wire() {
