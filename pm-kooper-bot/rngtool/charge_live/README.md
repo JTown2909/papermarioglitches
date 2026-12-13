@@ -8419,3 +8419,28 @@ Follows "After v280: Final Bowser phase 1 drift". `test_v282_fbp1_phase.js` (fix
   of the log), so reading where it is in its 24-frame spin would have given the draw phase (19 mod 24 on the page's clock, i.e. q 6 or 30) and
   ruled out every fit within FB14_TOL; with this change's wider fits it would pick the q 30 fits directly instead of waiting for the 240 shine.
 - Tests: test_v282_fbp1_phase, test_v279_jr_fbp1 (09:34), test_v175, test_v185, test_v185b (11:24), test_v132, test_v280_fb_t4: all ok.
+
+### After v282: 10:08 past the Spiny Flip (investigated, no page change)
+
+Frames on the page's clock; the watch read with k = (video - 263 - lag pictures) / 2 (lag pictures after video 490 and 581), the model's index after
+frame k - 1 against the watch at k. Scratch scripts in `scratchpad/p1c/` (t26-t31.js: a lock state, its Spiny Flip children, scored against the watch).
+
+- **The emulator run with TA 1 does not throw.** Its second A (one frame after the target confirm) is ignored: the energy comes on 157, the
+  spin's sparkles 176-236, but no impact and no Bowser turn before 335 (Lakilester still in state 19). An emulator replay of Bowser's turn needs
+  the throw's A on the aim prompt as in `p1spiny_log.py` (impact ~+60-72), not right after the confirm.
+- **The watch after the energy:** sparkles to ~237, then no extra draw from 238 to 279 (the 235 coin shone: tap 235.6, next coin 283), a burst
+  of ~8-11 draws on 292-297 (Bowser's attack: the model's Claw / Body Slam children have it there, its Fire Breath children do not), coins on
+  283 / 307.
+- **Where the q 30 states still miss.** For the root ph [18, 148] (coin on 67): through 219 the children follow the watch within 1-2 draws, then the
+  watch gains 2-3 draws on 219-229 (around the model's AI, aiF 222-232) that the model lacks, so its 235 coin rolls under 70 (the clip's
+  shone) and every coin after is off. The model also has a bolt on 250 (220 source) and a 6-draw event with the 451 coin (`per[451] = 7`) that the
+  watch does not show (454 -> 463: +2). A scan of every lightning pair (from the lock state on 61, coin 67, Spiny Flip shifts -2..1, impacts
+  58-86, guarded or not) against the watch on 62-460 tops out at 107-108 of 134 samples within 1 draw: ph about [13-15, 73-75] (p130 = p220
+  mod 10), a guarded Body Slam (impact 68) or Claw (shift -2, impact 72 / 76); with the coin on 66 or 68 no better (100). No single
+  lightning / impact / guard choice fits the whole stretch, so a piece of the turn's model is off: candidates are the AI's draw count or frame
+  in battle 2303 after an early throw (the 2-3 draws at 219-229) and the 6-draw event near 451.
+- Next step: an emulator run thrown as the runner (A on the aim prompt; energy on ~156), seed written so its index matches the watch
+  (`scratchpad/p1b/kt.json`: video frame -> index from eff17da7), lightning set near [14, 74] (C in p1coin_probe.py: 2590 + n with
+  n = 26 mod 130 and 66 mod 220, i.e. n = 286, if the phase grows with C - check with the probe's `fit` line), and its per-frame draws from 150 to 470 against the watch; the coin's
+  phase there differs from the console's (it can't be moved with C alone: 2860 = 4 mod 24), so strip the emulator's coin and add the console's
+  (67 + 24k, shine as rolled).
