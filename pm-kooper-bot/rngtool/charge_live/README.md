@@ -8358,3 +8358,30 @@ Log 3e6ac0f8 (v278), clip 09-48-00 with the seed watch. `test_v280_fb_t4.js` (fi
   - T7 backup: 150 at 0.51 (blind 0.08), the press 150.61. `fb2P` at the press: wave 0.52, fire 0.45, recast 0.03, so the wave (Bowser's
     Star Rod wave) is modelled and was his likeliest choice; the plan's 0.51 is over both. He waved and Mario was left at 4 HP, which none
     of the 318 states predicted (`fb2B7OffModel`: the wave's outcome is off the model). Odds, plus a model gap: open.
+
+## After v280: Final Bowser phase 1 drift (console 12-13 10:08, seed watch) - investigated, not fixed, no page change
+
+Log `ChargeTime-v279-2026-12-13_10-16-30` (fbp1 capture = chargeCaptures[6]), clip 10-08-46 (video s = log s - 20.0; the seed watch decoded
+for video 412-472 s). The T1 lock eff17da7 is right; its true state (replay rank 281 of 1644: ph [118, 8], next coin 126, lag 0) follows
+the watch to logic frame ~128, then every phase 1 state the page keeps misses the coin (fbP1AllOut at 939, no plan).
+
+- **What the watch shows (frames on the page's phase 1 clock, frame 0 = Mario's Charge confirm):** from frame 108 to 138 the RNG advances
+  31 steps in 30 frames (one extra draw). The model (true state) has three extra draws there: the 130-period lightning source's bolts on
+  125 and 130 and the coin on 126. Two of them did not happen. Before 108 every modelled bolt (70, 80, 90, 95) and coin (78, 102) is on
+  the watch. The Spiny Flip itself fits: its energy effect (1 + 20 draws) is on the watch at ~156 (confirm 115-117 + 39). After it the
+  watch has one extra draw near 140 and one near 148, which no single shift of the lightning or the coin reproduces exactly: a scan of
+  lightning shifts (0-24 per source), coin shifts (0-24) and the Spiny Flip's shift / impact / guard tops out at 72 of 80 watch samples
+  (best: coin +22, 130-source +6; v280's model 63 of 80). The video has one lag picture (3 VIs) at the Spiny Flip confirm and one at the
+  energy effect; a lag only moves the clock by half a frame and does not explain missing draws.
+- **The emulator does not do this.** `fb2_route/p1coin_probe.py` (battle 2303, `states/boss_2303_p1r_menu.st`, rebuilt by make_states.sh):
+  Charge with A mashed through it as the runner does (MASH=2: Mario's turn ends 82 frames after the confirm, the partner menu on 93, as on
+  the clip's bar), Spiny Flip confirmed 115-125 frames after the Charge. Every run: the coin draws every 24 / 48 frames with no pause, and
+  the lightning fits the two periodic sources (130: 78 / 83 / 113 / 118, 220: 18 / 78 / 88 / 178) with 0 errors over 600 frames. The
+  coin is the status bar's HES_StatusCoin (hs_RandomRestart 100 / 70 every 24 frames); hud elements update every game step
+  (update_hud_elements), so nothing in the menus pauses it.
+- **Open:** what on console skipped the two draws around 125-130 (practice-ROM code? an input the emulator runs lack: the clip's frames show
+  the Spiny Flip's aim prompt from the confirm on, as in the emulator). Next step: an emulator run put on the true state (C = 2590 idle frames before
+  the Charge confirm in p1coin_probe.py puts the lightning on ph [118, 8], write gRandSeed at the confirm) and stepped with the clip's inputs, to
+  see whether the 125 / 130 bolts happen; if they do, the console differs from the emulator there and the page needs a "background
+  skipped" split at the Spiny Flip; if not, the lock's lightning phase is wrong and fbp1Build's phases need widening. Scratch tools:
+  truth11-14.js (replay chargeCaptures[6] through chgReplay and score states against the watch).

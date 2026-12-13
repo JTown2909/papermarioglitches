@@ -60,6 +60,10 @@ S AC=1 PARTNER=1 BRANK=1 BADGES=10c,e4,112,11f BOOTS=0 FP=10 ITEMS=93,95,95,a3 N
 S AC=1 PARTNER=8 BRANK=1 BADGES=10c,e4,112 BOOTS=2 HP=10 FP=15 ITEMS=95 NOFS=1 SUF=_route python3 boss_battle_start_setup.py 2302
 # Hallway Bowser, Normal Boots (v84: Goombario)
 S AC=1 PARTNER=1 BRANK=1 BADGES=10c,e4,112,11f BOOTS=0 FP=10 ITEMS=93,95,95,a3 NOFS=1 SUF=_goomba python3 boss_battle_start_setup.py 2302
+# Final Bowser phase 1, Ultra Boots route (battle 2303; fb2_route/p1g_log.py, p1spiny_log.py: states/boss_2303_p1r_menu.st). Rebuilt
+# 12-13 (the v133 state was never committed): the Ultra Boots Lakilester setup of _peach with STARBEAM=1 (the Star Beam: phase 1 comes before
+# the Peach Beam). DIAGNOSTIC writes as above; the menu state's gRandSeed / lightning phase differ from v133's, which no script depends on.
+S AC=1 PARTNER=8 BRANK=1 BADGES=e4,10c,10d,112 BOOTS=2 HP=10 FP=15 ITEMS=a2,95 NOFS=1 STARBEAM=1 SUF=_p1r python3 boss_battle_start_setup.py 2303
 # Duplighosts (dup_charge README)
 S AC=1 PARTNER=3 BRANK=1 BADGES=10c,e4,112,11f BOOTS=2 FP=10 NOFS=1 SUF=_dchg python3 boss_battle_start_setup.py 2402
 ls -la "$B/states"
