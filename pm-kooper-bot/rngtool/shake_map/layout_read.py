@@ -75,7 +75,7 @@ for j, f in enumerate(range(F0, F1 + 1)):
         iy, ix = np.unravel_index(np.argmax(S), S.shape)
         dy, dx = sub(S[:, ix], iy) - R, sub(S[iy, :], ix) - R; sc.append(round(float(S[iy, ix]), 2))
         if S[iy, ix] < THR: continue
-        raw[k] = (dx - PX * rb[(k, 0)], dy - PX * rb[(k, 1)])       # position of the glyph's bit-0 place against the layout
+        raw[k] = (dx + PX * rb[(k, 0)], dy + PX * rb[(k, 1)])       # the glyph against its bit-0 place in the layout
     if MOVE and raw:
         ox, oy = min(v[0] for v in raw.values()), min(v[1] for v in raw.values())
     else: ox = oy = 0

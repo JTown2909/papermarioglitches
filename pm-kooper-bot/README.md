@@ -5566,8 +5566,9 @@ constants), `carry_log.py` (debug-core logs), `carry_render.py` + `fb1_e2e.py` (
   - `carry_5e.py` (`j5_spec.json`, fitted on 2 runs) simulates the RandInt, so the branch and the menu frame come out of the
     seed: **exact on 20 of 20** (12 seeds / coin phases, 4 with A pressed during his attack, 4 on glide64).
   - The read: with B held page 2 is on screen only while its bubble fades out (renders: 1 blank frame, then ~3 faded
-    frames over a panning battle camera, the start of the line clipped). `layout_read.py MOVE=N` (a common offset per
-    frame) still does not place the glyphs on the 0/1 grid there, so no seed comes out. A read of 005E needs page 2 held
+    frames over a panning battle camera, the start of the line clipped). With `layout_read.py MOVE=60` (a common offset per
+    frame) the first faded frame gives 13 glyphs on the 0/1 grid, but the 52 seeds they allow (glyphs clipped or drawn)
+    are none on the emulator's trajectory, and the next frames are too faint (NCC 0.5), so no seed comes out. A read of 005E needs page 2 held
     for a few frames; that moves the timeline after it, so the template would then be anchored on the page-2 advance.
   - The renders show the battle bubble ~9 frames after the printer state in the log (the opening animation); in kpa_83
     the lag was 1. Not explained.
