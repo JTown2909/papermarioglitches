@@ -21,7 +21,7 @@ CHG_PROF.fbp1 = Object.assign({}, CHG_PROF.fb1, { id: 'fbp1' });
 CHG_PRESS.fbp1 = () => 20000;      // nothing waits on the lock: re-reads for 20 s
 const FBP1_AI = 12;     // v133: Bowser's AI on Lakilester's Do Nothing confirm + 12 (battle 2303; v132's + 13 was phase 2's battle)
 const FBP1_GOAL = 4,     /* v175: 4+ (99 - 2 - 6 - 5 - 4 - 3 - 2 = 77) */ FBP1_MAXS = 6000, FBP1_PLANS = 1500, FBP1_BUDGET = 60, FBP1_GUARD = 0.7, FBP1_PF_MS = 4, FBP1_TICK = 250;
-function fbp1Reset() { Object.assign(FBP1, { t: null, seed: null, outcome: null, score: null, ratio: null, states: null, t0: null, rate: null, lockT: null, pT: null, P: null, plan: null, pbT: null, wGone: 0, doubt: 0, n0: 0, why: null, tickT: 0, pfI: 0, nPlans: 0, ended: false, allOut: false, kept: null, edgeLogged: null, whyLogged: null, lastW: null, spiny: false, pre: null, spinF: null, resplit: false }); }
+function fbp1Reset() { Object.assign(FBP1, { t: null, seed: null, outcome: null, score: null, ratio: null, states: null, t0: null, rate: null, lockT: null, pT: null, P: null, plan: null, pbT: null, wGone: 0, doubt: 0, n0: 0, why: null, tickT: 0, pfI: 0, nPlans: 0, ended: false, allOut: false, kept: null, edgeLogged: null, whyLogged: null, lastW: null, spiny: false, pre: null, spinF: null, resplit: false, trk: null, unt: null, uAll: 0, qaltMade: false, cap: null, prior: 0 }); }
 fbp1Reset();
 function fbp1T1I() { return RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'charge'); }
 const fbp1StepI = k => RT().findIndex(x => x[k]);
@@ -86,8 +86,27 @@ function fbp1Trigger() {
 /* v285 (hotfix): v284's coin spin-phase read is not used by phase 1 (fbp1Build's cphPhaseKeep, fbp1Weigh's cphShineGridLog) unless
  * window.__fbp1Cph is set. On the 10:08 fixture with the menu coin read (8 starts on 19 mod 24) the read split the q 30 fits at once and
  * the doubt fell to 0.002 from frame 500 on with no state of the true lineage left (README "After v284"): a beep there would be planned on
- * wrong states. The read's missed shines still reach the phase 1 taps (addShine); phase 2 and the other pages keep the read. */
-const FBP1_CPH = false, fbp1Cph = () => FBP1_CPH || !!window.__fbp1Cph;
+ * wrong states. The read's missed shines still reach the phase 1 taps (addShine); phase 2 and the other pages keep the read.
+ * v287: on again by default, with the coin-phase alternatives (fbp1QAlts) and the doubt's floor (fbp1Cap). */
+const FBP1_CPH = true, fbp1Cph = () => window.__fbp1Cph != null ? !!window.__fbp1Cph : FBP1_CPH;     // v287: on again (the coin-phase alternatives and fbp1Cap's floor); window.__fbp1Cph = false: off
+/* v287 (README "v287", console 12-13 10:08): the true state was the lock's best fit (ph [18, 88], seed index 167 on 61) with its coin on 67
+ * (q 30), not 78 (q 17): a draw near 30 the fit gave the coin was something else. Each core fit's roots (FBP1.qsrc) are kept, and their coin is
+ * moved onto another phase with the fit's own weight x FBP1_QALT_W (the back walk redone for the new phase): with the coin spin-phase read,
+ * at the lock onto the read's phase (the starts' mean, FBP1_QALT_R); without it, at the first shine after the Spiny Flip onto the shine's
+ * (FBP1_QALT_TAP, fbp1Resplit). They are split over the emulator's impacts only (FBP1_QALT_IMPS: 44 children, so ~900 roots fit FBP1_SPIN_MAX). */
+const FBP1_QALT = true, FBP1_QALT_W = 0.05, FBP1_QALT_SRC = 4000, FBP1_QALT_R = [-0.2, 0.95], FBP1_QALT_TAP = [0, 2.5], FBP1_QALT_IMPS = Array.from({ length: 11 }, (_, i) => 68 + i), FBP1_QALT_IN = 1200, fbp1QAltOn = () => FBP1_QALT && !window.__fbp1NoQAlt;
+const fbp1MeanPhase = P => { const a = P.map(x => x * Math.PI / 12); return ((Math.atan2(a.reduce((s, x) => s + Math.sin(x), 0), a.reduce((s, x) => s + Math.cos(x), 0)) * 12 / Math.PI) % 24 + 24) % 24; };     // the starts' mean place on the coin's 24-frame grid
+function fbp1QAlts(onNc) {     // v287: the core fits' roots (FBP1.qsrc, frame M + 61) with the coin moved to each other phase onNc(nc, l) takes; the same seed, lightning and fit weight
+  const out = [], seen = FBP1.keys || new Set();
+  for (const R of FBP1.qsrc || []) for (let q2 = 0; q2 < 24; q2++) { let nc2 = R.M + 13 + q2; while (nc2 <= R.M + 61) nc2 += 24; if (nc2 === R.nc) continue;
+    let Bq = null;
+    for (const [l, wl] of FB14_LAGS) { if (!onNc(nc2, l)) continue;
+      const key = R.s + ':' + nc2 + ':' + R.c.join('') + ':' + R.ph[0] + ':' + R.ph[1] + ':' + l; if (seen.has(key)) continue; seen.add(key);
+      if (!Bq) { Bq = []; for (const q3 of [q2, q2 + 24]) if (q3 + 13 < 61) for (const B of fbBackShinesAll(R.y0, R.M + 13, R.M + 13 + q3, R.c, R.ph, R.menuF)) if (B.ok) Bq.push(B); }
+      const fw = fb14FadeW(R.ph, l, true), n = Bq.length;
+      Bq.forEach((B, bi) => out.push(fbNew({ s: R.s, nc: nc2, f: R.M + 61, c: R.c, ph: R.ph, l, rg: 0, w: wl * R.w0 * B.w * fw * FBP1_QALT_W / n, from: Math.min(R.menuF, R.M + 13), sh: B.sh.slice().sort((a, b) => a - b), key: key + ':a' + bi, tag: 'p1', qalt: nc2 }))); } }
+  return out.sort((x, y) => y.w - x.w);
+}
 function fbp1Build(res, trigT) {
   const H = res && res.fb1 && res.fb1.hyps; if (!H || !H.hy || !H.hy.length) { FBP1.why = 'no hypotheses from the rays'; return 0; }
   const rate = chgRate(), P = fb2Patterns(), M = 0; FBP1.rate = rate; FBP1.t0 = trigT - 16 * rate;
@@ -97,7 +116,7 @@ function fbp1Build(res, trigT) {
   // with c = 0 lands on the logged seed at M + 61): one aura variant, all zero
   for (const h of H.hy) combos.push([h, { aura: new Uint8Array(20), w: Math.exp((h.sc - H.best) / Math.max(1, FB14_SIG * H.best)) }]);
   combos.sort((x, y) => y[1].w - x[1].w);
-  const paOf = ph => [(((ph[0] - M) % 130) + 130) % 130, (((ph[1] - M) % 220) + 220) % 220], fresh = [], seen = new Set(); let nOk = 0;
+  const src = [], paOf = ph => [(((ph[0] - M) % 130) + 130) % 130, (((ph[1] - M) % 220) + 220) % 220], fresh = [], seen = new Set(); let nOk = 0;
   const core = H.best - FB14_TOL * Math.abs(H.best);     // v282: the fits within phase 2's tolerance; the wider ones (FBP1_FIT_TOL) only wait in FBP1.pre (fbp1Resplit)
   for (const [h, AV] of combos) {
     if (nOk >= FB14_COMBOS) break;
@@ -112,11 +131,17 @@ function fbp1Build(res, trigT) {
         const fw = fb14FadeW(pa, l, true);     // v144: the battle's fade-in
         Bs.forEach((B, bi) => fresh.push(fbNew({ s: E.s >>> 0, nc: E.nc, f: M + 61, c, ph: pa, l, rg: 0, w: wl * AV.w * B.w * (B.ok ? 1 : 1e-3) * fw, from: Math.min(menuF, M + 13), sh: B.sh.slice().sort((a, b) => a - b).concat(E.sh), key: key + (bi ? ':h' + bi : ''), tag: 'p1', wide: h.sc < core || undefined })));
       }
+      if (h.sc >= core) src.push({ s: E.s >>> 0, nc: E.nc, c, ph: pa, y0, w0: AV.w, M, menuF });     // v287: the coin-phase alternatives' roots (fbp1QAlts)
     }
   }
+  FBP1.qsrc = src.slice(0, FBP1_QALT_SRC); FBP1.keys = seen; let nAlt = 0; FBP1.qaltMade = false; FBP1.uAll = 0;
+  FBP1.prior = fresh.reduce((a, S) => a + S.w, 0) + (fbp1QAltOn() ? FBP1.qsrc.reduce((a, R) => a + R.w0 * FBP1_QALT_W * 23, 0) : 0);     // fbp1Cap's model floor
+  if (fbp1Cph() && typeof cphKeepStarts === 'function' && fbp1QAltOn()) { const K = cphKeepStarts(t => fbp1Pic(t) - 4.8, trigT);     // v287: the read's phase: the roots' coin moved onto it, weighed as their fits
+    if (K) { const m = fbp1MeanPhase(K.P), A = fbp1QAlts((nc, l) => { const r = (((m - nc - l) % 24) + 24) % 24; return r <= FBP1_QALT_R[1] || r >= 24 + FBP1_QALT_R[0]; }); nAlt = A.length; for (const S of A) fresh.push(S); FBP1.qaltMade = true; } }
+  if (!FBP1.qaltMade && fbp1QAltOn()) for (const R of FBP1.qsrc) FBP1.uAll += R.w0 * FBP1_QALT_W * 23;     // the alternatives not made yet (fbp1Cap)
   if (fbp1Cph() && typeof cphPhaseKeep === 'function') cphPhaseKeep(fresh, t => fbp1Pic(t) - 4.8, 'fbp1', trigT);     // v284: the menu coin's spin phase picks the q at the lock (shared/coin_phase.js)
-  fresh.sort((x, y) => (x.wide ? 1 : 0) - (y.wide ? 1 : 0) || y.w - x.w); FBP1.states = fresh.slice(0, FBP1_MAXS); FBP1.n0 = fresh.length; FBP1.wGone = 0;
-  slog('fbP1States', { fits: H.hy.length, combos: nOk, states: FBP1.states.length, wide: FBP1.states.filter(S => S.wide).length, of: fresh.length, menuF, fadeD: (D => D == null ? null : +D.toFixed(1))(fb14FadeD(0, true)) });
+  fresh.sort((x, y) => (x.wide ? 1 : 0) - (y.wide ? 1 : 0) || y.w - x.w); FBP1.states = fresh.slice(0, FBP1_MAXS + nAlt); FBP1.n0 = fresh.length; FBP1.wGone = 0;
+  slog('fbP1States', { fits: H.hy.length, combos: nOk, states: FBP1.states.length, wide: FBP1.states.filter(S => S.wide).length, qalt: nAlt, of: fresh.length, menuF, fadeD: (D => D == null ? null : +D.toFixed(1))(fb14FadeD(0, true)) });
   return FBP1.states.length;
 }
 /* Lakilester's Do Nothing confirm (its Strategies screen closing, read at tObs): Bowser's AI on P + 13 in every state, the shifts
@@ -137,22 +162,27 @@ function fbp1Input(tObs) {
  * ~ + 60..72 in the 13:33 clip; FBP1_IMPS), Bowser's AI on the impact + 43 (fb2_route/p1spiny_log.py: 13 emulator runs, every draw replayed
  * through fbStep to Mario's T2 menu, 648 frames exact). The FBP1_SPIN_IN heaviest states split by the confirm's shift and the impact. */
 const FBP1_SPINY = true, FBP1_IMPS = Array.from({ length: 29 }, (_, i) => 58 + i), FBP1_SPIN_SH = [[-2, 0.15], [-1, 0.25], [0, 0.4], [1, 0.2]], FBP1_SPIN_IN = 500, FBP1_SPIN_MAX = 40000, FBP1_HITMASK = [30, 100];     /* v185: 500 (was 150) of the lock states through the split (11-29 11:24: the true one was past the 150th of 388) */
+function fbp1Take(A) {     // v287: the parents to split, in A's order: the FBP1_SPIN_IN first states and the FBP1_QALT_IN first coin-phase alternatives
+  let a = 0, b = 0; const n = FBP1_SPIN_IN; return A.filter(S => S.qalt ? b++ < FBP1_QALT_IN : a++ < n);
+}
 function fbp1SpinSplit(L, F, out) {      // each state of L by the confirm's shift and the impact (the children in L's order); the parents with no child kept under FBP1_SPIN_MAX
-  const wi = 1 / FBP1_IMPS.length, X6 = [359, 359, 359, 359, 359, 359], left = [];
+  const X6 = [359, 359, 359, 359, 359, 359], left = [];
   for (const S of L) { if (out.length >= FBP1_SPIN_MAX) { left.push(S); continue; }
+    const IM = S.qalt ? FBP1_QALT_IMPS : FBP1_IMPS, wi = 1 / IM.length;     // v287: a coin-phase alternative over the emulator's impacts (fb2_route/p1watch_log.py: A on confirm + 44..54, impact A + 24)
     for (const [d, wd] of FBP1_SPIN_SH) { const Fd = F + d - S.l; if (S.f > Fd + 39) continue;
-      for (const imp of FBP1_IMPS) { const T = fbClone(S); T.w = S.w * wd * wi; T.p1m = 1; T.gd = null; T.aiF = Fd + imp + 43;
+      for (const imp of IM) { const T = fbClone(S); T.w = S.w * wd * wi; T.p1m = 1; T.gd = null; T.aiF = Fd + imp + 43;
         fbEv(T, { k: 'spin', f: Fd + 39, end: Fd + 119 }); fbEv(T, { k: 'p1d', f: Fd + imp, m: X6 }); fbEv(T, { k: 'ai', f: Fd + imp + 43, turn: 1 }); out.push(T); } } }
   return left;
 }
 function fbp1SpinyInput(tObs) {
   if (!fbp1On()) return; const c = fbp1Pic(tObs) - VAN.B(), F = Math.round(c), out = [];
   fbp1Advance(F - 3);
-  const A = FBP1.states.filter(S => !S.wide).sort((x, y) => y.w * (y.lw || 1) - x.w * (x.lw || 1)), L = A.slice(0, FBP1_SPIN_IN), Wd = FBP1.states.filter(S => S.wide).sort((x, y) => y.w - x.w);
-  const left = fbp1SpinSplit(L, F, out);
-  { let g = 0; for (let i = L.length; i < A.length; i++) g += A[i].w; for (const S of left) g += S.w; for (let i = FBP1_SPIN_MAX; i < out.length; i++) g += out[i].w; FBP1.wGone = (FBP1.wGone || 0) + g; }     // v279: the states left out keep their prior in the background (fbp1Weigh)
+  const A = FBP1.states.filter(S => !S.wide).sort((x, y) => y.w * (y.lw || 1) - x.w * (x.lw || 1)), L = fbp1Take(A), Wd = FBP1.states.filter(S => S.wide).sort((x, y) => y.w - x.w);
+  const left = fbp1SpinSplit(L, F, out), Lset = new Set(L);
+  { let g = 0; for (const S of A) if (!Lset.has(S)) g += S.w; for (const S of left) g += S.w; for (let i = FBP1_SPIN_MAX; i < out.length; i++) g += out[i].w; FBP1.wGone = (FBP1.wGone || 0) + g; }     // v279: the states left out keep their prior in the background (fbp1Weigh)
   // v282: the states not split are kept (FBP1.pre) for fbp1Resplit: the coin's first shine after the Spiny Flip can pick a phase none of the split ones has
-  FBP1.pre = left.concat(A.slice(L.length), Wd).slice(0, FBP1_PRE_MAX); FBP1.spinF = F; FBP1.resplit = false;
+  FBP1.pre = left.concat(A.filter(S => !Lset.has(S)), Wd).slice(0, FBP1_PRE_MAX); FBP1.spinF = F; FBP1.resplit = false;
+  FBP1.trk = []; FBP1.unt = new Map(); { const Ls = new Set(left); for (const S of L) { if (Ls.has(S)) fbp1Unt(S); else FBP1.trk.push([S.nc, S.l, S.w]); } } for (const S of A) if (!Lset.has(S)) fbp1Unt(S); for (const S of Wd) fbp1Unt(S);     // v287: fbp1Cap's books
   FBP1.states = out.slice(0, FBP1_SPIN_MAX); FBP1.P = F; FBP1.spiny = true;
   slog('fbP1Spiny', { F, c: +c.toFixed(2), from: L.length - left.length, states: FBP1.states.length, kept: FBP1.pre.length, imps: [FBP1_IMPS[0], FBP1_IMPS[FBP1_IMPS.length - 1]] });
 }
@@ -170,10 +200,14 @@ function fbp1Resplit(h) {
   const Ts = FBP1V.taps.map(t => fbp1Pic(t) - 4.8).filter(x => x > FBP1.P && x < h - 4); if (!Ts.length) return 0;
   FBP1.resplit = true; let m = 0; for (const S of FBP1.states) if (fbp1OnTaps(S, Ts) && ++m >= FBP1_RESPLIT_MIN) break;
   if (m >= FBP1_RESPLIT_MIN) { FBP1.pre = null; return 0; }
-  const L = FBP1.pre.filter(S => fbp1OnTaps(S, Ts)).sort((x, y) => y.w - x.w).slice(0, FBP1_SPIN_IN), out = []; FBP1.pre = null; if (!L.length) { slog('fbP1Resplit', { taps: Ts.map(x => +x.toFixed(1)), on: m, from: 0 }); return 0; }
-  const left = fbp1SpinSplit(L, FBP1.spinF, out); let g = 0; for (const S of L) if (!S.wide) g += S.w; for (const S of left) if (!S.wide) g -= S.w; FBP1.wGone = Math.max(0, (FBP1.wGone || 0) - g);
+  // v287: with them the core roots' coin moved onto the shine's phase (fbp1QAlts; the read's phase was tried at the lock)
+  const A = fbp1QAltOn() ? fbp1QAlts((nc, l) => Ts.every(x => { const r = (((x - nc - l) % 24) + 24) % 24; return r <= FBP1_QALT_TAP[1] || r >= 24 + FBP1_QALT_TAP[0]; })) : [], C = FBP1.pre.filter(S => fbp1OnTaps(S, Ts)).concat(A).sort((x, y) => y.w - x.w), L = fbp1Take(C), out = []; FBP1.pre = null;
+  { const inL = new Set(L); for (const S of C) if (S.qalt && !inL.has(S)) FBP1.wGone = (FBP1.wGone || 0) + S.w; }
+  if (!L.length) { slog('fbP1Resplit', { taps: Ts.map(x => +x.toFixed(1)), on: m, from: 0 }); return 0; }
+  const left = fbp1SpinSplit(L, FBP1.spinF, out); let g = 0; for (const S of L) if (!S.wide && !S.qalt) g += S.w; for (const S of left) if (!S.wide && !S.qalt) g -= S.w; for (const S of left) if (S.qalt) FBP1.wGone = (FBP1.wGone || 0) + S.w; FBP1.wGone = Math.max(0, (FBP1.wGone || 0) - g);
+  FBP1.qaltMade = FBP1.qaltMade || A.length > 0; { const Ls = new Set(left), Lin = new Set(L); for (const S of C) { if (Lin.has(S) && !Ls.has(S)) { FBP1.unt.delete(S.key); FBP1.trk.push([S.nc, S.l, S.w]); } else fbp1Unt(S); } }
   for (const T of out) FBP1.states.push(T);
-  slog('fbP1Resplit', { taps: Ts.map(x => +x.toFixed(1)), on: m, from: L.length - left.length, states: out.length, n: FBP1.states.length });
+  slog('fbP1Resplit', { taps: Ts.map(x => +x.toFixed(1)), on: m, qalt: A.length, from: L.length - left.length, states: out.length, n: FBP1.states.length });
   return out.length;
 }
 /* a state past Bowser's AI splits into guarded (FBP1_GUARD) and not: v133, every attack draws differently with the guard (battle 2303) */
@@ -191,6 +225,26 @@ function fbp1Advance(h, budget) {
   FBP1.pfI = i; if (add.length) for (const T of add) { if (T.f < h - T.l) fbRun(T, h - T.l); L.push(T); }
   return done;
 }
+/* v287 (README "v287"): the doubt's floor from the states the Spiny Flip split could not take. After the split the shines are matched by
+ * chance by many lineages (10:08: ~120 lineages fit all six shines at 939, the true one among them), so a fit does not say the true state was
+ * split: the states left out (unsplit lock states, coin-phase alternatives past the room, alternatives not made) on the shines' phase would fit
+ * as often as the split ones. Floor = U / (U + T) x E / (E + 1): U, T the prior of the left-out and split states on the taps' phase (T with
+ * the pruned ones), E the lineages fitting beyond one (the effective count of distinct roots kept). One lineage left: no floor. */
+const FBP1_MODEL_EPS = 0.01;
+function fbp1Unt(S) { if (FBP1.unt) FBP1.unt.set(S.key, [S.nc, S.l, S.w]); }
+function fbp1Cap(keep, h) {
+  if (!FBP1.spiny || !FBP1.trk || window.__fbp1NoCap) return 0;
+  const Ts = FBP1V.taps.map(t => fbp1Pic(t) - 4.8).filter(x => x > FBP1.P && x < h - 4), on = (nc, l) => !Ts.length || fbp1OnTaps({ nc, l }, Ts);
+  let T = 0, U = FBP1.qaltMade ? 0 : FBP1.uAll * (Ts.length ? (FBP1_QALT_TAP[1] - FBP1_QALT_TAP[0] + 1) / 24 : 1);
+  for (const [nc, l, w] of FBP1.trk) if (on(nc, l)) T += w; for (const [nc, l, w] of FBP1.unt.values()) if (on(nc, l)) U += w;
+  const m = new Map(); for (const S of keep) m.set(S.key, (m.get(S.key) || 0) + S.w * S.lw); let a = 0, b = 0; for (const v of m.values()) { a += v; b += v * v; }
+  const E = b > 0 ? Math.max(0, a * a / b - 1) : 0, cap1 = U + T > 0 ? U / (U + T) * E / (E + 1) : 0;
+  // the model floor: the share of the lock's prior still on the taps' (and the read's) phase; when the evidence leaves only a corner of
+  // it (10:08 with the read and no alternatives: the q 30 wide fits, 1e-5 of the prior, fit while the true kind was not modelled), the
+  // chance that the page's model lacks the true state (FBP1_MODEL_EPS) outweighs it
+  const r = FBP1.prior > 0 ? (U + T) / FBP1.prior : 1, cap = FBP1_MODEL_EPS / (FBP1_MODEL_EPS + r);
+  FBP1.cap = { U: +U.toExponential(2), T: +T.toExponential(2), E: +E.toFixed(1), left: +cap1.toFixed(3), r: +r.toExponential(2), cap: +cap.toFixed(3) }; return cap;
+}
 /* the states' weights from the coin since their lock (fb14Weigh without the attack / bolt evidence) */
 function fbp1Weigh(h) {
   const V = FBP1V, vis = V.vis.concat(V.visFrom != null ? [[V.visFrom, null]] : []).map(([a, b]) => [fbp1Pic(a) + 30, Math.min(b == null ? h - 4 : fbp1Pic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
@@ -207,7 +261,7 @@ function fbp1Weigh(h) {
   const keep = out.filter(S => S.w * S.lw >= mx * ZW_CUT), sum = keep.reduce((a, S) => a + S.w * S.lw, 0);
   let nVis = 0; for (const [a, b] of vis) nVis += Math.max(0, b - Math.max(a, 0));
   const bg = tot0 * ZW_BG0 * Math.exp(-ZW_RHO * nVis);
-  return { list: keep, doubt: keep.length ? bg / (bg + sum) : 1, n: FBP1.states.length };
+  const d0 = keep.length ? bg / (bg + sum) : 1; return { list: keep, doubt: keep.length ? Math.max(d0, fbp1Cap(keep, h)) : 1, d0, n: FBP1.states.length };
 }
 const fbp1Horizon = now => Math.floor(fbp1Pic(now - num('vlag')) - 10);
 /* the pictures: the bar's stretches, the states stepped toward the horizon, the plan kept current on the Power Bounce step */

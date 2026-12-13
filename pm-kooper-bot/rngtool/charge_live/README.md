@@ -8636,3 +8636,37 @@ Console 12-13 11:30 on v283 (log 33bb613f, clip 11-30-01.mkv, no seed watch on s
 - **Tests:** test_v286 (the read, the old and new carry bounds, 10:08 unchanged, the two rejected lines, the page carry and window, the rows,
   Jr.'s line not read on the Duplighosts' T1). test_v283 2a now checks the route-order behaviour (not read on Jr. T2, read after a click);
   test_v275 sets the route on phase 1's T1.
+
+## v287: Final Bowser phase 1 - the lock's coin moved onto the read's / shine's phase (10:08 plans), a floor on the doubt; the coin read back on
+
+Follows "After v284" and "v285". `test_v287_fbp1_qalt.js` (fixture `console_1213_1008_fbp1.json.gz`); scratch harness `scratchpad/p1e/a1.js` (the
+v282 test flow with the true lineage tracked and a simplified plan: the frame in h + 30 .. h + 180 most of the 300 heaviest states give 4+ on,
+checked on the true state built from the lock's [18, 88] root with the coin on 67, confirm 114, impact 185, guarded).
+
+- **Coin-phase alternatives (`fbp1QAlts`).** fbp1Build keeps every core fit's roots (`FBP1.qsrc`, up to `FBP1_QALT_SRC` 4000: seed, lightning,
+  fit weight at frame 61) and makes copies with the coin moved to another phase (same seed and lightning; the back walk redone for the new
+  phase; weight = the fit's x `FBP1_QALT_W` 0.05, so not the parent's: [18, 88]'s own q 17 back walk failed, x 1e-3, which is why it ranked
+  536th). With the coin spin-phase read: at the lock, onto the read's phase (the starts' circular mean, `FBP1_QALT_R` -0.2 .. +0.95 frames:
+  one phase per root and lag), weighed with the rest before cphPhaseKeep. Without it: at the first shine after the Spiny Flip (fbp1Resplit),
+  onto the shine's phase (`FBP1_QALT_TAP` 0 .. 2.5 frames before the tap). Alternatives are split over the emulator's impacts only
+  (`FBP1_QALT_IMPS` 68-78: A on confirm + 44..54, impact A + 24, fb2_route/p1watch_log.py), 44 children each, so ~900 roots fit
+  `FBP1_SPIN_MAX` (core states keep 58-86); `fbp1Take` takes up to `FBP1_SPIN_IN` core parents and `FBP1_QALT_IN` (1200) alternatives in weight
+  order. On 10:08 the true root's alternative ranks 363rd (read) / 727th (shine) of the alternatives; it is split in both.
+- **The doubt's floor (`fbp1Cap`).** After the split ~100-130 lineages still fit all six 10:08 shines at 939 (the true one among them, tied at
+  the top; the near ones are lightning [21, 91], [22, 92], [24, 94] with similar impacts), so a fit does not prove the page has the true kind of
+  state. Floor = eps / (eps + r), `FBP1_MODEL_EPS` 0.01, r = the lock's prior (all states + every alternative not made, x 23 phases) still on the
+  taps' phase (and the read's: off-grid states keep the read's x1e-6). When the evidence leaves only a corner of the prior (v284's risk:
+  the read with no alternatives leaves the q 30 wide fits, r 3e-5) the doubt stays at 0.997 / 0.994. Logged as `FBP1.cap` {U, T: prior of the
+  left-out / split states on the phase, E: lineages kept beyond one, left: U / (U + T) x E / (E + 1), r, cap}. The "left" bound was tried as the
+  floor itself and dropped: it blocked 13:33 (test_v175: 0.74, U 408 / T 137) and v185's plans, which were right - the states left out are
+  the same kind as the split ones and plan alike.
+- **The coin read is on for phase 1 again** (`FBP1_CPH` true; `window.__fbp1Cph = false` turns it off).
+- **10:08** (doubt at 300 / 500 / 700 / 939; true lineage's rank at 939; plan): no read 0.132 throughout, rank 4 (share 0.040, top 0.041), the
+  plan frame 982 at e5 1.00 gives 4+ on the true state; with the read 0.234, rank 4, the same. Without the alternatives (`window.__fbp1NoQAlt`):
+  no true state kept, doubt 0.994 (no read) / 0.997 (read), where v284 / v285 had 0.002 / 0.89. The plan frames picked from wrong sets also gave
+  4+ on the true state here (near lineages agree on the consensus frames), but the floor does not rely on it.
+- Not checked: CPU on the runner's machine. The no-read resplit now adds 40040 states (v282: 23896), 120373 states at 300 (v282: 82212);
+  live 10:08 on v279 kept up with 76815.
+- Tests on v287: test_v279_jr_fbp1 (09:34), test_v280_fb_t4 (09:48), test_v185b (11:24), test_v175, test_v185, test_v132, test_v282_fbp1_phase
+  (its check 3 now expects the doubt under FBP1_GIVEUP by 939), test_v284_coin_phase (C's off case now sets `__fbp1Cph = false`),
+  test_v287_fbp1_qalt: all ok.

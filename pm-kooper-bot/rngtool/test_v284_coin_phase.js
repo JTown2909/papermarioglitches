@@ -130,11 +130,11 @@ async function partC() {
     CPH.ev = []; ${g === 'none' ? '' : `for (let k = ${g === 'one' ? 1 : 8}; k >= 1; k--) { const f = ${g === 'one' ? 19 : g} - 24 * k; CPH.ev.push({ t: t0 + (f + 4.8) * rate, b: 0, draw: true, shine: false, c: 0.95 }); }`}
     fbp1Build(res, trigT); const L = FBP1.states, srt = L.slice().sort((x, y) => y.w - x.w), top = srt[0], o = { tops: srt.slice(0, 4).map(S => [+((((S.nc + S.l) % 24) + 24) % 24).toFixed(2), S.w.toExponential(2), !!S.wide]), n: L.length, core: L.filter(S => !S.wide && on(S)).length, wide: L.filter(S => S.wide && on(S)).length, top: !!top && on(top) };
     fbp1SpinyInput(t0 + 440 * rate); o.spun = FBP1.states.filter(on).length; CPH.ev = []; return JSON.stringify(o); })()`).then(JSON.parse);
-  const a = await run('none'), c = await run(19), w = await run('one'), d = await run(19, false);     // v285: phase 1 uses the read only with window.__fbp1Cph
+  const a = await run('none'), c = await run(19), w = await run('one'), d = await run(19, false);     // v287: phase 1 uses the read by default again (v285: only with window.__fbp1Cph)
   console.log('     no phase ' + JSON.stringify(a) + ' / phase 19 ' + JSON.stringify(c) + ' / one start ' + JSON.stringify(w));
   ok(c.core > 10 * Math.max(1, a.core) && c.top && !a.top && c.spun > 0 && a.spun === 0, 'C. phase 19: ' + c.core + ' kept states on the coin\'s grid (' + a.core + ' without the phase), the heaviest on it (off it without), ' + c.spun + ' split at the Spiny Flip at once (' + a.spun + ' without: they waited for a shine)');
   ok(w.n === a.n && w.core === a.core && w.spun === a.spun, 'C. a single spin start read changes nothing');
-  ok(d.n === a.n && d.core === a.core && d.spun === a.spun, 'C. v285: by default (no window.__fbp1Cph) phase 1 ignores the read: ' + d.core + ' kept on the grid, ' + d.spun + ' split at once');
+  ok(d.n === a.n && d.core === a.core && d.spun === a.spun, 'C. v285 / v287: with window.__fbp1Cph = false phase 1 ignores the read: ' + d.core + ' kept on the grid, ' + d.spun + ' split at once');
   ok(!errs.length, 'C. no page errors ' + errs.slice(0, 2).join(' | ')); await b.close();
 }
 (async () => {
