@@ -81,7 +81,7 @@ const FX = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc27_console_121
     if (w === 1280 && scheme === 'dark') await p2.screenshot({ path: path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'hc27_1280_dark.png') });
     await c2.close(); }
   const ver = await pg.evaluate(() => document.getElementById('ver').textContent);
-  ok(ver === 'v27', 'header ' + ver); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  ok(/^v2[7-9]/.test(ver), 'header ' + ver); ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + (e && e.stack || e)); fails++; done(); });
 function done() { console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0); }

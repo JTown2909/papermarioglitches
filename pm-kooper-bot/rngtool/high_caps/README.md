@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v27'`; v26 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v28'`; v27 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1385,3 +1385,35 @@ Blooper mode "Fastest kill" / "Farm a high cap"). The narrow layout is unchanged
 Tests: `test_high_caps_hc27.js` (the console rows' world and its predictions, rollSkip, the log's hides, Max 1 min ahead in farm, the
 press offset, the layout at 1280x720 / 1440x900 light and dark). Not verified on console: a farm run end to end (release on the beep,
 the battle lock, the Max beep for the planned frame).
+
+## v28 (12-13 09:40 console, the second farm run: held 52 s, released with no plan and no beep)
+
+Log `HighCaps-v27-blooper-2026-12-13_09-42-36` (`fixtures/hc28_console_1213b.json`). Two short holds first (released before the world
+was known: fine). The third: seed 990da62d, the world ready on row 323 with 3 drips (v27's fix working), the roll started with
+**target 0 and Hold up to 20 s** (the old defaults), held to row 1897 and released with `planned null` - no `blMsgPlan` at all.
+
+**Why:** the page was in a **background tab** (`pageVisibility hidden` 98.0 s - 121.1 s, the whole time the scan had to run), where the
+browser runs timers about once a second. The scan ran only from `setTimeout` slices, so it fell behind; the 20 s limit (row ~598,
+counted from the message's first picture) passed before it was scanned to, and once the limit had passed nothing was offered.
+
+**Fixes:**
+- **The scan also runs from the capture frames** (3 ms on every tracked row, besides the timer slices), so it keeps up in a
+  background tab (the capture keeps running there). In the test the frames are fed with no event-loop turn at all: the 20 s limit's
+  best (20+) is planned on row 356, before the limit.
+- **After the hold limit passes the page keeps offering the best ahead**, a 30 s window at a time from the soonest reachable release
+  (the target's earliest release in it, or its best once scanned): "Hold limit (20 s) passed — best ahead 22 at release in 15.8 s",
+  then "Hold limit (20 s) passed — Hold… release (A) in 14.1 s for 22+ (the best in the next 30 s)" (`blMsgOver`, `blMsgPlan` with
+  `over`). Never nothing.
+- **New defaults: Hold up to 120 s, Target cap 21** (21+ is 1 in 13k frames: ~23 s of hold for one, median). A saved config still on
+  the old defaults (20 s, no target) moves to them once (`blMsgCfg why 'v28 defaults'`); one saved after v28, or with its own limit,
+  stays.
+
+**The carry in battle:** the carried state (span 4, world known) was not confirmed because the runner acted first - Goombario's
+Headbonk (Z first) 3 s after the battle start, one shine in - and a Super Charge; an action draws an unknown number of values, so the
+carry is dropped and the Blooper read starts over (the Charge read then locked 8717972d, the coin taps the T2 state). The message line
+and the farm guidance now say: stay on Mario's menu for 2-3 shines and **do nothing else first**.
+**First hit 6:** right - the video's first hit is 6 (6, 5, 4, 3, ...): Ultra Boots 3 + Super Charge 3; 3 after the bounce. Note the hold
+plan counts the caps with the first hit at the time of the hold (no charge): a Charge before the bounce changes every cap (and draws).
+
+Tests: `test_high_caps_hc28.js` (the log; the hold with starved timers: the plan before the limit and the best ahead after it, every
+50 rows; the defaults and the one-time move). `test_high_caps_hc22.js` and `hc25` set their own limits.

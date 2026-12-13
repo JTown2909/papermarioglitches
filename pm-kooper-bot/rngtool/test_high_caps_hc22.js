@@ -113,7 +113,7 @@ function render(bits, drawn) {     // the region at 3 samples a game px: the tem
   // (or row 420 without one), phase 0, the text mashed; frames: rendered pictures through __hcPage.sample
   const W0 = { s: 0x2468ace1, cn: 7, drips: [30, 95, 160, 222] }, rate = 1000 / 29.92;
   const { chromium } = require('playwright'), br = await chromium.launch(), pg = await br.newPage(), errs = []; pg.on('pageerror', e => errs.push(String(e)));
-  await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('hc-blplan-cfg', JSON.stringify({ on: false })); } catch (e) {} }); /* v24: the Blooper plan (on by default) does not hold; this test is v22's hold planner */ await pg.goto('file://' + page); await pg.waitForTimeout(2500);
+  await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('hc-blplan-cfg', JSON.stringify({ on: false })); localStorage.setItem('hc-blmsg-cfg', JSON.stringify({ on: true, hold: 20, win: 10, target: 0, m28: true }));     /* v28: v22's 20 s limit, no target */ } catch (e) {} }); /* v24: the Blooper plan (on by default) does not hold; this test is v22's hold planner */ await pg.goto('file://' + page); await pg.waitForTimeout(2500);
   await pg.selectOption('#hc-boss', 'blooper'); await pg.waitForTimeout(300);
   await pg.evaluate(() => { window.__hcPage.onTarget = () => false; window.__hcPage.consoleRate = () => 1000 / 29.92; });
   const tmplB64 = fs.readFileSync(path.join(HC, 'bl_msg_tmpl.b64'), 'utf8').trim();

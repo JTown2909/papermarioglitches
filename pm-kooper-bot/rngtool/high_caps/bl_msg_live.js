@@ -22,7 +22,7 @@
   const TMPL = (() => { try { const b = typeof atob === 'function' ? atob(G.BLMSG_TMPL || '') : Buffer.from(G.BLMSG_TMPL || '', 'base64').toString('binary'); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.length === BM.RG.gw * BM.RG.gh ? a : null; } catch (e) { return null; } })();
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(G.localStorage.getItem('hc-blmsg-' + k) || 'null'); G.localStorage.setItem('hc-blmsg-' + k, JSON.stringify(v)); } catch (e) { return null; } };
   const X = G.BLMSGX = { on: true, st: 'off', msg: '', last: null, ref: null, roff: null, seenAt: null, fr: [], tries: new Set(), searching: false, workers: [],
-    lock: null, world: null, plan: null, scan: null, roll: null, release: null, holdS: 20, winS: 10, target: 0 };
+    lock: null, world: null, plan: null, scan: null, roll: null, release: null, holdS: 120, winS: 10, target: 21 };
   function boss() { const h = HC(); return h ? h.hcBoss() : ''; }
   function reset(why) { stopWorkers(); Object.assign(X, { st: 'off', msg: why || '', last: null, ref: null, roff: null, seenAt: null, fr: [], tries: new Set(), searching: false, lock: null, world: null, plan: null, scan: null, roll: null, best: null, rollMore: false, release: null }); }
 
@@ -217,7 +217,7 @@
    * from the message's first picture; 0 = no limit: 120 s ahead of now). The pick, every tracked row: the earliest release whose cap
    * reaches the Target cap on all 3 load phases; none before the limit -> the best found (once scanned to the limit). The world is
    * checked every row (the roll's own walk must give the tracked row's seed; else it is rebuilt). */
-  const LEAD_FARM_S = 9, LEAD_S = 3, AHEAD_S = 120, SLICE_MS = 10, SLICE_GAP = 15;
+  const LEAD_FARM_S = 9, LEAD_S = 3, AHEAD_S = 120, SLICE_MS = 10, SLICE_GAP = 15, INLINE_MS = 3, OVER_S = 30;
   const farm = () => !!(G.BLPLAN && typeof G.BLPLAN.farm === 'function' && G.BLPLAN.farm());
   const lastRow = () => X.lock.rows[X.lock.rows.length - 1];
   function limS() { return X.holdS > 0 ? X.holdS : (X.target > 0 ? Infinity : 600); }
@@ -239,33 +239,46 @@
       Object.assign(R, { walk: { row: now, s: last.s, cn: w.cn, drips: w.dr.slice() }, made: now, cpu: 0, t0: performance.now() });
       slog('blMsgRoll', { row: now, a0: R.a0, lead: leadB, W: W2, farm: farm(), target: X.target, holdS: X.holdS }); }
     pick(t);
+    /* v28 (12-13 09:40 console: the tab was in the background while the message was held, its timers ran ~once a second, the scan fell
+     * behind the 20 s limit and no plan ever came): a few ms of scan on every tracked row too, so it keeps up without timers */
+    if (X.rollMore) { scanStep(INLINE_MS); if (X.roll === R) pick(t); }
     if (!X.scan && X.rollMore) { X.scan = R; setTimeout(slice, 0); }
   }
   function pick(t) {
     const R = X.roll; if (!R || !X.lock) return; const now = lastRow().row, rate = RATE(), c = rowClock();
-    const lo = now + Math.round(4800 / rate), lim = limRow(c), hz = isFinite(lim) ? lim : now + Math.round(AHEAD_S * 1000 / rate), T = X.target || 0;
+    const lo = now + Math.round(4800 / rate), limRaw = limRow(c), T = X.target || 0;
+    /* v28: the hold limit passed with no plan (or its plan passed): keep offering the best ahead, a window of 30 s at a time from the
+     * soonest reachable release (the target's earliest release in it, or its best once scanned) - never nothing */
+    const over = isFinite(limRaw) && limRaw < lo;
+    if (!over) X.overFrom = null; else if (X.overFrom == null || X.overFrom + Math.round(OVER_S * 1000 / rate) < lo + 30 || (X.plan && X.plan.none)) { X.overFrom = lo; if (X.plan && X.plan.none) X.plan = null; slog('blMsgOver', { row: now, from: lo, limS: limS() }); }
+    const lim = over ? X.overFrom + Math.round(OVER_S * 1000 / rate) : limRaw, hz = isFinite(lim) ? lim : now + Math.round(AHEAD_S * 1000 / rate);
+    X.over = over;
     BM.rollPrune(R, now - 60);
     const pk = BM.rollPick(R, lo, lim, T), done = R.at > lim;
     X.best = pk.best; X.rollHit = !!pk.hit; X.rollHz = hz; X.rollLim = lim; X.rollMore = !pk.hit && R.at <= hz;
     const Pl = X.plan;
     if (Pl && !Pl.none && !Pl.stale && Pl.A > now - 30) { beep(t); return; }     // (a passed release: no new plan for 1 s - the closing box comes)
     const ch = pk.hit || (done ? pk.best : null);
-    if (ch && ch.K > 2) { X.plan = { A: ch.A, K: ch.K, d: ch.d, hi: ch.hi, made: now, from: R.made, target: T, hit: !!pk.hit };
-      slog('blMsgPlan', { A: ch.A, K: ch.K, hi: ch.hi, rowNow: now, target: T, hit: !!pk.hit, holdS: +((ch.A - now) * rate / 1000).toFixed(1), scanned: R.n, cpuMs: Math.round(R.cpu) });
+    if (ch && ch.K > 2) { X.plan = { A: ch.A, K: ch.K, d: ch.d, hi: ch.hi, made: now, from: R.made, target: T, hit: !!pk.hit, over };
+      slog('blMsgPlan', { A: ch.A, K: ch.K, hi: ch.hi, rowNow: now, target: T, hit: !!pk.hit, over, holdS: +((ch.A - now) * rate / 1000).toFixed(1), scanned: R.n, cpuMs: Math.round(R.cpu) });
       show(); beep(performance.now()); }
     else X.plan = done ? { none: true, made: now } : null;
   }
   function slice() { try { slice1(); } catch (e) { X.scan = null; slog('blMsgError', { where: 'slice', msg: String(e && e.message || e).slice(0, 160) }); } }
   function slice1() {
     const R = X.roll; if (!R || X.st !== 'locked') { X.scan = null; return; }
-    const t1 = performance.now(), h = HC(), dmg0 = h ? h.hcDmg0() : 1, dm = !!G.hcxDM, T = X.target || 0, lo = lastRow().row + Math.round(4800 / RATE());
-    const bounces = (s, nc) => G.blBounces(s, 0, { coinNext: nc, dm, dmg0, kmax: 60 });
-    if (R.at < lo) { const n = BM.rollSkip(R, lo); if (n > 30) slog('blMsgRollSkip', { rows: n, at: R.at }); }     // v27: behind the hold: skip what is out of reach
-    while (R.at <= X.rollHz && performance.now() - t1 < SLICE_MS) { const out = BM.rollStep(R, 2, bounces); if (T > 0 && out.some(o => o.K >= T && o.A >= lo)) break; }
-    { const dt = performance.now() - t1; R.cpu += dt; R.maxSlice = Math.max(R.maxSlice || 0, dt); }
+    scanStep(SLICE_MS);
     if (X.roll !== R) { X.scan = null; return; }
     pick(performance.now()); show();
     if (X.rollMore) setTimeout(slice, SLICE_GAP); else X.scan = null;
+  }
+  function scanStep(budget) {
+    const R = X.roll; if (!R || X.st !== 'locked') return;
+    const t1 = performance.now(), h = HC(), dmg0 = h ? h.hcDmg0() : 1, dm = !!G.hcxDM, T = X.target || 0, lo = lastRow().row + Math.round(4800 / RATE());
+    const bounces = (s, nc) => G.blBounces(s, 0, { coinNext: nc, dm, dmg0, kmax: 60 });
+    if (R.at < lo) { const n = BM.rollSkip(R, lo); if (n > 30) slog('blMsgRollSkip', { rows: n, at: R.at }); }     // v27: behind the hold: skip what is out of reach
+    while (R.at <= X.rollHz && performance.now() - t1 < budget) { const out = BM.rollStep(R, 2, bounces); if (T > 0 && out.some(o => o.K >= T && o.A >= lo)) break; }
+    { const dt = performance.now() - t1; R.cpu += dt; R.maxSlice = Math.max(R.maxSlice || 0, dt); }
   }
   /* the live line while holding: the plan, or the best so far, and the odds of the target */
   function holdLine() {
@@ -275,7 +288,9 @@
     const sIn = A => Math.max(0, (A - last.row) * rate / 1000).toFixed(1), heldS = Math.max(0, (performance.now() - X.seenAt) / 1000);
     const lim = limS(), scanS = R ? Math.max(0, (R.at - last.row) * rate / 1000) : 0;
     let l1, l2;
-    if (Pl && !Pl.none) { l1 = 'Hold… release (A) in ' + sIn(Pl.A) + ' s for ' + Pl.K + '+' + (T ? (Pl.hit ? ' (target ' + T + ' reached)' : ' (no ' + T + '+ before the limit: the best found)') : ''); }
+    const ov = X.over ? 'Hold limit (' + lim + ' s) passed — ' : '';
+    if (Pl && !Pl.none) { l1 = ov + 'Hold… release (A) in ' + sIn(Pl.A) + ' s for ' + Pl.K + '+' + (T ? (Pl.hit ? ' (target ' + T + ' reached)' : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ' (no ' + T + '+ before the limit: the best found)') : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ''); }
+    else if (X.over && b) l1 = ov + 'best ahead ' + b.K + ' at release in ' + sIn(b.A) + ' s' + (T ? ' (target ' + T + ')' : '');
     else if (b) l1 = 'Holding — best so far ' + b.K + ' at release in ' + sIn(b.A) + ' s' + (T ? ' (target ' + T + ')' : '');
     else l1 = R ? 'Holding — scanning the releases…' + (T ? ' (target ' + T + ')' : '') : null;
     if (R) l2 = 'held ' + heldS.toFixed(0) + ' s' + (isFinite(lim) ? ' of ' + lim + ' s' : ' (no limit)') + ' · scanned ' + scanS.toFixed(0) + ' s ahead (' + R.n + ' releases)';
@@ -311,7 +326,7 @@
     const wh = (X.wHist || []).filter(h => h.row <= base.row).pop(), wb = wh ? BM.worldReady(wh.W) : w;     // the world as of that row
     carry(A0, A1, base, wb);
     X.msg = (rel.est ? 'Message closed; the release was not seen, so rows ' + A0 + '-' + A1 + ' are all kept' : 'Message released on row ' + rel.A + (X.release.planned != null ? ' (planned ' + X.release.planned + ', ' + (X.release.err > 0 ? '+' : '') + X.release.err + ')' : ''))
-      + '. In battle: mash A through the intro text, then stay on Mario\'s menu with the coin in view: 2 shines confirm the seed.';
+      + '. In battle: mash A through the intro text, then stay on Mario\'s menu with the coin in view: 2-3 shines confirm the seed. <b>Do nothing else first</b> (no Goombario first, no Charge: an action before the confirm loses the carried seed).';
     show();
   }
   /* the battle's stream place at row B (after the intro text) for each release row A0..A1 and load phase -> the Blooper read's anchor
@@ -389,9 +404,13 @@
       const w2 = document.createElement('label'); w2.className = 'f'; w2.innerHTML = 'Battle look-ahead (s)<input id="hc-blmsg-win" type="number" min="2" max="60" step="1" style="width:4.5em">'; dm.parentNode.parentNode.insertBefore(w2, dm.parentNode);
       const cb = document.getElementById('hc-blmsg'), hs = document.getElementById('hc-blmsg-hold'), ws = document.getElementById('hc-blmsg-win'), ts = document.getElementById('hc-blmsg-target');
       const holdOf = v => { v = +v; return !isFinite(v) || v <= 0 ? 0 : Math.max(5, Math.min(600, v)); };
-      const v = LS('cfg') || {}; X.on = v.on !== false; X.holdS = v.hold != null ? holdOf(v.hold) : 20; X.winS = v.win || 10; X.target = Math.max(0, Math.min(30, v.target | 0)); cb.checked = X.on; hs.value = X.holdS; ws.value = X.winS; ts.value = X.target;
+      const v = LS('cfg') || {};
+      /* v28 (12-13 09:40 console: farm mode on the old defaults, Hold up to 20 s and no target - the limit passed before the scan did):
+       * new defaults 120 s and 21+; a saved config still on the old defaults (20 s, no target) moves to them once */
+      if (!v.m28 && (v.hold == null || +v.hold === 20) && !(+v.target)) { v.hold = 120; v.target = 21; v.m28 = true; LS('cfg', Object.assign({}, v)); slog('blMsgCfg', { hold: 120, target: 21, why: 'v28 defaults' }); }
+      X.on = v.on !== false; X.holdS = v.hold != null ? holdOf(v.hold) : 120; X.winS = v.win || 10; X.target = v.target != null ? Math.max(0, Math.min(30, v.target | 0)) : 21; cb.checked = X.on; hs.value = X.holdS; ws.value = X.winS; ts.value = X.target;
       slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target, why: 'load', tmpl: !!TMPL, wasm: !!G.BLMSG_WASM });
-      const save = () => { X.on = cb.checked; X.holdS = hs.value === '' ? 20 : holdOf(hs.value); X.winS = Math.max(2, Math.min(60, +ws.value || 10)); X.target = Math.max(0, Math.min(30, (+ts.value) | 0)); LS('cfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target }); if (X.plan) X.plan.stale = true; slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target }); show(); };
+      const save = () => { X.on = cb.checked; X.holdS = hs.value === '' ? 120 : holdOf(hs.value); X.winS = Math.max(2, Math.min(60, +ws.value || 10)); X.target = Math.max(0, Math.min(30, (+ts.value) | 0)); LS('cfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target, m28: true }); if (X.plan) X.plan.stale = true; slog('blMsgCfg', { on: X.on, hold: X.holdS, win: X.winS, target: X.target }); show(); };
       cb.addEventListener('change', () => { save(); if (!X.on) reset(''); }); hs.addEventListener('change', save); ws.addEventListener('change', save); ts.addEventListener('change', save);
       setInterval(() => { const b = boss() === 'blooper'; lab.hidden = h.hidden = w2.hidden = tg.hidden = !b; }, 500);
     }
