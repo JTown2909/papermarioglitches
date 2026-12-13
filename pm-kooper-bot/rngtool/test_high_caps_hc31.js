@@ -120,7 +120,8 @@ const MXC = require(path.join(HC, 'hc_max.js')), CAPS = require(path.join(HC, 'h
   ok(/Super Charge: first hit 6 → Blooper dies at bounce 15; aiming 15 \(the kill\), not 21/.test(r.line), '4. the line: ' + r.line);
   ok(r.aimLog.some(x => x[0] === 21 && x[1] === 15 && x[2] === 6) && r.beepLog.some(x => x[0] === 15 && x[1] === 15 && x[2] === 21), '4. logged hcMaxKillAim 21 -> 15 and hcMaxBeep K 15 (fallback from 21)');
   ok(r.farmLog.some(x => x[0] === 6 && x[1] === 15) && /Super Charge used: first hit 6 → Blooper dies at bounce 15/.test(r.status) && /Re-planned/.test(r.status), '4. the farm warning: ' + r.status.slice(0, 220));
-  ok(r.row21.next === 'Blooper dies first' && /Blooper dies first: Blooper has 30 HP\. The first hit does 6/.test(r.row21.title) && r.row21.aria == null && !/past kill/.test(r.caps), '4. Caps row 21: "Blooper dies first", tooltip with HP / first hit, no "past kill"');
+  // v32: Next always shows a time (with a small "kills" note past the kill), never "Blooper dies first"; the tooltip keeps HP / first hit
+  ok(/\d|~/.test(r.row21.next) && !/dies first/.test(r.row21.next) && /Blooper dies on bounce 15 first.*The first hit does 6/.test(r.row21.title) && r.row21.aria == null && !/past kill/.test(r.caps), '4. Caps row 21 (v32): Next "' + r.row21.next + '", tooltip with HP / first hit, no "past kill"');
   ok(r.pick12 === 12 && r.pick21 === 21, '4. rows past the kill stay selectable (12 then 21 picked)');
   ok(/Blooper dies at 15/.test(r.hint), '4. the table hint: ' + r.hint);
   ok(r.hpAfter === 6, '4. the 9-hit bounce from first hit 6 leaves Blooper at 6 HP (v30: 21)');

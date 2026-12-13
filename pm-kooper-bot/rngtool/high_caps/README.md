@@ -1506,3 +1506,72 @@ NOT LOCKED (it only knows ChargeTime's trackers).
    Charge Timer v290 (`starts`); nothing changed here.
 
 Tests: `test_high_caps_hc31.js`. Not verified on console: the 22-frame silence delay, the release offset from 0.
+
+## v32 (12-13 farm runs 14:56 to 15:36: the coin spin-phase read in Blooper's coin lock, the late shine at the coin's return, boots from the bounce, the Caps table's Next column)
+
+Fixture `fixtures/hc32_console_1213e.json`: the carry events of the farm logs 10:52 / 10:56 (v28), 14:56 / 15:07 (v30), 15:34 / 15:36 (v31,
+Normal Boots), and the 10:51 clip (ab775a7a) run through shared/coin_phase.js (test_v284's play(), aligned to the log by its 4 shines). The
+10:56 clip is not here; the v28 logs carry no read.
+
+**1. Why 15:34 "did not work" and 14:56's carry found nothing (both: the late shine at the coin's return).** The battle's first shine was seen
+only by the spin read (`coinPhaseShine` at 37268, fed 656 ms later at 37924; 14:56: 95271, fed at 95915). The page's coin back
+(`hcxCoinBack`, which runs ~1 s after the coin is back) came 100 ms after it and (a) dropped it from the taps and (b) set the "coin visible
+since" mark (`visFrom` = now - 900 = 37130) before it. On the next shine the silence check before the first tap (`kq`: every draw from
+visFrom to the first tap was not a shine) counted that shine's draw as silence and ruled out the true place: 15:34 S / S.S / S.S.S -> 0 places
+(the window had it), then a fresh start locked 6869 7 s later (right: the same stream); 14:56 SSSS -> 0 and no carry lock at all. 15:36 had the
+same late shine 523 ms after the coin back: kept, and the lock was right.
+Now: the coin back keeps the shines tapped in the last 1.5 s (`BL_BACK_KEEP_MS`, log `blChKeepBack`), and when the silence before the first
+shine rules out every place, that is only flagged (`kqAll`): keeping all places then (tried) locked false places on the 12-09 14:35 log
+after Blooper acted (`test_high_caps_blnext`), where the window holds no true place.
+
+**2. The spin-phase read in the lock** (bl_charge.js `blCphFit`, `blCphPick`, `blChRead`, `readVeto`). Each spin start the read reports
+(draw or not, shine or not, confidence) is checked against each place's own coin: forward from its first tapped shine (draw, then 24 or 48
+frames), backward (a start that drew: its draw did not shine; one without: the draw two starts back shone). Soft only: a disagreement is a
+miss (x max(0.1, 1 - c)), no place is dropped. The read's ~19-frame lag (Charge Timer v290) needs no hold here: the places are weighed again
+on every check from all starts reported so far, so a start not yet reported counts for no place, and a late shine is a tap like any other.
+The read starts with the coin's return (or the first shine of a fresh start: the stream may have jumped before it).
+- Lock by the read: one place with no sure miss, every other 2+ (one wrong spin read can not lock), 2+ shines, and window x 0.3^shines x
+  0.7^(sure no-shine draws) < 0.02 (a window that missed the true place does not lock a false one).
+- Check on the shines' lock: a shines-only lock whose place the read disagrees with on 3+ starts waits for one more shine (it then locks as
+  before: the read delays, never drops).
+- Status line: "coin: phase locked - 14 spin starts read (9 sure draws); 1 of 2 other places ruled unlikely; waiting for shines to confirm",
+  or "locked by the spin read (N draws read)". Log `blChRead` (places, starts, misses, bound), `blChLock` `by` 'read' / 'shines', `blChReadVeto`.
+- Page scope: hc_core.js exposes the read's state (`window.__hcCph`; CPH lives in the page script's scope).
+
+**Measured** (`test_high_caps_hc32.js`, the carry replayed from hand-over to the first lock with the read's live lag, v31 rules vs v32):
+
+| Run | v31 (live) | v32 | True place |
+|---|---|---|---|
+| 10:51 (v28; read from the clip) | 11800, 3 shines, 14.6 s (v28 live: 11950, wrong) | same | 11800 fits all 11 reads, 11741 / 11773 miss 2 |
+| 10:56 (v28; no read) | 11651, 3 shines, 16.5 s (v28 live: 11816, wrong) | same | 11651 (the 12023 stream) |
+| 14:56 | no carry lock | **24682, 4 shines, 13.6 s** | fits all 21 reads; the others miss 4-7 |
+| 15:07 / 15:12 | 16340, 3 shines, 20.5 s | same | fits all 94 reads; 16305 misses 39 |
+| 15:34 | 6869, 20.7 s | **6647, 13.5 s (7.2 s sooner)**, same stream | fits all 20 reads |
+| 15:36 | 8688, 14.1 s | same | fits all 12 reads |
+
+Every true place fits every spin start the read reported (no offset, no miss); no v32 lock is wrong; no veto fired. The read itself did not
+lock sooner on these logs: with the coin in view and the flash detector right, its no-shine draws say what the shines' silence already said
+(the 15:07 pair 16305 / 16340 agree on every read until the third shine). On 120 synthetic carries (window 135, 3% of spins read wrong): 25
+read locks, none wrong, none before the 3-shine lock. So the locks came sooner here from fix 1; the read is the check and the backstop (a shine
+the flash misses at c < 0.9, a stretch where the silence check is off).
+
+**3. Max's aim at the lock** (15:34 / 15:36: nothing in the log between the lock and the runner's click). A probe on the page: the target
+shows 0.2-0.4 s after a lock (farm, Target cap 21), the beep 4.5 s before its frame. Each new aim is now logged (`hcMaxPlan`: d, K, eta,
+from pick / farm / highest, done), so the next log shows what was aimed at. Not explained from the 15:36 log: why no beep came for d268
+before the runner's click at 136.3 s (it beeped 50 ms after it); the pick held then is not in the log (now it is).
+
+**4. The Caps table's Next column** (the runner: "doesn't care whether Blooper dies"): always a time. The soonest frame with the cap
+(time · odds), past the kill too (Max keeps the uncapped soonest frames, `MX.soonRaw`), with a small grey "kills" note; past the scan: the
+expected wait from the Per frame odds ("~2.9 h"). "Blooper dies first" is gone (the tooltip still says where Blooper dies).
+
+**5. Boots from the bounce** (`bl_plan.js bootsCheck`, log `blBootsCheck`). The hits' rhythm is the Boots' (26 / 39 / 27 frames), so the
+bounce's hide fits the Boots used to ~0.1 hit: when the selected Boots' count is 0.25+ hit off and another's fits within 0.15 (and no press
+read agrees with the selected count), a red line asks "The bounce looked like Ultra Boots ... switch?" with Switch / Keep buttons. Never
+switched automatically; Switch books the bounce again on the new Boots (hits and first-hit damage), and Max / the Caps follow. No warning on
+the fixtures' bounces (all Normal Boots, 14:56 on Ultra); 14:56 with Normal selected warns "Ultra". Not done: the per-hit spark draw counts
+(the page has no per-hit seed fit) and the enemy's damage from the HUD.
+
+**Release offset** (15:34 / 15:36): the v31 learning works: 15:34 -2 against the beep (offset 0 -> -2), 15:36 -1 (offset -2 -> -1.5).
+
+Not verified on console: the read lock (never fired on these logs), the boots warning, the kept late shine (replayed only).
+Tests: `test_high_caps_hc32.js`.

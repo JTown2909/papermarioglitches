@@ -142,6 +142,8 @@ function hcGameBox() { const [SX, OX, SY, OY] = chgMap(); return { x: OX / 1280,
 const HC_SCV = typeof document !== 'undefined' ? document.createElement('canvas') : null;
 function hcSample(b, w, h) { if (!HC_SCV) return sample(b, w, h); if (HC_SCV.width !== w) HC_SCV.width = w; if (HC_SCV.height !== h) HC_SCV.height = h;
   const c = HC_SCV.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, w, h); c.drawImage(V.src || V.video, ...region(b), 0, 0, w, h); return c.getImageData(0, 0, w, h).data; }
+// v32: the coin spin-phase read's state (shared/coin_phase.js CPH, in this page scope) for Blooper's coin lock (bl_charge.js, outside it)
+if (typeof window !== 'undefined' && HC_PAGE) window.__hcCph = () => (typeof CPH !== 'undefined' ? CPH : null);
 if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w, h) => hcSample(b, w, h), gameBox: hcGameBox, playBeeps: (t, n, g) => { n = n || nBeeps(); g = g || num('gapms'); const r = playBeeps(t, n, g);     // v17: the series the beeps play is the one the countdown shows (hc_count.js): one schedule, both read it
     if (r !== false) window.__hcBeepSeries = { tPress: t, n, g, t1: t - (n - 1) * g, made: performance.now() }; return r; },
   cancelBeeps: o => { const r = cancelBeeps(o); if (r !== false) window.__hcBeepSeries = null; return r; },

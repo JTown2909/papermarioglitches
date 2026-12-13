@@ -64,7 +64,18 @@
   /* v31 (14:56 console: a 9-hit bounce with first hit 6 was booked as 9 damage, Blooper 30 -> 21; the video shows 6, 5, 4, 3, 2, 1, 1, 1, 1
    * = 24, Blooper at 6): the damage of c hits from first hit d0 (-1 a hit, at least 1) */
   const dealt = (c, d0) => { let s = 0; for (let i = 0; i < c; i++) s += Math.max(1, (d0 || 1) - i); return s; };
-  const API = { dealt, TABS, T, CAPD, V, pol, W, wpol, pKill, afterPb, costFrom, advice, pickFrame, hideCount, hideKind, HP0, PB0, HIDE_PB, HIDE_HB };
+  /* v32: the Boots from the bounce. The hits' rhythm is the Boots' (a hit every 26 / 39 / 27 frames: Normal / Super / Ultra), so a
+   * bounce's hide fits the Boots used to ~0.1 hit. Warn (never switch) when the selected Boots' count sits 0.25+ hit off while another's
+   * fits within 0.15 - unless a press read (the seed's cap at the pressed frame) agrees with the selected Boots' count. The fixture
+   * bounces (Normal Boots, 12-12 / 12-13; 14:56 on Ultra) give no warning; 14:56 read with Normal selected warns "Ultra". */
+  const BOOTS_PER = { normal: 26, super: 39, ultra: 27 };
+  function bootsCheck(ms, rate, sel, got) {
+    const per = BOOTS_PER[sel] || 26, hs = hideCount(ms, rate, per);
+    if (Math.abs(hs.res) < 0.25 || (got != null && got === hs.c)) return { ok: true, sel, c: hs.c, res: hs.res };
+    let best = null; for (const b in BOOTS_PER) { if (b === sel) continue; const h = hideCount(ms, rate, BOOTS_PER[b]); if (Math.abs(h.res) <= 0.15 && (!best || Math.abs(h.res) < Math.abs(best.res))) best = Object.assign({ boots: b }, h); }
+    return best ? { ok: false, sel, c: hs.c, res: hs.res, to: best.boots, cTo: best.c, resTo: best.res } : { ok: true, sel, c: hs.c, res: hs.res, unsure: true };
+  }
+  const API = { bootsCheck, BOOTS_PER, dealt, TABS, T, CAPD, V, pol, W, wpol, pKill, afterPb, costFrom, advice, pickFrame, hideCount, hideKind, HP0, PB0, HIDE_PB, HIDE_HB };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   /* ---------- the page ---------- */
@@ -124,6 +135,9 @@
       const c = Math.abs(hc.res) > 0.3 && pr != null ? pr : hc.c;
       if (BP.stage !== 'mario') { BP.stage = 'mario'; BP.turn++; BP.pu = false; }     // (a partner turn not seen: a new Mario turn all the same)
       marioBounce(c, c === hc.c ? 'hide' : 'press', { ms: Math.round(ms), res: hc.res, press: pr });
+      { const sel = typeof G.hcBoots === 'function' ? G.hcBoots() : 'normal', bc = bootsCheck(ms, rate, sel, pr);
+        slog('blBootsCheck', { ms: Math.round(ms), sel, c: bc.c, res: bc.res, ok: bc.ok, to: bc.to || null, cTo: bc.cTo || null, press: pr });
+        BP.bootsWarn = bc.ok ? null : Object.assign({ ms: Math.round(ms), at: performance.now() }, bc); show(); }
     } else if (k === 'hb') partnerDid(BP.hb || 2, 'hide');
     else if (BP.stage === 'partner') partnerDid(0, 'hide');
   }
@@ -189,8 +203,20 @@
   const oStatus = G.hcxStatus;
   G.hcxStatus = function () {
     const s = oStatus ? oStatus.apply(this, arguments) : ''; if (!active()) return s;
-    const parts = s.split('<br>'); return parts[0] + '<br><span id="hc-blplan-line" style="display:block;padding:4px 8px;border-left:3px solid var(--good)">Blooper plan: ' + guide().join(' ') + '</span>' + (parts.length > 1 ? parts.slice(1).join('<br>') : '');
+    const parts = s.split('<br>'), W = BP.bootsWarn, nm = b => b.charAt(0).toUpperCase() + b.slice(1);
+    const warn = W ? '<span id="hc-boots-warn" style="display:block;padding:4px 8px;border-left:3px solid var(--bad,#c33);font-weight:700">The bounce looked like ' + nm(W.to) + ' Boots (' + W.cTo + ' hits on its rhythm; ' + nm(W.sel) + ' Boots would be ' + W.c + ' off by ' + Math.abs(W.res).toFixed(2) + ' hit) - switch? <button type="button" data-hc-boots-switch="' + W.to + '">Switch to ' + nm(W.to) + '</button> <button type="button" data-hc-boots-keep="1">Keep ' + nm(W.sel) + '</button></span>' : '';
+    return parts[0] + '<br>' + warn + '<span id="hc-blplan-line" style="display:block;padding:4px 8px;border-left:3px solid var(--good)">Blooper plan: ' + guide().join(' ') + '</span>' + (parts.length > 1 ? parts.slice(1).join('<br>') : '');
   };
+  /* the warning's buttons: Switch sets the Boots (Max, the Caps and the first hit follow) and books the bounce again on their rhythm */
+  if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-hc-boots-switch],[data-hc-boots-keep]') : null; if (!b) return; const W = BP.bootsWarn; BP.bootsWarn = null;
+    if (b.dataset.hcBootsSwitch && W) { const sel = el('hc-boots'); if (sel) { sel.value = W.to; sel.dispatchEvent(new Event('change')); }
+      const e = BP.hist.slice().reverse().find(x => x.kind === 'pb');
+      if (e && e.src === 'hide' && BP.last) { const d0 = e.d0 || 1, dB = { normal: 1, super: 2, ultra: 3 }, d1 = Math.max(1, d0 - (dB[W.sel] || 1) + (dB[W.to] || 1)), dmg = dealt(W.cTo, d1);
+        BP.hp = Math.max(0, BP.last.hp0 - dmg); BP.last.c = W.cTo; Object.assign(e, { c: W.cTo, d0: d1, dmg, hp: BP.hp, boots: W.to }); setHpField(); }
+      slog('blBootsSwitch', { from: W.sel, to: W.to, c: W.cTo, hp: BP.hp }); }
+    else slog('blBootsKeep', { sel: W ? W.sel : null });
+    show(); });
   function show() { const h = HC(); if (h && h.hcShow) h.hcShow(); const g = el('hc-blplan-st'); if (g) g.innerHTML = 'Blooper ' + BP.hp + ' HP · turn ' + BP.turn + ' · ' + ({ mario: 'Mario\'s turn', partner: 'Goombario\'s turn', done: 'down' })[BP.stage] + (BP.last ? ' · last bounce ' + BP.last.c + ' (' + BP.last.src + ')' : ''); }
   BP.show = show;
   if (typeof document !== 'undefined') setTimeout(function wire() {
