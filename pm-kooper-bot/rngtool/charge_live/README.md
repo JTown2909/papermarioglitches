@@ -8113,6 +8113,92 @@ no draws (`clip: 'skip'`).
 
 Test: `test_v276_shake_jr.js`.
 
+## v277 (Duplighosts): the fake Peach's MSG_CH8_002B read off the capture (B held), carried at the battle's status bar
+
+The fake Peach's "いやぁ~ん! / やめて~~っ!! / クッパさまぁ~~~っ!!!" (kpa_53, said on the 2nd hammer hit, 27 shaking glyphs on 3 lines)
+is read with v275's reader. With B held it is up ~4 frames: printing, then complete on one frame, then the bubble closes around it.
+Glyphs hidden by the closing bubble are still drawn (`clip: 'draw'`).
+
+- **The carry** (`carryDup`, `dup_spec.json` no video and `dup_spec_v.json` glide64):
+  - R is the complete frame - 3. The read's seed is the one before its first frame (the shake block is first in kpa_53's frames).
+  - The third hammer swing H is not read. The menu frame M comes from the battle's status bar: its first frame, SHK_BAR.dup (20)
+    frames before the menu, +-SHK_DUPM (3) frames.
+  - The bar only counts SHK_BARMIN (200) frames or more after R: an earlier bar is the field's, not the battle's.
+  - From M, H is M - 150 - (M - G) for each M - G the spec knows (49-52).
+  - It then runs every Heart Block sparkle phase (1-50), next coin and load variant of both packings: ~150 k carries, in 12 ms slices
+    (about 1 s of this machine's time).
+  - A line up longer than the B-held timing is not carried.
+- **At the T1 Charge** it works as v276: the menu's shines (`shkCoin`, `shakeCoinConfirm`), then the window (0.9 .. 1.4 steps a frame).
+- **Test** (`test_v277_shake_dup.js`, fixture `shake_dup_E.json.gz`: cdupB / dupE, glide64, 5a5a5a5a, H 47, IDLE53 70, menu 249, next coin
+  +17):
+  - pure: one seed = the emulator's before frame 1. The carry over menus 247-251 holds the emulator's state (dup_v, H 47).
+  - page: the bar fed 20 frames before the menu -> 952 states, 25 seeds, the true one among them.
+  - The true state's 2 shines over 300 menu frames keep 35 states (one stream family). `shakeCoinConfirm` gives 9961cc68+18 on frame
+    248, which is the true state a frame earlier.
+  - The window is 438 seeds and holds the true Charge seed; the stubbed scorer locks it there.
+  - The line held 4 frames longer is not carried.
+- **Not checked on console yet:** items 1-3 and 5 of v275 hold here too, and:
+  - The status bar's lead over the Duplighost battle's first menu is assumed to be Final Bowser phase 1's 20 frames; the renders stop
+    before the battle. `shakeBar` logs the bar's frame and `shakeCands` the menu frames tried. If the lead is off by more than 3 frames,
+    the carried states are off by a few frames. The window's pads should still hold the Charge, but the coin would rule them all out
+    (logged; all are then kept).
+  - Whether the field's status bar shows between the line and the battle.
+  - On the clips with the gRandSeed watch: the watch on the frame before the line's first full frame should equal `shakeSearch`'s seed
+    (this room draws the shake first in its frame). The watch on the battle's first menu should be among `shakeCands`; read its frame
+    against the bar's first frame for SHK_BAR.dup.
+
+Test: `test_v277_shake_dup.js`.
+
+**v277 also: the first console clips** (12-13 09:16 Duplighosts, 09:21:58 Final Bowser phase 1, both with B held on v274).
+- **The sampling map.** v275 / v276 sampled the renders' placement (game picture at x 310, 3 px a game px). On console the text sits on
+  the page's own raster map (`chgMap`: 3.2637 x + 272.82, 3.3221 y - 31.09, the Charge reads' map). The renders' placement put the
+  Duplighost line 24 px right, 24 px low and 9-11% too small, and the detector missed it at the edge of its search.
+  - `shkBox` now maps the renders' px to game px, then through `chgMap`, with the runner's Charge area adjustment.
+  - The sample keeps the renders' scale (3 samples a game px).
+  - The tests now paint their synthetic pictures in this console geometry.
+- **Printing frames.** A glyph counts as drawn at NCC >= 0.92 x the reference frame's median. Console glyphs match the renders' template
+  at ~0.93, the renders' own at ~0.99.
+- **The Duplighost clip (09:16).** Which line shakes, and which hit shows it:
+  - 1st hammer hit: 002A, "いやん! / ひどいわ マリオ! / なに するのよ!!", then "...なことすると、クッパさまに つけてやるわよ".
+  - 2nd hit: **002B, "いやぁ~ん! / やめて~~っ!! / クッパさまぁ~~~っ!!!" (3 lines, 27 glyphs: the shaking one)**. It prints line
+    by line, so an early picture shows 2 lines.
+  - 3rd hit: 002C, "やめろって いってるだろっ" (then the battle).
+  - On the reader: up 4 game frames (14 / 26 / 27 / 24 glyphs seen). 42 anchor bits -> one seed, f033b786, with gaps 13, 2, 1, the
+    same gaps as the emulator run dupE. No seed watch in the clip. Fixture `fixtures/shake_dup_console0916.json.gz`; test_v277 1c.
+- **The Final Bowser clip (09:21:58).**
+  - MSG_CH8_0082 is up 6 game frames (11 glyphs, then 19 x 5), 37 anchor bits -> one seed, c26c1819, gaps 8, 12, 13, 4, 4.
+  - **The page's own phase 1 T1 Charge lock in that run (log a80a8ca2: 0be4aaed) is 668 steps after it on the stream.**
+  - The bubble's ink gives advances 4, 12, 126 (R = the first frame read). The carry gives 43 phase / coin fits and 129 states,
+    626-633 steps after the read.
+  - So the Charge's frame-0 seed is ~38 steps past the carried menu. The rays start ~53 frames after the model's menu frame
+    (the menu wheel shows ~10 frames after it; the bar ~22 frames before it).
+  - That is 0.7 steps a frame, so every fight's window now runs from 0.5 steps a frame (was 1.4 for Final Bowser, 0.9 for the others).
+  - Fixture `fixtures/shake_fb1_console0921.json.gz`; test_v275 1c checks the lock is in the window for a Charge 20 / 53 / 150 / 250
+    frames after the menu.
+  - The gRandSeed watch is not on screen in this clip.
+- **Normal Boots** (the runner: "integrate this to the normal boots no ace as well"). The Duplighost and Jr. Troopa lines arm on the Normal
+  Boots routes' own T1 steps (`chg: 'dup'`; `chg: 'jr', jr: 1`) and feed their T1 Charge as on Ultra Boots.
+  - Final Bowser's line arms before the first Final Bowser step of any route: Ultra Boots `fbp1`, the Normal Boots Goombario phase 1
+    holding step `fbnbP1`, the Normal Boots cap route's `fbcap`.
+  - Normal Boots has no phase 1 Charge read to feed: Goombario's route drops phase 1's Super Charge (`fbnbHold`), and the cap route
+    has no phase 1 step. So the carried states are logged only (`shakeNoConsumer`), for the clip checks. A v270-style replay has
+    nothing to feed on phase 1.
+  - test_v275 2e: Normal Boots Goombario -> carried and logged only; Jr. / Duplighosts / phase 1 arm on the NB steps.
+
+**v277 also: the route column fits the screen.** The runner said "the right thing in chargetime ... just doesnt fit in the screen".
+- The cause: the sticky column's `max-height: calc(100vh - 24px)` left out its 32 px of padding. At 1440x900 and 1280x720 its bottom ran
+  past the viewport, so the end of its own scroll could not be reached.
+- Now, on two-column screens (>= 1241 px; the narrow layout is unchanged):
+  - `box-sizing: border-box`, top 12 px, max-height 100vh - 40 px;
+  - tighter spacing (12 px padding, 1 px between turns, smaller route font);
+  - its own scroll (`overscroll-behavior: contain`).
+- `routeScrollCur` scrolls the column only (never the page) to bring the current turn's chip to the middle when the step changes and the
+  chip is near an edge.
+- Playwright, deviceScaleFactor 1, light and dark:
+  - 1440x900: 28..888 px; every route turn through Phase 2 T7 visible.
+  - 1280x720: 28..708 px.
+  - Phase 2 T3 with the page scrolled: the column stuck at 12..692 px, the current chip at 343 px.
+
 ## High Caps (page of its own, built from this one)
 *Superseded by "High Caps split off" below: High Caps now has its own build (`high_caps/build_hc.py`) and none of its code is in
 this page.*

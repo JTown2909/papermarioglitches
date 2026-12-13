@@ -34,6 +34,20 @@ const TR = FX.truth, L = SHK.lineOf(D.lines.fb1), N = FX.W * FX.H;
   for (const TMo of [109, 110, 111]) for (const [p5, p30, nc] of ph) { const r = C.carryFb1(D.specs.fb1, sols[0].s[0], nc, p5, p30, adv[0], adv[1], adv[2], adv[2] + TMo, pr.shake, pr.speech, ticks[0]); seen.set(hex(r[0]) + '@' + (adv[2] + TMo - 2), r); }
   ok(adv.join() === '5,12,124' && [...seen.keys()].includes(TR.before_menu + '@' + TR.menu), '1. the carry: advances ' + adv.join(', ') + ' (B held), ' + ph.length + ' phase / coin fits, ' + seen.size + ' menu states; the emulator\'s ' + TR.before_menu + ' on frame ' + TR.menu + ' among them');
 }
+// ---- 1c. the first console clip (12-13 09:21, B held): the read, the carry, and the page's own T1 Charge lock (0be4aaed) in the window
+{
+  const CF = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(H, 'fixtures', 'shake_fb1_console0921.json.gz')))), N2 = CF.W * CF.H, fr = []; let f = 0;
+  for (const x of CF.frames) { const g = un4(x.g4, N2), off = SHK.detect(L, g); if (off.score < 0.4) continue; const pres = SHK.presence(L, g, off); if (pres.sc.filter(v => v >= 0.6).length >= 3) fr.push({ f: f++, g, off, pres }); }
+  const P = SHK.plan(L, fr, { clip: 'draw' }), hits = kscan(P.cons), sols = [];
+  for (const h of hits) sols.push(...SHK.verify(h, P.chain, P.A, P.ref, P.eq, 1, 20, 4, L.n));
+  let x = sols[0] ? sols[0].s[0] : 0, st = -1; for (let i = 0; i < 5000 && sols[0]; i++) { if (x === parseInt(CF.truth.charge, 16) >>> 0) { st = i; break; } x = SHK.adv(x); }
+  ok(sols.length === 1 && hex(sols[0].s[0]) === CF.truth.seed && st === CF.truth.chargeSteps, '1c. console 12-13 09:21: frames ' + P.chain.map(c => c.f + ':' + c.nvis).join(' ') + ', ' + sols.length + ' seed: ' + (sols[0] ? hex(sols[0].s[0]) + ' gaps ' + sols[0].gaps.join(',') : '-') + '; the page\'s T1 Charge lock ' + CF.truth.charge + ' is ' + st + ' steps on');
+  const ev = C.events(CF.inkNum, 67.5), adv = ev.filter(e => e[1] === 'advance').map(e => e[0]); let Pi = C.toInputs(ev); Pi = C.refine(Pi, ev, C.hexb(D.msg['130082']), -1);
+  const pr = C.printingFb1(D, t => Pi[t] || [false, false, false], adv[0], adv[1]), ph = sols[0] ? C.phasesFb1(P.chain.map(c => c.f), sols[0].s, pr.shake, pr.speech) : [], S = [];
+  for (const TMo of [109, 110, 111]) for (const [p5, p30, nc] of ph) S.push(C.carryFb1(D.specs.fb1, sols[0].s[0], nc, p5, p30, adv[0], adv[1], adv[2], adv[2] + TMo, pr.shake, pr.speech, P.chain[0].f)[2]);
+  const inWin = n => S.some(s => CF.truth.chargeSteps >= s + 0.5 * n - 100 && CF.truth.chargeSteps <= s + 2.6 * n + 200);
+  ok(S.length && [20, 53, 150, 250].every(inWin), '1c. carried: advances ' + adv.slice(0, 3).join(', ') + ', ' + ph.length + ' fits, ' + S.length + ' states ' + Math.min(...S) + '-' + Math.max(...S) + ' steps on; the Charge lock (' + CF.truth.chargeSteps + ') in the window for a Charge 20 / 53 / 150 / 250 frames after the menu');
+}
 // ---- 2. the page
 (async () => {
   const page = path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'timeout_timer_standalone.html');
@@ -43,15 +57,18 @@ const TR = FX.truth, L = SHK.lineOf(D.lines.fb1), N = FX.W * FX.H;
   const open = async () => { const pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e))); await pg.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
     await pg.goto('file://' + page); await pg.waitForTimeout(1500); return pg; };
   const feed = async (pg, opt) => pg.evaluate(async ([FX, D, opt]) => {
-    const T = window.__tot, S = window.__shk; T.setStep(T.RT().findIndex(x => x.fbp1) - 1); S.reset(null);
+    const T = window.__tot, S = window.__shk;
+    if (opt.nb) { const sb = document.getElementById('s-boots'); sb.value = 'normal'; sb.dispatchEvent(new Event('change')); const fr = document.getElementById('s-fbnbroute'); fr.value = 'goomba'; fr.dispatchEvent(new Event('change')); await new Promise(z => setTimeout(z, 200)); }
+    T.setStep(opt.nb ? T.RT().findIndex(x => x.fbnbP1) - 1 : T.RT().findIndex(x => x.fbp1) - 1); S.reset(null);
     const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d'); x.fillStyle = '#101018'; x.fillRect(0, 0, 1280, 720);
+    const paint = (id, X, Y) => { const tc = document.createElement('canvas'); tc.width = id.width; tc.height = id.height; tc.getContext('2d').putImageData(id, 0, 0); const b = S.box(X, Y, id.width, id.height); x.imageSmoothingEnabled = true; x.drawImage(tc, b.x * 1280, b.y * 720, b.w * 1280, b.h * 720); };     // (the renders' placement through the page's raster map: console geometry)
     const b64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0)), [rx, ry, rw, rh] = D.region, P = 16, W = rw + 2 * P, H = rh + 2 * P;
     const lineBy = {}; for (const f of FX.frames) lineBy[f.f] = f.g4; const FR = 1000 / (60000 / 1001 / 2), T0 = performance.now() + 50;
     for (const f of FX.ink) {
       const q = b64(f.q), id = x.createImageData(750, 158);
       for (let yy = 0; yy < 79; yy++) for (let xx = 0; xx < 375; xx++) { const i = yy * 375 + xx, v = [60, 150, 220][(q[i >> 2] >> (6 - 2 * (i & 3))) & 3]; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const o = 4 * ((2 * yy + dy) * 750 + 2 * xx + dx); id.data[o] = id.data[o + 1] = id.data[o + 2] = v; id.data[o + 3] = 255; } }
-      x.putImageData(id, 415, 52);
-      if (lineBy[f.f]) { const r = b64(lineBy[f.f]), li = x.createImageData(W, H); for (let i = 0; i < W * H; i++) { const v = r[i >> 1], g = (i & 1 ? v & 15 : v >> 4) * 16 + 8, o = 4 * i; li.data[o] = li.data[o + 1] = li.data[o + 2] = g; li.data[o + 3] = 255; } x.putImageData(li, rx - P, ry - P); }
+      paint(id, 415, 52);
+      if (lineBy[f.f]) { const r = b64(lineBy[f.f]), li = x.createImageData(W, H); for (let i = 0; i < W * H; i++) { const v = r[i >> 1], g = (i & 1 ? v & 15 : v >> 4) * 16 + 8, o = 4 * i; li.data[o] = li.data[o + 1] = li.data[o + 2] = g; li.data[o + 3] = 255; } paint(li, rx - P, ry - P); }
       T.V.src = c; if (opt.off) document.getElementById('s-shk').checked = false; S.frame(T0 + f.f * FR, false); T.V.src = null;
       await new Promise(z => setTimeout(z, 5));
     }
@@ -86,6 +103,12 @@ const TR = FX.truth, L = SHK.lineOf(D.lines.fb1), N = FX.W * FX.H;
   // 2d. off
   { const pg = await open(), r = await feed(pg, { truth: TR.before_menu, menu: TR.menu, off: true });
     ok(r.st === 'off' && !r.log.some(l => /^shake(Seen|Search)/.test(l)), '2d. "Read the shaking line" off: nothing read (' + r.st + ')'); await pg.close(); }
+  // 2e. Normal Boots (Goombario Final Bowser): the line is read on that route too; its phase 1 Super Charge is not read (fbnbHold), so the
+  // carried states are logged only. The Jr. Troopa / Duplighost lines arm on the Normal Boots route's own T1 steps.
+  { const pg = await open(), r = await feed(pg, { truth: TR.before_menu, menu: TR.menu, nb: true });
+    const a = await pg.evaluate(() => { const T = window.__tot, S = window.__shk, out = { boots: T.bootsNow() }; T.setStep(T.RT().findIndex(x => x.chg === 'jr' && x.jr === 1)); out.jr = S.armed(); T.setStep(T.RT().findIndex(x => x.chg === 'dup')); out.dup = S.armed(); T.setStep(T.RT().findIndex(x => x.fbnbP1)); out.fb = S.armed(); return out; });
+    ok(a.boots === 'normal' && r.st === 'carried' && r.has && r.log.some(l => l.startsWith('shakeNoConsumer')) && a.jr === 'jr' && a.dup === 'dup' && a.fb === 'fb1', '2e. Normal Boots: ' + r.msg + ' (true state among them: ' + r.has + '); armed on the NB route\'s Jr. T1 ' + a.jr + ', Duplighost ' + a.dup + ', phase 1 hold ' + a.fb);
+    await pg.close(); }
   ok(!errs.length, '2. no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL page: ' + (e && e.stack || e)); fails++; done(); });

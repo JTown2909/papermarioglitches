@@ -33,6 +33,18 @@ main { max-width: 1040px; margin: 0 auto; display: grid; gap: 18px; }
 .b.done { background: var(--good-soft); border-color: var(--good); }
 .side #route-list .chip { font-size: .68rem; padding: 2px 7px; }
 @media (max-width: 1240px) { .layout { grid-template-columns: minmax(0, 1040px); } .side { position: static; max-height: none; } }
+/* v277 (the runner: "the right thing in chargetime ... just doesnt fit in the screen"): on a two-column screen the route column counts its
+ * padding in its height (it ran 34 px past the bottom at 1440x900 and 1280x720), sits level with the page's top, is tighter, scrolls on its
+ * own and keeps the current turn in view (routeScrollCur) */
+@media (min-width: 1241px) {
+  .side { box-sizing: border-box; top: 12px; max-height: calc(100vh - 40px); padding: 12px 12px 10px; gap: 6px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  .side #route-list { font-size: .86rem; line-height: 1.35; }
+  .side #route-list .chip { padding: 1px 7px; }
+  .side #route-list > li { margin-top: 1px !important; margin-bottom: 1px !important; }
+  .side #route-list > li[style*="font-weight:600"] { margin-top: 6px !important; }
+  .side > h2 { font-size: 1rem; }
+  .side .f { gap: 2px; }
+}
 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }     /* v207: the name and the category on one line */
 /* v206: Charge in Super Charge's pink (its menu icon), Time in the Time Out Star Spirit's yellow, outlined in the spirit's brown */
@@ -274,7 +286,7 @@ details[open] summary { margin-bottom: 10px; }
       </div>
       <div class="row" style="margin-top:12px">
         <label class="c"><input type="checkbox" id="s-chg" checked> Charge lock: read the seed from Mario's Charge rays (Hallway Bowser T1, Final Bowser T6; OBS capture at 1280×720)</label>
-        <label class="c" title="v275: Bowser's &quot;おおお…っ!&quot; before Final Bowser phase 1 (v276: Jr. Troopa's &quot;マリオっ 見つけたゼー&quot;, v277: the fake Peach's &quot;いやぁ~ん!&quot;) shakes with the RNG. Its seed is carried to the fight's first menu and the T1 Charge is searched on it first; the Charge read is used as before when it does not fit. Hold B through the text."><input type="checkbox" id="s-shk" checked> Read the shaking line before Final Bowser phase 1 and Jr. Troopa (hold B through the text)</label>
+        <label class="c" title="v275: Bowser's &quot;おおお…っ!&quot; before Final Bowser phase 1 (v276: Jr. Troopa's &quot;マリオっ 見つけたゼー&quot;, v277: the fake Peach's &quot;いやぁ~ん!&quot;) shakes with the RNG. Its seed is carried to the fight's first menu and the T1 Charge is searched on it first; the Charge read is used as before when it does not fit. Hold B through the text."><input type="checkbox" id="s-shk" checked> Read the shaking line before Final Bowser phase 1, Jr. Troopa and the Duplighosts (hold B through the text)</label>
       </div>
       <div class="row" style="margin-top:12px; align-items:center">
         <button class="b" id="chg-reads-dl" title="Every Charge read kept in this browser (pictures, timing, placements tried, result), as one JSON file, so a read can be replayed offline">Download saved Charge reads</button>
@@ -2125,7 +2137,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v276';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v277';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2581,6 +2593,14 @@ function menuStartTick(t) {
   try { autoPlan(); } finally { st.planMenu = false; }
   if (st.plan && st.plan !== P0) { st.plan.early = true; st.plan.menu = true; slog('menuPlan', { step: routeStep, target: st.plan.target, inMs: Math.round(st.plan.tPress - performance.now()) }); }
 }
+/* v277: the route column scrolls on its own (two-column screens): keep the current step's chip in view when the step changes (the column only,
+ * never the page) */
+function routeScrollCur() {
+  try { const sd = $('side'), on = $('route-list').querySelector('.chip.on'); if (!sd || !on || sd.scrollHeight <= sd.clientHeight + 2 || getComputedStyle(sd).position !== 'sticky') return;
+    if (routeScrollCur.k === routeStep) return; routeScrollCur.k = routeStep;
+    const a = sd.getBoundingClientRect(), b = on.getBoundingClientRect(), pad = 60;
+    if (b.top < a.top + pad || b.bottom > a.bottom - pad) sd.scrollTop += (b.top + b.bottom) / 2 - (a.top + a.bottom) / 2; } catch (e) {}
+}
 function saveBoxes() { try { localStorage.setItem('tot-boxes', JSON.stringify(V.boxes)); } catch (e) {} storeTarget(); }
 /*@include shared/capture.js*/
 /*@include charge_live/setup_check.js*/
@@ -2839,6 +2859,7 @@ function applyProfile() {
         // no-wrap flex row, the star (or the same blank spacer) a fixed column, the box takes the rest and wraps inside itself
         return ph + '<li class="rturn" style="list-style:none; margin-left:-2.5em; display:flex; flex-wrap:nowrap; align-items:flex-start">' + star + '<span data-i="' + i0 + '"' + fbPick + ' class="chip' + (cur ? ' on' : '') + '" title="' + esc(tu.steps.map((s, j) => s.label + (s.optional ? ' (optional)' : '')).join('\n')) + '" style="cursor:pointer; margin:2px 4px 2px 0; display:block; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; border-radius:10px' + (cur ? '; font-weight:700' : '') + '">' + tu.text + '</span></li>';
       }).join('')).join('');
+    routeScrollCur();
   } else {
     $('target-label').textContent = P.id === 'timeout' ? "Time Out's Hand on Hallway" : "Bombette's do-nothing menu";
     $('fight-help').textContent = 'Target screen for this fight: ' + P.screen + '. Put the blue box on ' + P.box + ', then press Save target screen there. Each fight keeps its own.';

@@ -30,6 +30,16 @@ for (const name of ['shake_jr_4a.json.gz', 'shake_jr_13.json.gz']) {
   const key = TR.before_menu + '+' + TR.nc + '@' + TR.menu;
   ok(out.has(key), '1. ' + TR.seed0 + ': carried on both packings, menus G + 66 .. 72: ' + out.size + ' states; the emulator\'s ' + key + ' among them (' + out.get(key) + ')');
 }
+// ---- 1w. a console clip with the gRandSeed watch: one seed, and every watch value read lies on its stream where the blocks put it
+{
+  const FX = load('shake_jr_console0928.json.gz'), N = FX.W * FX.H, fr = []; let f = 0;
+  for (const x of FX.frames) { const g = un4(x.g4, N), off = SHK.detect(L, g); if (off.score < 0.4) continue; const pres = SHK.presence(L, g, off); if (pres.sc.filter(v => v >= 0.6).length >= 3) fr.push({ f: f++, g, off, pres }); }
+  const P = SHK.plan(L, fr, { clip: 'skip' }), hits = kscan(P.cons), sols = [];
+  for (const h of hits) sols.push(...SHK.verify(h, P.chain, P.A, P.ref, P.eq, 1, 40, 4, L.n));
+  const pos = {}; if (sols[0]) { let a = sols[0].s[0], b = a; for (let i = 0; i <= 400; i++) { pos[hex(a)] = i; pos[hex(b)] = -i; a = SHK.adv(a); b = SHK.back(b); } }
+  const W = FX.truth.watch, okW = Object.keys(W).every(k => pos[k] === W[k]);
+  ok(sols.length === 1 && hex(sols[0].s[0]) === FX.truth.seed && okW, '1w. console 12-13 09:28 (watch): frames ' + P.chain.map(c => c.f + ':' + c.nvis).join(' ') + ', ' + sols.length + ' seed ' + (sols[0] ? hex(sols[0].s[0]) + ' gaps ' + sols[0].gaps.join(',') : '-') + '; the watch ' + Object.keys(W).map(k => k + '@' + W[k] + (pos[k] === W[k] ? '' : '(!' + pos[k] + ')')).join(' '));
+}
 // ---- 2. the page
 (async () => {
   const page = path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'timeout_timer_standalone.html');
@@ -40,11 +50,12 @@ for (const name of ['shake_jr_4a.json.gz', 'shake_jr_13.json.gz']) {
   const feed = (pg, opt) => pg.evaluate(async ([FX, D, opt]) => {
     const T = window.__tot, S = window.__shk; T.setStep(T.RT().findIndex(x => x.chg === 'jr' && x.jr === 1)); S.reset(null);
     const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d'); x.fillStyle = '#101018'; x.fillRect(0, 0, 1280, 720);
+    const paint = (id, X, Y) => { const tc = document.createElement('canvas'); tc.width = id.width; tc.height = id.height; tc.getContext('2d').putImageData(id, 0, 0); const b = S.box(X, Y, id.width, id.height); x.imageSmoothingEnabled = true; x.drawImage(tc, b.x * 1280, b.y * 720, b.w * 1280, b.h * 720); };     // (the renders' placement through the page's raster map: console geometry)
     const b64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0)), [rx, ry, rw, rh] = D.region, P = 16, W = rw + 2 * P, H = rh + 2 * P, FR = 1000 / (60000 / 1001 / 2), T0 = performance.now() + 50;
     const frames = opt.repeat ? FX.frames.slice(0, 5).concat(FX.frames.slice(2, 5), FX.frames.slice(5)) : FX.frames;     // (2c: the line up 3 frames longer, as with the page held: not the B-held timing)
-    let k = 0; for (const f of frames) { const r = b64(f.g4), li = x.createImageData(W, H); for (let i = 0; i < W * H; i++) { const v = r[i >> 1], g = (i & 1 ? v & 15 : v >> 4) * 16 + 8, o = 4 * i; li.data[o] = li.data[o + 1] = li.data[o + 2] = g; li.data[o + 3] = 255; } x.putImageData(li, rx - P, ry - P);
+    let k = 0; for (const f of frames) { const r = b64(f.g4), li = x.createImageData(W, H); for (let i = 0; i < W * H; i++) { const v = r[i >> 1], g = (i & 1 ? v & 15 : v >> 4) * 16 + 8, o = 4 * i; li.data[o] = li.data[o + 1] = li.data[o + 2] = g; li.data[o + 3] = 255; } paint(li, rx - P, ry - P);
       T.V.src = c; S.frame(T0 + (4 + k++) * FR, false); T.V.src = null; await new Promise(z => setTimeout(z, 5)); }
-    for (let j = 0; j < 4; j++) { x.fillStyle = j % 2 ? '#202028' : '#101018'; x.fillRect(rx - P, ry - P, W, H); T.V.src = c; S.frame(T0 + (4 + k++) * FR, false); T.V.src = null; }
+    for (let j = 0; j < 4; j++) { x.fillStyle = j % 2 ? '#202028' : '#101018'; x.fillRect(0, 0, 1280, 720); T.V.src = c; S.frame(T0 + (4 + k++) * FR, false); T.V.src = null; }
     for (let j = 0; j < 240 && !['carried', 'failed'].includes(S.S.st); j++) await new Promise(z => setTimeout(z, 250));
     const out = { st: S.S.st, msg: S.S.msg, n: S.S.cands ? S.S.cands.length : 0, log: T.v106.SLOG.filter(e => /^shake/.test(e.ev)).map(e => e.ev + ' ' + JSON.stringify(e).slice(0, 200)), T0, FR };
     if (S.S.cands) { out.tR = S.S.tR - T0; out.has = S.S.cands.some(cd => (cd.s >>> 0).toString(16).padStart(8, '0') === opt.truth && cd.nc === opt.nc && cd.M === opt.menu); }
@@ -66,9 +77,12 @@ for (const name of ['shake_jr_4a.json.gz', 'shake_jr_13.json.gz']) {
       ev('window.__realCS = chgSearch; chgSearch = async (maps, op) => ({ top: [{ seed: window.__stubX, sc: op.cands.includes(window.__stubX) ? 6000 : 1500 }, { seed: 0x12345678, sc: 1600 }] }); CHG.info = {};');
       const res = await S.tryWin({}, W); S.afterSolve(res || { top: [] }); ev('chgSearch = window.__realCS;');
       const lg = T.v106.SLOG.filter(e => /^shake(Coin|Charge|Confirm|Fallback)/.test(e.ev));
-      return { shines: sh.length, n: W.cands.length, states: W.states, inW, locked: !!res, st: S.S.st, msg: S.S.msg, coin: lg.filter(e => e.ev === 'shakeCoin').map(e => JSON.stringify(e)), conf: lg.filter(e => e.ev === 'shakeCoinConfirm').map(e => e.seed) };
+      // the confirmed state walked to the true menu frame (a state labelled a frame or two earlier is the same game state)
+      const walk = (s, nc, n) => { for (let f = 0; f < n; f++) { if (f === nc) { const r = ri(s, 1009); s = r[0]; nc = f + (Math.floor(r[1] / 10) >= 70 ? 48 : 24); } s = ri(s, 1000)[0]; } return [s, nc - n]; };
+      const conf = lg.filter(e => e.ev === 'shakeCoinConfirm').map(e => { if (e.M > M) return null; const [s1, n1] = walk(parseInt(e.seed, 16) >>> 0, e.nc, M - e.M); return (s1 >>> 0).toString(16).padStart(8, '0') + '+' + n1 + ' (as ' + e.seed + '@' + e.M + ')'; });
+      return { shines: sh.length, n: W.cands.length, states: W.states, inW, locked: !!res, st: S.S.st, msg: S.S.msg, coin: lg.filter(e => e.ev === 'shakeCoin').map(e => JSON.stringify(e)), conf };
     }, [Object.assign({ FR: r.FR }, o), 300]);
-    ok(r2.conf && r2.conf[0] === TR.before_menu, '2b. the menu\'s ' + r2.shines + ' shines: ' + (r2.coin || []).join(' ') + ' -> shakeCoinConfirm ' + (r2.conf || []).join(','));
+    ok(r2.conf && r2.conf[0] && r2.conf[0].startsWith(TR.before_menu + '+' + TR.nc + ' '), '2b. the menu\'s ' + r2.shines + ' shines: ' + (r2.coin || []).join(' ') + ' -> shakeCoinConfirm ' + (r2.conf || []).join(','));
     ok(r2.inW && r2.locked && r2.st === 'confirmed', '2b. the T1 Charge window (' + r2.n + ' seeds from ' + r2.states + ' states) holds the true Charge seed: ' + r2.inW + '; locked there: ' + r2.locked + '; ' + r2.msg);
     await pg.close(); }
   { const pg = await open(), r = await feed(pg, Object.assign({ repeat: true }, o));
