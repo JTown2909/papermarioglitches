@@ -9036,3 +9036,27 @@ Already fixed boxes: the countdown (`.count[hidden]`), the banners (`#banners`: 
 High Caps v33 (high_caps/README.md): its boots warning is a banner in #banners; the first hit's plan line keeps its room.
 
 Tests on v294: test_v294_layout (new: at 1280x720 and 1440x900 each line toggled, every panel / legend / note / route row keeps its box).
+
+## v295: the shaking lines on console 12-14 14:42 on v293 (the seed watch on screen): phase 1's printing-frame misread, the Duplighost line never watched again, the badge after a confirm
+
+`test_v295_shake_1214.js`, fixture `fixtures/shake_console_1214.json.gz` (the clip's line pictures sampled as `shkBox` does, phase 1's bubble ink, the seed watch
+0x800743F0 read off the video, the run's shake events). The page clock is the video's time + 367.7 s (the page shows its clock in the clip's corner).
+
+| Line | Live | Cause |
+|---|---|---|
+| Duplighosts | `shakeNoRead` "the read gave no states", st `confirmed` | the line (video 3.0-3.2 s, page 371 s, 5 s after Erase log) was never looked at. The route stayed on the Duplighosts' T1 from the attempt before, whose read had been confirmed at its T1 Charge, and `shkFrame` returned on "this line's T1 Charge is done". Offline it reads to one seed, 95e11cda (gaps 9, 13, 2, 1), every read frame's block ending on the watch; their T1 lock d71a305d is 743 steps on (10:08: 743). |
+| Jr. Troopa | read, `shakeConfirm` f233a03d (carried) | it worked, and the page showed it: the clip's corner has READING LINE (434.8-437.6 s), LINE READ "waiting for the Charge" (441.7-445.7), READING SEED (448.1), then LOCKED "seed confidence 98%" (449.2). The LOCKED badge looked the same as a lock off the Charge alone, and the route's line rows were not in the captured part of the page. |
+| Phase 1 | `shakeSearch` 0 hits, "no seed fits the frames read" | a glyph misread on the printing frame. The watch shows glyph 9's x never moved over the 6 frames; the printing frame (12 glyphs) measured it -1 x. `bits()` made the axis absolute, so all five complete frames' bits for it were wrong (the anchor's too) and the kernel found nothing. Not the labels (0-5, all right), the pairing, the print model or a frame drop. With the axis right: one seed 46fd26b1, gaps 8, 12, 13, 4, 4, each read frame's block ending on the watch (25d1ea39 d3635f1b cc5e6a59 9ff9e2a4 26f46e02 d8b1c7f0); phase 1's T1 lock e5c9af05 is 668 steps on (669 / 669 / 668 / 671 before). The ink (advances 4, 12, 125 live; 3, 12, 124 off the clip) and the B-held carry are fine: 623-629 steps, the lock in the window 20 / 48 / 150 frames after the menu. |
+
+**Changes.**
+- `shared/shake_core.js` `plan` (`partFix`): a partial frame's shift (printing / closing: fewer glyphs measured than the most any frame has) outside
+  the range that 3+ different complete pictures measured on that axis is that frame's misread: dropped (that frame's one axis; `P.part`, logged in
+  `shakeFrames` `part`). A truly constant axis loses nothing; an axis the complete frames happen to agree on loses only the partial frame's bit. A
+  picture of one game frame shown twice counts once (test_v276 2c). `opt.noPart` gives the v293 reader.
+- `shake_live.js`: a judged read (confirmed / fallback) holds the watcher only `SHK_REARM` (5 s) after its Charge; the same line after that is a new
+  attempt of the fight and is read (`shakeRearm`). A new visit of the fight's T1 clears a judged read too. `shakeNoRead` says "the line's last read
+  was used at an earlier Charge; the line was not seen again" in that case (it said "the read gave no states").
+- The lock badge: for 30 s after a `shakeConfirm` its small text reads "shaking line ✓ · seed confidence …" (`shkLockNote`).
+
+Tests on v295: test_v295_shake_1214 (new: 1a the v293 reader 0 hits, v295 one seed on the watch; 1b the carry; 1c the Duplighost line; 1d the log;
+2a the line again after a confirm a minute ago read, 1 s after not, a new visit clears it; 2b phase 1 through the page; 2c the badge).

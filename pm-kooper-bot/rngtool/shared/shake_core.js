@@ -170,7 +170,7 @@
     opt = opt || {}; const THR = opt.thr || 0.6, mode = opt.clip || 'draw';
     if (!fr.length) return { fail: 'no frames' };
     let ref = 0, best = -1; fr.forEach((x, j) => { const n = x.pres.sc.filter(v => v >= THR).length, m = n + x.pres.sc.reduce((a, v) => a + Math.max(0, v), 0) / 1000; if (m > best) { best = m; ref = j; } });
-    const rel = measure(L, fr, ref, opt), B = bits(rel), chain = [];
+    const rel = measure(L, fr, ref, opt), part = opt.noPart ? [] : partFix(rel), B = bits(rel), chain = [];
     for (let j = 0; j < fr.length; j++) {
       const vis = []; for (let k = 0; k < L.n; k++) if (rel[j][k]) vis.push(k);
       if (!vis.length) continue;
@@ -197,7 +197,25 @@
     // (v283: up to 3: a game frame never seen next to a lagging one, 09:48's vf 37 -> 42)
     while (a > 0 && chain[a].f - chain[a - 1].f <= 3) a--; while (z < chain.length - 1 && chain[z + 1].f - chain[z].f <= 3) z++;
     const ch = chain.slice(a, z + 1), cons = anchorCons(ch);
-    return { chain: ch, ref: refJ - a, A: cons.A, cons, eq: B.eq, nAbs: cons.nAbs, rel, dups };
+    return { chain: ch, ref: refJ - a, A: cons.A, cons, eq: B.eq, nAbs: cons.nAbs, rel, dups, part };
+  }
+  /* v295 (console 12-14 14:49, phase 1: chain 0:12, 1-5:19, 0 kernel hits; the seed watch: glyph 9's x never moved, but the printing frame read it
+   * -1 x, so bits() made the axis absolute and every complete frame's bit for it wrong, the anchor's too): a partial frame's shift (printing /
+   * closing: fewer glyphs measured than the most any frame has) outside the range the complete frames measured on that axis (2+ of them) is a
+   * misread of that frame, not a shake: it is dropped (that frame's one axis only). Only with 3+ different complete pictures measuring
+   * that axis (a picture of the same game frame twice counts once: test_v276 2c's repeated frames). Truly constant axes lose nothing; an axis the
+   * complete frames happen to agree on loses only the partial frame's bit. -> [[row, glyph, axis]] dropped (rel is changed in place) */
+  function partFix(rel) {
+    const nv = rel.map(r => r.filter(Boolean).length), full = Math.max(...nv), out = [];
+    if (!(full > 0)) return out;
+    const N = rel[0].length, seen = new Set(), comp = [];
+    for (let j = 0; j < rel.length; j++) { if (nv[j] !== full) continue; const sig = JSON.stringify(rel[j]); if (!seen.has(sig)) { seen.add(sig); comp.push(j); } }
+    for (let k = 0; k < N; k++) for (let a = 0; a < 2; a++) {
+      const v = []; for (const j of comp) if (rel[j][k] && rel[j][k][a] != null) v.push(rel[j][k][a]);
+      if (v.length < 3) continue; const lo = Math.min(...v), hi = Math.max(...v);
+      for (let j = 0; j < rel.length; j++) { const r = rel[j][k]; if (nv[j] === full || !r || r[a] == null || (r[a] >= lo && r[a] <= hi)) continue; const c = r.slice(); c[a] = null; rel[j][k] = c; out.push([j, k, a]); }
+    }
+    return out;
   }
   /* v283: every kernel hit through verify, the labels' spans first, then (no seed) the wide spans; the chain's frame labels are then set from
    * the gaps found (a gap past gmax is a game frame not seen: its block and a gap). -> { sols, pass: 'narrow' | 'narrow+tol2' | 'wide' | 'wide+tol2' | null, relabel } */

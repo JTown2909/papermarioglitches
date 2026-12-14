@@ -20,7 +20,7 @@ var SHK_F = {
   fb1: { line: 'fb1', clip: 'draw', gmin: 1, gmax: 20, prof: 'fbp1', rate: [0.5, 2.6], pad: [100, 200], coin: false, name: 'Final Bowser phase 1', text: '"おおお…っ!"' },
   jr: { line: 'jr', clip: 'skip', gmin: 1, gmax: 40, prof: 'jr', rate: [0.5, 1.6], pad: [80, 200], coin: true, full: 7, name: 'Jr. Troopa', text: '"マリオっ 見つけたゼー"' },
   dup: { line: 'dup', clip: 'draw', gmin: 1, gmax: 40, prof: 'dup', rate: [0.5, 1.6], pad: [80, 200], coin: true, full: 3, name: 'Duplighosts', text: 'the fake Peach\'s "いやぁ~ん!"' } };
-const SHK_FAM = 8, SHK_PRES = 0.6, SHK_DET = 0.4, SHK_DET0 = 0.3, SHK_MINP = 3, SHK_DOWN = 3, SHK_MAXF = 40, SHK_MAXWIN = 40000, SHK_STALE = 180000;
+const SHK_REARM = 5000, SHK_FAM = 8, SHK_PRES = 0.6, SHK_DET = 0.4, SHK_DET0 = 0.3, SHK_MINP = 3, SHK_DOWN = 3, SHK_MAXF = 40, SHK_MAXWIN = 40000, SHK_STALE = 180000;
 var SHKL = { st: 'off', fight: null, msg: '' };     // (var: chgShow can run before this file is evaluated)
 // v283: the shaking lines' US English text (the route's status lines; the runner: keep the ghosts' short) and each fight's read status
 var SHK_EN = { fb1: '"Uuuuaaaaahhhhh!!!!!! Yes!!!"', jr: '"I found you, Mario!!!!!"', dup: '"No!! Ow! Stop it!"' };
@@ -110,9 +110,15 @@ function shkFrame(t, present) {
   if (SHKL.fight === 'fb1' || shkArmed() === 'fb1') { const k = shkInk(); if (k) { SHKL.pre.push([t, k]); if (SHKL.pre.length > 6) SHKL.pre.shift(); } }
   const arm = shkArmed();
   // a new visit of a line's step (the route came onto that fight's T1): its route line back to watching (unless a read of it is on)
-  if (arm && !(SHKL.visit && SHKL.visit.id === arm && SHKL.visit.step === routeStep)) { SHKL.visit = { id: arm, step: routeStep, t: performance.now() }; if (!(SHKL.fight === arm && SHKL.cands)) { SHKR[arm] = null; shkRouteShow(); } slog('shakeArm', { fight: arm, step: routeStep, why: 'route' }); }
+  if (arm && !(SHKL.visit && SHKL.visit.id === arm && SHKL.visit.step === routeStep)) { SHKL.visit = { id: arm, step: routeStep, t: performance.now() }; if (!(SHKL.fight === arm && SHKL.cands)) { SHKR[arm] = null; shkRouteShow(); } slog('shakeArm', { fight: arm, step: routeStep, why: 'route' });
+    // v295: a read of this line already judged at an earlier T1 Charge (the attempt before) is done with: this visit watches the line afresh
+    if (SHKL.fight === arm && ['confirmed', 'fallback'].includes(SHKL.st)) { slog('shakeRearm', { fight: arm, was: SHKL.st, why: 'route' }); SHKR[arm] = null; shkReset(null, 'new visit'); shkRouteShow(); } }
   if (!arm) { if (SHKL.visit) { SHKL.visit = null; shkRouteShow(); } return; }
-  if (SHKL.fight === arm && ['confirmed', 'fallback'].includes(SHKL.st)) return;     // this line's T1 Charge is done
+  /* v295 (console 12-14 14:42, log 6bd1: the Duplighosts' fake Peach line played again 6 s after the log was erased, the route still on their T1 from
+   * the attempt before, whose read had been confirmed at its T1 Charge: "this line's T1 Charge is done" returned here, so the new line was never
+   * looked at, and the T1 Charge logged shakeNoRead "the read gave no states"): a judged read (confirmed / fallback) only holds the watcher for
+   * SHK_REARM ms after its Charge; a start of the same line after that is a new attempt of the fight and is read */
+  if (SHKL.fight === arm && ['confirmed', 'fallback'].includes(SHKL.st) && performance.now() - (SHKL.judgedT || 0) < SHK_REARM) return;
   for (const id of [arm]) {
     if (SHKL.fight === id && SHKL.lastSeen && t - SHKL.lastSeen < 1500) continue;     // the same line still up after its own read ended (A presses): not a new start
     const r = shkLook(id, t, true); if (!r || r.same || !r.pres) continue;
@@ -124,6 +130,7 @@ function shkFrame(t, present) {
 function shkStart(id, t, r) {
   const prev = SHKL.fight && SHKL.st !== 'watch' && SHKL.st !== 'failed' ? { fight: SHKL.fight, st: SHKL.st, used: !!SHKL.used } : null;
   if (prev && SHKL.cands && !SHKL.used) slog('shakeSuperseded', Object.assign({ by: id }, prev));
+  if (prev && ['confirmed', 'fallback'].includes(prev.st)) slog('shakeRearm', { fight: id, was: prev.st, wasFight: prev.fight, why: 'the line again (a new attempt of the fight)' });
   const pre = SHKL.pre; shkReset(id, 'seen'); SHKL.pre = pre;
   const L = shkLine(SHK_F[id].line);
   SHKL.st = 'reading'; SHKL.t0 = t; SHKL.seenT = t; SHKL.rate = shkRate(); SHKL.fr = []; SHKL.pf = []; SHKL.last = r.g;
@@ -174,7 +181,7 @@ function shkAnalyse(why) {
   const id = SHKL.fight, FX = SHK_F[id], L = shkLine(FX.line), fr = SHKL.fr;
   SHKL.st = 'search'; SHKL.readT = performance.now();
   const P = SHK.plan(L, fr, { clip: FX.clip, rate: SHKL.rate });
-  const info = { fight: id, why, frames: fr.length, span: fr.length ? fr[fr.length - 1].f - fr[0].f + 1 : 0, chain: P.chain ? P.chain.map(c => [c.f, c.list.length, c.nvis]) : null, nAbs: P.nAbs || 0, ref: P.ref, dups: P.dups || [], pf: SHKL.pf.slice(0, 50) };
+  const info = { fight: id, why, frames: fr.length, span: fr.length ? fr[fr.length - 1].f - fr[0].f + 1 : 0, chain: P.chain ? P.chain.map(c => [c.f, c.list.length, c.nvis]) : null, nAbs: P.nAbs || 0, ref: P.ref, dups: P.dups || [], part: P.part || [], pf: SHKL.pf.slice(0, 50) };
   slog('shakeFrames', info);
   if (P.fail || !(P.nAbs >= 12)) {     // not a shaking line after all (it did not move): back to watching at once, the route line as it was
     slog('shakeFallback', { fight: id, why: (P.fail || 'too few shake bits (' + (P.nAbs || 0) + ')') + ': not the shaking line, watching again', falseStart: true, frames: fr.length });
@@ -317,7 +324,7 @@ function shkCoin(tTrig) {
 function shkChargeWin(pid, tTrig) {
   { const f = Object.keys(SHK_F).find(k => SHK_F[k].prof === pid);     // v283: this fight's T1 Charge with no read of its line: logged, and its route line says so
     if (f && shkOn() && routeStep === shkT1(f) && !(SHKL.fight === f && SHKL.cands && !SHKL.used)) { const busy = SHKL.fight === f && ['reading', 'search', 'carrying'].includes(SHKL.st);
-      slog('shakeNoRead', { fight: f, st: SHKL.st, lineFight: SHKL.fight, why: busy ? 'the read was still ' + SHKL.st + ' at the Charge' : SHKL.fight === f ? 'the read gave no states' : 'the line was not seen' });
+      slog('shakeNoRead', { fight: f, st: SHKL.st, lineFight: SHKL.fight, why: busy ? 'the read was still ' + SHKL.st + ' at the Charge' : SHKL.fight === f && SHKL.used ? 'the line\'s last read was used at an earlier Charge; the line was not seen again' : SHKL.fight === f ? 'the read gave no states' : 'the line was not seen' });
       if (!busy && !(SHKR[f] && SHKR[f].cls === 'bad' && performance.now() - SHKR[f].t < 120000)) shkMark(f, 'bad', 'not seen: Charge read instead'); } }
   if (!shkOn() || !SHKL.fight || !SHKL.cands || SHKL.used || SHK_F[SHKL.fight].prof !== pid) return null;
   if (tTrig - (SHKL.carriedT || 0) > SHK_STALE) { slog('shakeFallback', { fight: SHKL.fight, why: 'the carried states are too old for this Charge' }); shkMark(SHKL.fight, 'bad', 'too old for this Charge'); SHKL.used = true; return null; }
@@ -347,6 +354,7 @@ async function shkTry(maps, W) {
 function shkAfterSolve(res) {
   if (!SHKL.win || SHKL.judged) return; SHKL.judged = true;
   const a = res && res.top && res.top[0], locked = typeof chgLockOk === 'function' ? chgLockOk(res, !!(res && res.fb1)) : !!a, inW = !!a && SHKL.win.set.has(a.seed >>> 0);
+  SHKL.judgedT = performance.now();
   const d = { fight: SHKL.fight, locked, seed: a ? shkHex(a.seed) : null, inWindow: inW, how: res && res.stream && res.stream.gap === 'shake' ? 'carried' : 'full', coin: SHKL.coinOk || null };
   if (locked && inW) { SHKL.st = 'confirmed'; slog('shakeConfirm', d); shkMark(SHKL.fight, 'ok', 'confirmed ✓ at T1 (' + d.seed + ')'); shkSay(SHK_F[SHKL.fight].name + ': the T1 Charge locked on the carried stream (' + d.seed + (d.how === 'carried' ? ', searched there first' : '') + '): the shaking line\'s read is confirmed.'); }
   else { SHKL.st = 'fallback'; slog('shakeFallback', Object.assign({ why: locked ? 'the Charge locked off the carried stream' : 'the Charge did not lock' }, d)); shkMark(SHKL.fight, 'bad', locked ? 'off the carried stream: Charge read used' : 'Charge did not lock'); shkSay(SHK_F[SHKL.fight].name + ': ' + (locked ? 'the Charge locked off the carried stream: the Charge read is used (as before).' : 'the Charge did not lock on the carried stream either: as before.')); }
@@ -382,8 +390,13 @@ function shkBadge() {
   if (SHKL.st === 'carried' && !SHKL.used) return { state: 'reading', text: 'LINE READ', why: 'waiting for the Charge' };
   return null;
 }
+/* v295 (console 12-14 14:42: Jr.'s line was read and its T1 Charge locked on the carried stream, but the badge went straight from READING SEED
+ * to LOCKED "seed confidence 98%", the same as a lock off the Charge alone, and the route's line rows were off the captured part of the page):
+ * for SHK_NOTE ms after a confirm, the badge's small text credits the line */
+const SHK_NOTE = 30000;
+function shkLockNote() { if (!shkOn() || !SHKL.fight || SHKL.st !== 'confirmed' || performance.now() - (SHKL.judgedT || 0) > SHK_NOTE) return null; return 'shaking line ✓'; }
 function shkStatus() { if (!SHKL || !SHKL.msg || !shkOn() || SHKL.st === 'off') return ''; return '<br><span class="note">Shaking line: ' + SHKL.msg.replace(/[<>&]/g, '') + '</span>'; }
 if (typeof window !== 'undefined') {
-  window.__shk = { S: SHKL, F: SHK_F, frame: (t, p) => shkFrame(t, p), analyse: w => shkAnalyse(w), win: (pid, t) => shkChargeWin(pid, t), coin: t => shkCoin(t), reset: f => shkReset(f), armed: () => shkArmed(), shine: t => shkShine(t), afterSolve: r => shkAfterSolve(r), tryWin: (maps, W) => shkTry(maps, W), fb1Carry: () => shkFb1Carry(), dupCarry: () => shkDupCarry(), BAR: SHK_BAR, box: (x, y, w, h) => shkBox(x, y, w, h), R: SHKR, mark: (id, c, t) => shkMark(id, c, t), routeShow: () => shkRouteShow(), arm: id => shkArm(id), badge: () => shkBadge(), t1: id => shkT1(id) };
+  window.__shk = { S: SHKL, F: SHK_F, frame: (t, p) => shkFrame(t, p), analyse: w => shkAnalyse(w), win: (pid, t) => shkChargeWin(pid, t), coin: t => shkCoin(t), reset: f => shkReset(f), armed: () => shkArmed(), shine: t => shkShine(t), afterSolve: r => shkAfterSolve(r), tryWin: (maps, W) => shkTry(maps, W), fb1Carry: () => shkFb1Carry(), dupCarry: () => shkDupCarry(), BAR: SHK_BAR, box: (x, y, w, h) => shkBox(x, y, w, h), R: SHKR, mark: (id, c, t) => shkMark(id, c, t), routeShow: () => shkRouteShow(), arm: id => shkArm(id), badge: () => shkBadge(), lockNote: () => shkLockNote(), t1: id => shkT1(id) };
   try { const el = document.getElementById('s-shk'); if (el) { const v = localStorage.getItem('tot-shkread'); if (v != null) el.checked = v === '1'; el.addEventListener('change', () => { try { localStorage.setItem('tot-shkread', el.checked ? '1' : '0'); } catch (e) {} slog('shakeSetting', { on: el.checked }); }); } } catch (e) {}
 }

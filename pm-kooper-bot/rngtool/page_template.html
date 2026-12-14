@@ -2238,7 +2238,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v294';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v295';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2429,6 +2429,8 @@ function lockBadgeShow() {
   if (B.state === 'no' && typeof shkBadge === 'function') { const K = shkBadge(); if (K) B = K; }
   // v112 (4, oo): with a plan beeping, the badge's number is that plan's realistic chance (the strip's), not the seed confidence
   { const P = st.plan, now = performance.now(); if (B.state !== 'no' && P && P.mix && P.mix.p != null && !P.measured && !P.stopped && P.tPress > now - 1500) B = Object.assign({}, B, { why: 'plan ' + Math.round(100 * P.mix.p) + '%' }); }
+  // v295: a lock confirmed by the shaking line's read says so for 30 s (shake_live.js shkLockNote)
+  if (B.state === 'ok' && typeof shkLockNote === 'function') { const n = shkLockNote(); if (n) B = Object.assign({}, B, { why: n + ' · ' + B.why }); }
   const el = $('lock-badge'); if (!el) return B;
   { const tx = B.text || LOCKB_TEXT[B.state]; if (el.dataset.state !== B.state || $('lock-badge-text').textContent !== tx) { el.dataset.state = B.state; el.className = 'lockb ' + B.state; $('lock-badge-text').textContent = tx; } }
   if ($('lock-badge-why').textContent !== B.why) $('lock-badge-why').textContent = B.why;
