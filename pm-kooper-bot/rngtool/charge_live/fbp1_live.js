@@ -441,6 +441,21 @@ function fbp1wDone(e) {
   slog('fbP1WorkerRows', { id: J.id, states: J.n, ms: Math.round(ms), a: J.a, b: J.b });
   const s = isRoute() && RT()[routeStep]; if (s && s.fbp1pb && !(st.plan && st.plan.prof === 'fbp1') && typeof makePlan === 'function') { st.planTry = performance.now(); makePlan(); }
 }
+/* v298 (the coordinator, after the 12-14 replay: with the rows ready at the target screen's 804.3 s the plan took 444 at p5 0.65, the best of
+ * the next second, where the page with the rows late had beeped 605 at 0.70 and 493 at 0.81 lay 1.6 s on): a plan made from the rows made
+ * ahead looks FBP1_KEY_S past its second, as the key levers do (zwChoose's keyLater, v210's Normal Boots look): the earliest frame of a 4+
+ * window (e5 >= 0.5) within FBP1_KEY_TOL of the likeliest in reach (press spread) is beeped when the base pick is under that. So an earlier
+ * screen (or rows ready sooner) never beeps a worse frame than the page would with more time. window.__fbp1NoLater: off. */
+const FBP1_KEY_S = 3, FBP1_KEY_TOL = 0.03;
+function fbp1Later(s5, e5, from, W, k, dz) {
+  const ok = i => (e5[i + 1] || 0) >= 0.5; let best = -1; for (let i = 0; i <= W; i++) if (ok(i) && s5[i] > best) best = s5[i];
+  if (!(best > 0) || s5[k] >= best - FBP1_KEY_TOL) return null;
+  let i0 = 0; while (i0 <= W && !(ok(i0) && s5[i0] >= best - FBP1_KEY_TOL)) i0++; if (i0 > W) return null;
+  let bE = 0; for (let i = 0; i <= W; i++) bE = Math.max(bE, e5[i + 1] || 0); const okR = i => (e5[i + 1] || 0) >= Math.max(0.5, bE - PP_TOL) - 1e-12;     // (the run as ppPick's: within PP_TOL of the best 4+ share in reach)
+  let s0 = i0, e0 = i0; if (okR(i0)) { while (s0 - 1 >= 0 && okR(s0 - 1)) s0--; while (e0 + 1 <= W && okR(e0 + 1)) e0++; }
+  slog('keyLater', { prof: 'fbp1', from: from + k, to: from + i0, p0: +((1 - dz) * s5[k]).toFixed(3), p1: +((1 - dz) * s5[i0]).toFixed(3), best: +((1 - dz) * best).toFixed(3), waitF: i0 - k });
+  return { k: i0, pk: { ok: true, target: from + i0, run: { start: from + s0, end: from + e0, length: e0 - s0 + 1 }, later: true } };
+}
 /* the T2 Power Bounce plan (makePlan, on the Power Bounce step while its target screen is up): the target-A frame with the best
  * 5+ share (fb2PlanT7's rule: the perfect-press share must reach Settings > Best chance) */
 function fbp1Plan(cScr) {
@@ -464,15 +479,15 @@ function fbp1Plan(cScr) {
   if (cScr == null) for (let i = 0; i < 300 && fbp1PressT(from) < earliestPress(now); i++) from++;
   const SP = L.length > FBP1_PLANS ? fbp1TopN(L, FBP1_PLANS) : L, tot = SP.reduce((a, S) => a + S.w * S.lw, 0);
   let pre = null; if (cScr == null && fbp1wOn() && FBP1W.pre && FBP1W.pre.gen === fbp1wGen() && !window.__fbp1NoPre) {     // v298: the rows made ahead (fbp1Pre), no compute allowance
-    const R = FBP1W.pre, f2 = Math.max(from, R.a + 1), Wn = Math.min(W, R.b - 1 - f2);
-    if (Wn >= Math.min(W, 20)) { let have = 0; for (const S of SP) if (fbp1HasRow(S, f2 - 1 - S.l, f2 + Wn + 1 - S.l)) have += S.w * S.lw;
-      if (have >= 0.9 * tot) { pre = { from: f2, W: Wn }; if (!R.used) { R.used = true; slog('fbP1PreUse', { from: f2, W: Wn, have: +(have / tot).toFixed(3), jobs: R.jobs, sent: R.sent, done: R.done, workMs: Math.round(R.ms), sendMs: Math.round(R.sendMs) }); } }
+    const R = FBP1W.pre, f2 = Math.max(from, R.a + 1), Wn = Math.min(W, R.b - 1 - f2), WL = Math.max(Wn, Math.min(W + Math.round(FBP1_KEY_S * 1000 / rate), R.b - 1 - f2));     // (WL: the later look, fbp1Later)
+    if (Wn >= Math.min(W, 20)) { let have = 0; for (const S of SP) if (fbp1HasRow(S, f2 - 1 - S.l, f2 + WL + 1 - S.l)) have += S.w * S.lw;
+      if (have >= 0.9 * tot) { pre = { from: f2, W: Wn, WL }; if (!R.used) { R.used = true; slog('fbP1PreUse', { from: f2, W: Wn, have: +(have / tot).toFixed(3), jobs: R.jobs, sent: R.sent, done: R.done, workMs: Math.round(R.ms), sendMs: Math.round(R.sendMs) }); } }
       else if (!FBP1W.job) { const n = Math.round(1.25 * FBP1_PLANS), a2 = Math.max(R.a, h + FBP1_PRE_AHEAD), need = fbp1TopN(L, n).filter(S => (S.aiF == null || S.gd !== null) && !fbp1Cov(S._pp, a2 - S.l, R.b - S.l));
         if (need.length && need.length <= 4 * FBP1_PRE_CHUNK) { R.hNow = h; fbp1wSend(need.slice(0, FBP1_PRE_CHUNK), a2, R.b, true); }
         if (need.length && need.length <= 4 * FBP1_PRE_CHUNK) { why1('working'); if (st.plan && st.plan.prof === 'fbp1') { st.plan = null; cancelBeeps(); } FBP1.plan = { none: 'working' };
           st.msg = 'Phase 1 Power Bounce: working out the bounces for ' + need.length + ' more seeds. Stay on the target screen.'; render(); return true; } }
       else if (FBP1W.job.pre) { why1('working'); FBP1.plan = { none: 'working' }; st.msg = 'Phase 1 Power Bounce: working out the bounces for ' + SP.length + ' seeds. Stay on the target screen.'; render(); return true; } } }
-  if (pre) { from = pre.from; W = pre.W; }
+  let Wb = W; if (pre) { from = pre.from; Wb = pre.W; W = pre.WL; }     // v298: the rows reach WL past from; the base pick stays in Wb
   else if (cScr == null && fbp1wOn()) {     // v185: the rows from the workers (FBP1W)
     const sp = FBP1W.span && FBP1W.span.gen === fbp1wGen() ? FBP1W.span : null;
     if (sp && from - 1 < sp.a) from = sp.a + 1;     // (the span starts ahead of the clock: the plan's first frame is its first)
@@ -495,8 +510,9 @@ function fbp1Plan(cScr) {
   for (const S of SP) { const b = viaW && !fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l) ? null : fbp1RowC(S, from - 1 - S.l, from + W + 1 - S.l); if (!b) continue; const w = S.w * S.lw / totU;
     for (let k = 0; k <= W; k++) for (let j = 0; j < PDn; j++) s5[k] += w * PDq[j] * (b[k + 1 + PDd[j]] >= G ? 1 : 0);
     for (let i = 0; i < W + 3; i++) { if (b[i] >= G) e5[i] += w; if (b[i] >= G - 1) e4[i] += w; } }
-  let k = 0; for (let i = 1; i <= W; i++) if (s5[i] > s5[k] + 1e-12) k = i;
-  const pk = ppWiden(ppPick(e5, e4, from - 1, from + W + 1, from, W, x => s5[x - from] || 0, 'safe3'), e5, from - 1, from + W + 1, from, W, 'fbp1'); if (pk.ok) k = pk.target - from;     // v139: ppWiden
+  let k = 0; for (let i = 1; i <= Wb; i++) if (s5[i] > s5[k] + 1e-12) k = i;
+  let pk = ppWiden(ppPick(e5, e4, from - 1, from + W + 1, from, Wb, x => s5[x - from] || 0, 'safe3'), e5, from - 1, from + W + 1, from, Wb, 'fbp1'); if (pk.ok) k = pk.target - from;     // v139: ppWiden
+  if (pre && !window.__fbp1NoLater) { const L2 = fbp1Later(s5, e5, from, W, k, dz); if (L2) { k = L2.k; pk = L2.pk; } }     // v298: the rows reach further: the frame the page would pick with more time
   const d = from + k, plan = { d, p5: (1 - dz) * s5[k], pp5: (1 - dz) * e5[k + 1], win: pk.ok ? pk.run.length : 0, doubt: +dz.toFixed(3), states: L.length, planned: SP.length, tPress: fbp1PressT(d) };
   FBP1.plan = plan; if (cScr != null) return plan;
   if (!(plan.pp5 >= num('zwedge'))) {
@@ -507,7 +523,8 @@ function fbp1Plan(cScr) {
   }
   cancelBeeps(); playBeeps(plan.tPress);
   const w5 = pk.ok ? pk.run : { start: d, end: d, length: 1 };
-  st.msg = null; st.plan = { tMade: now, w: { start: w5.start, end: w5.end, length: w5.length }, target: d, tPress: plan.tPress, tLast: plan.tPress - (d - 0.5 + num('off')) * rate, rate, carried: true, from, to: from + W, first: from - 1, prof: 'fbp1', tab: e5.map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e5))), chance: e5.map(v => +((1 - dz) * v).toFixed(3)), tab4: null, type: 'fbp1', beeps: nBeeps() };
+  const Wv = Math.min(W, Math.max(Wb, k + 2)), e5t = e5.slice(0, Wv + 3);     // (the strip: the base second, or to the later frame)
+  st.msg = null; st.plan = { tMade: now, w: { start: w5.start, end: w5.end, length: w5.length }, target: d, tPress: plan.tPress, tLast: plan.tPress - (d - 0.5 + num('off')) * rate, rate, carried: true, from, to: from + Wv, first: from - 1, prof: 'fbp1', tab: e5t.map(v => (1 - dz) * v >= Math.min(0.5, 0.8 * (1 - dz) * Math.max(...e5t))), chance: e5t.map(v => +((1 - dz) * v).toFixed(3)), tab4: null, type: 'fbp1', beeps: nBeeps() };
   FBP1.nPlans++; slog('fbP1Plan', plan); render(); return true;
 }
 /* Phase 2 T1's Charge step during the hold: no arming (chgFrame); Phase 1's Do Nothing step after the read: no second read */

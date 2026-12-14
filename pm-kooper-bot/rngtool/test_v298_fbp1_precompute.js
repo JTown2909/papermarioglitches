@@ -8,7 +8,8 @@
  *  2. no main-thread task over 150 ms in the replay (the v295 tick and plan, replayed the same way: over 300 ms);
  *  3. the rows made ahead are the page's own (fbp1Row on 40 states);
  *  4. most of the plan's states on the seed watch give 4+ on its frame;
- *  5. window.__fbp1NoPre (the v185 job only): a plan still comes.
+ *  5. window.__fbp1NoPre (the v185 job only): a plan still comes;
+ *  6. the first try at 804.3 / 805.0 / 805.6 s: ~493 (487-500) or p5 >= 0.80, never under live's 0.70 (fbp1Later: the rows reach 3 s on).
  * Timing depends on the machine: on a loaded one 1 can land a few frames later.
  * usage: PAGE=.../timeout_timer_standalone.html node test_v298_fbp1_precompute.js */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -39,9 +40,9 @@ async function run(b, o) {
       if (t >= map(FIRST)) { const s = T.v106.st(); if (s.plan && s.plan.prof === 'fbp1') { if (planAt == null) planAt = t; } else T.autoPlan(); }
       if (planAt != null && t - planAt > 300 || t - t0 > 22000) { const s = T.v106.st();
         return res({ planAt: planAt && E('window.__unmap(' + planAt + ')'), tPress: s.plan && s.plan.prof === 'fbp1' ? E('window.__unmap(' + s.plan.tPress + ')') : null, plan: JSON.parse(E('JSON.stringify(FBP1.plan)') || 'null'),
-          lt: JSON.parse(E('JSON.stringify(window.__lt.map(([t, d]) => [Math.round(window.__unmap(t)), Math.round(d)]))')), slog: JSON.parse(E(`JSON.stringify(SLOG.filter(e => /^fbP1/.test(e.ev)).map(e => Object.assign({}, e, { tl: Math.round(window.__unmap(e.t)) })))`)) }); }
+          lt: JSON.parse(E('JSON.stringify(window.__lt.map(([t, d]) => [Math.round(window.__unmap(t)), Math.round(d)]))')), slog: JSON.parse(E(`JSON.stringify(SLOG.filter(e => /^fbP1|^keyLater/.test(e.ev)).map(e => Object.assign({}, e, { tl: Math.round(window.__unmap(e.t)) })))`)) }); }
       setTimeout(frame, 16); };
-    frame(); }), FIRST_TRY);
+    frame(); }), o.first || FIRST_TRY);
   // (a row's value at d does not depend on where the row starts: the state has moved on, so the part from its frame on is checked)
   R.rows = JSON.parse(await E(`(() => { const L = FBP1.states.filter(S => S._pp).slice(0, 40); let bad = 0, n = 0, m = 0; for (const S of L) { const C = S._pp, d1 = C.lo + C.arr.length - 1, d0 = Math.max(C.lo, S.f - 45); if (d0 > d1 - 50) continue;
     const r = fbp1Row(S, d0, d1); n++; m += d1 - d0 + 1; if (!r || r.some((v, i) => v !== C.arr[d0 - C.lo + i])) bad++; } return JSON.stringify({ n, bad, m }); })()`));
@@ -64,6 +65,12 @@ const show = (tag, R) => { console.log('    ' + tag + ': plan ' + (R.plan && R.p
   ok(mxA < 150 && mxO > 300, '2. the longest main-thread task ' + mxA + ' ms (v295: ' + mxO + ' ms)');
   ok(A.rows.n >= 20 && A.rows.bad === 0, "3. the rows made ahead are the page's own (" + A.rows.n + ' states, ' + A.rows.m + ' frames, ' + A.rows.bad + ' differ)');
   ok(A.watch && A.watch.n >= 50 && A.watch.g >= 0.6 * A.watch.n, '4. ' + (A.watch && A.watch.g) + ' of ' + (A.watch && A.watch.n) + ' seed-watch states with a row give 4+ on the plan\'s frame');
+  // 6. the first try at the target screen's 804.3 s, at 805.0 s and at 805.6 s: the frame the page would pick with more time (fbp1Later), never
+  //    the next second's best below it (v298 before fbp1Later: 444 at p5 0.65 from 804.3 s)
+  for (const first of [804300, 805000]) { const B = await run(b, { first }); show('first try ' + first, B); const kl = B.slog.find(e => e.ev === 'keyLater');
+    ok(B.plan && !B.plan.none && B.planAt - first < 600 && B.plan.p5 >= 0.7 && ((B.plan.d >= 487 && B.plan.d <= 500) || B.plan.p5 >= 0.8), '6. first try ' + first + ': plan ' + (B.plan && B.plan.d) + ' p5 ' + (B.plan && B.plan.p5 && B.plan.p5.toFixed(3)) + ' within 0.6 s (487-500 or p5 >= 0.80; never under live\'s 0.70)' + (kl ? ' keyLater ' + kl.from + ' -> ' + kl.to : ''));
+    ok(!B.errs.length, '6. no page errors ' + B.errs.slice(0, 1).join('')); }
+  ok(A.plan.p5 >= 0.7, '6. first try 805600: p5 ' + A.plan.p5.toFixed(3) + ' (checked in 1)');
   const N = await run(b, { noPre: 1 }); show('__fbp1NoPre', N);
   ok(N.plan && !N.plan.none && N.slog.some(e => e.ev === 'fbP1WorkerJob') && !N.slog.some(e => e.ev === 'fbP1PreUse'), '5. without the rows made ahead the v185 job plans (' + (N.plan && N.plan.d) + ')');
   ok(!A.errs.length && !O.errs.length && !N.errs.length, 'no page errors ' + A.errs.concat(O.errs, N.errs).slice(0, 1).join(''));

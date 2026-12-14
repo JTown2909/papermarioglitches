@@ -9123,10 +9123,19 @@ tests running): the rows made ahead start at 799.6-800.6 s (frame ~220, after th
 (workers 2.4-2.9 s in all, 40-60 ms of the page's thread to send them); the plan **493 (p5 0.81, pp5 0.84, window 492-493)** made 805.65 s,
 50 ms after the first try, pressed 807.48 s: **3.7 s before live's press** (605 at 0.70). Main thread: no task over 50 ms (CPU throttled 2x:
 one of 89 ms, the plan's); v295 replayed the same way: 617-647 ms, then 130-210 ms tasks, plan 534-557 at 807.2 s. Of the seed watch's states
-with a row 77% give 4+ on 493. With the plan's first try at the screen's 804.3 s instead, it plans at once on 444 (p5 0.65: the plan's rule
-takes the best frame of the next `zwwin` second, as before).
+with a row 77% give 4+ on 493.
+
+**The later look (`fbp1Later`, follow-up).** With the first try at the screen's 804.3 s the rows were ready at once and the plan took 444 at
+p5 0.65, the best frame of the next `zwwin` second, below the 0.70 that live beeped with the rows late. Rows ready sooner must not buy a worse
+frame: a plan made from the rows made ahead looks `FBP1_KEY_S` (3 s) past its second, as the key levers do (zwChoose's keyLater, v210's
+Normal Boots look). When the base pick is more than `FBP1_KEY_TOL` (0.03) under the likeliest frame in reach (press spread, 4+ windows only),
+the beep goes on the earliest frame within 0.03 of it (logged `keyLater` prof fbp1; its window as ppPick's: within PP_TOL of the best 4+
+share). The plan's rows reach that far, so the coverage check is over the longer span; the strip shows the base second or up to the frame.
+`window.__fbp1NoLater` turns it off. Replayed: first try 804.3 s -> 493 (p5 0.77-0.79) made 804.4-804.6 s; 805.0 s -> 494 (0.79); 805.6 s ->
+493 (0.81). Each pressed 807.48-807.51 s.
 
 Tests on v298: test_v298_fbp1_precompute (new: 1 the plan within 0.6 s of the first try from the rows made ahead, before 520 at p5 >= 0.70, 3 s
-before live; 2 no task over 150 ms against v295's 300+; 3 the rows are fbp1Row's; 4 the seed watch's states; 5 `__fbp1NoPre`: v185's job plans).
+before live; 2 no task over 150 ms against v295's 300+; 3 the rows are fbp1Row's; 4 the seed watch's states; 5 `__fbp1NoPre`: v185's job plans;
+6 the first try at 804.3 / 805.0 / 805.6 s: 487-500 or p5 >= 0.80, never under 0.70).
 Also on v298: test_v279_jr_fbp1 (its source check now reads `const tot0 = FBP1.wGone || 0` in fbp1WeighCtx), test_v282_fbp1_phase, test_v287_fbp1_qalt,
 test_v292_fbp1_floor, test_v185, test_v185b, test_v132, test_v175, test_v284_coin_phase: all ok.
