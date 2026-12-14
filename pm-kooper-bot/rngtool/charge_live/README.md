@@ -9060,3 +9060,30 @@ Tests on v294: test_v294_layout (new: at 1280x720 and 1440x900 each line toggled
 
 Tests on v295: test_v295_shake_1214 (new: 1a the v293 reader 0 hits, v295 one seed on the watch; 1b the carry; 1c the Duplighost line; 1d the log;
 2a the line again after a confirm a minute ago read, 1 s after not, a new visit clears it; 2b phase 1 through the page; 2c the badge).
+
+## v297: the v293 layout again, and still nothing moves the page (the runner, after v294: "it's probably better to have it communicate that somewhere else, the layout before was better")
+
+v294 kept every changing line a reserved box (the strip state 2 lines, the strip note 3, the Press check 150 px, the shaking-line rows
+2, the Final Bowser turn line 4, the headline 2 / the detail 3): the Hit Line panel was 179 px taller than v293's when idle and the
+status 55 px. v297 puts each line where it takes no layout room, or keeps v293's one line with an ellipsis and its tooltip:
+- the strip's state line (`#strip-state`): a one-line overlay inside the strip's own box, along its bottom edge under the time labels
+  (plan / live / wait lines), the whole line in its tooltip. A warning (`stale`: No Charge lock – play it blind…, Seed lost, Beeps
+  stopped, Lock doubtful, Seed changed) is an amber banner in the fixed stack bottom-left (`#strip-banner` in #banners) instead; the
+  strip's centre overlay ("No lock – play it blind") as before. `#strip-state` keeps the text (tests, tooltip).
+- the strip note: v293's two lines, clamped (tooltip). The legend's top-band key keeps its width (v294; no height).
+- the Press check (`#press-row`): one fixed 32 px line - the last press's coloured chip, the Window / Result rows and the advice, an
+  ellipsis; the whole check in its tooltip, and Details ▾ opens v293's table and advice in a panel over the page (`#press-pop`,
+  absolute; click outside or Escape closes it). The text is the same as before (tests read `#press-msg`).
+- the status: the headline one line (tooltip); WAIT keeps its red bar in that line; HOLD (1.9em, blinking) is drawn taller up over
+  the phase chips (`#headline.hold`: negative margin, same box). The detail two lines across the panel (no 62ch), clamped (tooltip).
+- the shaking-line rows (`.shkrow`): one line, ellipsis, the whole line in the tooltip (v294's title).
+- the Final Bowser turn line (`#fbnb-turn`, NB Goombario route): beside the route's title ("Endgame route  Now: Phase 1 T2: …"), one
+  line, the full "Final Bowser now: … Re-synced: …" in its tooltip; no room kept before Final Bowser.
+- High Caps v34 (high_caps/README.md): the first hit's plan line is one line.
+Idle heights (1280x720 and 1440x900): Hit Line 399 px (v293 407, v294/v295 586), status 201 (v293 201, v295 256), the route column
+the same; High Caps' Hit Line 595 (v293 build 603, v295 783).
+Tests on v297: test_v294_layout (extended: the toggles above plus the headline / detail / HOLD, Details over the page, the rows one
+line, and each idle panel within 10 px of a v293 build, V293_OUT = a build of 9be1318). test_v295_shake_1214, test_v292_fbp1_floor,
+test_v292_hw_poison, test_v293_fb14_aura, test_high_caps_hc32 / hc31, test_setup_check, test_v107 / 111 / 112 / 121 / 237,
+test_beeps_stop, test_v262_nbg, test_v283 / v286 shake, test_lock_badge, test_early_press, test_fb14_v102: ok. test_v109 (6. fb0709
+T6), test_zw_wait (1badb002), test_calibrate (the menu click), test_strip_geometry (frame jumps, timing): fail the same on v295.

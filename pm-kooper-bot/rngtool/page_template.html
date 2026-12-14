@@ -55,7 +55,7 @@ h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: v
 .cat-row .cat { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
 /* v210 (the runner: "all of the current fights should only show up when the any% no ace tab is selected, the other categories will
  * have other fights"): another category hides every fight panel and the route, and shows what is there instead */
-body.cat-other main > section:not(.cat-none), body.cat-other #banners > #cap-banner, body.cat-other #banners > #coin-banner, body.cat-other #side > :not(.cat-none) { display: none !important; }
+body.cat-other main > section:not(.cat-none), body.cat-other #banners > #cap-banner, body.cat-other #banners > #coin-banner, body.cat-other #banners > #strip-banner, body.cat-other #side > :not(.cat-none) { display: none !important; }
 .cat-none { display: none; }
 body.cat-other .cat-none { display: block; }
 .cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
@@ -158,20 +158,31 @@ ol.steps b { font-weight: 600; }
 .strip-state.plan { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); }
 .strip-state.stale { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .strip-state.wait { border-color: var(--muted); }
-/* v294 (the runner: "this red line is moving the page around. nothing should move the page."): every line that comes and goes or
-   changes length keeps a fixed, always reserved box. The strip's state line: two lines' room, clamped (the full text in its
-   tooltip), kept with visibility (not display) when empty; the legend's top-band key, the strip note and the Press check the same */
-.strip-state { line-height: 1.35; height: 2.7em; box-sizing: content-box; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.strip-state[hidden] { display: -webkit-box; visibility: hidden; }
+/* v297 (the runner, after v294: "it's probably better to have it communicate that somewhere else, the layout before was better"): the
+   v293 layout, no reserved blank room, and still nothing moves the page. A line that comes and goes or changes length sits where it takes
+   no layout room: the fixed #banners stack (warnings), a one-line overlay inside the Hit Line strip's own fixed box (the strip's state
+   line), or one fixed line with an ellipsis and the whole text in its tooltip (the strip note, the Press check, the headline, the
+   detail's two lines, the shaking-line rows, the Final Bowser turn line beside the route's title) */
+.strip-wrap { position: relative; }
+.strip-state { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; height: 18px; line-height: 18px; padding: 0 10px; font-size: .74rem; border-left-width: 3px; border-radius: 0 0 6px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; pointer-events: auto; }
+.strip-state[hidden], .strip-state.inban { display: block; visibility: hidden; }
 #legend4 { display: inline-block; min-width: 11.2em; } #legend4[hidden] { display: inline-block; visibility: hidden; }
-#stripnote { min-height: 4.5em; }
+#stripnote { height: 3em; line-height: 1.5em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+#press-row { position: relative; height: 32px; margin-top: 8px !important; flex-wrap: nowrap; align-items: center !important; gap: 8px; }
 #press-row[hidden] { display: flex; visibility: hidden; }
-#press-row { height: 150px; overflow: hidden; }
-#press-msg { height: 100%; overflow-y: auto; }
-#fbnb-turn { line-height: 1.35; height: 5.4em; box-sizing: content-box; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; }
-#fbnb-turn[hidden] { display: none; } #fbnb-turn.vh { visibility: hidden; }
-#headline { min-height: 2.5em; } #detail { min-height: 4.5em; }     /* the status's headline (two lines) and detail (three): most changes inside the room */
-#route-list .shkrow { height: 2.5em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+#press-msg { flex: 1 1 auto !important; min-width: 0; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 32px; }
+#press-msg .pchip { font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-right: 6px; }
+#press-msg b { font-weight: 600; }
+#press-more { flex: 0 0 auto; padding: 3px 10px; font-size: .8rem; }
+#press-pop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 900; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 22px rgba(0,0,0,.25); padding: 10px 12px; max-height: 55vh; overflow: auto; font-size: .84rem; color: var(--muted); }
+.side > h2 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+#fbnb-turn { flex: 1 1 0; min-width: 0; font-family: var(--body); font-size: .76rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; border-left: 3px solid var(--gold); line-height: 1.25em; height: 1.25em; align-self: center; }
+#fbnb-turn[hidden] { display: block; visibility: hidden; }
+#headline { --hl-h: calc(clamp(1.25rem, 3.6vw, 1.6rem) * 1.25); height: var(--hl-h); line-height: var(--hl-h); box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
+#headline.hold { position: relative; z-index: 2; }     /* HOLD: 1.9em with room around it, drawn up over the phase chips (setText): its box takes no more room */
+#detail { max-width: none; height: 3em; line-height: 1.5em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+#route-list .shkrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.side > *, #route > * { min-width: 0; } #route { grid-template-columns: minmax(0, 1fr); }     /* a one-line row never widens the route column */
 label.f small { font-size: .76rem; color: var(--muted); line-height: 1.3; }
 details.menu { position: relative; flex: 0 1 auto; max-width: 100%; }
 details.menu > summary { display: inline-block; list-style: none; font-family: var(--body); text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .9rem; color: var(--ink); padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
@@ -193,6 +204,7 @@ details[open] summary { margin-bottom: 10px; }
 <div id="banners" style="position:fixed; left:16px; bottom:16px; width:min(440px, calc(100vw - 32px)); z-index:1000; display:flex; flex-direction:column; gap:6px; pointer-events:none">
 <div id="sc-warn" hidden role="status" style="pointer-events:auto; background:#b26a00; color:#fff; font-weight:600; font-size:13px; padding:6px 12px; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)"></div>
 <div id="cap-banner" hidden role="alert" style="pointer-events:auto; background:#c62828; color:#fff; font-weight:700; font-size:13px; padding:8px 12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)"><span id="cap-banner-msg">Not seeing the game – capture stopped (reload / restart capture).</span><button class="b" id="cap-restart" style="background:#fff; color:#c62828">Restart capture</button></div>
+<div id="strip-banner" hidden role="status" style="pointer-events:auto; background:#b26a00; color:#fff; font-weight:600; font-size:13px; padding:7px 12px; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)"></div>
 <div id="coin-banner" hidden role="alert" style="pointer-events:auto; background:#ef6c00; color:#fff; font-weight:700; font-size:13px; padding:8px 12px; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)"><span id="coin-banner-msg">The coin box is not catching the coin's sparkles.</span></div>
 </div>
   <header>
@@ -216,8 +228,7 @@ details[open] summary { margin-bottom: 10px; }
         <option value="12">12 s (all)</option><option value="6">6 s</option><option value="3">3 s</option><option value="1.5" selected>1.5 s</option>
       </select></label>
     </div>
-    <div class="strip-wrap"><canvas id="strip" width="860" height="132" aria-label="Working confirm frames for the selected fight"></canvas></div>
-    <p class="strip-state" id="strip-state" role="status"></p>
+    <div class="strip-wrap"><canvas id="strip" width="860" height="132" aria-label="Working confirm frames for the selected fight"></canvas><p class="strip-state" id="strip-state" role="status" hidden></p></div>
     <div class="legend">
       <span>Working frames, colored by how many in a row:</span>
       <span><i style="background:var(--run1)"></i>1</span>
@@ -231,7 +242,8 @@ details[open] summary { margin-bottom: 10px; }
       <span><i style="background:var(--cursor)"></i>now</span>
     </div>
     <p class="note" id="stripnote">Shows the example seed until you lock your own.</p>
-    <div class="row" id="press-row" hidden style="margin-top:8px; align-items:flex-start"><p class="note" id="press-msg" style="margin:0; flex:1 1 300px"></p>
+    <div class="row" id="press-row" hidden style="margin-top:8px; align-items:flex-start"><p class="note" id="press-msg" style="margin:0; flex:1 1 300px"></p><button type="button" class="b" id="press-more" hidden aria-expanded="false" aria-controls="press-pop" title="The whole Press check (it opens over the page)">Details ▾</button>
+      <div id="press-pop" hidden role="dialog" aria-label="Press check"></div>
     </div>
   </section>
 
@@ -417,12 +429,11 @@ details[open] summary { margin-bottom: 10px; }
   </section>
 </main>
 <aside class="panel side" id="side" aria-label="Endgame route">
-    <h2 style="margin:0">Endgame route</h2>
+    <h2 style="margin:0"><span style="flex:0 0 auto">Endgame route</span><span id="fbnb-turn" hidden role="status" aria-live="polite"></span></h2>
       <div id="route" hidden style="display:grid; gap:6px">
         <!-- v81 (the runner): Restart route and the step buttons on top, the route list of the four fights directly below, then
              everything a human does not use mid-run in "Details" (open / closed remembered: tot-route-details) -->
         <div class="row" style="gap:6px"><button class="b" id="route-prev" title="Back one step ([)">◀</button><button class="b" id="route-next" title="Forward one step (])">▶</button><button class="b" id="route-reset">Restart route</button><div class="bootspick" role="radiogroup" aria-label="Boots" title="v84: switches all four fights' routes, beeps and odds"><button type="button" role="radio" data-boots="normal"><span class="ck"></span>Normal Boots</button><button type="button" role="radio" data-boots="ultra"><span class="ck"></span>Ultra Boots</button><select id="s-boots" hidden><option value="ultra" selected>Ultra Boots</option><option value="normal">Normal Boots</option></select></div><select id="s-hwfp" hidden><option value="7" selected>FP 7: 4+ (aims at 5+)</option><option value="10">FP 10: 3+</option></select><select id="s-fbp1cap" hidden><option value="5" selected>4 / 5 cap: need 6+</option><option value="34">3 cap: need 7</option></select></div>
-        <p class="note vh" id="fbnb-turn" hidden role="status" aria-live="polite" style="margin:0; padding:6px 10px; border-left:3px solid var(--gold); font-weight:600; color:var(--ink)"></p>
         <ol id="route-list" class="note" style="margin:0; padding-left:1.4em"></ol>
         <details id="route-details"><summary>Details</summary><div>
           <p class="note" style="margin:0; padding:8px 10px; border-left:3px solid var(--gold); background:color-mix(in srgb, var(--gold) 12%, transparent); color:var(--ink)"><b>Zero-wait route: never stop for the page.</b><ol style="margin:4px 0 6px; padding-left:1.4em"><li>No coin is needed on the walks: each fight's Super Charge reads the seed.</li><li>Duplighosts on the Charge-lock route: Mario's Super Charge first (the page reads the seed from its rays), then keep the C-up bar up in Bombette's menu: its shines decide between the possible first coin frames. Do Nothing on the beep.</li><li>Jr. Troopa: Mario's Super Charge first on T1 (its rays lock the seed; the T3 and T5 Charges check it). The page counts your confirms from the status bar hiding and moves the route by itself; it beeps the T3 Bomb, the T4 Maple Syrup, the T5 Do Nothing (save the Partner’s Strategies screen once: its closing is the confirm) and the T6 Power Bounce. It reads Mario's HP after each Close Call: after a Life Shroom the next turn has no roll, and the next Charge locks again. No lock: play it blind (Close Call 30%; Power Bounce 5+ 67.5%, 6+ 32%).</li><li>Hallway Bowser T1: Mario's Charge locks the seed by itself. The coin in the T1 and T2 menus only confirms it and tells apart what the Spiny Flip and Bowser's attack left open.</li><li>Time Out's target screen: the page beeps its best frame and shows the chance it works, or says <i>no edge, press normally</i>. Following a beep is the only time it adds: the lead plus up to the max extra wait (Settings, Advanced), about 1-1.5 s.</li><li>Final Bowser T1-T4: Mario's Super Charge on T1 locks the seed (T2 and T4's Charges check it). Wait with the hand on Mario for Cloud Nine (T1), then on Lakilester's Do Nothing (T2-T4), and confirm on the beep: Bowser misses (T4: the wave comes; block it, Laki may take it). Do not press A while Cloud Nine's message prints (only its three action presses). Peach Beam on T5 as usual: the seed it carries makes the T6 Charge lock fast. No lock: <i>play it blind</i> (about 50% a turn, 39% on T4).</li></ol>With no lock, or when the coin no longer fits the lock (<i>doubtful</i>), the page says <i>no edge</i> and you press normally (31%). Numbers: charge_live/README.md.</p>
@@ -2234,11 +2245,16 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- rendering ---------- */
-function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgDropShort === 'function' ? chgDropShort() : ''; if (dn && !(d || '').includes(dn)) d = dn + (d ? ' ' + d : ''); } $('detail').textContent = d; const w = /^(WAIT|HOLD)/.test(h), hold = /^HOLD/.test(h); $('headline').style.background = w ? '#c62828' : ''; $('headline').style.color = w ? '#fff' : ''; $('headline').style.padding = w ? (hold ? '14px 12px' : '6px 10px') : ''; $('headline').style.borderRadius = w ? '6px' : ''; $('headline').style.fontSize = hold ? '1.9em' : ''; $('headline').classList.toggle('hold-blink', hold); }
+function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgDropShort === 'function' ? chgDropShort() : ''; if (dn && !(d || '').includes(dn)) d = dn + (d ? ' ' + d : ''); } $('detail').textContent = d; const w = /^(WAIT|HOLD)/.test(h), hold = /^HOLD/.test(h), hl = $('headline'); hl.style.background = w ? '#c62828' : ''; hl.style.color = w ? '#fff' : ''; hl.style.padding = w ? '0 10px' : ''; hl.style.borderRadius = w ? '6px' : ''; hl.classList.toggle('hold-blink', hold);
+  // v297 (nothing moves the page, no reserved room): one line, the whole text in its tooltip; HOLD (1.9em, padded: it grew to two lines) is drawn
+  // bigger over the phase chips above it, so the headline's box, and everything under it, keeps its place
+  hl.title = h; const up = hold && $('phase') ? $('phase').offsetHeight + 10 : 0; hl.classList.toggle('hold', hold);
+  hl.style.marginTop = hold ? -up + 'px' : ''; hl.style.height = hold ? 'calc(var(--hl-h) + ' + up + 'px)' : ''; hl.style.lineHeight = hl.style.height; hl.style.fontSize = hold ? '1.9em' : '';
+  $('detail').title = d || ''; }
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v295';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v297';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2630,13 +2646,17 @@ function drawStrip() {
     ctx.strokeStyle = S.cls === 'stale' ? css('--warn') : muted; ctx.lineWidth = 1.5; ctx.strokeRect(bx, Y0 + CH / 2 - 15, tw + 24, 30);
     ctx.fillStyle = S.cls === 'stale' ? css('--warn') : css('--ink'); ctx.fillText(S.overlay, bx + 12, Y0 + CH / 2 + 5);
   }
-  const el = $('strip-state'); if (el.textContent !== S.text) { el.textContent = S.text; el.title = S.text; } el.hidden = !S.text; if (el.dataset.cls !== S.cls) { el.className = 'strip-state ' + S.cls; el.dataset.cls = S.cls; }
+  // v297: the state line is a one-line overlay along the strip's bottom edge (its own box: nothing moves), the whole line in its
+  // tooltip; a warning (stale: no lock, seed lost, beeps stopped) is a banner in the fixed stack bottom-left instead
+  const el = $('strip-state'), inBan = S.cls === 'stale' && !!S.text; if (el.textContent !== S.text) { el.textContent = S.text; el.title = S.text; } el.hidden = !S.text; el.classList.toggle('inban', inBan);
+  if (el.dataset.cls !== S.cls) { el.className = 'strip-state ' + S.cls + (inBan ? ' inban' : ''); el.dataset.cls = S.cls; }
+  { const b = $('strip-banner'); if (b) { const bt = inBan ? S.text : ''; if (b.textContent !== bt) b.textContent = bt; if (b.hidden === inBan) b.hidden = !inBan; } }
   lockBadgeShow();
   let note = 'Example seed 0x12345678. Your own frames appear once the seed is locked (the Charge on Hallway turn 1, or shines).';
   if (nowD !== null) note = st.plan ? 'Press A on the last, higher beep, or when the gold aim marker (the middle of the aimed frame) reaches the now-line. Visual offset moves the strip so the two happen together.' :
       'Coloured frames would work if you confirmed on them; the line is now. No beeps yet: ' + (!V.stream ? 'press P on the target screen.' : !V.ref ? 'save the target screen (or press P on it).' : 'they start when the target screen is recognized (' + Math.round(V.score * 100) + '% match, needs ' + Math.round(num('tmatch') * 100) + '%).');
   if (!PROF().rolls.length && !(st.plan && st.plan.prof === 'fb2')) note = 'This route step decides nothing random: just play it. The page moves to the next step when this screen closes.';
-  if ($('stripnote').textContent !== note) $('stripnote').textContent = note;
+  if ($('stripnote').textContent !== note) { $('stripnote').textContent = note; $('stripnote').title = note; }     // v297: two lines (v293's), clamped
   if (st.plan) {
     const left = (st.plan.tPress - performance.now()) / 1000;
     $('count').innerHTML = (left > 0 ? left.toFixed(1) : '0.0') + '<small> s to press</small>';
@@ -2932,7 +2952,6 @@ function applyProfile() {
   const P = PROF(); useTarget(); cancelBeeps(); st.plan = null; stripData.key = null;
   { const z = isRoute() && RT()[routeStep]; st.fightNow = z ? fightName(z) : null; }     // v121: the fight on screen, for a boots change (the menu has switched routes by then)
   { const l = $('nbgwave-row'); if (l) l.hidden = !(bootsNow() === 'normal' && fbnbRoute() === 'goomba'); }     // v224: the wave's turn for T7 / T8
-  { const f = $('fbnb-turn'); if (f && typeof fbnbRouteOn === 'function') f.hidden = !fbnbRouteOn(); }     // v294: the Final Bowser turn line's room, kept on that route (fbnbShow fills it)
   $('route').hidden = !isRoute(); $('legend4').hidden = !R.TOP[PROF().id]; $('legend4-text').textContent = /^jrpb5/.test(PROF().id) ? 'top band: 6+ bounces' : PROF().id === 'hwpb4' ? 'top band: 5+ bounces' : PROF().id === 'hwpb3' ? 'top band: 4+ bounces' : 'top band: all 4 copy';     // v290: the Hallway bounce's own
   if (isRoute()) {
     routeStep = Math.min(routeStep, RT().length - 1); const S = RT()[routeStep], C = CAT[S.cat];
@@ -3422,7 +3441,9 @@ function pressTable(o) {
   const head = 'Last press · ' + (when4 || when) + (o.onBeeps === false && !o.on4 ? ' (not on the beeps)' : '');
   const html = '<span style="color:' + ink + '; background:' + col + '; font-weight:700; font-size:1.25em; display:inline-block; padding:4px 10px; border-radius:6px; margin-bottom:4px">' + head + mark + '</span>'
     + '<table style="border-collapse:collapse; margin:2px 0 6px; font-size:0.95em">' + rows.map(([k, v]) => '<tr><td style="' + PT_CELL + '; font-weight:600; background:color-mix(in srgb, var(--ink) 8%, transparent)">' + k + '</td><td style="' + PT_CELL + '">' + esc(v) + '</td></tr>').join('') + '</table>';
-  return { html, good, head, text: head + mark + ' ' + rows.map(([k, v]) => k + ': ' + v).join(' / ') };
+  // v297: the Press check row is one line (the chip and the rows, an ellipsis); the table above opens over the page (Details)
+  const line = '<span class="pchip" style="color:' + ink + '; background:' + col + '">' + head + mark + '</span>' + rows.map(([k, v]) => '<b>' + k + '</b> ' + esc(v)).join(' · ');
+  return { html, line, good, head, text: head + mark + ' ' + rows.map(([k, v]) => k + ': ' + v).join(' / ') };
 }
 const pressGoal = pr => pr && pr.short ? (/Close Call/.test(pr.short) ? 'dodge' : pr.short.replace(/ works$/, '')) : 'works';
 const pressFail = pr => pr && pr.short && /Close Call/.test(pr.short) ? 'hit' : 'fails';
@@ -3434,7 +3455,7 @@ function showPresses() {
   // generic screen check (checkPress: "No beep plan was running" - Final Bowser's plans are FB14 / FB2's, not st.plan) wrote
   // V.pressNote right after the lever press and hid it; there the lever's own last press wins
   const stp0 = isRoute() ? RT()[routeStep] : null, fbStep = !!stp0 && (!!stp0.fb14 || /^fb2/.test(stp0.turn || ''));
-  if (V.pressNote && !(fbStep && st.lastLever)) { $('press-msg').textContent = 'Press check: ' + V.pressNote; return; }
+  if (V.pressNote && !(fbStep && st.lastLever)) { pressSet(pEsc('Press check: ' + V.pressNote), pEsc('Press check: ' + V.pressNote)); return; }
   // v102 (the runner: "last frame seems to be stuck on 1.1"): the Final Bowser levers (fb14Confirm, the T1 skip, fb2's T6) never
   // reached this row, which kept an older fight's press. Their last press on the beeps is shown here (not in the generic presses:
   // each lever has its own correction)
@@ -3444,8 +3465,8 @@ function showPresses() {
     // v113: the same table as every other press; the frame, window and chance from the strip's press record (pressShow) when it is this press
     const ps = st.pressShow && Math.abs(st.pressShow.t - LL.t) < 3000 ? st.pressShow : null;     // v121: by time (the labels differ: "the skip A" / "the A that skips Cloud Nine's message")
     const T = pressTable({ label: LL.label, err: e, f: ps ? Math.round(ps.hit) : null, target: ps ? ps.target : null, w: ps && ps.w ? ps.w : null, inWin: ps && ps.w ? Math.round(ps.hit) >= ps.w.start && Math.round(ps.hit) <= ps.w.end : null, works: ps ? ps.works : LL.works, edge: ps ? !!ps.edge : !!LL.edge, q: ps ? ps.p : null, goal: 'works', failWord: 'fails' });     // v121: this frame's chance (weighed over the frames the reading allows)
-    $('press-msg').innerHTML = T.html + rest; return; }
-  if (!presses.length && !(P || st.lastPress)) { $('press-msg').textContent = 'Press check: after you confirm on the target screen (with the beeps running), this says how early or late you pressed, measured against the middle of the aimed frame.'; return; }
+    pressSet(T.line + ' · ' + rest, T.html + rest); return; }
+  if (!presses.length && !(P || st.lastPress)) { pressSet('Press check: after you confirm on the target screen (with the beeps running), this says how early or late you pressed, measured against the middle of the aimed frame.'); return; }
   // v111: the press just made first (its own lever's record since v110: the global list no longer gets the Jr. / Duplighosts presses)
   const last = (P || st.lastPress) ? (P || st.lastPress).err : presses.length ? presses[presses.length - 1] : 0, r = x => Math.round(x * 10) / 10;
   const avg = presses.length ? presses.reduce((a, b) => a + b, 0) / presses.length : 0;
@@ -3459,9 +3480,24 @@ function showPresses() {
   if (ready) s += 'Consistently off? Calibrate… (Settings, Advanced) moves the beep and visual offsets by the measured error, after you confirm.';
   const lkS = leverKey(PROF().id); if (lkS) s += ' This lever has its own correction (not the Beep offset): its beeps come ' + Math.abs(leverBias(lkS)).toFixed(1) + ' frames ' + (leverBias(lkS) >= 0 ? 'later' : 'earlier') + ', from your last ' + leverList(lkS).length + ' presses here.';
   const lp = P || st.lastPress, pr = PROF();
-  if (!lp) { $('press-msg').textContent = 'Last press: ' + dir(last) + '. ' + s; return; }
+  if (!lp) { pressSet(pEsc('Last press: ' + dir(last) + '. ' + s), s ? pEsc('Last press: ' + dir(last) + '. ' + s) : null); return; }
   const T = pressTable({ err: lp.err, f: lp.fr != null ? lp.fr : lp.frame, target: lp.target != null ? lp.target : st.plan ? st.plan.target : null, w: lp.w || (P && st.plan && st.plan.w) || null, inWin: lp.inWin, edge: lp.edge, works: lp.on4 ? null : lp.works, likely: lp.likely, on4: lp.on4, hit4: lp.hit4, off4: lp.off4, q: lp.pNow, p: lp.p, goal: pressGoal(pr), failWord: pressFail(pr), outcome: lp.outcome, onBeeps: lp.onBeeps });
-  $('press-msg').innerHTML = T.html + s;
+  pressSet(T.line + (s ? ' · ' + pEsc(s) : ''), T.html + pEsc(s));
+}
+/* v297 (the runner: "the layout before was better"): the Press check is one fixed line (v293's place, no reserved room); the whole check
+ * is its tooltip and, with Details, a panel that opens over the page (it pushes nothing) */
+function pEsc(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function pressSet(line, full) {
+  const m = $('press-msg'), more = $('press-more'), pop = $('press-pop'); if (!m) return;
+  if (m.innerHTML !== line) { m.innerHTML = line; m.title = m.textContent; }
+  if (!more || !pop) return; const has = !!full; if (more.hidden === has) more.hidden = !has;
+  if (has) { if (pop.innerHTML !== full) pop.innerHTML = full; } else if (!pop.hidden) { pop.hidden = true; more.setAttribute('aria-expanded', 'false'); }
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', ev => { const more = $('press-more'), pop = $('press-pop'); if (!more || !pop) return;
+    if (ev.target.closest && ev.target.closest('#press-more')) { pop.hidden = !pop.hidden; more.setAttribute('aria-expanded', String(!pop.hidden)); more.textContent = pop.hidden ? 'Details ▾' : 'Details ▴'; return; }
+    if (!pop.hidden && !(ev.target.closest && ev.target.closest('#press-pop'))) { pop.hidden = true; more.setAttribute('aria-expanded', 'false'); more.textContent = 'Details ▾'; } });
+  document.addEventListener('keydown', ev => { const pop = $('press-pop'); if (ev.key === 'Escape' && pop && !pop.hidden) { pop.hidden = true; const more = $('press-more'); if (more) { more.setAttribute('aria-expanded', 'false'); more.textContent = 'Details ▾'; } } });
 }
 /* Calibrate from last press (feedback item 9): in a menu, never one click. It moves the beep offset and the visual offset
  * by the last measured press error (or the average of the last 3 / 5 presses on the beeps), shows what it will change,

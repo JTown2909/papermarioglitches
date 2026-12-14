@@ -51,10 +51,10 @@ ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidd
     '#hc-fight .hc-fight-pm button { font: 600 1rem var(--mono); min-width: 2.2em; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }\n'
     '#hc-fight .hc-fight-pm button:hover { border-color: var(--muted); }\n'
     '#hc-fight .hc-fight-plan { flex: 1 1 14em; min-width: 0; font-size: .82rem; color: var(--muted); line-height: 1.35; align-self: center; }\n'
-    # v33 (the runner: "nothing should move the page"): the first hit's plan line keeps two lines' room, shown or not (a lock shows it),
-    # clamped with the whole line in its tooltip, so the Caps table under the card never moves
-    '#hc-fight .hc-fight-plan { height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }\n'
-    '#hc-fight .hc-fight-plan[hidden] { display: -webkit-box !important; visibility: hidden; }\n'
+    # v34 (the runner, after v33: "the layout before was better"): the first hit's plan line is one line (an ellipsis, the whole line in
+    # its tooltip), kept with visibility when hidden: no taller than the - / + buttons beside it, so a lock moves nothing and adds no room
+    '#hc-fight .hc-fight-plan { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n'
+    '#hc-fight .hc-fight-plan[hidden] { display: block !important; visibility: hidden; }\n'
     '#hc-fight #hc-strat { margin: 0; padding: 4px 8px; border-left: 3px solid var(--gold); font-size: .82rem; line-height: 1.5; }\n'
     '@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) !important; } #hc-side { position: static; max-height: none; } }\n'
     # v27 (the runner: "the stuff on the right goes too low to see really so can you move it up slightly"): on desktop the Fight card is
@@ -75,7 +75,7 @@ ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidd
     '  #hc-fight .hc-fight-dmg label.f { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; }\n'
     '  #hc-fight .hc-fight-dmg label.f input { width: 4em; }\n'
     '  #hc-fight .hc-fight-pm button { padding: 2px 7px; font-size: .9rem; }\n'
-    '  #hc-fight .hc-fight-plan { font-size: .76rem; line-height: 1.25; height: 2.5em; }\n'
+    '  #hc-fight .hc-fight-plan { font-size: .76rem; line-height: 1.25; }\n'
     '  #hc-fight #hc-strat { padding: 2px 8px; font-size: .76rem; line-height: 1.35; }\n'
     '  #hc-caps .hc-ct th, #hc-caps .hc-ct td { height: 21px !important; line-height: 21px !important; }\n'
     '}\n')

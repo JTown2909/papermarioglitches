@@ -1584,3 +1584,11 @@ removed on Switch / Keep or when the boss is not Blooper. The first hit's plan l
 shown from a lock) keeps two lines' room shown or not (clamped, tooltip), so the Caps table no longer moves 5 px at a lock. The shared
 page parts (the strip's state line, the legend, the strip note, the Press check) follow ChargeTime v294 (charge_live/README.md).
 Tests: `test_v294_layout.js` (both pages), `test_high_caps_hc32.js` (header v32+).
+
+## v34 (the runner, after v33: "it's probably better to have it communicate that somewhere else, the layout before was better")
+
+The first hit's plan line in the Fight card is one line again (an ellipsis, the whole line in its tooltip), kept with visibility when
+hidden: it is no taller than the - / + buttons beside it, so a lock still moves nothing and no room is reserved. The boots warning
+stays a banner (v33). The shared page parts follow ChargeTime v297 (charge_live/README.md): the strip's state line overlays the strip
+(warnings are banners), the Press check is one line with Details over the page. Idle Hit Line 595 px (v32 603, v33 783).
+Tests: `test_v294_layout.js` (both pages, idle within 10 px of v32), `test_high_caps_hc32.js`, `test_high_caps_hc31.js`.
