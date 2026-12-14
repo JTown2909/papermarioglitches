@@ -998,10 +998,13 @@ function fbnbTurnText(o) {
 /* v262: the turn shown above the route (and its line highlighted in the route list) */
 function fbnbShow() {
   if (typeof document === 'undefined') return; const el = document.getElementById('fbnb-turn'); if (!el) return;
-  const o = fbnbNow(); if (!o) { if (!el.hidden) { el.hidden = true; el.textContent = ''; } return; }
+  // v294 (nothing may move the page): the line's room is kept while the Normal Boots Goombario route is the one in use (a choice in
+  // Settings), shown or blanked with visibility, so the route list below it never moves when the turn line comes or goes
+  const keep = fbnbRouteOn(); if (el.hidden === keep) el.hidden = !keep;
+  const o = fbnbNow(); if (!o) { if (!el.classList.contains('vh')) { el.classList.add('vh'); el.textContent = ''; el.title = ''; } return; }
   const R = FBNB.resync && typeof performance !== 'undefined' && performance.now() - FBNB.resync.t < 20000 ? ' Re-synced: ' + FBNB.resync.why + '.' : '';
   const tx = 'Final Bowser now: ' + fbnbTurnText(o) + '.' + R, key = o.ph + '.' + o.n;
-  if (el.textContent !== tx) el.textContent = tx; el.hidden = false;
+  if (el.textContent !== tx) { el.textContent = tx; el.title = tx; } el.hidden = false; el.classList.remove('vh');
   if (fbnbShow.key !== key) { fbnbShow.key = key; if (typeof applyProfile === 'function' && typeof $ === 'function' && $('route-list')) applyProfile(); }
 }
 const fbnbKey = () => { const o = fbnbNow(); return o ? o.ph + '.' + o.n : null; };

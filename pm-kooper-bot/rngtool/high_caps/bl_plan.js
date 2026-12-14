@@ -202,11 +202,24 @@
   BP.guide = guide;
   const oStatus = G.hcxStatus;
   G.hcxStatus = function () {
-    const s = oStatus ? oStatus.apply(this, arguments) : ''; if (!active()) return s;
-    const parts = s.split('<br>'), W = BP.bootsWarn, nm = b => b.charAt(0).toUpperCase() + b.slice(1);
-    const warn = W ? '<span id="hc-boots-warn" style="display:block;padding:4px 8px;border-left:3px solid var(--bad,#c33);font-weight:700">The bounce looked like ' + nm(W.to) + ' Boots (' + W.cTo + ' hits on its rhythm; ' + nm(W.sel) + ' Boots would be ' + W.c + ' off by ' + Math.abs(W.res).toFixed(2) + ' hit) - switch? <button type="button" data-hc-boots-switch="' + W.to + '">Switch to ' + nm(W.to) + '</button> <button type="button" data-hc-boots-keep="1">Keep ' + nm(W.sel) + '</button></span>' : '';
-    return parts[0] + '<br>' + warn + '<span id="hc-blplan-line" style="display:block;padding:4px 8px;border-left:3px solid var(--good)">Blooper plan: ' + guide().join(' ') + '</span>' + (parts.length > 1 ? parts.slice(1).join('<br>') : '');
+    const s = oStatus ? oStatus.apply(this, arguments) : ''; bootsBanner(); if (!active()) return s;
+    const parts = s.split('<br>');
+    return parts[0] + '<br><span id="hc-blplan-line" style="display:block;padding:4px 8px;border-left:3px solid var(--good)">Blooper plan: ' + guide().join(' ') + '</span>' + (parts.length > 1 ? parts.slice(1).join('<br>') : '');
   };
+  /* v33 (the runner: "this red line is moving the page around. nothing should move the page."): the boots warning is a banner in the
+   * fixed stack bottom-left (#banners, ChargeTime v278), not a line in the status: it comes and goes without moving anything */
+  function bootsBanner() {
+    if (typeof document === 'undefined') return; const W = active() ? BP.bootsWarn : null; let b = el('hc-boots-warn');
+    if (!W) { if (b) b.remove(); return; }
+    const host = el('banners'); if (!host) return; const nm = x => x.charAt(0).toUpperCase() + x.slice(1);
+    if (!b) { b = document.createElement('div'); b.id = 'hc-boots-warn'; b.setAttribute('role', 'alert');
+      b.style.cssText = 'pointer-events:auto; background:#c62828; color:#fff; font-weight:700; font-size:13px; padding:8px 12px; display:flex; gap:8px 10px; align-items:center; flex-wrap:wrap; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.35)';
+      host.insertBefore(b, host.firstChild); }
+    const key = [W.to, W.sel, W.cTo, W.c, W.res].join('|'); if (b.dataset.k === key) return; b.dataset.k = key;
+    b.innerHTML = '<span style="flex:1 1 100%">The bounce looked like ' + nm(W.to) + ' Boots (' + W.cTo + ' hits on its rhythm; ' + nm(W.sel) + ' Boots would be ' + W.c + ' off by ' + Math.abs(W.res).toFixed(2) + ' hit) - switch?</span>'
+      + '<button type="button" class="b" style="background:#fff; color:#c62828" data-hc-boots-switch="' + W.to + '">Switch to ' + nm(W.to) + '</button> <button type="button" class="b" style="background:transparent; color:#fff; border-color:#fff" data-hc-boots-keep="1">Keep ' + nm(W.sel) + '</button>';
+  }
+  BP.bootsBanner = bootsBanner;
   /* the warning's buttons: Switch sets the Boots (Max, the Caps and the first hit follow) and books the bounce again on their rhythm */
   if (typeof document !== 'undefined') document.addEventListener('click', ev => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-hc-boots-switch],[data-hc-boots-keep]') : null; if (!b) return; const W = BP.bootsWarn; BP.bootsWarn = null;
@@ -217,7 +230,7 @@
       slog('blBootsSwitch', { from: W.sel, to: W.to, c: W.cTo, hp: BP.hp }); }
     else slog('blBootsKeep', { sel: W ? W.sel : null });
     show(); });
-  function show() { const h = HC(); if (h && h.hcShow) h.hcShow(); const g = el('hc-blplan-st'); if (g) g.innerHTML = 'Blooper ' + BP.hp + ' HP · turn ' + BP.turn + ' · ' + ({ mario: 'Mario\'s turn', partner: 'Goombario\'s turn', done: 'down' })[BP.stage] + (BP.last ? ' · last bounce ' + BP.last.c + ' (' + BP.last.src + ')' : ''); }
+  function show() { const h = HC(); if (h && h.hcShow) h.hcShow(); bootsBanner(); const g = el('hc-blplan-st'); if (g) g.innerHTML = 'Blooper ' + BP.hp + ' HP · turn ' + BP.turn + ' · ' + ({ mario: 'Mario\'s turn', partner: 'Goombario\'s turn', done: 'down' })[BP.stage] + (BP.last ? ' · last bounce ' + BP.last.c + ' (' + BP.last.src + ')' : ''); }
   BP.show = show;
   if (typeof document !== 'undefined') setTimeout(function wire() {
     const row = el('hc-live-row'); if (!row || !HC()) return setTimeout(wire, 300);

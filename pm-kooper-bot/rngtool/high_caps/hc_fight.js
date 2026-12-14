@@ -35,7 +35,7 @@
     done = moves.map((f, i) => done[i] || f());
     const isBl = bossNow() === 'blooper'; if (bl.hidden === isBl) bl.hidden = !isBl;
     /* the plan line shows when the countdown shows it (hc_count.js hides its row otherwise) */
-    const s = $('hc-count-dmg'), row = $('hc-count-dmgrow'); if (s && s.parentNode === dmg && row && s.hidden !== row.hidden) s.hidden = row.hidden;
+    const s = $('hc-count-dmg'), row = $('hc-count-dmgrow'); if (s && s.parentNode === dmg && row && s.hidden !== row.hidden) s.hidden = row.hidden; if (s && s.parentNode === dmg && s.title !== s.textContent) s.title = s.textContent;
     bootsShow();
   }
   /* narrow screens: the card above the High Caps panel; wide: first in the right column */

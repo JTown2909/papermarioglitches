@@ -142,7 +142,7 @@ function replay(L, mode, extra) {
     o.after = { boots: $('hc-boots').value, hp: window.BLPLAN.hp, log: SL().filter(e => e.ev === 'blBootsSwitch').map(e => [e.from, e.to, e.c, e.hp]) };
     return o; }));
   console.log('   page: ' + JSON.stringify(Object.assign({}, r, { caps: undefined })).slice(0, 1800));
-  ok(r.ver === 'v32', '5. the header says ' + r.ver);
+  ok(+String(r.ver).slice(1) >= 32, '5. the header says ' + r.ver + ' (v32+)');
   ok(r.plan && r.plan.ms < 1500, '5. Max\'s aim is logged (hcMaxPlan) ' + (r.plan && r.plan.ms) + ' ms after the lock (' + JSON.stringify(r.plan) + ')');
   ok(!/dies first/.test(r.caps) && r.rows.length >= 10 && r.rows.every(x => /\d/.test(x[1])), '5. the Caps table: no "dies first", every row has a time: ' + r.rows.map(x => x[0] + ' ' + x[1]).join(' | '));
   ok(r.rows.filter(x => x[0] > 15).every(x => /\d+:\d\d · \d+%|~/.test(x[1])) && /kills/.test(r.caps), '5. rows past the kill (15) show the time and odds with a "kills" note (or the expected wait past the scan)');

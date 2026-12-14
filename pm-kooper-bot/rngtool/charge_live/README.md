@@ -9016,3 +9016,23 @@ test_v292_fbp1_floor, test_v292_hw_poison: ok. test_fb14_plan as above; test_fb1
 96 tests that touch fb14, 4 at a time: 75 ok; test_v185 and test_v273_ub failed and pass alone (timing); 19 fail the same on v292
 (test_console_1112 / v94 / v96, test_lock_badge, test_v109, test_v123, test_v156, test_v157, test_v192, test_v240, test_v247_t4,
 test_v260 / 263 / 264 / 265 / 266 / 267 / 268 / 271_ub: older checks, not this change).
+
+## v294: nothing moves the page (the runner, live: "this red line is moving the page around. nothing should move the page.")
+
+The red line was the strip's state line under the Hit Line (`#strip-state`, e.g. the Duplighosts "No Charge lock – play it blind: Do
+Nothing whenever you like (3+ copies about 47%, all 4 about 13%). Example frames."): `hidden` when empty and wrapping to two lines, so
+the legend, the strip note, the Press check and every panel below jumped about 53 px each time it came, went or wrapped. The rule now:
+a line that comes and goes or changes length keeps a fixed, always reserved box (shown or blanked with `visibility`, never `display`),
+or sits in the fixed #banners stack (v278).
+
+- `#strip-state`: two lines' room always (clamped, the whole line in its tooltip), blank when there is nothing to say.
+- `#legend4` (the top-band key): kept in the legend with `visibility`, a fixed width (its texts differ in width).
+- `#stripnote`: three lines' room. `#press-row` (the Press check): 150 px always, shown from the start; a longer check scrolls inside.
+- The shaking-line rows in the route list (`.shkrow`, red / orange / green): two lines high whatever they say (clamped, tooltip).
+- `#fbnb-turn` (the Final Bowser turn line above the route): its room is kept while the Normal Boots Goombario route is the one in use
+  (a Settings choice), blank before Final Bowser; it no longer pushes the route list down when it comes or re-syncs.
+- `#headline` / `#detail`: two / three lines' room (most changes stay inside it; the status panel is under the Hit Line).
+Already fixed boxes: the countdown (`.count[hidden]`), the banners (`#banners`: capture, coin, late frames).
+High Caps v33 (high_caps/README.md): its boots warning is a banner in #banners; the first hit's plan line keeps its room.
+
+Tests on v294: test_v294_layout (new: at 1280x720 and 1440x900 each line toggled, every panel / legend / note / route row keeps its box).

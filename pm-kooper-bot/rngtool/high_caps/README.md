@@ -1575,3 +1575,12 @@ the fixtures' bounces (all Normal Boots, 14:56 on Ultra); 14:56 with Normal sele
 
 Not verified on console: the read lock (never fired on these logs), the boots warning, the kept late shine (replayed only).
 Tests: `test_high_caps_hc32.js`.
+
+## v33 (the runner, live: "this red line is moving the page around. nothing should move the page.")
+
+The v32 boots warning ("The bounce looked like Ultra Boots ... switch?" with Switch / Keep) was a line in the status, so it pushed
+everything under it. It is now a red banner in the fixed stack bottom-left (#banners, ChargeTime v278; `bootsBanner` in bl_plan.js),
+removed on Switch / Keep or when the boss is not Blooper. The first hit's plan line in the Fight card ("Plan assumes first hit ...",
+shown from a lock) keeps two lines' room shown or not (clamped, tooltip), so the Caps table no longer moves 5 px at a lock. The shared
+page parts (the strip's state line, the legend, the strip note, the Press check) follow ChargeTime v294 (charge_live/README.md).
+Tests: `test_v294_layout.js` (both pages), `test_high_caps_hc32.js` (header v32+).

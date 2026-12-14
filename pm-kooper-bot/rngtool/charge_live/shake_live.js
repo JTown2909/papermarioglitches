@@ -358,8 +358,10 @@ function shkAfterSolve(res) {
  * read / fell back. Kept per fight (SHKR) across reads; a fight's line goes back to watching when the route returns before it a minute on. */
 function shkMark(id, cls, text) { if (!id || !(id in SHKR)) return; SHKR[id] = { cls, text, t: performance.now(), prev: cls === 'read' && SHKR[id] && SHKR[id].cls !== 'read' ? SHKR[id] : (SHKR[id] && SHKR[id].prev) || null }; shkRouteShow(); }
 function shkUnmark(id) { if (!id || !SHKR[id]) return; SHKR[id] = SHKR[id].prev || null; shkRouteShow(); }
+// v294: the row is two lines high whatever it says (clamped: nothing may move the route list), so its tooltip carries the whole line
+function shkTitle(id, txt) { return SHK_EN[id] + ' — ' + txt + '\nClick: the route on this fight\'s T1 and this line watched again. ' + SHK_F[id].name + '\'s shaking line (' + SHK_F[id].text + '): the page reads its seed off the capture and carries it to the T1 Charge. Hold B through the text.'; }
 function shkRowHtml(id) { const r = SHKR[id], cls = r ? r.cls : 'watch', txt = r ? r.text : !shkOn() ? 'off (Settings)' : shkArmed() === id ? 'watching… (hold B)' : 'next when the route gets here';
-  return '<li class="shkrow shk-' + cls + (shkArmed() === id ? ' shk-cur' : '') + '" data-shk="' + id + '" role="button" tabindex="0" title="Click: the route on this fight\'s T1 and this line watched again. ' + SHK_F[id].name + '\'s shaking line (' + SHK_F[id].text.replace(/"/g, '&quot;') + '): the page reads its seed off the capture and carries it to the T1 Charge. Hold B through the text."><span class="shkq">' + SHK_EN[id] + '</span> — <span class="shkt">' + txt + '</span></li>'; }
+  return '<li class="shkrow shk-' + cls + (shkArmed() === id ? ' shk-cur' : '') + '" data-shk="' + id + '" role="button" tabindex="0" title="' + shkTitle(id, txt).replace(/"/g, '&quot;') + '"><span class="shkq">' + SHK_EN[id] + '</span> — <span class="shkt">' + txt + '</span></li>'; }
 // the fight of a route fight block (endgameNow(): { h, turns: [{ steps }] }) that has a line, or null
 function shkFightOf(f) { if (typeof window !== 'undefined' && window.__hcPage) return null;     // (High Caps: no shaking-line read, no row)
   const st = [].concat(...(f.turns || []).map(t => t.steps || [])); return st.some(x => x.chg === 'dup') ? 'dup' : st.some(x => x.chg === 'jr' && x.jr === 1) ? 'jr' : st.some(x => x.fbp1 || x.fbnbP1 || x.fbcap) ? 'fb1' : null; }
@@ -370,7 +372,7 @@ function shkRouteShow() {
     if (r && r.cls !== 'read' && performance.now() - r.t > 60000 && typeof routeStep === 'number' && shkT1(id) >= 0 && routeStep < shkT1(id) && !(SHKL.fight === id && ['reading', 'search', 'carrying', 'carried'].includes(SHKL.st))) SHKR[id] = null;
     const el = document.querySelector('#route-list .shkrow[data-shk="' + id + '"]'); if (!el) continue;
     const R = SHKR[id], cls = 'shkrow shk-' + (R ? R.cls : 'watch') + (shkArmed() === id ? ' shk-cur' : ''), txt = R ? R.text : !shkOn() ? 'off (Settings)' : shkArmed() === id ? 'watching… (hold B)' : 'next when the route gets here';
-    if (el.className !== cls) el.className = cls; const tt = el.querySelector('.shkt'); if (tt && tt.textContent !== txt) tt.textContent = txt;
+    if (el.className !== cls) el.className = cls; const tt = el.querySelector('.shkt'); if (tt && tt.textContent !== txt) { tt.textContent = txt; el.title = shkTitle(id, txt); }
   }
 }
 // the lock badge while a line is read (orange, as READING SEED): null when no line is being read

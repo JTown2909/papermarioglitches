@@ -158,6 +158,20 @@ ol.steps b { font-weight: 600; }
 .strip-state.plan { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); }
 .strip-state.stale { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .strip-state.wait { border-color: var(--muted); }
+/* v294 (the runner: "this red line is moving the page around. nothing should move the page."): every line that comes and goes or
+   changes length keeps a fixed, always reserved box. The strip's state line: two lines' room, clamped (the full text in its
+   tooltip), kept with visibility (not display) when empty; the legend's top-band key, the strip note and the Press check the same */
+.strip-state { line-height: 1.35; height: 2.7em; box-sizing: content-box; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.strip-state[hidden] { display: -webkit-box; visibility: hidden; }
+#legend4 { display: inline-block; min-width: 11.2em; } #legend4[hidden] { display: inline-block; visibility: hidden; }
+#stripnote { min-height: 4.5em; }
+#press-row[hidden] { display: flex; visibility: hidden; }
+#press-row { height: 150px; overflow: hidden; }
+#press-msg { height: 100%; overflow-y: auto; }
+#fbnb-turn { line-height: 1.35; height: 5.4em; box-sizing: content-box; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; }
+#fbnb-turn[hidden] { display: none; } #fbnb-turn.vh { visibility: hidden; }
+#headline { min-height: 2.5em; } #detail { min-height: 4.5em; }     /* the status's headline (two lines) and detail (three): most changes inside the room */
+#route-list .shkrow { height: 2.5em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 label.f small { font-size: .76rem; color: var(--muted); line-height: 1.3; }
 details.menu { position: relative; flex: 0 1 auto; max-width: 100%; }
 details.menu > summary { display: inline-block; list-style: none; font-family: var(--body); text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .9rem; color: var(--ink); padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
@@ -408,7 +422,7 @@ details[open] summary { margin-bottom: 10px; }
         <!-- v81 (the runner): Restart route and the step buttons on top, the route list of the four fights directly below, then
              everything a human does not use mid-run in "Details" (open / closed remembered: tot-route-details) -->
         <div class="row" style="gap:6px"><button class="b" id="route-prev" title="Back one step ([)">◀</button><button class="b" id="route-next" title="Forward one step (])">▶</button><button class="b" id="route-reset">Restart route</button><div class="bootspick" role="radiogroup" aria-label="Boots" title="v84: switches all four fights' routes, beeps and odds"><button type="button" role="radio" data-boots="normal"><span class="ck"></span>Normal Boots</button><button type="button" role="radio" data-boots="ultra"><span class="ck"></span>Ultra Boots</button><select id="s-boots" hidden><option value="ultra" selected>Ultra Boots</option><option value="normal">Normal Boots</option></select></div><select id="s-hwfp" hidden><option value="7" selected>FP 7: 4+ (aims at 5+)</option><option value="10">FP 10: 3+</option></select><select id="s-fbp1cap" hidden><option value="5" selected>4 / 5 cap: need 6+</option><option value="34">3 cap: need 7</option></select></div>
-        <p class="note" id="fbnb-turn" hidden role="status" aria-live="polite" style="margin:0; padding:6px 10px; border-left:3px solid var(--gold); font-weight:600; color:var(--ink)"></p>
+        <p class="note vh" id="fbnb-turn" hidden role="status" aria-live="polite" style="margin:0; padding:6px 10px; border-left:3px solid var(--gold); font-weight:600; color:var(--ink)"></p>
         <ol id="route-list" class="note" style="margin:0; padding-left:1.4em"></ol>
         <details id="route-details"><summary>Details</summary><div>
           <p class="note" style="margin:0; padding:8px 10px; border-left:3px solid var(--gold); background:color-mix(in srgb, var(--gold) 12%, transparent); color:var(--ink)"><b>Zero-wait route: never stop for the page.</b><ol style="margin:4px 0 6px; padding-left:1.4em"><li>No coin is needed on the walks: each fight's Super Charge reads the seed.</li><li>Duplighosts on the Charge-lock route: Mario's Super Charge first (the page reads the seed from its rays), then keep the C-up bar up in Bombette's menu: its shines decide between the possible first coin frames. Do Nothing on the beep.</li><li>Jr. Troopa: Mario's Super Charge first on T1 (its rays lock the seed; the T3 and T5 Charges check it). The page counts your confirms from the status bar hiding and moves the route by itself; it beeps the T3 Bomb, the T4 Maple Syrup, the T5 Do Nothing (save the Partner’s Strategies screen once: its closing is the confirm) and the T6 Power Bounce. It reads Mario's HP after each Close Call: after a Life Shroom the next turn has no roll, and the next Charge locks again. No lock: play it blind (Close Call 30%; Power Bounce 5+ 67.5%, 6+ 32%).</li><li>Hallway Bowser T1: Mario's Charge locks the seed by itself. The coin in the T1 and T2 menus only confirms it and tells apart what the Spiny Flip and Bowser's attack left open.</li><li>Time Out's target screen: the page beeps its best frame and shows the chance it works, or says <i>no edge, press normally</i>. Following a beep is the only time it adds: the lead plus up to the max extra wait (Settings, Advanced), about 1-1.5 s.</li><li>Final Bowser T1-T4: Mario's Super Charge on T1 locks the seed (T2 and T4's Charges check it). Wait with the hand on Mario for Cloud Nine (T1), then on Lakilester's Do Nothing (T2-T4), and confirm on the beep: Bowser misses (T4: the wave comes; block it, Laki may take it). Do not press A while Cloud Nine's message prints (only its three action presses). Peach Beam on T5 as usual: the seed it carries makes the T6 Charge lock fast. No lock: <i>play it blind</i> (about 50% a turn, 39% on T4).</li></ol>With no lock, or when the coin no longer fits the lock (<i>doubtful</i>), the page says <i>no edge</i> and you press normally (31%). Numbers: charge_live/README.md.</p>
@@ -2224,7 +2238,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v293';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v294';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2614,7 +2628,7 @@ function drawStrip() {
     ctx.strokeStyle = S.cls === 'stale' ? css('--warn') : muted; ctx.lineWidth = 1.5; ctx.strokeRect(bx, Y0 + CH / 2 - 15, tw + 24, 30);
     ctx.fillStyle = S.cls === 'stale' ? css('--warn') : css('--ink'); ctx.fillText(S.overlay, bx + 12, Y0 + CH / 2 + 5);
   }
-  const el = $('strip-state'); if (el.textContent !== S.text) el.textContent = S.text; el.hidden = !S.text; if (el.dataset.cls !== S.cls) { el.className = 'strip-state ' + S.cls; el.dataset.cls = S.cls; }
+  const el = $('strip-state'); if (el.textContent !== S.text) { el.textContent = S.text; el.title = S.text; } el.hidden = !S.text; if (el.dataset.cls !== S.cls) { el.className = 'strip-state ' + S.cls; el.dataset.cls = S.cls; }
   lockBadgeShow();
   let note = 'Example seed 0x12345678. Your own frames appear once the seed is locked (the Charge on Hallway turn 1, or shines).';
   if (nowD !== null) note = st.plan ? 'Press A on the last, higher beep, or when the gold aim marker (the middle of the aimed frame) reaches the now-line. Visual offset moves the strip so the two happen together.' :
@@ -2916,6 +2930,7 @@ function applyProfile() {
   const P = PROF(); useTarget(); cancelBeeps(); st.plan = null; stripData.key = null;
   { const z = isRoute() && RT()[routeStep]; st.fightNow = z ? fightName(z) : null; }     // v121: the fight on screen, for a boots change (the menu has switched routes by then)
   { const l = $('nbgwave-row'); if (l) l.hidden = !(bootsNow() === 'normal' && fbnbRoute() === 'goomba'); }     // v224: the wave's turn for T7 / T8
+  { const f = $('fbnb-turn'); if (f && typeof fbnbRouteOn === 'function') f.hidden = !fbnbRouteOn(); }     // v294: the Final Bowser turn line's room, kept on that route (fbnbShow fills it)
   $('route').hidden = !isRoute(); $('legend4').hidden = !R.TOP[PROF().id]; $('legend4-text').textContent = /^jrpb5/.test(PROF().id) ? 'top band: 6+ bounces' : PROF().id === 'hwpb4' ? 'top band: 5+ bounces' : PROF().id === 'hwpb3' ? 'top band: 4+ bounces' : 'top band: all 4 copy';     // v290: the Hallway bounce's own
   if (isRoute()) {
     routeStep = Math.min(routeStep, RT().length - 1); const S = RT()[routeStep], C = CAT[S.cat];
