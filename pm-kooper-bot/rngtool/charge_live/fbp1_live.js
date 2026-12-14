@@ -21,7 +21,7 @@ CHG_PROF.fbp1 = Object.assign({}, CHG_PROF.fb1, { id: 'fbp1' });
 CHG_PRESS.fbp1 = () => 20000;      // nothing waits on the lock: re-reads for 20 s
 const FBP1_AI = 12;     // v133: Bowser's AI on Lakilester's Do Nothing confirm + 12 (battle 2303; v132's + 13 was phase 2's battle)
 const FBP1_GOAL = 4,     /* v175: 4+ (99 - 2 - 6 - 5 - 4 - 3 - 2 = 77) */ FBP1_MAXS = 6000, FBP1_PLANS = 1500, FBP1_BUDGET = 60, FBP1_GUARD = 0.7, FBP1_PF_MS = 4, FBP1_TICK = 250;
-function fbp1Reset() { Object.assign(FBP1, { t: null, seed: null, outcome: null, score: null, ratio: null, states: null, t0: null, rate: null, lockT: null, pT: null, P: null, plan: null, pbT: null, wGone: 0, doubt: 0, n0: 0, why: null, tickT: 0, pfI: 0, nPlans: 0, ended: false, allOut: false, kept: null, edgeLogged: null, whyLogged: null, lastW: null, spiny: false, pre: null, spinF: null, resplit: false, trk: null, unt: null, uAll: 0, qaltMade: false, cap: null, prior: 0 }); }
+function fbp1Reset() { Object.assign(FBP1, { t: null, seed: null, outcome: null, score: null, ratio: null, states: null, t0: null, rate: null, lockT: null, pT: null, P: null, plan: null, pbT: null, wGone: 0, doubt: 0, n0: 0, why: null, tickT: 0, pfI: 0, nPlans: 0, ended: false, allOut: false, kept: null, edgeLogged: null, whyLogged: null, lastW: null, spiny: false, pre: null, spinF: null, resplit: false, trk: null, unt: null, uAll: 0, qaltMade: false, cap: null, prior: 0, pm: null, lastWt: null, bgOn: false }); }
 fbp1Reset();
 function fbp1T1I() { return RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'charge'); }
 const fbp1StepI = k => RT().findIndex(x => x[k]);
@@ -58,7 +58,7 @@ function fbp1Done(outcome, R) {      // R (v132): the read after fb14Refine (its
   if (CHG.replay || chgP().id !== 'fbp1') return false;
   const I = CHG.info || {}, b = I.best || {}, trigT = R && R.trigT != null ? R.trigT : CHG.trig ? CHG.trig.t : performance.now();
   if (FBP1.pT != null && FBP1.pT < trigT) FBP1.pT = null;      // a confirm from an earlier attempt
-  Object.assign(FBP1, { spiny: false, ended: false, allOut: false, P: null, plan: null, pbT: null, kept: null, edgeLogged: null, whyLogged: null, lastW: null, nPlans: 0, pre: null, resplit: false, seed: outcome === 'lock' ? b.seed || null : null, outcome, score: b.score != null ? b.score : null, ratio: b.ratio != null ? b.ratio : null, lockT: performance.now() });
+  Object.assign(FBP1, { spiny: false, ended: false, allOut: false, P: null, plan: null, pbT: null, kept: null, edgeLogged: null, whyLogged: null, lastW: null, nPlans: 0, pre: null, resplit: false, pm: null, lastWt: null, seed: outcome === 'lock' ? b.seed || null : null, outcome, score: b.score != null ? b.score : null, ratio: b.ratio != null ? b.ratio : null, lockT: performance.now() });
   let n = 0; if (outcome === 'lock') { try { n = fbp1Build(R || CHG.res, trigT); } catch (e) { slog('fbP1BuildError', { msg: String(e && e.message || e).slice(0, 160) }); n = 0; } }
   slog('fbP1Read', { outcome, seed: FBP1.seed, score: FBP1.score, ratio: FBP1.ratio, alt: CHG.alt || 0, mario: I.mario, states: n, holdMs: FBP1_HOLD });
   // v168 (console 11-26 12:25: Phase 2 T1's full search missed on all three reads, no kept seed within reach - the last attempt 13 min back;
@@ -222,13 +222,14 @@ function fbp1Split(S, out) {
 }
 /* every state to logic frame h (- its lag), at most FBP1_PF_MS of work when budgeted */
 function fbp1Advance(h, budget) {
-  const L = FBP1.states; if (!L || !L.length) return true; const t0 = performance.now(), add = []; let i = budget && FBP1.pfRef === L ? FBP1.pfI || 0 : 0, done = true; if (!(i < L.length)) i = 0; FBP1.pfRef = L;     // v136 (console 17:09: the Do Nothing input cut 42000 states to 6000 and a stale pfI past the new list's end threw on every picture: no plan)
+  const L = FBP1.states; if (!L || !L.length) return true; const t0 = performance.now(), add = []; let i = budget && FBP1.pfRef === L ? FBP1.pfI || 0 : 0, done = true; if (!(i < L.length)) i = 0;
+  if (FBP1.pfRef !== L || FBP1.pfH !== h) FBP1.pfOk = 0; FBP1.pfRef = L; FBP1.pfH = h;     // v298: a budgeted sweep to h ends once every state was seen at h (FBP1.pfOk in a row), over as many calls as it takes     // v136 (console 17:09: the Do Nothing input cut 42000 states to 6000 and a stale pfI past the new list's end threw on every picture: no plan)
   for (let n = 0; n < L.length; n++) { const S = L[i]; i = i + 1 < L.length ? i + 1 : 0;
-    if (S.aiF != null && S.gd === null && S.f < h - S.l) { fbRun(S, Math.min(h - S.l, S.aiF + 1)); fbp1Split(S, add); }
-    if (S.f < h - S.l) fbRun(S, h - S.l);
+    let wk = false; if (S.aiF != null && S.gd === null && S.f < h - S.l) { fbRun(S, Math.min(h - S.l, S.aiF + 1)); fbp1Split(S, add); wk = true; }
+    if (S.f < h - S.l) { fbRun(S, h - S.l); wk = true; } FBP1.pfOk = wk ? 0 : FBP1.pfOk + 1;
     if (budget && (n & 31) === 31 && performance.now() - t0 > budget) { done = false; break; } }
   FBP1.pfI = i; if (add.length) for (const T of add) { if (T.f < h - T.l) fbRun(T, h - T.l); L.push(T); }
-  return done;
+  return done || FBP1.pfOk >= L.length;
 }
 /* v287 (README "v287"): the doubt's floor from the states the Spiny Flip split could not take. After the split the shines are matched by
  * chance by many lineages (10:08: ~120 lineages fit all six shines at 939, the true one among them), so a fit does not say the true state was
@@ -251,23 +252,29 @@ function fbp1Cap(keep, h) {
   FBP1.cap = { U: +U.toExponential(2), T: +T.toExponential(2), E: +E.toFixed(1), left: +cap1.toFixed(3), r: +r.toExponential(2), cap: +cap.toFixed(3) }; return cap;
 }
 /* the states' weights from the coin since their lock (fb14Weigh without the attack / bolt evidence) */
-function fbp1Weigh(h) {
+function fbp1WeighCtx(h) {     // v298: fbp1Weigh in parts (fbp1Pump weighs 80000 states over several pictures)
   const V = FBP1V, vis = V.vis.concat(V.visFrom != null ? [[V.visFrom, null]] : []).map(([a, b]) => [fbp1Pic(a) + 30, Math.min(b == null ? h - 4 : fbp1Pic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
   const tapF = V.taps.map(t => fbp1Pic(t) - 4.8), Wd = 6.5 * (ZW_RHO + ZW_FALSE), Lm = (1 - FB_PMISS) / Wd, Lf = ZW_FALSE / (ZW_RHO + ZW_FALSE), near = (x, f) => x - f >= -2 && x - f <= 4.5;
-  let mx = 0, tot0 = FBP1.wGone || 0; const out = [], Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
+  const Ts = tapF.filter(x => x < h).sort((a, b) => a - b), visS = vis.slice().sort((a, b) => a[0] - b[0]), lLm = Math.log(Lm), lLf = Math.log(Lf), lPm = Math.log(FB_PMISS);
   const PH = fbp1Cph() && typeof cphFrames === 'function' ? cphFrames(t => fbp1Pic(t) - 4.8, -1e9, h - 6) : null;
-  for (const S of FBP1.states) {
+  const tot0 = FBP1.wGone || 0; return { h, vis, Ts, visS, lLm, lLf, lPm, PH, out: [], mx: 0, tot0, i: 0, L: FBP1.states, n: FBP1.states.length };
+}
+function fbp1WeighOne(C, S) {
+  const { h, Ts, visS, lLm, lLf, lPm, PH } = C; {
     // v185 (console 11-29 11:24: a guarded Fire Breath; the guard's star and the fire read as a shine on its hit, AI + ~45): the coin is not read
     // while Bowser's T1 attack lands (FBP1_HITMASK frames from his AI), either way
     const m0 = S.aiF != null ? S.aiF + S.l + FBP1_HITMASK[0] : null, m1 = m0 != null ? S.aiF + S.l + FBP1_HITMASK[1] : null, inM = x => m0 != null && x >= m0 && x <= m1;
-    tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, null, m0, m1, -2, 4.5); let lw = Math.exp(na * lLm + nb * lLf + nc * lPm + (PH ? cphShineGridLog(PH, S.sh, S.l, S.from + S.l, h - 6) : 0)), err = nb + nc;     // v282: + the coin's spin phase     // v200: one pass (fb14_live.js fbCoinCount)
-    S.lw = lw; S.err = err; if (err > FB_MAXERR) continue; out.push(S); mx = Math.max(mx, S.w * lw);
+    C.tot0 += S.w; const [na, nb, nc] = fbCoinCount(S.sh, S.l, S.from, Ts, h, visS, null, m0, m1, -2, 4.5); let lw = Math.exp(na * lLm + nb * lLf + nc * lPm + (PH ? cphShineGridLog(PH, S.sh, S.l, S.from + S.l, h - 6) : 0)), err = nb + nc;     // v282: + the coin's spin phase     // v200: one pass (fb14_live.js fbCoinCount)
+    S.lw = lw; S.err = err; if (err > FB_MAXERR) return; C.out.push(S); if (S.w * lw > C.mx) C.mx = S.w * lw;
   }
-  const keep = out.filter(S => S.w * S.lw >= mx * ZW_CUT), sum = keep.reduce((a, S) => a + S.w * S.lw, 0);
+}
+function fbp1WeighEnd(C) {
+  const { h, vis, out, mx, tot0 } = C, keep = out.filter(S => S.w * S.lw >= mx * ZW_CUT), sum = keep.reduce((a, S) => a + S.w * S.lw, 0);
   let nVis = 0; for (const [a, b] of vis) nVis += Math.max(0, b - Math.max(a, 0));
   const bg = tot0 * ZW_BG0 * Math.exp(-ZW_RHO * nVis);
   const d0 = keep.length ? bg / (bg + sum) : 1; return { list: keep, doubt: keep.length ? Math.max(d0, fbp1Cap(keep, h)) : 1, d0, n: FBP1.states.length };
 }
+function fbp1Weigh(h) { const C = fbp1WeighCtx(h); for (const S of FBP1.states) fbp1WeighOne(C, S); return fbp1WeighEnd(C); }
 const fbp1Horizon = now => Math.floor(fbp1Pic(now - num('vlag')) - 10);
 /* the pictures: the bar's stretches, the states stepped toward the horizon, the plan kept current on the Power Bounce step */
 function fbp1Frame(t, present) {
@@ -276,14 +283,57 @@ function fbp1Frame(t, present) {
   if (!present && V.visFrom != null) { V.vis.push([V.visFrom, t]); if (V.vis.length > 200) V.vis.shift(); V.visFrom = null; }
   if (!fbp1On()) return;
   if (!fbp1StepOn()) { FBP1.ended = true; slog('fbP1Ended', { states: FBP1.states.length, plans: FBP1.nPlans || 0 }); return; }     // the route left Phase 1 (the press, a retry, a reset): no more stepping
+  if (window.__fbp1OldTick) { fbp1FrameOld(t); return; }
+  const tick = t - (FBP1.tickT || 0) > FBP1_TICK; if (tick) FBP1.tickT = t;
+  const M = FBP1.pm, hl = M && M.h != null ? M.h : FBP1.lastWt ? FBP1.lastWt.h : null, lag = hl != null ? fbp1Horizon(t) - hl : 0;     // (a sweep FBP1_LAG frames behind the pictures: FBP1_PF_LAG_MS a picture)
+  fbp1Pump(Math.max(FBP1_PF_MS * (tick ? 3 : 1), lag > FBP1_LAG ? FBP1_PF_LAG_MS : 0));
+  if (lag > FBP1_LAG && !FBP1.bgOn && !window.__fbp1NoBg) { FBP1.bgOn = true; setTimeout(fbp1Bg, 0); }
+}
+/* behind the pictures (a sweep of 40000-80000 states on a slow or busy machine): FBP1_PF_LAG_MS slices between the pictures too, until it is
+ * back within FBP1_LAG frames (each slice a short task: the capture's pictures run between them) */
+function fbp1Bg() {
+  if (!fbp1On() || !fbp1StepOn()) { FBP1.bgOn = false; return; }
+  const M = FBP1.pm, hl = M && M.h != null ? M.h : FBP1.lastWt ? FBP1.lastWt.h : null, now = performance.now();
+  if (hl == null || fbp1Horizon(now) - hl <= FBP1_LAG) { FBP1.bgOn = false; return; }
+  fbp1Pump(FBP1_PF_LAG_MS, true); setTimeout(fbp1Bg, 0);
+}
+/* v298 (console 12-14, README v298): with 80000 states (the guard split of 40000) the old tick never finished: each tick stepped the states toward a
+ * horizon that moved on before the last was there, so it never weighed or pruned, and the plan's first try did the whole advance and weigh on the
+ * page's thread (1.1 s). fbp1Pump sweeps every state to one horizon over as many pictures as it takes (FBP1_PF_MS each), then weighs them in
+ * parts, then prunes and starts the next sweep (no sooner than FBP1_TICK after the last). Its result (FBP1.lastWt) is what the plan uses, and
+ * what fbp1Pre starts the Power Bounce rows from. window.__fbp1OldTick: v295's tick. */
+function fbp1Pump(budget, now) {     // now: start the next sweep at once (the plan); true when a weigh was taken
+  const t0 = performance.now(), M = FBP1.pm || (FBP1.pm = { h: null, wc: null, next: 0, st: 0, W: null, pre: null });
+  if (M.pre) { const X = M.pre; M.pre = null; if (X === FBP1.lastWt) { try { fbp1Pre(X.W, X.h); } catch (e) { slog('fbP1PreError', { msg: String(e && e.message || e).slice(0, 160) }); } } return false; }     // (each step its own slice)
+  if (!M.wc) {
+    if (M.h == null) { if (t0 < M.next && !now) return false; M.h = fbp1Horizon(t0); M.next = t0 + FBP1_TICK; fbp1Resplit(M.h); }
+    if (!fbp1Advance(M.h, budget)) return false;
+    M.wc = fbp1WeighCtx(M.h); M.st = 0;
+  }
+  const C = M.wc, L = FBP1.states;
+  if (C.L !== L || L.length < C.n) { M.wc = null; M.st = 0; return false; }     // a new list (the Spiny Flip, a lock): advance to the horizon again
+  if (M.st === 0) { while (C.i < L.length) { fbp1WeighOne(C, L[C.i++]); if ((C.i & 255) === 0 && performance.now() - t0 > budget) return false; } M.st = 1; return false; }
+  if (M.st === 1) { M.W = fbp1WeighEnd(C); M.st = 2; return false; }
+  M.wc = null; M.st = 0; const h = M.h, W = M.W; M.h = null; M.W = null; const t1 = performance.now(); fbp1Took(W, h); M.pre = FBP1.lastWt;
+  if (window.__fbp1Dbg) slog('fbP1Sweep', { h, n: C.n, kept: W.list.length, doubt: +W.doubt.toFixed(3), tookMs: Math.round(performance.now() - t1), now: Math.round(fbp1Horizon(performance.now())) }); return true;
+}
+function fbp1Took(W, h) {
+  const V = FBP1V; FBP1.doubt = W.doubt; FBP1.kept = W.list.length; {
+      // v279 (console 12-13 09:34, seed watch: Phase 1 T2 planned 4+ at 0.91, doubt 0.05; Bowser capped the bounce at 3): the prune took the
+      // dropped states' prior out of the background's mass too (tot0 in fbp1Weigh), so each prune lowered the doubt by itself: 0.60 with
+      // 47982 states, 0.05 with the 963 the 553 shine left. The dropped prior stays in the background (FBP1.wGone), as phase 2's fb14Weigh keeps it.
+      if (W.list.length && W.list.length < FBP1.states.length && FBP1.states.length > 64) { const k = FBP1.pruneK = (FBP1.pruneK || 0) + 1; for (const S of W.list) S._kp = k; let g = 0; for (const S of FBP1.states) if (S._kp !== k) g += S.w; FBP1.wGone = (FBP1.wGone || 0) + g; FBP1.states = W.list; }     // (v298: a mark, not a Set)     // the coin's misfits go
+      if (!W.list.length && !FBP1.allOut) { FBP1.allOut = true; slog('fbP1AllOut', { h, taps: V.taps.map(x => +fbp1Pic(x).toFixed(1)).filter(x => x < h).slice(-12) }); }
+  }
+  FBP1.lastWt = { h, W, L: FBP1.states, n: FBP1.states.length, t: performance.now() };     // (fbp1Pre on the next slice)
+}
+function fbp1FrameOld(t) {     // (v295's tick)
+  const V = FBP1V;
   if (t - (FBP1.tickT || 0) > FBP1_TICK) {
     FBP1.tickT = t; const h = fbp1Horizon(performance.now()); fbp1Resplit(h);
     if (fbp1Advance(h, FBP1_PF_MS * 3)) {
       const W = fbp1Weigh(h); FBP1.doubt = W.doubt; FBP1.kept = W.list.length;
-      // v279 (console 12-13 09:34, seed watch: Phase 1 T2 planned 4+ at 0.91, doubt 0.05; Bowser capped the bounce at 3): the prune took the
-      // dropped states' prior out of the background's mass too (tot0 in fbp1Weigh), so each prune lowered the doubt by itself: 0.60 with
-      // 47982 states, 0.05 with the 963 the 553 shine left. The dropped prior stays in the background (FBP1.wGone), as phase 2's fb14Weigh keeps it.
-      if (W.list.length && W.list.length < FBP1.states.length && FBP1.states.length > 64) { const keep = new Set(W.list); let g = 0; for (const S of FBP1.states) if (!keep.has(S)) g += S.w; FBP1.wGone = (FBP1.wGone || 0) + g; FBP1.states = W.list; }     // the coin's misfits go
+      if (W.list.length && W.list.length < FBP1.states.length && FBP1.states.length > 64) { const keep = new Set(W.list); let g = 0; for (const S of FBP1.states) if (!keep.has(S)) g += S.w; FBP1.wGone = (FBP1.wGone || 0) + g; FBP1.states = W.list; }
       if (!W.list.length && !FBP1.allOut) { FBP1.allOut = true; slog('fbP1AllOut', { h, taps: V.taps.map(x => +fbp1Pic(x).toFixed(1)).filter(x => x < h).slice(-12) }); }
     }
   } else fbp1Advance(fbp1Horizon(performance.now()), FBP1_PF_MS);
@@ -300,8 +350,54 @@ function fbp1Row(S, d0, d1) {
   }
   return out;
 }
-function fbp1RowC(S, d0, d1) { const C = S._pb; if (C && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1) return C.arr.subarray(d0 - C.lo, d1 - C.lo + 1); const W = d1 - d0 + 40, arr = fbp1Row(S, d0, d0 + W); if (!arr) return null; S._pb = { lo: d0, arr }; return arr.subarray(0, d1 - d0 + 1); }
-const fbp1HasRow = (S, d0, d1) => !!(S._pb && d0 >= S._pb.lo && d1 <= S._pb.lo + S._pb.arr.length - 1);
+const fbp1Cov = (C, d0, d1) => !!(C && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1);
+function fbp1RowC(S, d0, d1) { if (fbp1Cov(S._pp, d0, d1)) return S._pp.arr.subarray(d0 - S._pp.lo, d1 - S._pp.lo + 1); const C = S._pb; if (C && d0 >= C.lo && d1 <= C.lo + C.arr.length - 1) return C.arr.subarray(d0 - C.lo, d1 - C.lo + 1); const W = d1 - d0 + 40, arr = fbp1Row(S, d0, d0 + W); if (!arr) return null; S._pb = { lo: d0, arr }; return arr.subarray(0, d1 - d0 + 1); }
+const fbp1HasRow = (S, d0, d1) => fbp1Cov(S._pb, d0, d1) || fbp1Cov(S._pp, d0, d1);
+/* v298 (console 12-14, README v298): the Power Bounce rows made ahead. Phase 1's Charge locks ~7 s before the T2 target screen (Bowser's turn,
+ * Mario's menu) and the workers sat idle until the plan's first try there, which then waited for them (1.0 s, then 0.6 s more with the compute
+ * allowance in the beep's lead: nothing before frame 597 could beep, a 487-496 window of 4+ at 0.84-0.87 went by). From the first weigh with
+ * split states (past Bowser's AI: the guard split) each weigh sends the heaviest 1.25 x FBP1_PLANS states that have no row yet, FBP1_PRE_CHUNK at
+ * a time, for the frames FBP1_PRE_AHEAD .. + FBP1_PRE_SPAN past the horizon (S._pp, the plan's own rows stay S._pb). The rows are the model's
+ * own (fbp1Row in the workers) and belong to the state, so when the coin moves the weights the plan weighs the rows it has; only states new to the
+ * heaviest get theirs. The plan uses them with no compute allowance when they cover its window and 90% of its states' weight; otherwise v185's
+ * job (with FBP1W.lead). window.__fbp1NoPre: off. */
+const FBP1_LAG = 20, FBP1_PF_LAG_MS = 10, FBP1_PRE = true, FBP1_PRE_AHEAD = 45, FBP1_PRE_SPAN = 360, FBP1_PRE_CHUNK = 300, FBP1_PRE_ROWS = 15000, FBP1_WT_LAG = 15, FBP1_SYNC_N = 6000, FBP1_PLAN_MS = 30;
+function fbp1Kth(v, k) {     // the k-th smallest of v (0-based; v is reordered): quickselect
+  let lo = 0, hi = v.length - 1;
+  while (lo < hi) { const p = v[(lo + hi) >> 1]; let i = lo, j = hi;
+    while (i <= j) { while (v[i] < p) i++; while (v[j] > p) j--; if (i <= j) { const x = v[i]; v[i] = v[j]; v[j] = x; i++; j--; } }
+    if (k <= j) hi = j; else if (k >= i) lo = i; else break; }
+  return v[k];
+}
+function fbp1TopN(L, n) {     // the n heaviest of L (S.w * S.lw), heaviest first: L.slice().sort(...).slice(0, n) without sorting all of L
+  if (L.length <= n) return L.slice().sort((x, y) => y.w * y.lw - x.w * x.lw);
+  const v = new Float64Array(L.length); for (let i = 0; i < L.length; i++) v[i] = L[i].w * L[i].lw; const thr = fbp1Kth(v, L.length - n);
+  return L.filter(S => S.w * S.lw >= thr).sort((x, y) => y.w * y.lw - x.w * x.lw).slice(0, n);
+}
+const fbp1PreOn = () => FBP1_PRE && !window.__fbp1NoPre && FBP1_MANIP && FBP1.spiny && FBP1.P != null && !FBP1.ended && FBP1.pbT == null && fbp1StepOn() && !(st.plan && st.plan.prof === 'fbp1') && fbp1wOn();
+function fbp1Pre(W, h) {
+  if (!fbp1PreOn() || !W.list.length || W.doubt >= FBP1_GIVEUP || FBP1W.job) return;
+  const gen = fbp1wGen(); let R = FBP1W.pre && FBP1W.pre.gen === gen ? FBP1W.pre : null;
+  if (R && h + FBP1_PRE_AHEAD + 60 > R.b) R = null;     // the target screen later than the span: a new one
+  if (R && R.sent >= FBP1_PRE_ROWS) return;
+  const X = FBP1.lastWt, top = X && X.W === W ? X.top || (X.top = fbp1TopN(W.list, Math.round(1.25 * FBP1_PLANS))) : fbp1TopN(W.list, Math.round(1.25 * FBP1_PLANS));
+  // (a row needs its state at most 45 frames before its first frame, so a later part starts later: a plan made later starts later still)
+  const a = R ? Math.max(R.a, h + FBP1_PRE_AHEAD) : h + FBP1_PRE_AHEAD, b = R ? R.b : a + FBP1_PRE_SPAN;
+  const need = top.filter(S => (S.aiF == null || S.gd !== null) && !fbp1Cov(S._pp, a - S.l, b - S.l));     // (split states only: a row is the state's own)
+  if (!need.length) return;
+  if (!R) { R = FBP1W.pre = { a, b, gen, jobs: 0, sent: 0, done: 0, ms: 0, sendMs: 0, hNow: h, t0: performance.now() }; slog('fbP1PreSpan', { a, b, h, states: W.list.length, doubt: +W.doubt.toFixed(3) }); }
+  R.hNow = h; fbp1wSend(need.slice(0, FBP1_PRE_CHUNK), a, b, true);
+}
+/* the weights the plan uses (no screen frame): the pump's last weigh when it is at most FBP1_WT_LAG frames behind and no shine came since; a
+ * small list is advanced and weighed here (as before); otherwise the pump goes on for FBP1_PLAN_MS and the plan waits (null) */
+function fbp1PlanWt(h) {
+  const fresh = X => X && X.L === FBP1.states && X.n === FBP1.states.length && X.h >= h - FBP1_WT_LAG && !FBP1V.taps.some(t => { const x = fbp1Pic(t) - 4.8; return x >= X.h - 4 && x < h - 4; });
+  if (window.__fbp1OldTick || FBP1.states.length <= FBP1_SYNC_N && !fresh(FBP1.lastWt)) { fbp1Advance(h); return fbp1Weigh(h); }
+  if (fresh(FBP1.lastWt)) return FBP1.lastWt.W;
+  const t0 = performance.now(); let first = true;
+  while (performance.now() - t0 < FBP1_PLAN_MS) { if (fbp1Pump(FBP1_PLAN_MS - (performance.now() - t0), first) && fresh(FBP1.lastWt)) return FBP1.lastWt.W; first = false; if (FBP1.pm && FBP1.pm.h == null && !FBP1.pm.wc) break; }
+  return null;
+}
 /* v185 (console 11-29 10:48, and every console Phase 1 since v170: "the bounce timer never started"; 11014 states, fbP1NoPlan 'working' for
  * 10 s, no plan): the rows were worked out on the page's thread, 60 ms each 300 ms tick, ~6 us a state-frame here, and a row reached 40 frames
  * past the plan's first frame, so with 1500 states (the weight is flat: the heaviest 1500 of 8439 hold 71%) the first rows went stale before
@@ -321,18 +417,25 @@ function fbp1wOn() {
 }
 const fbp1wGen = () => FBP1.t0 + ':' + FBP1.P + ':' + (FBP1.lockT || 0);
 /* rows for states L over the page frames a .. b (each state's own logic frames: minus its lag) */
-function fbp1wSend(L, a, b) {
-  const id = ++FBP1W.seq, W = FBP1W.w, parts = W.map(() => []);
+function fbp1wSend(L, a, b, pre) {
+  const id = ++FBP1W.seq, W = FBP1W.w, parts = W.map(() => []), t0 = performance.now();
   L.forEach((S, i) => parts[i % W.length].push(S));
-  FBP1W.job = { id, a, b, L: parts, left: 0, t0: performance.now(), gen: fbp1wGen(), n: L.length };
+  FBP1W.job = { id, a, b, L: parts, left: 0, t0, gen: fbp1wGen(), n: L.length, pre: !!pre };
   parts.forEach((P, k) => { if (!P.length) return; FBP1W.job.left++; W[k].postMessage({ id, k, L: P.map(S => [fbClone(S), a - S.l, b - S.l]) }); });
+  if (pre) { const R = FBP1W.pre; R.jobs++; R.sent += L.length; R.sendMs += performance.now() - t0; if (R.jobs <= 3 || R.jobs % 10 === 0) slog('fbP1PreJob', { id, states: L.length, a, b, h: R.hNow, jobs: R.jobs, sent: R.sent, ms: Math.round(performance.now() - t0) }); return; }
   slog('fbP1WorkerJob', { id, states: L.length, a, b, workers: FBP1W.job.left, lead: Math.round(FBP1W.lead) });
 }
 function fbp1wDone(e) {
   const d = e.data, J = FBP1W.job; if (!J || J.id !== d.id) return;
-  if (J.gen === fbp1wGen()) J.L[d.k].forEach((S, i) => { const arr = d.out[i]; if (arr) S._pb = { lo: J.a - S.l, arr }; });
+  if (J.gen === fbp1wGen()) J.L[d.k].forEach((S, i) => { const arr = d.out[i]; if (arr) { if (J.pre) S._pp = { lo: J.a - S.l, arr }; else S._pb = { lo: J.a - S.l, arr }; } });
   if (--J.left > 0) return;
-  FBP1W.job = null; const ms = performance.now() - J.t0; FBP1W.ms = ms;
+  FBP1W.job = null; const ms = performance.now() - J.t0;
+  if (J.pre) {     // v298: rows made ahead (fbp1Pre): the plan's lead (FBP1W.lead) stays; a plan waiting on the target screen tries again
+    const R = FBP1W.pre; if (R && R.gen === J.gen) { R.done += J.n; R.ms += ms; if (R.jobs <= 3 || R.jobs % 10 === 0) slog('fbP1PreRows', { id: J.id, states: J.n, ms: Math.round(ms), done: R.done }); }
+    const s = isRoute() && RT()[routeStep]; if (J.gen === fbp1wGen() && s && s.fbp1pb && st.planTry && performance.now() - st.planTry < 1000 && !(st.plan && st.plan.prof === 'fbp1') && typeof makePlan === 'function') { st.planTry = performance.now(); makePlan(); }
+    else if (J.gen === fbp1wGen() && FBP1.lastWt) fbp1Pre(FBP1.lastWt.W, FBP1.lastWt.h);     // the next part at once
+    return; }
+  FBP1W.ms = ms;
   if (J.gen !== fbp1wGen()) { slog('fbP1WorkerStale', { id: J.id, ms: Math.round(ms) }); return; }
   FBP1W.span = { a: J.a, b: J.b, gen: J.gen }; FBP1W.lead = Math.max(600, Math.min(4000, 1.5 * ms + 400));
   slog('fbP1WorkerRows', { id: J.id, states: J.n, ms: Math.round(ms), a: J.a, b: J.b });
@@ -348,7 +451,9 @@ function fbp1Plan(cScr) {
   if (!fbp1On()) { why1(FBP1.outcome === 'lock' ? 'states gone' : 'no lock'); st.msg = FBP1.outcome === 'lock' ? 'No edge: the Phase 1 states are gone. Power Bounce normally (aim for 4+).' : 'No beeps: Phase 1\'s Charge did not lock. Power Bounce normally (aim for 4+).'; if (cScr == null) render(); return true; }
   if (FBP1.P == null) { why1('no Do Nothing confirm'); st.msg = 'No edge: Lakilester\'s Spiny Flip was not read (the bar hiding as it starts). Power Bounce normally (aim for 4+).'; if (cScr == null) render(); return true; }
   const now = performance.now(), rate = FBP1.rate, cNow = cScr != null ? cScr : fbp1Pic(now + num('vlag')), h = Math.floor(cNow) - 10;
-  fbp1Advance(h); const Wt = fbp1Weigh(h), L = Wt.list, dz = Wt.doubt; FBP1.lastW = { h, kept: L.length, doubt: +dz.toFixed(3), taps: FBP1V.taps.map(x => +fbp1Pic(x).toFixed(1)).filter(x => x > 0 && x < h).slice(-8) };
+  const Wt = cScr != null ? (fbp1Advance(h), fbp1Weigh(h)) : fbp1PlanWt(h);     // v298: the pump's weigh (fbp1PlanWt)
+  if (!Wt) { why1('catching up'); if (st.plan && st.plan.prof === 'fbp1') { st.plan = null; cancelBeeps(); } FBP1.plan = { none: 'working' }; st.msg = 'Phase 1 Power Bounce: catching up with the coin (' + FBP1.states.length + ' states). Stay on the target screen.'; render(); return true; }
+  const L = Wt.list, dz = Wt.doubt; FBP1.lastW = { h, kept: L.length, doubt: +dz.toFixed(3), taps: FBP1V.taps.map(x => +fbp1Pic(x).toFixed(1)).filter(x => x > 0 && x < h).slice(-8) };
   // v150 (console 11-25 16:43: "it said no lock and then suddenly tried to lock": doubt 0.68 at the target screen read "Power Bounce
   // normally", the coin settled it to 0.22 4 s later and the plan beeped after the runner had pressed): while states are left and the
   // doubt is under FBP1_GIVEUP the page says to wait on the target screen; "Power Bounce normally" only past it or with no state left
@@ -357,8 +462,18 @@ function fbp1Plan(cScr) {
   const G = FBP1_GOAL; let W = Math.max(0, Math.round(Math.max(1, num('zwwin')) * 1000 / rate));
   let from = Math.ceil(cNow + num('lead') * 1000 / rate + 1);
   if (cScr == null) for (let i = 0; i < 300 && fbp1PressT(from) < earliestPress(now); i++) from++;
-  const SP = L.length > FBP1_PLANS ? L.slice().sort((x, y) => y.w * y.lw - x.w * x.lw).slice(0, FBP1_PLANS) : L, tot = SP.reduce((a, S) => a + S.w * S.lw, 0);
-  if (cScr == null && fbp1wOn()) {     // v185: the rows from the workers (FBP1W)
+  const SP = L.length > FBP1_PLANS ? fbp1TopN(L, FBP1_PLANS) : L, tot = SP.reduce((a, S) => a + S.w * S.lw, 0);
+  let pre = null; if (cScr == null && fbp1wOn() && FBP1W.pre && FBP1W.pre.gen === fbp1wGen() && !window.__fbp1NoPre) {     // v298: the rows made ahead (fbp1Pre), no compute allowance
+    const R = FBP1W.pre, f2 = Math.max(from, R.a + 1), Wn = Math.min(W, R.b - 1 - f2);
+    if (Wn >= Math.min(W, 20)) { let have = 0; for (const S of SP) if (fbp1HasRow(S, f2 - 1 - S.l, f2 + Wn + 1 - S.l)) have += S.w * S.lw;
+      if (have >= 0.9 * tot) { pre = { from: f2, W: Wn }; if (!R.used) { R.used = true; slog('fbP1PreUse', { from: f2, W: Wn, have: +(have / tot).toFixed(3), jobs: R.jobs, sent: R.sent, done: R.done, workMs: Math.round(R.ms), sendMs: Math.round(R.sendMs) }); } }
+      else if (!FBP1W.job) { const n = Math.round(1.25 * FBP1_PLANS), a2 = Math.max(R.a, h + FBP1_PRE_AHEAD), need = fbp1TopN(L, n).filter(S => (S.aiF == null || S.gd !== null) && !fbp1Cov(S._pp, a2 - S.l, R.b - S.l));
+        if (need.length && need.length <= 4 * FBP1_PRE_CHUNK) { R.hNow = h; fbp1wSend(need.slice(0, FBP1_PRE_CHUNK), a2, R.b, true); }
+        if (need.length && need.length <= 4 * FBP1_PRE_CHUNK) { why1('working'); if (st.plan && st.plan.prof === 'fbp1') { st.plan = null; cancelBeeps(); } FBP1.plan = { none: 'working' };
+          st.msg = 'Phase 1 Power Bounce: working out the bounces for ' + need.length + ' more seeds. Stay on the target screen.'; render(); return true; } }
+      else if (FBP1W.job.pre) { why1('working'); FBP1.plan = { none: 'working' }; st.msg = 'Phase 1 Power Bounce: working out the bounces for ' + SP.length + ' seeds. Stay on the target screen.'; render(); return true; } } }
+  if (pre) { from = pre.from; W = pre.W; }
+  else if (cScr == null && fbp1wOn()) {     // v185: the rows from the workers (FBP1W)
     const sp = FBP1W.span && FBP1W.span.gen === fbp1wGen() ? FBP1W.span : null;
     if (sp && from - 1 < sp.a) from = sp.a + 1;     // (the span starts ahead of the clock: the plan's first frame is its first)
     const Wn = sp ? Math.min(W, sp.b - 1 - from) : -1, wt = x => x.w * x.lw;
@@ -376,8 +491,9 @@ function fbp1Plan(cScr) {
   const s5 = new Array(W + 1).fill(0), e5 = new Array(W + 3).fill(0), e4 = new Array(W + 3).fill(0);
   const viaW = cScr == null && FBP1W.ok === true && !window.__fbsSync; let totU = tot;     // v185: with the workers only their rows (no row worked out here); the weight of the states that have one
   if (viaW) { totU = 0; for (const S of SP) if (fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l)) totU += S.w * S.lw; }
+  const PD = typeof psPD === 'function' ? psPD() : PRESS_ERR, PDn = PD.length, PDd = PD.map(x => x[0]), PDq = PD.map(x => x[1]);     // v298: once (it was made 1500 x W times: ~50 ms a plan)
   for (const S of SP) { const b = viaW && !fbp1HasRow(S, from - 1 - S.l, from + W + 1 - S.l) ? null : fbp1RowC(S, from - 1 - S.l, from + W + 1 - S.l); if (!b) continue; const w = S.w * S.lw / totU;
-    for (let k = 0; k <= W; k++) for (const [d, q] of (typeof psPD === 'function' ? psPD() : PRESS_ERR)) s5[k] += w * q * (b[k + 1 + d] >= G ? 1 : 0);
+    for (let k = 0; k <= W; k++) for (let j = 0; j < PDn; j++) s5[k] += w * PDq[j] * (b[k + 1 + PDd[j]] >= G ? 1 : 0);
     for (let i = 0; i < W + 3; i++) { if (b[i] >= G) e5[i] += w; if (b[i] >= G - 1) e4[i] += w; } }
   let k = 0; for (let i = 1; i <= W; i++) if (s5[i] > s5[k] + 1e-12) k = i;
   const pk = ppWiden(ppPick(e5, e4, from - 1, from + W + 1, from, W, x => s5[x - from] || 0, 'safe3'), e5, from - 1, from + W + 1, from, W, 'fbp1'); if (pk.ok) k = pk.target - from;     // v139: ppWiden

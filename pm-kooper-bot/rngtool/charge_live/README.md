@@ -9087,3 +9087,46 @@ line, and each idle panel within 10 px of a v293 build, V293_OUT = a build of 9b
 test_v292_hw_poison, test_v293_fb14_aura, test_high_caps_hc32 / hc31, test_setup_check, test_v107 / 111 / 112 / 121 / 237,
 test_beeps_stop, test_v262_nbg, test_v283 / v286 shake, test_lock_badge, test_early_press, test_fb14_v102: ok. test_v109 (6. fb0709
 T6), test_zw_wait (1badb002), test_calibrate (the menu click), test_strip_geometry (frame jumps, timing): fail the same on v295.
+
+## v298: Final Bowser phase 1 - the T2 Power Bounce rows made ahead (console 12-14: the bounce plan came 4.5 s after the target screen)
+
+`test_v298_fbp1_precompute.js`, fixture `fixtures/console_1214_fbp1.json.gz` (the fbp1 Charge capture, the log's coin spin starts / shines / bar, the
+run's settings, the seed watch's seeds; log time = video + 367.7 s). Only `charge_live/fbp1_live.js` changes; the model and the plan's rule are v297's.
+
+**Live (v294).** The Charge locked at 796.8 s (the shaking line's read had failed: ~5900 states, 40000 after the Spiny Flip split, 80000 after
+the guard split); the target screen opened at 804.3 s, the plan's first try was at 805.6 s. The tick never weighed: each tick stepped 80000 states
+toward a horizon that moved on before the last state was there, so nothing was pruned and the first try advanced and weighed all 80000 on the page's
+thread (longTask 1.1 s). The workers' rows took 1.0 s, then a second job (0.6 s) started 3.4 s ahead (1.5 s lead + 1.9 s compute allowance): nothing
+before frame 597 could beep. The plan: 605 (p 0.70) at 808.8 s, pressed 811.2 s. A 487-496 window (4+ at 0.84-0.87) went by.
+
+**Changes.**
+- `fbp1Pump` (each picture, from `fbp1Frame`): a sweep advances every state to one horizon over as many pictures as it takes (`FBP1_PF_MS` a
+  picture, 3x on the `FBP1_TICK` tick; `fbp1Advance` with a budget now ends once every state was seen at the horizon, `FBP1.pfOk`), then weighs
+  them in parts (`fbp1WeighCtx` / `fbp1WeighOne` / `fbp1WeighEnd`; `fbp1Weigh` is the three in one call), then ends the weigh, then prunes (as
+  v279), each step its own slice. The result is `FBP1.lastWt`. More than `FBP1_LAG` (20) frames behind the pictures: `FBP1_PF_LAG_MS` (10 ms) a
+  picture and the same in `setTimeout` slices between pictures (`fbp1Bg`) until it is back. `window.__fbp1OldTick` gives v295's tick.
+- `fbp1Pre` (after each weigh, on the Spiny Flip / Power Bounce steps, doubt under FBP1_GIVEUP, no plan yet): the heaviest 1.25 x FBP1_PLANS
+  states that are past the guard split and have no row go to the workers, `FBP1_PRE_CHUNK` (300) a job, for frames horizon + `FBP1_PRE_AHEAD`
+  (45) .. + `FBP1_PRE_SPAN` (360) (a new span when the horizon gets within 105 frames of its end). The rows are `fbp1Row` in the workers, kept
+  on the state as `S._pp` (the plan's own job keeps `S._pb`); when the coin moves the weights the rows stay, and only states new to the heaviest
+  are sent. A job made ahead does not touch `FBP1W.lead`, and calls `makePlan` only when a plan try waits on the target screen.
+- `fbp1Plan` (no screen frame): the weights are the pump's last weigh when it is at most `FBP1_WT_LAG` (15) frames behind and no shine came
+  since; a list of `FBP1_SYNC_N` (6000) states or fewer is advanced and weighed there as before; otherwise the pump runs `FBP1_PLAN_MS` (30 ms)
+  and the page says "catching up with the coin". When the rows made ahead cover the plan's window and 90% of its states' weight, it plans on them
+  from the clock's frame + the lead (no compute allowance; logged once as `fbP1PreUse`); a few missing states (up to 4 jobs) are sent ahead
+  and waited for; otherwise v185's job. `window.__fbp1NoPre` turns the rows made ahead off.
+- CPU: the plan's heaviest states by a quickselect (`fbp1TopN`, the same states and order as the full sort), the prune by a mark instead of a Set,
+  the press spread made once a plan instead of 1500 x W times (~30-50 ms of each plan).
+
+**12-14 replayed** (real time from the Spiny Flip, `fbp1Frame` every 16 ms, autoPlan from the first try's 805.6 s; this machine, with other
+tests running): the rows made ahead start at 799.6-800.6 s (frame ~220, after the guard split), ~6000 states' rows by the screen in ~25 jobs
+(workers 2.4-2.9 s in all, 40-60 ms of the page's thread to send them); the plan **493 (p5 0.81, pp5 0.84, window 492-493)** made 805.65 s,
+50 ms after the first try, pressed 807.48 s: **3.7 s before live's press** (605 at 0.70). Main thread: no task over 50 ms (CPU throttled 2x:
+one of 89 ms, the plan's); v295 replayed the same way: 617-647 ms, then 130-210 ms tasks, plan 534-557 at 807.2 s. Of the seed watch's states
+with a row 77% give 4+ on 493. With the plan's first try at the screen's 804.3 s instead, it plans at once on 444 (p5 0.65: the plan's rule
+takes the best frame of the next `zwwin` second, as before).
+
+Tests on v298: test_v298_fbp1_precompute (new: 1 the plan within 0.6 s of the first try from the rows made ahead, before 520 at p5 >= 0.70, 3 s
+before live; 2 no task over 150 ms against v295's 300+; 3 the rows are fbp1Row's; 4 the seed watch's states; 5 `__fbp1NoPre`: v185's job plans).
+Also on v298: test_v279_jr_fbp1 (its source check now reads `const tot0 = FBP1.wGone || 0` in fbp1WeighCtx), test_v282_fbp1_phase, test_v287_fbp1_qalt,
+test_v292_fbp1_floor, test_v185, test_v185b, test_v132, test_v175, test_v284_coin_phase: all ok.
