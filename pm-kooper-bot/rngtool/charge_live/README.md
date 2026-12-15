@@ -800,12 +800,14 @@ test_v118 and never copied.
   `chgReplay(cap, { stream })` / `{ weak }`).
 
 ## 3. Mario 17 px right at some T1s (the runner's question)
-- The clips: the battle's **entry animation** decides it. In 17-34-20 (this log) Mario **jumps in** from the upper left over
+- The clips: the battle's **entry animation** decides it. In 17-34-20 (this log) Mario **hops in** from the upper left over
   Lakilester and lands to the right of his home spot; in 15-59-28 (log 935fe013, Mario 0.2 px) and at Phase 2 of 16-06-01 (log
-  484e3220, after the Star Spirits cutscene, 0.3 px) he **walks in** to his home spot. Phase 1 of 16-06-01 (after the field
-  dialogue with Bowser) is a jump-in too (Mario 16.7-17.1 px). The game leaves him where he landed until his first move: T2 / T4
-  of the same fights read 0.3 / -2.4 px. Which entry a practice gets depends on how the runner starts that battle (the jump-in is
-  the entry the game uses when the battle starts with Mario jumping; it is the field start of Phase 1); the page cannot change it.
+  484e3220, after the Star Spirits cutscene, 0.3 px) he **runs in** to his home spot. Phase 1 of 16-06-01 is a hop too (Mario
+  16.7-17.1 px). The game leaves him where he landed until his first move: T2 / T4 of the same fights read 0.3 / -2.4 px.
+  **Corrected in v303:** which entry a battle gets is not the runner's doing and not "the field start of Phase 1": every battle starts
+  with Mario's entry roll, RandInt(100) in EVS_MarioEnterStage (> 50 he runs in, 21-50 he hops in, <= 20 he runs in and trips, gets up
+  and dusts himself off). The hop leaves him +5.56 world units right of home (the 17 px here) until his first move (emulator: battle
+  actor x -89.44 against home -95). The roll draws on the frame 43 before the menu and changes no later draw. See v303.
 - It is not what costs the T1 read: the page centres the rays 0.35 world units per px of Mario's shift (6.0 here), and the true
   seed's score over T1 peaks there (dxWorld 5 / 5.5 / **6** / 6.5 / 7: 1791 / 3230 / **4306** / 3933 / 2460). 17-px T1 reads
   locked on 8 of the 10 earlier logs with it; 0-px T1s no-locked too (484e3220, 39b88e3a). The centre is sharp (half a unit off
@@ -9241,3 +9243,50 @@ the panel's height; the laugh row click; Any% (No ACE) leaves it off; the catego
 4. The beep's time base (the clean picture - the video lag - 1 frame) with the runner's beep offset; MENU_MIN (90 frames from the menu to the
    earliest Spook A) and the runner's real path; the q weights (50-60 %).
 5. The plans wait long (median ~29 s here) for 90 % on the 3 plants; the Aim select trades odds for time. The result is marked by hand.
+
+## v303: Mario's battle-entry roll on Final Bowser phase 1's shaking-line carry
+
+Every battle starts with Mario's entry roll, RandInt(100) in EVS_MarioEnterStage: **> 50 he runs in, 21-50 he hops in, <= 20 he runs in
+and trips** (runs 20 frames, trips with a camera shake, gets up, dusts himself off). The hop leaves him +5.56 world units (~17 capture px)
+right of home until his first move; that is the "jump-in" of v118 section 3 (corrected there). The roll changes no later draw, and on
+phase 1 the menu comes 43 frames after it.
+
+**The slot.** On phase 1 it is the first draw of the frame 43 before the menu, [roll, bolt, bolt, step] (the fb1 spec's `evt_RandInt` on
+TM - 43, what `carry_fb1.py` called "Bowser's RandInt(100)"). The four debug-core carries (`/tmp/claude-0/pm/sm/fb_r*.json`) draw exactly
+that, and `carryFb1` from frame M - 45 lands on each logged menu seed with each logged roll (13, 62, 94, 4). Console 12-13 09:48: roll 12,
+Mario tripped. `SHKC.carryFb1` now returns the roll as r[3], and every phase 1 carried state keeps it (`roll`; the dedupe keeps states with
+different rolls apart; `shakeCands` logs the rolls by class).
+
+**The read** (`shared/entry_anim.js`, `EntryAnim.FIGHTS.fbp1`). The fbp1 references come from the console clips, not renders: 8 JP
+phase 1 entries found by their arena (09:21, 09:34, 11:30, 15:17 run; 09:33, 09:48 trip; 10:08, 14:42 hop), sampled as the page samples
+them (`shared/entry_anim/clip_samp.py`: game px 0,24,144,168 at 24x28) and built by `shared/entry_anim/build_clip_refs.js` (each clip
+aligned on its own fade as the page aligns it, E = t50 - 9.38 frames, measured from the menus 43 frames after the roll; a class's
+reference is its clips' mean, E + 0..36). Phase 1's fade pauses for 2 frames half way when Mario trips, so the config asks for a
+12-picture plateau (`plateau`, new; jan15 keeps 4), and a buffer that starts in the dark now counts its dark stretch forward too.
+All 8 read right at 97-98 %, 8 / 8 leave-one-out, and the US 10:22 clip (Bombette, a hop) reads hop at 84 %. The trip is read from the
+get-up and dust-off, the hop from the arc and where he lands; run is its own reference. Mario's shift at the T1 Charge (`CHG.info.mario`,
+v118) is the second hop cue: 17.1 px on the 10:08 and 14:42 phase 1 T1 locks (hops), 0.3 px on 09:48's (the trip).
+
+**The page** (`shake_live.js`). After phase 1's line is read and its text has ended (the third advance A3), the region is sampled on
+every picture from A3 + 30 to A3 + 260 frames (nothing outside that window: the watching cost per Any% picture is unchanged, ~0.09 ms
+a `shkFrame` call on v302 and v303), until the read: `entryRead` { cls, conf, score, E }. At the T1 Charge, `shkChargeWin` weighs the
+carried states (`SHKC.entryWeigh`): a state whose roll's class the read says against x max(0.02, 1 - conf), one the T1 shift says against
+(hop: 10-24 px, not hop: within 5 px, NCC 0.6+) x 0.1; kept: weight >= 0.25 x the heaviest, so the set is never empty and two cues that
+disagree keep both classes (`entryPrune`). The kept states' window is searched first, the others' next (`entryWindow`, `SKW.rest` in
+`chgSolve`), then the searches as before. With no line read nothing runs; with no fade read and no shift, nothing is weighed.
+
+**Replays** (the console reads of 12-13 09:48 / 10:08 and 12-14 14:42, carried as `shkFb1Carry`; the clip's read and the T1 lock's shift):
+
+| run | entry (clip) | read | T1 shift | states | kept | rolls kept | T1 window (53 frames on) |
+|---|---|---|---|---|---|---|---|
+| 09:48 | trip | trip 98 % | 0.3 px | 99 | 26 | 12 | 420 -> 414 seeds first |
+| 10:08 | hop | hop 98 % | 17.1 px | 188 | 40 | 25, 29, 39, 43 | 571 -> 418 |
+| 14:42 | hop | hop 98 % | 17.1 px | 198 | 36 | 23, 33, 35, 50 | 572 -> 419 |
+
+No state of the true class is weighed down. The states lie a few steps apart on one stream, so the window narrows mostly where a whole
+input model (B held / the ink's) has no state of the read's class (10:08, 14:42: the ink model's 775-782 states). Phase 1's FBP1 states
+(made at the T1 lock from the rays, after the menu) are not weighed: the roll is not on their part of the stream.
+
+Tests: `test_v303_entry_roll.js` (fixture `fixtures/entry_roll_v303.json.gz`: the emulator carries' last 50 frames, the 9 clips' entry
+samples, the T1 shifts, the Blooper emulator runs of High Caps v35); High Caps' side is `test_high_caps_hc35.js`.
+

@@ -349,7 +349,10 @@
       let sA = base.s, nA = n0; for (let r = base.row; r < A; r++) { const s2 = BM.adv(BM.shakeBits(sA, 12)[1]); nA += place(sA, s2, 64); sA = s2; }
       for (let ph = 0; ph < 3; ph++) { let Lr = A + BM.LOAD_MIN; while ((Lr - ph) % 3 !== 0) Lr++; const B0 = Lr + BM.TEXT_AT + BM.TEXT_SPAN;
         const st = { s: sA, A, cn: w ? w.cn : A + 1000000, drips: w ? w.dr.slice() : [] }, r = BM.msgRun(st, { L: Lr, speech: BM.fastSpeech(Lr), upto: B0 - 1 });
-        const k = place(sA, r.s, 4000); if (k != null) out.push({ A, ph, Lr, B0, n: nA + k }); } }
+        // v35: Mario's battle-entry roll of this phase (logged only): the first draw of row Lr + 5's group of 9 (emulator: the group's first
+        // RandInt(100) is EVS_MarioEnterStage's, and nothing of the row draws before it; README v35)
+        const re = BM.msgRun(st, { L: Lr, speech: BM.fastSpeech(Lr), upto: Lr + 4 }), roll = BM.rint(re.s, 100)[1];
+        const k = place(sA, r.s, 4000); if (k != null) out.push({ A, ph, Lr, B0, n: nA + k, roll }); } }
     if (!out.length) return null;
     // every phase at the earliest B0: a later B0 is that many steps on
     const B0 = Math.min(...out.map(o => o.B0)), ns = out.map(o => o.n - (o.B0 - B0)), nMin = Math.min(...ns), nMax = Math.max(...ns);
@@ -359,7 +362,7 @@
   function carry(A0, A1, last, w) {
     const L = X.lock, c = rowClock(), o = carryOne(L.s0, last, A0, A1, w); if (!o) return;
     Object.assign(o, { t0: c.t0, rate: c.rate }); X.carry = o;
-    slog('blMsgCarry', { A0, A1, B0: o.F, n: o.n, span: o.span, world: !!w, phases: o.phases.map(x => [x.A, x.ph, x.Lr - x.A, x.n]) });
+    slog('blMsgCarry', { A0, A1, B0: o.F, n: o.n, span: o.span, world: !!w, phases: o.phases.map(x => [x.A, x.ph, x.Lr - x.A, x.n, x.roll]) });     // (v35: + the entry roll)
     if (G.__hcBl && typeof G.__hcBl.onMessage === 'function') G.__hcBl.onMessage(o);
   }
   /* v22.1: the box closed before one seed was left (no hold): every seed that fits is carried; its rows from the first full picture

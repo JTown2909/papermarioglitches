@@ -918,7 +918,7 @@ if (window.__chgDebug) {
     if (CHG.rec && SWK) CHG.rec.weak = { seed: (SWK.seed >>> 0).toString(16).padStart(8, '0'), lo: FBS_LO, hi: SWK.hi || FBS_HI };
     // v275: the shaking line's carried states (shake_live.js): the Charge searched on their stream first; no lock there = the searches below, as before
     let SKR = null;
-    if (!E && !cands && !SW && !SWK && typeof shkChargeWin === 'function') { const SKW = CHG.replay ? (CHG.replay.shake || null) : shkChargeWin(chgP().id, CHG.trig ? CHG.trig.t : performance.now()); if (SKW) { CHG.tSearch = performance.now(); SKR = await shkTry(maps, SKW); if (!SKR) CHG.tSearch = performance.now(); } }
+    if (!E && !cands && !SW && !SWK && typeof shkChargeWin === 'function') { const SKW = CHG.replay ? (CHG.replay.shake || null) : shkChargeWin(chgP().id, CHG.trig ? CHG.trig.t : performance.now()); if (SKW) { CHG.tSearch = performance.now(); SKR = await shkTry(maps, SKW); if (!SKR && SKW.rest) SKR = await shkTry(maps, SKW.rest); if (!SKR) CHG.tSearch = performance.now(); } }     // v303: SKW.rest = the states Mario's entry weighed down, searched next
     if (SKR) res = SKR;
     else if (SWK) {
       res = await streamTry(SWK, true);

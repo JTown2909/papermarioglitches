@@ -1,4 +1,4 @@
-//@ Shared (v302): Mario's battle entry animation, read off the capture. Every battle starts with Mario's entry roll RandInt(100) (decomp
+//@ Shared (v302, v303: per-fight plateau length; phase 1 and Blooper references from console clips): Mario's battle entry animation, read off the capture. Every battle starts with Mario's entry roll RandInt(100) (decomp
 //@ btl_states_actions / the battle's Mario entry: > 50 he runs in, 21-50 he hops in, <= 20 he runs in and trips), on the frame E the
 //@ battle's fade-in starts from. The class is a constraint on that roll (and so on the seed), and the fade gives E's time (the first menu
 //@ is a fixed number of frames after it per fight). Pure: node (module.exports) and the pages (window.EntryAnim). No page globals.
@@ -10,7 +10,7 @@
  *     { cls: 'run' | 'hop' | 'trip', conf (0..1), score: { run, hop, trip } (mean NCC), tE (the time the picture of frame E shows),
  *       t50, shift, roll: [lo, hi] }
  *   EntryAnim.rollRange(cls) -> [lo, hi] (inclusive) of the roll; EntryAnim.rollOk(cls, v); EntryAnim.classOf(v)
- * A fight's config: { id, region: [x, y, w, h] (game px), sw, sh, half (frames from E to the fade's 50% crossing of the region's mean
+ * A fight's config: { id, region: [x, y, w, h] (game px), sw, sh, plateau (pictures the fade's top holds, default 4), half (frames from E to the fade's 50% crossing of the region's mean
  *   luminance; halfBy: { run, hop, trip } the same per class, used once the class is known), o0, o1 (the frames E + o0 .. E + o1 the references hold), refs: { run: [b64 gray sw*sh per frame], hop: [...], trip: [...] } }
  *   Record one with shared/entry_anim/build_refs.py from emulator renders of each class (Mario's start and the camera differ per battle).
  * The fade: a dark stretch (the region's mean under dark + 3 for 4+ pictures), then a rise of 20+ to a plateau (4 pictures within 2 %);
@@ -42,14 +42,16 @@
       // the fade: the last dark stretch followed by a rise to a plateau -> { t50, dark, top } or null
       fade() {
         if (fade) return fade;
-        const n = F.length; if (n < 12) return null;
-        for (let i = n - 4; i >= 3; i--) {      // the plateau: the latest 4 pictures within 2 % of each other, 20+ over a dark stretch before them
-          const a = F[i].l; if (!(F[i + 1].l > 0) || [1, 2, 3].some(k => Math.abs(F[i + k].l - a) > 0.02 * Math.max(a, 10))) continue;
+        const n = F.length, PN = cfg.plateau || 4, PK = []; for (let k = 1; k < PN; k++) PK.push(k); if (n < 8 + PN) return null;
+        // the plateau: the latest PN pictures (cfg.plateau, default 4) within 2 % of each other, 20+ over a dark stretch before them (v303:
+        // Final Bowser phase 1's fade pauses for 2 frames half way when Mario trips, so its config asks for 12)
+        for (let i = n - PN; i >= 3; i--) {
+          const a = F[i].l; if (!(F[i + 1].l > 0) || PK.some(k => Math.abs(F[i + k].l - a) > 0.02 * Math.max(a, 10))) continue;
           // the plateau's first picture: walk back while within 2 %
           let p = i; while (p > 0 && Math.abs(F[p - 1].l - a) <= 0.02 * Math.max(a, 10)) p--;
           // the rise before it, and the dark stretch it starts from (4+ pictures within 3 of the darkest)
           if (p < 1) continue; let r = p - 1; while (r > 0 && F[r - 1].l < F[r].l + 0.5) r--;
-          const dark = F[r].l; let d = 0; for (let k = r; k >= 0 && F[k].l <= dark + 3; k--) d++;
+          const dark = F[r].l; let d = 0; for (let k = r; k >= 0 && F[k].l <= dark + 3; k--) d++; for (let k = r + 1; k < p && F[k].l <= dark + 3; k++) d++;     // (v303: also after r - a buffer that starts in the dark)
           if (a - dark < 20 || d < 4) continue;
           const mid = (dark + a) / 2; let t50 = null;
           for (let k = p; k > 0; k--) if (F[k - 1].l < mid && F[k].l >= mid) { t50 = F[k - 1].t + (F[k].t - F[k - 1].t) * (mid - F[k - 1].l) / (F[k].l - F[k - 1].l); break; }

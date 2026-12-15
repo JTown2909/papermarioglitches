@@ -1,4 +1,4 @@
-//@ ChargeTime v275-v277 (v283: every line watched at once, told apart by its own glyphs): the shaking line before a fight, read off the capture and carried to the fight's first menu (charge_live/README.md
+//@ ChargeTime v275-v277 (v283: every line watched at once, told apart by its own glyphs; v303: Mario's battle entry weighs phase 1's states): the shaking line before a fight, read off the capture and carried to the fight's first menu (charge_live/README.md
 //@ v275). Included by page_template.html after fbp1_live.js; needs shared/shake_core.js (SHK), shared/shake_search.js (SHKSEARCH),
 //@ charge_live/shake_carry.js (SHKC), charge_live/shake_data.js (SHK_DATA) and the page globals (CHG, chgSearch, chgMap, slog, ...).
 /* The lines (README "Every RNG text shake in the game", rngtool/shake_map, section 7):
@@ -31,7 +31,7 @@ function shkReset(fight, why) {
   if (SHKL.job) { try { SHKL.job.stop(); } catch (e) {} }
   // v283: fight null = watching every line (the route only sets the order the lines are tried in); a fight = a read of that line
   Object.assign(SHKL, { st: 'watch', fight: fight || null, msg: fight ? SHK_F[fight].name + ': watching for the shaking line ' + SHK_F[fight].text + ' (hold B through the text).' : 'watching for the shaking lines (hold B through the text).', why: why || null,
-    last: null, lastC: {}, pre: [], fr: [], pf: [], ink: {}, t0: null, down: 0, sol: null, cands: null, tR: null, rate: null, bar: null, barUp: [], barOn: null, shines: [], job: null, win: null, used: null, done: false, seenT: null, readT: null, judged: false, coinOk: null, inkDone: false, ev: null, dupR: null, dupJob: false, Mmodel: null, chain: null, carriedT: null, rej: {} });
+    last: null, lastC: {}, pre: [], fr: [], pf: [], ink: {}, t0: null, down: 0, sol: null, cands: null, tR: null, rate: null, bar: null, barUp: [], barOn: null, shines: [], job: null, win: null, used: null, done: false, seenT: null, readT: null, judged: false, coinOk: null, inkDone: false, ev: null, dupR: null, dupJob: false, Mmodel: null, chain: null, carriedT: null, rej: {}, ea: null, ent: null, entA3: null, entW: null });
   if (typeof shkRouteShow === 'function') shkRouteShow();
 }
 shkReset(null);
@@ -102,6 +102,7 @@ function shkFrame(t, present) {
   if (SHKL.st === 'off') shkReset(null, 'on');
   if (SHKL.fight && (SHKL.st === 'carried' || SHKL.st === 'search' || SHKL.st === 'carrying')) shkBarWatch(t, present);
   if (SHKL.fight === 'fb1' && SHKL.t0 != null && !SHKL.inkDone && ['reading', 'search', 'carrying'].includes(SHKL.st)) shkInkStep(t);
+  if (SHKL.fight === 'fb1' && SHKL.inkDone && !SHKL.ent && ['search', 'carrying', 'carried'].includes(SHKL.st)) shkEntryStep(t);     // v303: Mario's battle entry
   if (SHKL.fight && SHKL.cands && !SHKL.used && performance.now() - (SHKL.carriedT || 0) > SHK_STALE && SHKL.st === 'carried') { slog('shakeFallback', { fight: SHKL.fight, why: 'no Charge for this fight within ' + SHK_STALE / 1000 + ' s of the carry' }); shkMark(SHKL.fight, 'bad', 'not used (no Charge came)'); shkReset(null, 'stale'); }
   if (shkBusy()) return;
   if (SHKL.st === 'reading') return shkReadStep(t);
@@ -239,17 +240,18 @@ function shkFb1Carry() {
         const ticks = SHKL.chain.map(c => c.f - R); if (ticks[0] < 0) continue;
         const ph = SHKC.phasesFb1(ticks, sol.s, pr.shake, pr.speech); tried.push([R, mode, ph.length]);
         for (const TMo of [109, 110, 111]) for (const [p5, p30, nc] of ph) { const r = SHKC.carryFb1(sp, sol.s[0], nc, p5, p30, A1, A2, A3, A3 + TMo, pr.shake, pr.speech, ticks[0]);
-          out.push({ s: r[0], nc: r[1], st: r[2], M: A3 + TMo - 2, R, base: sol.s[0] >>> 0, ph: [p5, p30, nc], A: [A1, A2, A3], mode }); }
+          out.push({ s: r[0], nc: r[1], st: r[2], roll: r[3], M: A3 + TMo - 2, R, base: sol.s[0] >>> 0, ph: [p5, p30, nc], A: [A1, A2, A3], mode }); }
       }
     }
   }
   if (!out.length) return shkFail('the printing / lightning model fits none of the frames read', { tried });
   const R0 = out[0].R; SHKL.tR = SHKL.t0 + R0 * SHKL.rate; SHKL.Mmodel = [Math.min(...out.map(c => c.M)), Math.max(...out.map(c => c.M))];
   const span = m => { const a = out.filter(c => c.mode === m).map(c => c.st); return a.length ? [Math.min(...a), Math.max(...a)] : null; };
-  shkCandsDone(shkDedupe(out), { R: [...new Set(out.map(c => c.R))], A: out[0].A, tried, stepsInk: span('ink'), stepsB: span('B'), ink: SHKL.ev || null });
+  const DD = shkDedupe(out), rolls = {}; DD.forEach(c => { const k = SHKC.entryCls(c.roll); rolls[k] = (rolls[k] || 0) + 1; });
+  shkCandsDone(DD, { R: [...new Set(out.map(c => c.R))], A: out[0].A, tried, stepsInk: span('ink'), stepsB: span('B'), ink: SHKL.ev || null, rolls });
 }
 function shkFbNoRead() { return typeof isRoute === 'function' && isRoute() && !RT().some(x => x.fbp1); }
-function shkDedupe(a) { const m = new Map(); for (const c of a) { const k = c.s + ':' + c.nc + ':' + c.M + ':' + c.base; if (!m.has(k)) m.set(k, c); } return [...m.values()]; }
+function shkDedupe(a) { const m = new Map(); for (const c of a) { const k = c.s + ':' + c.nc + ':' + c.M + ':' + c.base + (c.roll != null ? ':' + c.roll : ''); if (!m.has(k)) m.set(k, c); } return [...m.values()]; }     // (v303: the entry roll kept apart)
 /* Jr. Troopa (B held): R = the frame page 2 is complete - 7; the seed before the last read frame's emulator frame F1; both packings, the
  * menu on G + 66 .. 72 (the load's grid: 68-70 no video, 69-71 glide64, +-1) */
 function shkJrCarry() {
@@ -290,6 +292,35 @@ function shkDupCarry() {
   slice();
 }
 
+/* ---------- v303: Mario's battle entry (phase 1) ----------
+ * Every battle starts with Mario's entry roll RandInt(100) (EVS_MarioEnterStage: > 50 he runs in, 21-50 he hops in, <= 20 he runs in and
+ * trips), on phase 1 the first draw of the frame 43 before the menu (carryFb1 r[3]; console 12-13 09:48: roll 12, he tripped). Read off
+ * the battle's fade-in (shared/entry_anim.js, the fbp1 references from the console clips) from the text's last advance + SHK_ENT[0] frames
+ * to + SHK_ENT[1] (the menu is 109-111 ticks after it); nothing is sampled outside that window. At the T1 Charge the read, and Mario's
+ * shift there (the hop leaves him ~17 px right), weigh the carried states (SHKC.entryWeigh, shkChargeWin). */
+const SHK_ENT = [30, 260];
+function shkEaCfg() { return typeof EntryAnim !== 'undefined' ? (EntryAnim.FIGHTS.fbp1 || (typeof window !== 'undefined' && window.ENTRY_ANIM_FIGHTS || {}).fbp1 || null) : null; }
+function shkEntryStep(t, gIn) {     // gIn: a picture's region given (tests)
+  const cfg = shkEaCfg(); if (!cfg || SHKL.t0 == null || !SHKL.rate) return;
+  if (SHKL.entA3 == null) { const ev = SHKL.ev || SHKC.events(SHKL.ink, 67.5), a = ev.filter(e => e[1] === 'advance').map(e => e[0]); SHKL.entA3 = a.length >= 3 ? a[2] : -1; }
+  if (SHKL.entA3 < 0) { SHKL.ent = { none: true, why: 'the text\'s advances not read' }; return; }
+  const f = (t - SHKL.t0) / SHKL.rate - SHKL.entA3; if (f < SHK_ENT[0]) return;
+  if (f > SHK_ENT[1]) { SHKL.ent = { none: true, why: 'no fade-in read' }; const fd = SHKL.ea ? SHKL.ea.fade() : null; slog('entryRead', { fight: 'fb1', cls: null, why: SHKL.ent.why, pictures: SHKL.ea ? SHKL.ea.frames.length : 0, fade: fd ? +((fd.t50 - SHKL.t0) / SHKL.rate - SHKL.entA3).toFixed(1) : null }); SHKL.ea = null; return; }
+  if (!SHKL.ea) SHKL.ea = EntryAnim.make(cfg);
+  const [x, y, w, h] = cfg.region, g = gIn || shkSample(shkBox(310 + 3 * x, 3 * y, 3 * w, 3 * h), cfg.sw, cfg.sh); if (!g) return;
+  SHKL.ea.frame(t, g); const r = SHKL.ea.result(SHKL.rate); if (!r) return;
+  SHKL.ent = r; SHKL.ea = null;
+  slog('entryRead', { fight: 'fb1', cls: r.cls, conf: r.conf, score: r.score, roll: r.roll, E: +((r.tE - SHKL.t0) / SHKL.rate - SHKL.entA3).toFixed(1), shift: r.shift, dark: r.dark, top: r.top });
+  if (SHKL.st === 'carried') shkSay(SHK_F.fb1.name + ': Mario ' + ({ run: 'ran in', hop: 'hopped in', trip: 'tripped' })[r.cls] + ' (' + Math.round(100 * r.conf) + '%); the T1 Charge is searched on the states that fit.');
+}
+/* the carried states against the entry read and Mario's shift at this Charge -> the states to search first (the others' window next) */
+function shkEntryWeigh(C) {
+  const r = SHKL.ent && !SHKL.ent.none ? SHKL.ent : null, I = (typeof CHG !== 'undefined' && CHG.info) || {}, P = SHKC.entryWeigh(C, r, I.mario, I.marioNcc);
+  const d = { fight: SHKL.fight, cls: r ? r.cls : null, conf: r ? r.conf : null, dx: I.mario != null ? I.mario : null, dxNcc: I.marioNcc != null ? I.marioNcc : null, hop: P.hop, on: P.on, states: C.length, kept: P.keep.length, by: P.by, keptBy: P.keptBy, rolls: P.rolls };
+  if (!r && SHKL.ent && SHKL.ent.why) d.why = SHKL.ent.why;
+  slog('entryPrune', d); SHKL.entW = d;
+  return P;
+}
 /* ---------- at the T1 Charge ---------- */
 /* Jr. Troopa / Duplighosts: each carried state's coin on the menu (coin + step a frame) against the shines seen from the menu to the Charge:
  * a state with a shine the coin did not show (the bar up), or a shine seen that it does not have, is dropped; none left = all kept */
@@ -328,15 +359,23 @@ function shkChargeWin(pid, tTrig) {
       if (!busy && !(SHKR[f] && SHKR[f].cls === 'bad' && performance.now() - SHKR[f].t < 120000)) shkMark(f, 'bad', 'not seen: Charge read instead'); } }
   if (!shkOn() || !SHKL.fight || !SHKL.cands || SHKL.used || SHK_F[SHKL.fight].prof !== pid) return null;
   if (tTrig - (SHKL.carriedT || 0) > SHK_STALE) { slog('shakeFallback', { fight: SHKL.fight, why: 'the carried states are too old for this Charge' }); shkMark(SHKL.fight, 'bad', 'too old for this Charge'); SHKL.used = true; return null; }
-  const FX = SHK_F[SHKL.fight], C = FX.coin ? shkCoin(tTrig) : SHKL.cands, rate = SHKL.rate, byBase = new Map();
-  for (const c of C) { const n = (tTrig - (SHKL.tR + c.M * rate)) / rate; if (n < -10) continue; const lo = Math.max(0, Math.floor(c.st + FX.rate[0] * Math.max(0, n) - FX.pad[0])), hi = Math.ceil(c.st + FX.rate[1] * Math.max(0, n) + FX.pad[1]);
-    if (!byBase.has(c.base)) byBase.set(c.base, []); byBase.get(c.base).push([lo, hi]); }
-  const cands = [], set = new Set(), ranges = [];
-  for (const [base, iv] of byBase) { iv.sort((a, b) => a[0] - b[0]); const R = []; for (const r of iv) { const L = R[R.length - 1]; if (L && r[0] <= L[1] + 1) L[1] = Math.max(L[1], r[1]); else R.push(r.slice()); }
-    for (const [lo, hi] of R) { let x = SHK.fwdN(base, lo); for (let i = lo; i <= hi && cands.length < SHK_MAXWIN; i++) { cands.push(x); set.add(x); x = SHK.adv(x); } ranges.push([shkHex(base), lo, hi]); } }
-  if (!cands.length) return null;
-  SHKL.win = { set, ranges, n: cands.length, states: C.length }; SHKL.used = true;
-  return { cands, ranges, states: C.length };
+  const FX = SHK_F[SHKL.fight], C0 = FX.coin ? shkCoin(tTrig) : SHKL.cands, rate = SHKL.rate;
+  // v303: phase 1's states weighed by Mario's entry (the read and his shift at this Charge): the ones that fit are searched first, the rest next
+  const EW = SHKL.fight === 'fb1' ? shkEntryWeigh(C0) : null, C = EW && EW.on ? EW.keep : C0, CR = EW && EW.on ? EW.drop : [];
+  const winOf = (S, set, cap) => { const byBase = new Map();
+    for (const c of S) { const n = (tTrig - (SHKL.tR + c.M * rate)) / rate; if (n < -10) continue; const lo = Math.max(0, Math.floor(c.st + FX.rate[0] * Math.max(0, n) - FX.pad[0])), hi = Math.ceil(c.st + FX.rate[1] * Math.max(0, n) + FX.pad[1]);
+      if (!byBase.has(c.base)) byBase.set(c.base, []); byBase.get(c.base).push([lo, hi]); }
+    const cands = [], ranges = [];
+    for (const [base, iv] of byBase) { iv.sort((a, b) => a[0] - b[0]); const R = []; for (const r of iv) { const L = R[R.length - 1]; if (L && r[0] <= L[1] + 1) L[1] = Math.max(L[1], r[1]); else R.push(r.slice()); }
+      for (const [lo, hi] of R) { let x = SHK.fwdN(base, lo); for (let i = lo; i <= hi && cands.length < cap; i++) { if (!set.has(x)) { cands.push(x); set.add(x); } x = SHK.adv(x); } ranges.push([shkHex(base), lo, hi]); } }
+    return { cands, ranges, states: S.length }; };
+  const set = new Set(), W = winOf(C, set, SHK_MAXWIN), Wr = CR.length ? winOf(CR, set, SHK_MAXWIN - W.cands.length) : null;
+  if (!W.cands.length && !(Wr && Wr.cands.length)) return null;
+  SHKL.win = { set, ranges: W.ranges.concat(Wr ? Wr.ranges : []), n: set.size, states: C0.length, first: EW && EW.on ? W.cands.length : null }; SHKL.used = true;
+  if (EW && EW.on) slog('entryWindow', { fight: SHKL.fight, seeds: W.cands.length, rest: Wr ? Wr.cands.length : 0, states: C.length, of: C0.length });
+  if (!W.cands.length) return Wr;
+  if (Wr && Wr.cands.length) W.rest = Wr;
+  return W;
 }
 async function shkTry(maps, W) {
   const t0 = performance.now(), near = typeof gapfNear === 'function' ? gapfNear : (a => new Set([a >>> 0]));
@@ -397,6 +436,6 @@ const SHK_NOTE = 30000;
 function shkLockNote() { if (!shkOn() || !SHKL.fight || SHKL.st !== 'confirmed' || performance.now() - (SHKL.judgedT || 0) > SHK_NOTE) return null; return 'shaking line ✓'; }
 function shkStatus() { if (!SHKL || !SHKL.msg || !shkOn() || SHKL.st === 'off') return ''; return '<br><span class="note">Shaking line: ' + SHKL.msg.replace(/[<>&]/g, '') + '</span>'; }
 if (typeof window !== 'undefined') {
-  window.__shk = { S: SHKL, F: SHK_F, frame: (t, p) => shkFrame(t, p), analyse: w => shkAnalyse(w), win: (pid, t) => shkChargeWin(pid, t), coin: t => shkCoin(t), reset: f => shkReset(f), armed: () => shkArmed(), shine: t => shkShine(t), afterSolve: r => shkAfterSolve(r), tryWin: (maps, W) => shkTry(maps, W), fb1Carry: () => shkFb1Carry(), dupCarry: () => shkDupCarry(), BAR: SHK_BAR, box: (x, y, w, h) => shkBox(x, y, w, h), R: SHKR, mark: (id, c, t) => shkMark(id, c, t), routeShow: () => shkRouteShow(), arm: id => shkArm(id), badge: () => shkBadge(), lockNote: () => shkLockNote(), t1: id => shkT1(id) };
+  window.__shk = { S: SHKL, F: SHK_F, frame: (t, p) => shkFrame(t, p), analyse: w => shkAnalyse(w), win: (pid, t) => shkChargeWin(pid, t), coin: t => shkCoin(t), reset: f => shkReset(f), armed: () => shkArmed(), shine: t => shkShine(t), afterSolve: r => shkAfterSolve(r), tryWin: (maps, W) => shkTry(maps, W), fb1Carry: () => shkFb1Carry(), dupCarry: () => shkDupCarry(), BAR: SHK_BAR, box: (x, y, w, h) => shkBox(x, y, w, h), R: SHKR, mark: (id, c, t) => shkMark(id, c, t), routeShow: () => shkRouteShow(), arm: id => shkArm(id), badge: () => shkBadge(), lockNote: () => shkLockNote(), t1: id => shkT1(id), entry: (t, g) => shkEntryStep(t, g), entryWeigh: C => shkEntryWeigh(C), eaCfg: () => shkEaCfg(), chgInfo: o => (o ? (CHG.info = o) : CHG.info) };
   try { const el = document.getElementById('s-shk'); if (el) { const v = localStorage.getItem('tot-shkread'); if (v != null) el.checked = v === '1'; el.addEventListener('change', () => { try { localStorage.setItem('tot-shkread', el.checked ? '1' : '0'); } catch (e) {} slog('shakeSetting', { on: el.checked }); }); } } catch (e) {}
 }

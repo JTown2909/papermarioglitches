@@ -1,4 +1,4 @@
-//@ ChargeTime v275: the carries from a shaking line's seed to the fight's first menu (ports of rngtool/shake_map: carry_fb1.py,
+//@ ChargeTime v275 (v303: the entry roll on phase 1's carry, entryWeigh): the carries from a shaking line's seed to the fight's first menu (ports of rngtool/shake_map: carry_fb1.py,
 //@ quickprint.py, print_watch.py, carry_nc.py, carry_dup.py). Pure: node (module.exports) and the page (window.SHKC).
 /* The state at the first menu is the Charge Timer's own format (pmrng_core.js): the seed before the menu frame's draws and the next
  * status-bar coin draw, in ticks from the menu frame. Every carry also counts the LCG steps it took, so the page knows where each
@@ -122,17 +122,19 @@
   }
   /* s: seed before tick t0's shake block; nc: next coin tick; p5 / p30 the arena lightning phases; A1, A2, A3 the advances; TM the menu
    * tick -> [seed before the menu tick, next coin relative to TM, steps] */
+  /* v303: r[3] = Mario's battle-entry roll (EVS_MarioEnterStage RandInt(100), the first battle draw: the spec's evt_RandInt on TM - 43,
+   * [roll, bolt, bolt, step]; console 12-13 09:48: 12 = he tripped); -1 when the carry starts after it */
   function carryFb1(spec, s, nc, p5, p30, A1, A2, A3, TM, shake, speech, t0) {
-    ST = 0; const bt = spec.battle;
+    ST = 0; const bt = spec.battle; let roll = -1;
     for (let t = t0; t < TM; t++) {
       for (let i = shake[t] || 0; i > 0; i--) s = rint(s, 10000)[0];
       if (t < TM + spec.cut) { if (t % 30 === p30) { s = rint(s, 359)[0]; s = rint(s, 7)[0]; s = rint(s, 359)[0]; } else if (t % 5 === p5) s = rint(s, 359)[0]; }
-      for (const x of bt[String(t - TM)] || []) s = rint(s, x[1])[0];
+      for (const x of bt[String(t - TM)] || []) { const r = rint(s, x[1]); s = r[0]; if (roll < 0 && x[0] === 'evt_RandInt' && x[1] === 100) roll = r[1]; }
       for (let i = speech[t] || 0; i > 0; i--) s = rint(s, 15)[0];
       if (t === nc) { const r = rint(s, 100); s = r[0]; nc = t + (r[1] >= 70 ? 48 : 24); }
       s = rint(s, 1)[0];
     }
-    return [s, nc - TM, ST];
+    return [s, nc - TM, ST, roll];
   }
   /* the lightning phases and the next coin tick that take the read's seeds from chain frame to chain frame: ticks[j] (from R) and seeds[j]
    * (before each tick's shake block) -> [[p5, p30, nc0]] */
@@ -204,6 +206,25 @@
     while (out.length < n) { for (; f < nc; f++) s = rint(s, 1)[0]; const r = rint(s, 100); s = r[0]; out.push([f, r[1] >= 70]); nc = f + (r[1] >= 70 ? 48 : 24); s = rint(s, 1)[0]; f++; }
     return out;
   }
-  const API = { rint, sim, events, toInputs, refine, printingFb1, carryFb1, phasesFb1, carryNc, carryDup, hLoDup, menuCoins, framesNc, enabled, hexb };
+  /* ---------- v303: Mario's battle entry against the carried states (each with its roll, carryFb1 r[3]) ----------
+   * ea: the entry read off the battle's fade (shared/entry_anim.js: { cls, conf }) or null; dx / ncc: Mario's shift at the T1 Charge
+   * (CHG.info.mario, capture px, and its NCC): the hop leaves him ~17 px right of home until his first move (5.56 world units, emulator),
+   * a run or a trip at 0. Soft: a state whose roll's class the read says against is weighed x max(FLOOR, 1 - conf), one the shift says
+   * against x (1 - DXC); kept: weight >= KEEP x the heaviest, so the set is never emptied and two cues that disagree keep both classes.
+   * Neither cue (or no state with a roll): every state kept, on = false. -> { on, hop, keep, drop, w, by, keptBy, rolls } */
+  const ENT = { FLOOR: 0.02, KEEP: 0.25, DXC: 0.9, HOP: [10, 24], RUN: 5, NCC: 0.6 };
+  const entryCls = v => (v > 50 ? 'run' : v > 20 ? 'hop' : 'trip');
+  function entryHop(dx, ncc) { if (dx == null || !(ncc >= ENT.NCC)) return null; return dx >= ENT.HOP[0] && dx <= ENT.HOP[1] ? true : Math.abs(dx) <= ENT.RUN ? false : null; }
+  function entryWeigh(S, ea, dx, ncc) {
+    const hop = entryHop(dx, ncc), on = (!!ea || hop != null) && S.some(c => c.roll != null && c.roll >= 0);
+    const W = S.map(c => { if (!on || c.roll == null || c.roll < 0) return 1; const k = entryCls(c.roll); let w = 1;
+      if (ea && ea.cls !== k) w *= Math.max(ENT.FLOOR, 1 - ea.conf);
+      if ((hop === true && k !== 'hop') || (hop === false && k === 'hop')) w *= 1 - ENT.DXC;
+      return w; });
+    const has = c => c.roll != null && c.roll >= 0, mx = Math.max(0, ...W.filter((w, i) => has(S[i]))), keep = [], drop = [], by = {}, keptBy = {}, rolls = {};
+    S.forEach((c, i) => { const k = has(c) ? entryCls(c.roll) : '-', kept = !has(c) || W[i] >= ENT.KEEP * mx;     /* (a state without a roll: kept, and out of the heaviest) */ (kept ? keep : drop).push(c); by[k] = (by[k] || 0) + 1; if (kept) { keptBy[k] = (keptBy[k] || 0) + 1; rolls[c.roll] = (rolls[c.roll] || 0) + 1; } });
+    return { on, hop, keep, drop, w: W, by, keptBy, rolls };
+  }
+  const API = { rint, sim, events, toInputs, refine, printingFb1, carryFb1, phasesFb1, carryNc, carryDup, hLoDup, menuCoins, framesNc, enabled, hexb, ENT, entryCls, entryHop, entryWeigh };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.SHKC = API;
 })(typeof window !== 'undefined' ? window : globalThis);

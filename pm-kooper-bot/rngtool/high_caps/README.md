@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v31'`; v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v35'`; v34 ... v31, v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1592,3 +1592,24 @@ hidden: it is no taller than the - / + buttons beside it, so a lock still moves 
 stays a banner (v33). The shared page parts follow ChargeTime v297 (charge_live/README.md): the strip's state line overlays the strip
 (warnings are banners), the Press check is one line with Details over the page. Idle Hit Line 595 px (v32 603, v33 783).
 Tests: `test_v294_layout.js` (both pages, idle within 10 px of v32), `test_high_caps_hc32.js`, `test_high_caps_hc31.js`.
+
+## v35: Mario's battle-entry roll in Blooper's carry (logged only)
+
+Every battle starts with Mario's entry roll, RandInt(100) in EVS_MarioEnterStage (> 50 he runs in, 21-50 he hops in, <= 20 he trips;
+ChargeTime v303). In Blooper's message -> battle trace it is **the first draw of the group of 9 at the start of row L + 5** (`BURST` in
+`bl_msg.js`: RandInt 100, 200, 100, 200, 100, 200, 100, 200, 100, the "e" group of the traces; logged after row L + 4's step, or, after
+a coin on row L + 4, as the first draws of row L + 5). Proven on the debug core: 24 runs with gRandSeed written at the start of row L + 4
+(9abcdef0, hold 92): the group's first value's class is Mario's entry on all 24 (hop: he stays at x -89.44, home -95; trip: home on row
+20; run: row 25), each other RandInt(100) of the group misses on 12-17 of them, and the menu is 113 rows on whatever the roll. Nothing
+draws between row L + 4's step and the roll, and a coin on row L + 4 draws before it; the coin can never fall on row L + 5 itself (24 / 48
+rows and the 3-row load grid keep it at L + 1, 4, 7, ... in every trace). `msgRun` to row L + 4 then rint(100) gives the emulator's roll on
+all five traces of `test_high_caps_hc22`.
+
+`carryOne` (`bl_msg_live.js`) now computes each carried phase's roll and `blMsgCarry` logs it (phases: [A, phase, L - A, n, roll]).
+**It is not used to weigh the read's places.** The places are coin draws found along the stream; the roll belongs to a load phase, and a
+place cannot be tied to one: on the console farm runs the true first-shine place sits 1-70 draws before the carry's own battle place
+(10:52 11800 vs 11801, 15:36 8688 vs 8725, 15:34 6647 vs 6717; the console's battle and text run with fewer draws than the model counts
+from the release), so the draws between the roll and a place are not known to the few needed. A pair of places left after 2-3 shines
+cannot be split by the roll until that offset is modelled; the logged rolls and the console clips (15:34: Mario trips) are what that work
+needs. Tests: `test_high_caps_hc35.js`.
+
