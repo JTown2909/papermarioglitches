@@ -1,0 +1,37 @@
+/* Shaking text library (shake_map/library): every JP line whose text draws RNG, mandatory / optional for Any% runs.
+   Scoped under .shklib so it can sit inside ChargeTime. Uses ChargeTime's --bg / --ink / --muted / --line / --mono when present. */
+.shklib { --sl-bg: var(--bg, #14161a); --sl-ink: var(--ink, #e6e6e6); --sl-muted: var(--muted, #9aa0a6); --sl-line: var(--line, #2c3038);
+  --sl-card: #1b1e24; --sl-mono: var(--mono, ui-monospace, Menlo, Consolas, monospace);
+  --sl-m: #c62828; --sl-o: #3a7d44; --sl-d: #b26a00; color: var(--sl-ink); font-size: 14px; line-height: 1.4; }
+.shklib h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.shklib .sl-intro { color: var(--sl-muted); margin: 0 0 10px; max-width: 70em; }
+.shklib .sl-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 12px; position: sticky; top: 0; z-index: 2;
+  background: var(--sl-bg); padding: 8px 0; border-bottom: 1px solid var(--sl-line); }
+.shklib .sl-filter button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--sl-line); background: transparent;
+  color: var(--sl-ink); cursor: pointer; }
+.shklib .sl-filter button[aria-pressed="true"] { background: var(--sl-ink); color: var(--sl-bg); border-color: var(--sl-ink); }
+.shklib .sl-count { font-family: var(--sl-mono); color: var(--sl-muted); }
+.shklib .sl-count b { color: var(--sl-ink); }
+.shklib .sl-search { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--sl-line); background: var(--sl-bg); color: var(--sl-ink); min-width: 16em; }
+.shklib details.sl-area { border: 1px solid var(--sl-line); border-radius: 8px; margin: 0 0 10px; }
+.shklib details.sl-area > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; list-style: revert; }
+.shklib details.sl-area > summary .sl-acount { font-weight: 400; color: var(--sl-muted); font-family: var(--sl-mono); margin-left: 8px; }
+.shklib .sl-list { padding: 0 10px 10px; display: grid; gap: 8px; }
+.shklib .sl-e { display: grid; grid-template-columns: 300px 1fr; gap: 12px; background: var(--sl-card); border: 1px solid var(--sl-line);
+  border-radius: 6px; padding: 8px; }
+.shklib .sl-e.sl-noimg { grid-template-columns: 1fr; }
+.shklib .sl-media { display: flex; align-items: flex-start; justify-content: center; }
+.shklib .sl-media img { max-width: 300px; height: auto; image-rendering: auto; border-radius: 4px; background: #000; }
+.shklib .sl-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.shklib .sl-badge { font-family: var(--sl-mono); font-size: .75rem; font-weight: 700; padding: 1px 7px; border-radius: 4px; color: #fff; letter-spacing: .03em; }
+.shklib .sl-badge.mandatory { background: var(--sl-m); } .shklib .sl-badge.optional { background: var(--sl-o); } .shklib .sl-badge.depends { background: var(--sl-d); }
+.shklib .sl-speaker { font-weight: 600; }
+.shklib .sl-trig { color: var(--sl-muted); font-size: .85rem; border: 1px solid var(--sl-line); border-radius: 4px; padding: 0 6px; }
+.shklib .sl-id { color: var(--sl-muted); font-family: var(--sl-mono); font-size: .78rem; margin-left: auto; }
+.shklib .sl-when { margin: 4px 0 2px; }
+.shklib .sl-gist { margin: 2px 0; font-style: italic; }
+.shklib .sl-jp { font-size: .95rem; margin: 4px 0; padding: 4px 8px; border-left: 3px solid var(--sl-line); white-space: pre-line; }
+.shklib .sl-meta { font-family: var(--sl-mono); font-size: .8rem; color: var(--sl-muted); }
+.shklib .sl-meta b { color: var(--sl-ink); }
+.shklib .sl-note { font-size: .85rem; color: var(--sl-muted); margin-top: 3px; }
+.shklib .sl-hidden { display: none !important; }

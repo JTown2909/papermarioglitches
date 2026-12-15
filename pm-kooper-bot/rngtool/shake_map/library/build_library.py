@@ -1,0 +1,43 @@
+"""Shaking text library: inline bundle for ChargeTime, and a standalone page for checking.
+
+  from shake_map.library.build_library import assets_html     (or exec this file)
+  assets_html() -> '<style>library.css</style><script type="application/json" id="shklib-data">...</script>
+                    <script type="application/json" id="shklib-media">{"<id>.gif": "data:image/gif;base64,..."}</script>
+                    <script>library.js</script>'
+  The JSON stays unparsed text until ShakeLib.mount(container) is called (when the tab opens), so the GIFs cost nothing before then.
+
+usage: python3 build_library.py OUT.html     writes a standalone page (the same bundle around a <div>)
+"""
+import os, sys, json, base64
+
+H = os.path.dirname(os.path.abspath(__file__))
+
+
+def _rd(n):
+    return open(os.path.join(H, n), encoding='utf-8').read()
+
+
+def _json_tag(i, obj):
+    return '<script type="application/json" id="%s">%s</script>' % (i, json.dumps(obj, ensure_ascii=False).replace('</', '<\\/'))
+
+
+def assets_html():
+    data = json.loads(_rd('library_data.json'))
+    media = {}
+    for e in data['entries']:
+        if e.get('gif'):
+            media[e['gif']] = 'data:image/gif;base64,' + base64.b64encode(open(os.path.join(H, 'media', e['gif']), 'rb').read()).decode()
+    return ('<style>\n' + _rd('library.css') + '</style>\n' + _json_tag('shklib-data', data) + '\n' + _json_tag('shklib-media', media) +
+            '\n<script>\n' + _rd('library.js') + '</script>\n')
+
+
+def standalone():
+    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            '<title>Shaking text library</title>\n<style>:root { color-scheme: dark; } body { margin: 0; background: #14161a; color: #e6e6e6; '
+            'font-family: system-ui, -apple-system, Segoe UI, sans-serif; } #shklib { max-width: 1100px; margin: 0 auto; padding: 16px; }</style>\n'
+            + assets_html() + '</head><body><div id="shklib"></div>\n<script>ShakeLib.mount(document.getElementById("shklib"));</script>\n</body></html>\n')
+
+
+if __name__ == '__main__':
+    open(sys.argv[1], 'w', encoding='utf-8').write(standalone())
+    print(sys.argv[1], os.path.getsize(sys.argv[1]), 'bytes')
