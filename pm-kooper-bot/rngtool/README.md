@@ -415,3 +415,13 @@ kid, Kolorado) are not favours and keep their own cards.
   alone (`build_library.py`) 7.46 MB.
 - `test_v299_shklib.js` / `test_v300_shkclips.js` expect the cards from the data (lines in a group: one card per group, the
   group's clip counted once) and check the group card's list and clip.
+
+## Glitchless: the Putrid Piranha miniboss (ChargeTime v302)
+
+The Category menu's **Glitchless** option has its own route column and capture path (JP only): the Putrid Piranhas' laugh MSG_CH5_00BB
+("Gyahohohoho!", jan_15) read off the capture with B held, carried to the battle's first menu, narrowed by Mario's entry animation and the menu
+coin's spin phase, then a beep on the final A of T1's Spook (Z to Bow, Spook, all targets) with the plan line "A at +X s: all 4 ~p%, 3 plants ~p%".
+Any% (No ACE) is unchanged. Mario's entry read is a shared module (`shared/entry_anim.js`, per-fight references in `shared/entry_anim_data.js`)
+for the other fights later. On 15 emulator runs the laugh read, the entry class and the carry were right every time and the planned press gave
+the 3 plants or better 15 / 15 (6 all 4) at a 52-53 % mash. Details, files and what is not checked on console: `charge_live/README.md` v302;
+test `test_v302_glitchless_putrid.js`.

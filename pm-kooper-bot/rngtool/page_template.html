@@ -65,6 +65,18 @@ body.cat-other .cat-none { display: block; }
 body.cat-lib main > section#shklib { display: block !important; }
 body.cat-lib #cat-none, body.cat-lib #side { display: none !important; }
 body.cat-lib .layout { grid-template-columns: minmax(0, 1040px); }
+/* v302 (Glitchless): its own panel (#gl-panel) and route column (#gl-side) show, with the camera panel (#auto) and Settings; the "no fights"
+ * note and every Any% panel stay hidden. Fixed heights: nothing in them moves the page (v294 / v297) */
+.gl-only { display: none; }
+body.cat-gl main > section.gl-only, body.cat-gl main > section#auto, body.cat-gl main > section#settings, body.cat-gl #side > .gl-only { display: block !important; }
+body.cat-gl #cat-none, body.cat-gl #side > .cat-none { display: none !important; }
+#gl-route { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+#gl-route .glhead { cursor: pointer; margin-top: 8px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gl-route .glhead.on { color: #c4570a; }
+#gl-route .glrow.shkrow { margin: 2px 0 0 0; }
+#gl-status { white-space: pre-line; height: 4.5em; line-height: 1.5em; overflow: hidden; margin: 6px 0 0; }
+#gl-plan { font-family: var(--mono); font-weight: 700; height: 1.5em; line-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 6px 0 0; }
+#gl-result { min-height: 34px; } #gl-result[hidden] { display: flex !important; visibility: hidden; }
 .cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: .02em; margin: 0; text-wrap: balance; }
 h1 span { color: var(--gold); }
@@ -100,15 +112,15 @@ h2 { font-family: var(--display); font-size: 1.05rem; letter-spacing: .06em; tex
 .lockb.doubt { background: var(--lock-doubt); color: var(--lock-doubt-ink); }
 .lockb.reading { background: #e8630c; color: #ffffff; }     /* v207: READING SEED (a Charge being read); v283 also READING LINE / LINE READ */
 /* v283: the route's shaking-line rows (shake_live.js shkRowHtml): one compact line above the fight, grey / orange / green / red */
-#route-list .shkrow { list-style: none; margin: 8px 0 -4px -1.4em; font-family: var(--body); text-transform: none; letter-spacing: 0; font-size: .74rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; padding-left: 7px; border-left: 3px solid #8a8f98; }
-#route-list .shkrow .shkq { font-style: italic; }
-#route-list .shkrow { cursor: pointer; border-radius: 0 6px 6px 0; } #route-list .shkrow:hover { background: color-mix(in srgb, var(--muted) 12%, transparent); }
-#route-list .shkrow.shk-cur { font-weight: 700; background: color-mix(in srgb, #e8630c 12%, transparent); }     /* v286: the line the route is on (watched) */
-#route-list .shkrow.shk-read { color: #c4570a; border-left-color: #e8630c; }
-#route-list .shkrow.shk-ok { color: #1f7a35; border-left-color: #2e9e4b; }
-#route-list .shkrow.shk-bad { color: #b3261e; border-left-color: #d93a30; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #route-list .shkrow.shk-read { color: #ff9a4d; } :root:not([data-theme="light"]) #route-list .shkrow.shk-ok { color: #6fd08a; } :root:not([data-theme="light"]) #route-list .shkrow.shk-bad { color: #ff7b72; } }
-:root[data-theme="dark"] #route-list .shkrow.shk-read { color: #ff9a4d; } :root[data-theme="dark"] #route-list .shkrow.shk-ok { color: #6fd08a; } :root[data-theme="dark"] #route-list .shkrow.shk-bad { color: #ff7b72; }
+#route-list .shkrow, #gl-route .shkrow { list-style: none; margin: 8px 0 -4px -1.4em; font-family: var(--body); text-transform: none; letter-spacing: 0; font-size: .74rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; padding-left: 7px; border-left: 3px solid #8a8f98; }
+#route-list .shkrow .shkq, #gl-route .shkrow .shkq { font-style: italic; }
+#route-list .shkrow, #gl-route .shkrow { cursor: pointer; border-radius: 0 6px 6px 0; } #route-list .shkrow:hover, #gl-route .shkrow:hover { background: color-mix(in srgb, var(--muted) 12%, transparent); }
+#route-list .shkrow.shk-cur, #gl-route .shkrow.shk-cur { font-weight: 700; background: color-mix(in srgb, #e8630c 12%, transparent); }     /* v286: the line the route is on (watched) */
+#route-list .shkrow.shk-read, #gl-route .shkrow.shk-read { color: #c4570a; border-left-color: #e8630c; }
+#route-list .shkrow.shk-ok, #gl-route .shkrow.shk-ok { color: #1f7a35; border-left-color: #2e9e4b; }
+#route-list .shkrow.shk-bad, #gl-route .shkrow.shk-bad { color: #b3261e; border-left-color: #d93a30; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #route-list .shkrow.shk-read, :root:not([data-theme="light"]) #gl-route .shkrow.shk-read { color: #ff9a4d; } :root:not([data-theme="light"]) #route-list .shkrow.shk-ok, :root:not([data-theme="light"]) #gl-route .shkrow.shk-ok { color: #6fd08a; } :root:not([data-theme="light"]) #route-list .shkrow.shk-bad, :root:not([data-theme="light"]) #gl-route .shkrow.shk-bad { color: #ff7b72; } }
+:root[data-theme="dark"] #route-list .shkrow.shk-read, :root[data-theme="dark"] #gl-route .shkrow.shk-read { color: #ff9a4d; } :root[data-theme="dark"] #route-list .shkrow.shk-ok, :root[data-theme="dark"] #gl-route .shkrow.shk-ok { color: #6fd08a; } :root[data-theme="dark"] #route-list .shkrow.shk-bad, :root[data-theme="dark"] #gl-route .shkrow.shk-bad { color: #ff7b72; }
 .lockb.reading b { font-size: 1.12rem; letter-spacing: .03em; }
 .side details#route-details > summary { font-size: .8rem; margin: 0; }
 .side details#route-details[open] > summary { margin-bottom: 6px; }
@@ -188,7 +200,7 @@ ol.steps b { font-weight: 600; }
 #headline { --hl-h: calc(clamp(1.25rem, 3.6vw, 1.6rem) * 1.25); height: var(--hl-h); line-height: var(--hl-h); box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
 #headline.hold { position: relative; z-index: 2; }     /* HOLD: 1.9em with room around it, drawn up over the phase chips (setText): its box takes no more room */
 #detail { max-width: none; height: 3em; line-height: 1.5em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-#route-list .shkrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+#route-list .shkrow, #gl-route .shkrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .side > *, #route > * { min-width: 0; } #route { grid-template-columns: minmax(0, 1fr); }     /* a one-line row never widens the route column */
 label.f small { font-size: .76rem; color: var(--muted); line-height: 1.3; }
 details.menu { position: relative; flex: 0 1 auto; max-width: 100%; }
@@ -225,6 +237,15 @@ details[open] summary { margin-bottom: 10px; }
   <section class="panel cat-none" id="cat-none"><h2 style="margin:0 0 6px">No fights for <span class="cat-name">this category</span> yet</h2>
     <p class="note" style="margin:0">ChargeTime's fights so far are Any% (No ACE)'s: Duplighosts, Jr. Troopa, Hallway Bowser and Final Bowser. Switch the category back to Any% (No ACE) to use them; your settings and press corrections are kept.</p></section>
   <section class="panel lib-only" id="shklib" aria-label="Shaking text library"></section>
+  <section class="panel gl-only" id="gl-panel" aria-label="Glitchless"><!-- v302: Glitchless (charge_live/gl_live.js) -->
+    <div class="row" style="justify-content:space-between; align-items:center"><h2 style="margin:0">Glitchless: Putrid Piranhas (JP)</h2>
+      <div class="lockb no" id="gl-badge" role="status" aria-live="polite" data-state="no" title="Orange READING LINE: the laugh is read and searched; LINE READ: waiting for the battle. Amber NARROWING: several states left (the beep plans over all of them). Green LOCKED: one state holds 90%+."><b>NOT LOCKED</b><small>watching for the laugh</small></div></div>
+    <p class="note" id="gl-plan" title="The Spook's beeped frame: press the final A (the target) on the last beep">–</p>
+    <p class="note" id="gl-status"></p>
+    <div class="row" id="gl-result" hidden><span class="note">Result:</span><button class="b" data-res="all4">All 4 fled</button><button class="b" data-res="plants3">3 plants fled</button><button class="b" data-res="fail">Failed</button></div>
+    <label class="f" style="margin:6px 0 0; max-width:420px">Aim<select id="gl-aim"><option value="0.9" selected>3 plants 90%+ (then all 4 likelier)</option><option value="0.8">3 plants 80%+ (sooner)</option><option value="0.7">3 plants 70%+ (sooner still)</option></select><small>The earliest frame whose chance (your press spread, a 50-60% mash) reaches this; none in 60 s: the best one.</small></label>
+    <p class="note" style="margin:6px 0 0">Hold B from before the laugh's box. In the battle: Z to Bow, Spook, all targets; mash, and press the final A on the last beep. The odds assume a final mash meter of 50-60% (40-78% possible). JP version only.</p>
+  </section>
 
   <section class="panel">
     <div class="row" style="justify-content:space-between; align-items:center">
@@ -456,6 +477,7 @@ details[open] summary { margin-bottom: 10px; }
     <label class="f" style="margin:0">Final Bowser route<select id="s-fbroute"></select><select id="s-fbnbroute" hidden><option value="cap">Normal Boots Power Bounce cap</option><option value="goomba">Normal Boots Goombario (untested)</option></select></label>
     <label class="f" style="margin:0" id="nbgwave-row" hidden>Bowser's wave (Normal Boots Goombario phase 2)<select id="s-nbgwave"><option value="6" selected>on T6 (the plan: no wave possible on T8)</option><option value="5">on T5</option><option value="0">not yet</option></select><small>sets his counters for the T7 / T8 beeps</small></label>
     <p class="note cat-none" style="margin:0"><b class="cat-name">This category</b>: no route yet.</p>
+    <div class="gl-only" id="gl-side"><ol id="gl-route" class="note" aria-label="Glitchless route"></ol><p class="note" style="margin:8px 0 0">Click a step: the laugh row watches for the laugh again.</p></div>
 </aside>
 </div>
 <!--SHK_LIB-->
@@ -2000,6 +2022,10 @@ function zwTick(now) {
 /*@include charge_live/shake_carry.js*/
 /*@include charge_live/shake_data.js*/
 /*@include charge_live/shake_live.js*/
+/*@include charge_live/gl_putrid.js*/
+/*@include shared/entry_anim_data.js*/
+/*@include shared/entry_anim.js*/
+/*@include charge_live/gl_live.js*/
 /*@include charge_live/hwcc_live.js*/
 /* v97 (the runner: "Charge; Do Nothing - Close Call"; he "didn't identify the right turn on 6"): the T6 lever is Lakilester's
  * Do Nothing, not the +3 popup (v93-v96 told him to HOLD the popup). From the step arming the headline says to wait on the
@@ -2098,6 +2124,7 @@ function makePlan() {
 
 /* ---------- input ---------- */
 function addShine(t, auto) {
+  if (GL_ON) return;     // v302: Glitchless keeps no Any% taps (the coin's spin phase is read by itself)
   // v186 (console 11-29 14:00 T3 and 11:24 Phase 1: a "shine" on Bowser's Fire Breath - the fire, or the guard's star on it - ruled out the true
   // states: T4's carry gone, a 10 s fresh lock; Phase 1 no beep): on Final Bowser a shine onset with fire on the game picture is not the coin
   if (auto && fbStepNow() && typeof fbFireFrac === 'function') { const ff = fbFireFrac(); if (ff >= FB_SHINE_FIRE) { slog('shineFire', { at: Math.round(t), fire: +ff.toFixed(3) }); return; } }
@@ -2263,11 +2290,15 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v301';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v302';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
 const catOther = () => { const c = document.getElementById('s-cat'); return !!c && c.value !== 'any-noace'; };
+/* v302: Glitchless has its own capture path (charge_live/gl_live.js): GL_ON is read on every picture (onFrame0 hands the picture to glFrame
+ * and returns right after the coin detector); catOther() stays true for it, so nothing of Any% runs. Never on High Caps pages. */
+var GL_ON = false;
+const catGl = () => { const c = document.getElementById('s-cat'); return !!c && c.value === 'glitchless' && !window.__hcPage && typeof glFrame === 'function'; };
 /* v299: "Shaking text library" (value shake-lib) is a category option too: catOther() is true for it, so it stops the watching and
  * hides the panels like the others; it also shows #shklib and calls ShakeLib.mount the first time (nothing of it is parsed before).
  * Back to Any% (No ACE) from the library, the camera it stopped starts again (the same source). A build without the library
@@ -2280,10 +2311,11 @@ let shkCamWas = null;     // the camera source the library stopped (restarted on
     const show = () => { const other = catOther(), name = c.options[c.selectedIndex] ? c.options[c.selectedIndex].text : c.value;
       document.body.classList.toggle('cat-other', other); document.querySelectorAll('.cat-name').forEach(e => { e.textContent = name; });
       const lib = shkLib(); document.body.classList.toggle('cat-lib', lib);
+      GL_ON = catGl(); document.body.classList.toggle('cat-gl', GL_ON); if (GL_ON && typeof glShow === 'function') glShow();
       if (lib) try { ShakeLib.mount(document.getElementById('shklib')); } catch (e) { if (typeof slog === 'function') slog('shakeLibError', { msg: String(e && e.message || e).slice(0, 200) }); } };
     c.addEventListener('change', () => { try { localStorage.setItem('chargetime-category', c.value); } catch (e) {} show(); if (typeof slog === 'function') slog('category', { category: c.value });
       if (shkLib() && typeof V !== 'undefined' && V.stream) { const s = document.getElementById('cam-sel'); shkCamWas = s && s.value !== 'window' ? s.value : null; }
-      if (catOther() && typeof V !== 'undefined' && V.stream) { V.camOn = false; stopCam(); }
+      if (catOther() && !GL_ON && typeof V !== 'undefined' && V.stream) { V.camOn = false; stopCam(); }
       if (!catOther() && shkCamWas !== null && typeof V !== 'undefined' && !V.stream) { const s = document.getElementById('cam-sel'), id = shkCamWas; shkCamWas = null;
         if (s && [...s.options].some(o => o.value === id)) s.value = id; startCam(); }
       else if (!shkLib()) shkCamWas = null; });
@@ -2293,7 +2325,7 @@ function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.no
  * last event before it, so a saved log shows where the page held up (the capture and the beeps share that thread) */
 try { let nLT = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) { if (e.duration < 150 || nLT >= 400) continue; nLT++; const last = SLOG.length ? SLOG[SLOG.length - 1].ev : null; slog('longTask', { ms: Math.round(e.duration), step: routeStep, after: last }); } }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
 function downloadLog() {
-  const blob = new Blob([JSON.stringify({ tool: 'ChargeTime', version: 1, page: VERSION, ...logPageTool(), saved: new Date().toISOString(), settings: (() => { const o = {}; SET.forEach(k => o[k] = $('s-' + k).value); return o; })(), route: routeStep, more: { zwwin: num('zwwin'), zwedge: num('zwedge'), chgcpu: num('chgcpu'), presses: presses.slice(), levers: (() => { const o = {}; try { for (const k of Object.keys(LEVER_STORE)) o[k] = leverList(k); } catch (e) {} return o; })(), fbGaps: typeof fbHistLoad === 'function' ? fbHistLoad() : [], boxes: V.boxes, coinThr: (() => { try { return +threshold().toFixed(3); } catch (e) { return null; } })(), camAuto: V.camAutoWhy || null },     /* v191: where the boxes sat */ events: SLOG, chargeCaptures: typeof CHG_CAPS !== 'undefined' ? CHG_CAPS : [] }, null, 0)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ tool: 'ChargeTime', version: 1, page: VERSION, ...logPageTool(), saved: new Date().toISOString(), category: (() => { const c = document.getElementById('s-cat'); return c ? c.value : null; })(),     /* v302 */ settings: (() => { const o = {}; SET.forEach(k => o[k] = $('s-' + k).value); return o; })(), route: routeStep, more: { zwwin: num('zwwin'), zwedge: num('zwedge'), chgcpu: num('chgcpu'), presses: presses.slice(), levers: (() => { const o = {}; try { for (const k of Object.keys(LEVER_STORE)) o[k] = leverList(k); } catch (e) {} return o; })(), fbGaps: typeof fbHistLoad === 'function' ? fbHistLoad() : [], boxes: V.boxes, coinThr: (() => { try { return +threshold().toFixed(3); } catch (e) { return null; } })(), camAuto: V.camAutoWhy || null },     /* v191: where the boxes sat */ events: SLOG, chargeCaptures: typeof CHG_CAPS !== 'undefined' ? CHG_CAPS : [] }, null, 0)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = logFileName(new Date()); document.body.appendChild(a); a.click(); a.remove();
 }
 // v106: the log's file name in local time, as OBS names its clips (pm-rng-log-2026-11-14_10-10-55.json)
@@ -2790,6 +2822,7 @@ function walkEnd(hiddenMs) {          // a long gap: the walk (if any) ended whe
   WALK.start = zw.on ? null : now - 1000; WALK.vis = 0;
 }
 function hudWatch(t, present) {
+  if (GL_ON) return;     // v302: no Any% walk counter / status-bar confirms in Glitchless
   walkWatch(t, present);
   if (present) { if (!V.hudUp) V.hudUp = t; V.hudGone = 0; return; }
   if (V.hudUp) { V.hudGone = t; V.hudWasUp = t - V.hudUp; V.hudUp = 0; V.hudDone = false; if (V.hudWasUp > 600) { slog('barHide', { at: Math.round(t), upMs: Math.round(V.hudWasUp) }); if (st.hwLeft) st.hwLeft.hides++; if (typeof fbnbBar === 'function') fbnbBar(t, V.hudWasUp); if (typeof fbp1BarHide === 'function') fbp1BarHide(t, V.hudWasUp); if (typeof fb2NbgHide === 'function') fb2NbgHide(t, V.hudWasUp); } }      // first frame without the bar
@@ -2829,6 +2862,7 @@ function onFrame0(t) {
   V.lastFrameT = performance.now(); if (V.stalled) { slog('captureResumed', { afterMs: Math.round(V.lastFrameT - V.stalled) }); V.stalled = null; V.camEnded = null; }
   V.frames++; if (t - V.fpsT > 1000) { V.fps = V.frames * 1000 / (t - V.fpsT); V.frames = 0; V.fpsT = t; }
 /*@include shared/coin_detect.frag.js*/
+  if (GL_ON) { glFrame(t, present); return; }     // v302: Glitchless only (charge_live/gl_live.js): none of Any%'s readers
   coinHealth(t, steady); menuStartTick(t); V.fcm.push(performance.now());
   // v260 (console 12-09 14:45 Ultra Boots T2: a bolt read's long task ran inside this callback, between the picture's time t and the target
   // screen's sample further down; the sample then drew the video as it was ~200 ms later - the Strategies box already dimming - under the old
@@ -3157,7 +3191,7 @@ let camAutoN = 0;
 async function camAuto(why) {
   const note = (o) => { V.camAutoWhy = Object.assign({ n: camAutoN, t: Math.round(performance.now()), why: why || 'load' }, o); slog('camAuto', V.camAutoWhy); };
   try {
-    if (!$('cam-auto').checked || V.camOn || V.camAutoBusy || catOther() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'off';
+    if (!$('cam-auto').checked || V.camOn || V.camAutoBusy || (catOther() && !GL_ON) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'off';
     V.camAutoBusy = true; camAutoN++;
     const pm = navigator.permissions ? await navigator.permissions.query({ name: 'camera' }).catch(() => null) : null;
     if (pm && pm.state === 'denied') { note({ state: 'denied' }); camMsg('Chrome blocks the camera for this page: allow it (the camera icon in the address bar), then press Start watching.'); return 'denied'; }
@@ -3180,7 +3214,7 @@ async function camAuto(why) {
 setTimeout(async () => { const t0 = performance.now(); let r = await camAuto('load');
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (!V.camOn) camAuto('devicechange'); });
   while (r === 'noobs' && performance.now() - t0 < 120000) { await new Promise(f => setTimeout(f, 3000)); if (V.camOn) break; r = await camAuto('retry'); } }, 300);
-$('cam-start').onclick = () => { if (!catOther()) startCam(); }; $('cam-stop').onclick = () => { V.camOn = false; stopCam(); };     // v109: a stop by hand is no stall
+$('cam-start').onclick = () => { if (!catOther() || GL_ON) startCam(); }; $('cam-stop').onclick = () => { V.camOn = false; stopCam(); };     // v109: a stop by hand is no stall
 // segments follow the coin: when it comes back after being hidden, the gap is a new segment
 /* hiddenMs: how long the coin was gone. A short gap (a room load with C-up held) cannot hide other random numbers;
  * a long one (C-up closed through a room with enemies, a battle, a cutscene) can. */
@@ -3222,6 +3256,7 @@ function hwRetry(hiddenMs) {
   slog('stepBackToHallway', { from: routeStep, to: hi, hiddenMs: Math.round(hiddenMs) }); zw.on = false; st.hwLeft = null; setStep(hi); if (hwSeen != null) ARENA.seen.hw = hwSeen;
 }
 function coinBack(hiddenMs) {
+  if (GL_ON) return;     // v302
   if (hiddenMs != null && hiddenMs >= 3000) { (st.longHides = st.longHides || []).push({ at: performance.now() - 1000 - hiddenMs, ms: hiddenMs }); if (st.longHides.length > 20) st.longHides.shift(); }
   if (CR.run.length) rateClose();      // a run of shines ends when the coin goes away (a room load drops game frames)
   if (hiddenMs != null && hiddenMs >= ZW_GAP) { walkEnd(hiddenMs); hwRetry(hiddenMs); }

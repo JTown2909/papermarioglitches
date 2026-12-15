@@ -5,7 +5,7 @@ charge_live/shake_carry.js, charge_live/shake_live.js) needs, from the shake_map
     px a game px), the sampled region around them and the region's gray template (the layout's reference frame, 1 sample a capture px);
   - the carry specs (fb1_spec.json, jr_spec.json / jr_spec_v.json, dup_spec.json / dup_spec_v.json);
   - the message bytes the printer simulator needs (MSG_CH8_0082, MSG_CH8_0083), from the JP ROM.
-usage: build_shake_data.py CAPROOT [ROM]   (CAPROOT holds cfbB/, cjrL/, cdupL/: the synthetic captures the layouts were read on)"""
+usage: build_shake_data.py CAPROOT [ROM]   (CAPROOT holds cfbB/, cjrL/, cdupL/, cputH/: the synthetic captures the layouts were read on)"""
 import sys, os, json, base64
 import numpy as np
 from PIL import Image
@@ -20,6 +20,8 @@ LINES = {
     'fb1': ('readfbB.json', 'cfbB', 0x130082, 'Final Bowser phase 1: Bowser "おおお...っ!" (page 1, line 1), kkj_25'),
     'jr': ('readjrL.json', 'cjrL', 0x13005A, 'Jr. Troopa: "マリオっ 見つけたゼーーーーーっっっ" (MSG_CH8_005A page 2), kpa_83'),
     'dup': ('readdupL.json', 'cdupL', 0x13002B, 'Duplighosts: fake Peach "いやぁ~ん! / やめて~~っ!! / クッパさまぁ~~~っ!!!" (MSG_CH8_002B), kpa_53'),
+    # v302 (Glitchless): the Putrid Piranhas' laugh before their miniboss fight (jan_15), learnt from a held render (cputH: the box left open)
+    'put': ('readputH.json', 'cputH', 0x1000BB, 'Glitchless: the Putrid Piranhas "ギャホホホホォーッ" (MSG_CH5_00BB), jan_15'),
 }
 out = {'lines': {}, 'specs': {}, 'msg': {}}
 for k, (lj, cd, mid, what) in LINES.items():
@@ -31,6 +33,13 @@ for k, (lj, cd, mid, what) in LINES.items():
     out['lines'][k] = dict(what=what, msg='%06X' % mid, region=[x0, y0, x1 - x0, y1 - y0],
                            boxes=[[b[0] - x0, b[1] - y0, b[2] - b[0], b[3] - b[1]] for b in B],
                            tmpl=base64.b64encode(g.tobytes()).decode())
+    if k == 'put':      # v302: the template frame's own shake bits (the Glitchless read takes absolute bits off the template: gl_putrid.js absBits)
+        tb = [[None, None] for _ in B]
+        for c in L['constraints'].split('; '):
+            j, g_, a, b = map(int, c.split())
+            if j == 0: tb[g_][a] = b
+        assert all(v is not None for r in tb for v in r)
+        out['lines'][k]['tb'] = tb
 for k, f in (('fb1', 'fb1_spec.json'), ('jr', 'jr_spec.json'), ('jr_v', 'jr_spec_v.json'), ('dup', 'dup_spec.json'), ('dup_v', 'dup_spec_v.json')):
     out['specs'][k] = json.load(open(os.path.join(H, f)))
 rom = open(ROM, 'rb').read()

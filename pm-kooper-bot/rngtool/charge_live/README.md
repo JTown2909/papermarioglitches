@@ -9139,3 +9139,105 @@ before live; 2 no task over 150 ms against v295's 300+; 3 the rows are fbp1Row's
 6 the first try at 804.3 / 805.0 / 805.6 s: 487-500 or p5 >= 0.80, never under 0.70).
 Also on v298: test_v279_jr_fbp1 (its source check now reads `const tot0 = FBP1.wGone || 0` in fbp1WeighCtx), test_v282_fbp1_phase, test_v287_fbp1_qalt,
 test_v292_fbp1_floor, test_v185, test_v185b, test_v132, test_v175, test_v284_coin_phase: all ok.
+
+## v302: Glitchless - the Putrid Piranha miniboss (JP, Ch.5, jan_15): the laugh read, the carry, Mario's entry, the menu coin, the Spook beep
+
+The Category menu's **Glitchless** option now runs its own capture path and route column; Any% (No ACE) is unchanged (see "Any% untouched").
+The JP version only (the English laugh is other text: not read).
+
+**The route column** (`#gl-side`, `charge_live/gl_live.js`): two steps, each with a status row (the v283 rows' look, one line, the whole text in
+the panel): 1. **Putrid Piranha laugh (jan_15)** *"Gyahohohoho!"* (watching / reading / searching / read ✓ (seed) / not read); 2. **Putrid
+Piranhas: T1 Z → Bow, Spook** (waiting / entry: class, states / the plan line **"A at +X s: all 4 ~p%, 3 plants ~p%"**). Clicking the laugh row
+watches for it again. The panel (`#gl-panel`): its own lock badge (orange READING LINE / LINE READ, amber NARROWING, green LOCKED at one
+trajectory 90%+), the plan line, the status lines, the Aim select (3 plants 90 / 80 / 70 %+, `tot-gl-aim`) and the result buttons (All 4 fled /
+3 plants fled / Failed: logged `glResult` with the plan and the top state's rolls). Fixed heights: nothing moves the page (v294 / v297); the camera
+panel and Settings show as in Any%.
+
+**The model** (`charge_live/gl_putrid.js`, pure, node + page; the research's carry15.py / spookmodel.py, exact on all their logs and on 15
+new runs). Frame 0 is the *clean* frame, the first with all 9 glyphs of "ギャホホホホォーッ" (MSG_CH5_00BB): with B held from before the box it is the
+box's first frame; with B pressed as the box opens it is the frame after the one-glyph frame. From it on both cases draw the same: shake glyphs
+9, 9, 9, 8, 7, 6 (frames 3-5 skip glyphs 0-2), the box closed on frame 6; a frame is [3 chomp RandInt(5) on 9 + 15 i while <= A + 2, 0-3 of them
+on the kill frame A + 2] [coin] [step] [shake]; the battle load G = M - 48 - k: k single-step frames (1-3), two double-step frames, Mario's entry
+roll on E = M - 43 (step, roll, step), the menu M. The Spook: the four rand_int(99) < q on A + 159 + 5 i (actor order), the two
+EFFECT_ENERGY_IN_OUT on A + 144, coin + step otherwise.
+
+**1. The laugh read.** The line's layout `shake_map/layouts/readputH.json` (a held render: the box left open, 52 frames, 936 bits, 0 wrong) is
+the fourth line in `shake_data.js` (`lines.put`, with the template frame's own bits `tb`). With B held the line is up 3 pictures: frame 0 clean,
+frames 1-2 fading (frame 1's glyph 0 already clipped; frame 3 is gone). Three frames do not move every axis, so v275's relative bits give 8-14
+anchor bits and the kernel's hit cap loses the seed. New: **absolute bits off the template** (`GLP.absBits`): each glyph's best offset against
+its template patch (`SHK.presence`, +-6 px) plus 3 x the template's bit is 3 x bit + the frame's common offset, two clusters 3 px apart. 18
+anchor bits on frame 0 (~16 k hits of 2^32), every hit followed with gaps 1..2 (the step, the coin) and 1 misread bit allowed a frame. The glyph
+lists are the model's, not the visibility's (the clipped glyph 0 still draws on frames 1-2). The search runs on the workers (`SHKSEARCH`, ~5-10 s);
+Mario's entry is read meanwhile.
+
+**2. Mario's entry: `shared/entry_anim.js` (shared, for every fight).** `EntryAnim.make(cfg)`, `frame(t, gray)`, `result(rate)` -> `{ cls:
+run | hop | trip, conf, score, tE }`; `EntryAnim.rollRange(cls)` ([51, 99] / [21, 50] / [0, 20]), `rollOk(cls, v)`, `classOf(v)`. A fight's
+config (region in game px, sample size, the references, the fade's crossing) lives in `shared/entry_anim_data.js`, built by
+`shared/entry_anim/build_refs.py` from one emulator render of each class (jan15: region 16,96 128x144, 24x27 samples, E + 6 .. E + 36). The
+battle's fade-in starts on E: a dark stretch, a linear rise to a plateau; its 50 % crossing gives E's time (per class `halfBy`, measured through
+the page's own sampling: `HALF=` in the tool), so **M = E + 43 to +-0.35 frame**. The class: the mean NCC of each class's frames against the
+pictures at tE + o (best of -1 / 0 / +1). Another agent wires it into the Any% / High Caps fights; it has no page globals.
+
+**3. The carry** (`GLP.seedsOf` / `GLP.carryAll`): per seed read, the seed after the last read block and the coin's tick (a coin seen in a gap
+fixes it from its own roll; else every tick the gaps allow), x M (+-3 about the fade's estimate, weight a Gaussian of sd 0.6 frame, at least
+0.03) x k 1-3 x the kill frame's 0-3 chomps -> ~3900 carries, 250-380 states (seed, next coin, M); a state whose entry roll is off the class:
+x max(0.005, 1 - conf). States under 2 % of the heaviest are left out (`glKeep`: 99.9 %+ of the weight kept). Each state's coin draws from G on
+are kept (`cd`).
+
+**4. The menu coin** (`GLP.weigh`, from the v284 coin spin-phase read `CPH.ev`, not a copy): every spin start the phase read from M - 60 on,
+at its picture + 5.2 frames (`GL_CPH_LAT`), against each state's draws (G on, then coin + step a frame): a start that drew with no draw of the
+state within 1.5 frames, a start that did not draw with one, or a draw of the state between the first and last start read with no start near
+it: x max(0.1, 1 - c) each. The same game state labelled with two menu frames is one *trajectory* (`key`: walked to the latest M).
+
+**5. The plan** (`GLP.outcomes` / `chances` / `spookPlan`). Once the states are in: each state's max roll of the 3 plants / of all 4 for every
+A from its menu + 90 frames (the menus: Z, the ability list, Spook, the target) to + 1800 (60 s), sliced 10 ms at a time (~0.5-1.5 s for
+50-120 states). q weights: 1 on 50-60 %, down to 0.2 at 40 and at 78 (the runner: "I can hit 50-60%, the max is 78%"); P = the weighted share
+of states whose max roll < q, then the press spread (`psPD()`, the runner's learned spread). The beep: the earliest frame (from the lead / menu
+allowance, `earliestFrame`) whose 3-plants chance reaches the Aim (0.9); then, as Any%'s keyLater, up to 3 s on, a frame whose all-4 chance is
+0.1 better (the likeliest; ties to the one more states pass at q 45). No frame reaches the Aim in 60 s: the best 3-plants frame (then all 4),
+said so on the plan line. Beeped with `playBeeps` on `pressTime(t0, rate, A)`, t0 = the clean picture's time - the video lag - 1 frame (the
+picture shows the frame before: grab k = frame k - 1), so the beep offset and the video lag act as in Any%. Every new coin start replans until
+1.5 s before the press; a series that has begun is kept (v106).
+
+**Logs** (category `glitchless` on every event, and the log's top-level `category`): `glOn`, `glSeen`, `glReject`, `glFrames` (chain, bits,
+pictures), `glSearch` (hits, seeds, gaps, ms), `glEntry` (class, conf, scores, E, M), `glCands`, `glKeep`, `glTable`, `glCoin`, `glPlan` (A,
+from the menu, p3 / p4 / r3, aimed, wait, states, top trajectory, coin starts), `glBeep`, `glPressed`, `glResult`, `glAim`, `glRoute`, `glFallback`.
+
+**Any% untouched.** `catOther()` stays true for Glitchless; `GL_ON` (set with the category; never on High Caps) makes `onFrame0` hand the
+picture to `glFrame` right after the coin detector (the coin's spin phase keeps reading) and return; `addShine`, `coinBack` and `hudWatch`
+return at once in Glitchless. In Any% the only new work a picture is the `GL_ON` test. The camera may run in Glitchless (`cam-start`, the
+auto start, the category change).
+
+**End to end (emulator, `test_v302_glitchless_putrid.js`).** Renders on the JP ROM (debug core, glide64 on Xvfb, Bow as partner:
+`jan15_p9.st`), B held from before the box, the walk with 0 / 7 / 15 frames' pause (menus 283 / 289 / 298), 15 seeds; the page fed the full
+pictures through its raster map (laugh, the walk's end, the battle to E + 45), then the menu coin's spin starts as the coin read gives them
+(from M - 10, 4 s; the emulator's coin pictures do not match the console-trained coin templates, so the events come from the run's own coin
+draws), then a second run of each seed pressing the final A on the page's planned frame with mash period 3 (a final meter of 52-53 %):
+
+| | result |
+|---|---|
+| laugh read | 15 / 15 one seed, the true one (3 pictures: 9, 8, 8 glyphs; 18 anchor bits) |
+| entry class | 15 / 15 (6 run, 5 hop, 4 trip; conf 0.99+), M to +-0.35 frame |
+| carry | the true menu state among the states 15 / 15 |
+| menu coin, 4 s | the true trajectory on top 13 / 15; top trajectory 45-86 % (never one at 90 %: the +-1-frame twins of the same stream and seeds with the same coin grid stay; the coin's 1.5-frame tolerance cannot split a frame) |
+| plan | A 7-58 s after the menu (median ~29 s); 3 plants ~85-94 %, all 4 ~3-90 % |
+| emulator press on the planned A | **15 / 15 the 3 plants or better: 6 all 4, 9 the 3 plants**, 0 fails (the plans' all-4 chances add to 7.5); the model's four rolls = the emulator's 15 / 15 |
+
+Tools: `charge_live/tools/gl_render.py` (the renders; HOLD=N the layout's held render, SPOOKA / MP the second run, PAUSE the walk), `gl_e2e_page.js`
+(the page run over a render's pictures), `gl_fixture.py` (the fixtures). The mash periods measured there (the outcomes bracket q): 2 -> 75-84, 3 -> 52-53, 4 -> 36-44.
+
+`test_v302_glitchless_putrid.js` (fixtures `fixtures/gl_putrid_{11223344,13572468,a5a5a5a5,0badf00d}.json.gz`, `charge_live/tools/gl_fixture.py`):
+1a-1f per fixture (the read, the entry and M, the carry, the coin, spookPlan's frame works for the true state at q 55, the second run's rolls and
+outcome = the model's), 1g spookPlan; 2a-2i the page (the read, entry, plan line and beeps through `glFrame`; the route rows; the log's category;
+the panel's height; the laugh row click; Any% (No ACE) leaves it off; the category switch).
+
+**Not checked on console yet.**
+1. The laugh's template is a glide64 render (as v275's); console text sits at 3.031 x. The fade after frame 0 on console (frames 1-2 read on the
+   emulator at template scores 0.80 / 0.57). `glFrames` logs every picture's score and glyph count.
+2. The fade's crossing (`halfBy`) was measured through the page's sampling of emulator pictures; the console's capture (levels, blur, 60 fps
+   pictures of a 30 fps game) may move it a fraction of a frame. `glEntry` logs E and M; check M against the menu on the clip.
+3. The coin's spin-start events' offset from the laugh's clock (`GL_CPH_LAT` 5.2 frames, the v284 convention) and the coin read itself in
+   this room's battle (fed synthetically here). A wrong offset of a frame or more would weigh the true state down (x 0.1 a start, never to 0).
+4. The beep's time base (the clean picture - the video lag - 1 frame) with the runner's beep offset; MENU_MIN (90 frames from the menu to the
+   earliest Spook A) and the runner's real path; the q weights (50-60 %).
+5. The plans wait long (median ~29 s here) for 90 % on the 3 plants; the Aim select trades odds for time. The result is marked by hand.
