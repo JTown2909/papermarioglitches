@@ -58,6 +58,13 @@ h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: v
 body.cat-other main > section:not(.cat-none), body.cat-other #banners > #cap-banner, body.cat-other #banners > #coin-banner, body.cat-other #banners > #strip-banner, body.cat-other #side > :not(.cat-none) { display: none !important; }
 .cat-none { display: none; }
 body.cat-other .cat-none { display: block; }
+/* v299 (the runner: a "Shaking text library" under the categories): the library hides every panel as another category does
+ * (body.cat-other), and the "no fights" note and the route column too; only #shklib shows, in one column. The library itself
+ * (shake_map/library, inlined by build_page.py as unparsed JSON) is read and drawn the first time it is chosen. */
+.lib-only { display: none; }
+body.cat-lib main > section#shklib { display: block !important; }
+body.cat-lib #cat-none, body.cat-lib #side { display: none !important; }
+body.cat-lib .layout { grid-template-columns: minmax(0, 1040px); }
 .cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: .02em; margin: 0; text-wrap: balance; }
 h1 span { color: var(--gold); }
@@ -212,10 +219,12 @@ details[open] summary { margin-bottom: 10px; }
     <div class="cat-row"><label class="cat" title="Category">Category <select id="s-cat">
       <option value="any-noace">Any% (No ACE)</option><option value="any-nopw">Any% (No PW)</option><option value="all-cards">All Cards</option>
       <option value="all-bosses">All Bosses</option><option value="rev-all-cards">Reverse All Cards</option><option value="glitchless">Glitchless</option>
+      <option value="shake-lib">Shaking text library</option>
     </select></label></div>
   </header>
   <section class="panel cat-none" id="cat-none"><h2 style="margin:0 0 6px">No fights for <span class="cat-name">this category</span> yet</h2>
     <p class="note" style="margin:0">ChargeTime's fights so far are Any% (No ACE)'s: Duplighosts, Jr. Troopa, Hallway Bowser and Final Bowser. Switch the category back to Any% (No ACE) to use them; your settings and press corrections are kept.</p></section>
+  <section class="panel lib-only" id="shklib" aria-label="Shaking text library"></section>
 
   <section class="panel">
     <div class="row" style="justify-content:space-between; align-items:center">
@@ -449,7 +458,7 @@ details[open] summary { margin-bottom: 10px; }
     <p class="note cat-none" style="margin:0"><b class="cat-name">This category</b>: no route yet.</p>
 </aside>
 </div>
-
+<!--SHK_LIB-->
 <script id="core-src">/*CORE*/</script>
 <script>
 (function () {
@@ -2254,17 +2263,30 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v298';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v299';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
 const catOther = () => { const c = document.getElementById('s-cat'); return !!c && c.value !== 'any-noace'; };
+/* v299: "Shaking text library" (value shake-lib) is a category option too: catOther() is true for it, so it stops the watching and
+ * hides the panels like the others; it also shows #shklib and calls ShakeLib.mount the first time (nothing of it is parsed before).
+ * Back to Any% (No ACE) from the library, the camera it stopped starts again (the same source). A build without the library
+ * bundle (High Caps) drops the option. */
+const shkLib = () => { const c = document.getElementById('s-cat'); return !!c && c.value === 'shake-lib'; };
+let shkCamWas = null;     // the camera source the library stopped (restarted on the way back to Any% (No ACE))
 { const c = document.getElementById('s-cat');
+  if (c && (typeof ShakeLib === 'undefined' || !document.getElementById('shklib'))) { const o = c.querySelector('option[value="shake-lib"]'); if (o) o.remove(); }
   if (c) { try { const v = localStorage.getItem('chargetime-category'); if (v && [...c.options].some(o => o.value === v)) c.value = v; } catch (e) {}
     const show = () => { const other = catOther(), name = c.options[c.selectedIndex] ? c.options[c.selectedIndex].text : c.value;
-      document.body.classList.toggle('cat-other', other); document.querySelectorAll('.cat-name').forEach(e => { e.textContent = name; }); };
+      document.body.classList.toggle('cat-other', other); document.querySelectorAll('.cat-name').forEach(e => { e.textContent = name; });
+      const lib = shkLib(); document.body.classList.toggle('cat-lib', lib);
+      if (lib) try { ShakeLib.mount(document.getElementById('shklib')); } catch (e) { if (typeof slog === 'function') slog('shakeLibError', { msg: String(e && e.message || e).slice(0, 200) }); } };
     c.addEventListener('change', () => { try { localStorage.setItem('chargetime-category', c.value); } catch (e) {} show(); if (typeof slog === 'function') slog('category', { category: c.value });
-      if (catOther() && typeof V !== 'undefined' && V.stream) { V.camOn = false; stopCam(); } });
+      if (shkLib() && typeof V !== 'undefined' && V.stream) { const s = document.getElementById('cam-sel'); shkCamWas = s && s.value !== 'window' ? s.value : null; }
+      if (catOther() && typeof V !== 'undefined' && V.stream) { V.camOn = false; stopCam(); }
+      if (!catOther() && shkCamWas !== null && typeof V !== 'undefined' && !V.stream) { const s = document.getElementById('cam-sel'), id = shkCamWas; shkCamWas = null;
+        if (s && [...s.options].some(o => o.value === id)) s.value = id; startCam(); }
+      else if (!shkLib()) shkCamWas = null; });
     show(); } }
 function slog(ev, data) { SLOG.push(Object.assign({ t: Math.round(performance.now()), ev }, data || {})); if (SLOG.length > 20000) SLOG.shift(); if (typeof fb14DumpHook === 'function') fb14DumpHook(ev, data); }     // v271: fb14_dump.js
 /* v123 (the runner: "the software still lags a good amount"): every main-thread task over 150 ms is logged with the step and the

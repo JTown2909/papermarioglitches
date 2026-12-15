@@ -26,6 +26,10 @@
 .shklib .sl-badge { font-family: var(--sl-mono); font-size: .75rem; font-weight: 700; padding: 1px 7px; border-radius: 4px; color: #fff; letter-spacing: .03em; }
 .shklib .sl-badge.mandatory { background: var(--sl-m); } .shklib .sl-badge.optional { background: var(--sl-o); } .shklib .sl-badge.depends { background: var(--sl-d); }
 .shklib .sl-speaker { font-weight: 600; }
+.shklib .sl-clips { font-family: var(--sl-mono); font-size: .9rem; margin: 0 0 6px; color: var(--sl-muted); }
+.shklib .sl-clips b { color: var(--sl-ink); }
+.shklib .sl-clip { font-family: var(--sl-mono); font-size: .68rem; padding: 0 6px; border-radius: 4px; border: 1px dashed var(--sl-muted); color: var(--sl-muted); letter-spacing: .03em; }
+.shklib .sl-clip.real { border: 1px solid #2e7dd7; background: #2e7dd7; color: #fff; }
 .shklib .sl-trig { color: var(--sl-muted); font-size: .85rem; border: 1px solid var(--sl-line); border-radius: 4px; padding: 0 6px; }
 .shklib .sl-id { color: var(--sl-muted); font-family: var(--sl-mono); font-size: .78rem; margin-left: auto; }
 .shklib .sl-when { margin: 4px 0 2px; }
@@ -35,3 +39,4 @@
 .shklib .sl-meta b { color: var(--sl-ink); }
 .shklib .sl-note { font-size: .85rem; color: var(--sl-muted); margin-top: 3px; }
 .shklib .sl-hidden { display: none !important; }
+@media (max-width: 640px) { .shklib .sl-e { grid-template-columns: 1fr; } .shklib .sl-media img { max-width: 100%; } .shklib .sl-search { min-width: 0; flex: 1 1 10em; } }

@@ -350,3 +350,27 @@ runs a subset).
 - `test_zw_hallway.js`: P(Time Out) 60.4% against 27.5% blind (60 runs).
 - The real added wait is the lead plus up to the 1 s beep window: a median of 29 game frames at a 0.5 s lead.
 - Error cases and units: `zerowait/README.md`.
+
+## Shaking text library (ChargeTime v299)
+
+ChargeTime's Category menu has a last option, **Shaking text library**: every JP line whose letters draw the RNG (206 lines:
+43 mandatory, 123 optional, 40 depends for Any% (No ACE)), with the scene, the verdict and its reason, the English gist, the JP
+page and a GIF of the line. The component lives in `shake_map/library/` (`library.js`, `library.css`, `library_data.json`,
+`media/`, `build_library.py`); `build_page.py` inlines it at `<!--SHK_LIB-->` (CSS, the data and the GIFs as unparsed
+`<script type="application/json">` blocks, and `library.js`): about +3.8 MB.
+
+- Nothing of it runs before the option is chosen: the JSON is parsed and the GIFs are decoded the first time it is picked
+  (`ShakeLib.mount`), once. Picking it works like the other non-run categories: the watching stops and every panel and the
+  route column are hidden; only the library shows. Going straight back to Any% (No ACE) starts the camera it stopped again
+  (the same source; a window source needs Start watching). The route step, settings and corrections are untouched.
+- "Real clips: X of N mandatory" at the top counts the mandatory lines whose entry has `clip: "real"`; every entry is
+  `"stand-in"` for now (the line rendered in Blooper's room, or text only), and each card has a REAL CLIP / STAND-IN badge.
+  To add a real clip, put the GIF in `media/`, point the entry's `gif` at it and set `clip` to `"real"`.
+- High Caps uses the same template without the bundle, so the option is removed there.
+- `SHK_LIB=0 python3 build_page.py` builds without it (for comparisons). `python3 shake_map/library/build_library.py OUT.html`
+  writes the library alone.
+- Measured (`test_v299_shklib.js`, Playwright, medians of 4 loads, with / without the bundle): domInteractive 284 / 315 ms,
+  long tasks in the first 10 s 1 (94 ms) / 1 (86 ms), main-thread task time at 10 s 1062 / 1012 ms, script 257 / 263 ms,
+  JS heap after GC 2.3 / 2.3 MB; while Any% (No ACE) watches a synthetic capture: 6.49 / 6.45 ms per frame, 217 / 214 ms of
+  main-thread work per second. The only cost is the file (+3.8 MB; the artifact build 10.1 MB) and the browser reading that
+  text during the load (about 50 to 90 ms of main-thread time spread over the load, no new long task, no script).

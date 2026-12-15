@@ -14,6 +14,9 @@ t = t.replace('/*SHK_WASM*/', open(os.path.join(H, 'shared', 'shake_kernel', 'sh
 t = t.replace('/*CHG_CAMS_GCH*/null', open(os.path.join(H, 'readouts', 'data', 'charge_cams_goombario.json')).read().strip(), 1)
 t = t.replace('/*CHG_CAMS_FB2*/null', open(os.path.join(H, 'readouts', 'data', 'charge_cams_mario_fb2.json')).read().strip(), 1)
 t = t.replace('/*CHG_MARIO_FB2*/null', open(os.path.join(H, 'charge_live', 'mario_ref_fb2.json')).read().strip(), 1)
+_lib = os.path.join(H, 'shake_map', 'library', 'build_library.py'); exec(compile(open(_lib).read(), _lib, 'exec'), g := {'__file__': _lib, '__name__': 'build_library'})   # v299: the Shaking text library (a category option; unparsed JSON until chosen)
+assert t.count('<!--SHK_LIB-->') == 1
+t = t.replace('<!--SHK_LIB-->', g['assets_html']() if os.environ.get('SHK_LIB') != '0' else '', 1)   # SHK_LIB=0: a build without it (tests)
 core = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pmrng_core.js')).read()
 assert '</script' not in core
 standalone = t.replace('/*CORE*/', core)
