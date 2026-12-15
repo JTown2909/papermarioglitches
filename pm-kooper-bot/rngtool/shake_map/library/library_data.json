@@ -1056,7 +1056,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C0078",
@@ -1078,7 +1080,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C007B",
@@ -1100,7 +1104,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C007D",
@@ -1122,7 +1128,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C0081",
@@ -1142,9 +1150,11 @@
 "frames_known": 3,
 "frames_relative": 3,
 "pages_rng": 2,
-"gif": "0C0081.gif",
-"w": 268,
-"h": 72
+"gif": null,
+"w": null,
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C0096",
@@ -1188,7 +1198,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00A3",
@@ -1208,9 +1220,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": "0C00A3.gif",
-"w": 268,
-"h": 84
+"gif": null,
+"w": null,
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00A4",
@@ -1232,7 +1246,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00A5",
@@ -1254,7 +1270,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00A6",
@@ -1276,7 +1294,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00A7",
@@ -1298,7 +1318,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00A8",
@@ -1320,7 +1342,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00A9",
@@ -1342,7 +1366,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00AA",
@@ -1364,7 +1390,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00AB",
@@ -1386,7 +1414,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00AC",
@@ -1408,7 +1438,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00AD",
@@ -1430,7 +1462,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00AE",
@@ -1452,7 +1486,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00AF",
@@ -1474,7 +1510,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00B0",
@@ -1496,7 +1534,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00B1",
@@ -1518,7 +1558,9 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00B2",
@@ -1540,7 +1582,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C00B3",
@@ -1562,7 +1606,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x0C0109",
@@ -3140,9 +3186,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 4,
-"gif": "150000.gif",
-"w": 268,
-"h": 72
+"gif": null,
+"w": null,
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150001",
@@ -3162,9 +3210,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 3,
-"gif": "150001.gif",
-"w": 268,
-"h": 72
+"gif": null,
+"w": null,
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150002",
@@ -3186,7 +3236,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150003",
@@ -3208,7 +3260,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150004",
@@ -3230,7 +3284,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150005",
@@ -3252,7 +3308,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150006",
@@ -3274,7 +3332,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150007",
@@ -3296,7 +3356,9 @@
 "pages_rng": 2,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150008",
@@ -3318,7 +3380,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150009",
@@ -3340,7 +3404,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15000A",
@@ -3362,7 +3428,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15000B",
@@ -3384,7 +3452,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15000C",
@@ -3406,7 +3476,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15000D",
@@ -3428,7 +3500,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15000E",
@@ -3450,7 +3524,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15000F",
@@ -3472,7 +3548,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150010",
@@ -3494,7 +3572,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150011",
@@ -3516,7 +3596,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150012",
@@ -3538,7 +3620,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150013",
@@ -3560,7 +3644,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150014",
@@ -3582,7 +3668,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150015",
@@ -3604,7 +3692,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150016",
@@ -3626,7 +3716,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150017",
@@ -3648,7 +3740,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150018",
@@ -3670,7 +3764,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150019",
@@ -3692,7 +3788,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15001A",
@@ -3714,7 +3812,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15001B",
@@ -3736,7 +3836,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15001C",
@@ -3758,7 +3860,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15001D",
@@ -3780,7 +3884,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15001E",
@@ -3802,7 +3908,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15001F",
@@ -3824,7 +3932,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150020",
@@ -3846,7 +3956,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150021",
@@ -3868,7 +3980,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150022",
@@ -3890,7 +4004,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150023",
@@ -3912,7 +4028,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150024",
@@ -3932,9 +4050,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 11,
-"gif": "150024.gif",
-"w": 268,
-"h": 84
+"gif": null,
+"w": null,
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150025",
@@ -3956,7 +4076,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150026",
@@ -3978,7 +4100,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150027",
@@ -4000,7 +4124,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150028",
@@ -4022,7 +4148,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150029",
@@ -4044,7 +4172,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15002A",
@@ -4066,7 +4196,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15002B",
@@ -4088,7 +4220,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15002C",
@@ -4110,7 +4244,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15002D",
@@ -4132,7 +4268,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15002E",
@@ -4154,7 +4292,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15002F",
@@ -4176,7 +4316,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150030",
@@ -4198,7 +4340,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150031",
@@ -4220,7 +4364,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150032",
@@ -4242,7 +4388,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150033",
@@ -4264,7 +4412,9 @@
 "pages_rng": 6,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150034",
@@ -4286,7 +4436,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150035",
@@ -4308,7 +4460,9 @@
 "pages_rng": 5,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150036",
@@ -4330,7 +4484,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150037",
@@ -4352,7 +4508,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150038",
@@ -4374,7 +4532,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x150039",
@@ -4396,7 +4556,9 @@
 "pages_rng": 7,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15003A",
@@ -4418,7 +4580,9 @@
 "pages_rng": 3,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15003B",
@@ -4440,7 +4604,9 @@
 "pages_rng": 4,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"group": "koot",
+"clip_note": "In the Koopa Koot's favours card (no clip of its own)."
 },
 {
 "id": "0x15003C",
@@ -4710,5 +4876,23 @@
 "w": 175,
 "h": 31
 }
-]
+],
+"groups": {
+"koot": {
+"title": "Koopa Koot's favours: 83 lines of shaking text (all optional)",
+"speaker": "Koopa Koot (and the noisy Bob-ombs in one favour)",
+"area": "Koopa Village (Ch.1)",
+"room": "nok_02 (his house)",
+"trigger": "talking to Koopa Koot for favours",
+"verdict": "optional",
+"desc": "Koopa Koot talks in shaking text: nearly everything he says draws the RNG, from the first meeting (and the Fuzzies line before Kooper joins) through every favour he asks for, the thanks and rewards, giving up, and the Silver / Gold Credits. 78 of these lines are his; 5 are the blue Bob-ombs shouting in his \"make the neighbours quiet\" favour. The favours are a side quest: an Any% (No ACE) run never talks to him, so none of them matter for a run.",
+"clip": "real",
+"source": "emulator",
+"clip_id": "0x0C00A3",
+"gif": "0C00A3.webp",
+"w": 320,
+"h": 224,
+"clip_note": "Emulator: MSG_CH1_00A3, the first meeting (\"I'm Koopa Koot, elder of Koopa Village...\"), on the JP ROM with B held: warped into nok_02 with the story at STORY_CH1_KOOPER_JOINED_PARTY (DIAGNOSTIC write), through his door, then talking to him."
+}
+}
 }

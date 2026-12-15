@@ -5,6 +5,7 @@
                     <script type="application/json" id="shklib-media">{"<id>.webp": "data:image/webp;base64,...", "<id>.gif": ...}</script>
                     <script>library.js</script>'
   The JSON stays unparsed text until ShakeLib.mount(container) is called (when the tab opens), so the clips cost nothing before then.
+  data.groups (v301): entries with "group" are drawn as one card; the group's own gif is its representative clip.
   Media: real clips (clip "real", source "console" | "emulator") are animated WebP <id>.webp, 320 px wide at 15 fps; stand-ins are GIFs.
 
 usage: python3 build_library.py OUT.html     writes a standalone page (the same bundle around a <div>)
@@ -25,7 +26,7 @@ def _json_tag(i, obj):
 def assets_html():
     data = json.loads(_rd('library_data.json'))
     media = {}
-    for e in data['entries']:
+    for e in data['entries'] + list(data.get('groups', {}).values()):      # v301: a group card (Koopa Koot's favours) has one clip
         if e.get('gif'):
             mime = 'image/webp' if e['gif'].endswith('.webp') else 'image/gif'      # real clips: animated WebP; stand-ins: GIF
             media[e['gif']] = 'data:' + mime + ';base64,' + base64.b64encode(open(os.path.join(H, 'media', e['gif']), 'rb').read()).decode()

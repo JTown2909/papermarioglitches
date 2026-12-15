@@ -5,7 +5,8 @@
  *    the first 10 s, the main thread's task time at 10 s (CDP), the JS heap after a GC, and the steady-state cost of each capture frame
  *    (a synthetic capture: Chrome's fake camera, passed off as the OBS camera) while Any% (No ACE) runs.
  * 3. Choosing the library mid-capture stops the watching as All Cards does (no stall banner, no frame errors), hides every panel and the
- *    route, shows the library ("Real clips: X of 43 mandatory" and a REAL CLIP / STAND-IN badge per card, as library_data.json says; v300); back to Any% (No ACE), the camera watches
+ *    route, shows the library ("Real clips: X of 43 mandatory" and a REAL CLIP / STAND-IN badge per card, as library_data.json says; v300;
+ *    v301: Koopa Koot's favours are one card with its lines in a list, the count says so); back to Any% (No ACE), the camera watches
  *    again and the panels, the route column and the route step are as before. High Caps (no bundle) has no such option.
  * usage: node test_v299_shklib.js   (TOT_OUT: the build with the library; NOLIB_OUT: SHK_LIB=0 python3 build_page.py; RUNS, default 4) */
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
@@ -17,6 +18,11 @@ const RUNS = +(process.env.RUNS || 4);
 const LIBD = JSON.parse(fs.readFileSync(path.join(__dirname, 'shake_map', 'library', 'library_data.json'), 'utf8')).entries;
 const NREAL = LIBD.filter(e => e.clip === 'real').length, NREALM = LIBD.filter(e => e.clip === 'real' && e.verdict === 'mandatory').length;
 const NMAND = LIBD.filter(e => e.verdict === 'mandatory').length;
+// v301: lines with "group" (Koopa Koot's favours) are one card each group; the group's clip is its own
+const LIBG = JSON.parse(fs.readFileSync(path.join(__dirname, 'shake_map', 'library', 'library_data.json'), 'utf8')).groups || {};
+const INGRP = e => e.group && LIBG[e.group], GKEYS = Object.keys(LIBG).filter(k => LIBD.some(e => e.group === k));
+const NCARD = LIBD.filter(e => !INGRP(e)).length + GKEYS.length, NLINES = LIBD.length;
+const NREALC = LIBD.filter(e => !INGRP(e) && e.clip === 'real').length + GKEYS.filter(k => LIBG[k].clip === 'real').length;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
 const r1 = x => Math.round(x * 10) / 10;
@@ -103,10 +109,12 @@ async function frameRun(br, file) {
     ok(!c1.on && !c1.stream && !c1.worker && !c1.start && c1.stop && !c1.banner && !c1.ferr, 'the library mid-capture: the watching stops cleanly (no stream, no worker, Start enabled, no stall banner, no frame errors) ' + JSON.stringify(c1));
     const v1 = await p.evaluate(() => ({ cls: document.body.className, shown: [...document.querySelectorAll('main > section, #side, #cat-none')].filter(e => e.offsetParent).map(e => e.id || e.className),
       cards: document.querySelectorAll('#shklib .sl-e').length, clips: (document.querySelector('#shklib .sl-clips') || {}).textContent, stand: document.querySelectorAll('#shklib .sl-e .sl-clip:not(.real)').length,
-      real: document.querySelectorAll('#shklib .sl-e .sl-clip.real').length, w: Math.round(document.getElementById('shklib').getBoundingClientRect().width), sw: document.documentElement.scrollWidth, vw: innerWidth }));
+      real: document.querySelectorAll('#shklib .sl-e .sl-clip.real').length, glines: document.querySelectorAll('#shklib .sl-group .sl-glist li').length, count: (document.querySelector('#shklib .sl-count') || {}).textContent, w: Math.round(document.getElementById('shklib').getBoundingClientRect().width), sw: document.documentElement.scrollWidth, vw: innerWidth }));
     ok(/cat-other/.test(v1.cls) && /cat-lib/.test(v1.cls) && JSON.stringify(v1.shown) === '["shklib"]', 'only #shklib shows (every panel, the "no fights" note and the route column hidden) ' + JSON.stringify(v1.shown));
-    ok(v1.cards === 206 && v1.clips === 'Real clips: ' + NREALM + ' of ' + NMAND + ' mandatory' && v1.stand === 206 - NREAL && v1.real === NREAL,
-      'the library: 206 cards, "' + v1.clips + '", ' + v1.real + ' REAL CLIP and ' + v1.stand + ' STAND-IN badges (data: ' + NREAL + ' real)');
+    ok(v1.cards === NCARD && v1.clips === 'Real clips: ' + NREALM + ' of ' + NMAND + ' mandatory' && v1.stand === NCARD - NREALC && v1.real === NREALC,
+      'the library: ' + v1.cards + ' cards (' + NCARD + ' expected), "' + v1.clips + '", ' + v1.real + ' REAL CLIP and ' + v1.stand + ' STAND-IN badges (data: ' + NREALC + ' real cards)');
+    ok(v1.glines === LIBD.filter(INGRP).length && v1.count.indexOf(NLINES + ' lines (' + LIBD.filter(INGRP).length + ' of them Koopa Koot\'s favours, shown as one card)') === 0,
+      'v301: ' + v1.glines + ' lines listed in the group card; the count says "' + v1.count + '"');
     ok(v1.sw <= v1.vw, 'no horizontal scroll (' + v1.sw + ' <= ' + v1.vw + ', library ' + v1.w + ' px wide)');
     await p.click('#shklib .sl-filter button[data-f="mandatory"]'); const vm = await p.$$eval('#shklib .sl-e:not(.sl-hidden)', a => a.length); ok(vm === NMAND, 'its Mandatory filter shows ' + NMAND + ' cards (' + vm + ')');
     await p.click('#shklib .sl-filter button[data-f="all"]');
@@ -118,7 +126,7 @@ async function frameRun(br, file) {
     ok(!/cat-other|cat-lib/.test(await p.evaluate(() => document.body.className)) && await p.$eval('#shklib', e => !e.offsetParent), 'the library hidden again, no category class left');
     // the library again: mounted once (no second parse), then All Cards from it: stays stopped (as All Cards does), Any% after that does not restart (unchanged)
     await p.selectOption('#s-cat', 'shake-lib'); await p.waitForTimeout(500);
-    const jp = await p.evaluate(() => window.__jp.length); ok(jp === 2 && await p.$$eval('#shklib .sl-e', a => a.length) === 206, 'chosen again: drawn once, its two JSON blocks parsed once (' + jp + ')');
+    const jp = await p.evaluate(() => window.__jp.length); ok(jp === 2 && await p.$$eval('#shklib .sl-e', a => a.length) === NCARD, 'chosen again: drawn once, its two JSON blocks parsed once (' + jp + ')');
     ok(o.errs.length === 0, 'no page errors ' + JSON.stringify(o.errs.slice(0, 3)));
     await o.ctx.close(); }
   { // All Cards mid-capture: the same stop (the library matches the existing categories), and no restart on the way back (unchanged)
@@ -132,7 +140,7 @@ async function frameRun(br, file) {
     const ctx = await br.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto('file://' + PAGE); await p.evaluate(() => { localStorage.setItem('chargetime-category', 'shake-lib'); }); await p.reload(); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => ({ v: document.getElementById('s-cat').value, n: document.querySelectorAll('#shklib .sl-e').length, on: window.__tot.V.camOn }));
-    ok(r.v === 'shake-lib' && r.n === 206 && !r.on && !errs.length, 'a reload with the library remembered: shown, the camera off ' + JSON.stringify(r) + JSON.stringify(errs.slice(0, 2)));
+    ok(r.v === 'shake-lib' && r.n === NCARD && !r.on && !errs.length, 'a reload with the library remembered: shown, the camera off ' + JSON.stringify(r) + JSON.stringify(errs.slice(0, 2)));
     await p.evaluate(() => { localStorage.removeItem('chargetime-category'); }); await ctx.close(); }
   { // phone width: no horizontal scroll in the library
     const ctx = await br.newContext({ viewport: { width: 390, height: 800 } }), p = await ctx.newPage(); await p.goto('file://' + PAGE); await p.selectOption('#s-cat', 'shake-lib'); await p.waitForTimeout(500);

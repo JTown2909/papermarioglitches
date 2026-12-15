@@ -15,12 +15,19 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   // ---- 1: the data and media/
   const E = JSON.parse(fs.readFileSync(path.join(LIB, 'library_data.json'), 'utf8')).entries;
   const real = E.filter(e => e.clip === 'real'), stand = E.filter(e => e.clip !== 'real');
-  const files = fs.readdirSync(path.join(LIB, 'media')), used = new Set(E.filter(e => e.gif).map(e => e.gif));
+  const GR = JSON.parse(fs.readFileSync(path.join(LIB, 'library_data.json'), 'utf8')).groups || {}, GK = Object.keys(GR);
+  const files = fs.readdirSync(path.join(LIB, 'media')), used = new Set(E.filter(e => e.gif).map(e => e.gif).concat(GK.map(k => GR[k].gif).filter(x => x)));
   const isAnimWebp = f => { const b = fs.readFileSync(path.join(LIB, 'media', f)); return b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' && b.indexOf('ANIM') > 0; };
   ok(real.every(e => e.gif === e.id.slice(2) + '.webp' && files.includes(e.gif) && isAnimWebp(e.gif)), real.length + ' real clips, each an animated WebP <id>.webp in media/');
   ok(real.every(e => (e.source === 'console' || e.source === 'emulator') && e.clip_note && e.w === 320 && e.h > 200), 'each real clip: source console / emulator, a clip_note, 320 px wide');
   ok(stand.every(e => !e.gif || (e.gif.endsWith('.gif') && files.includes(e.gif))), stand.length + ' stand-ins keep their GIF (or text only)');
   ok(files.every(f => used.has(f)), 'no unused file in media/ (' + files.filter(f => !used.has(f)).join(',') + ')');
+  // v301: a group (Koopa Koot's favours) is one card: its lines have no media of their own, the group has one real clip
+  const inG = E.filter(e => e.group && GR[e.group]), realG = GK.filter(k => GR[k].clip === 'real');
+  ok(GK.length && inG.length && inG.every(e => !e.gif && e.clip !== 'real') && GK.every(k => E.some(e => e.group === k)),
+    'groups ' + GK.join(',') + ': ' + inG.length + ' lines without media of their own');
+  ok(realG.every(k => { const g = GR[k]; return g.gif === g.clip_id.slice(2) + '.webp' && files.includes(g.gif) && isAnimWebp(g.gif) && g.source === 'emulator' && g.clip_note && g.w === 320 && g.h > 200; }),
+    realG.length + ' group card(s) with a real clip (animated WebP <id>.webp, 320 px, source and clip_note)');
   const tot = files.reduce((a, f) => a + fs.statSync(path.join(LIB, 'media', f)).size, 0);
   ok(tot < 6e6, 'media/ total ' + (tot / 1e6).toFixed(2) + ' MB (under 6)');
   const M = E.filter(e => e.verdict === 'mandatory'), RM = M.filter(e => e.clip === 'real');
@@ -47,8 +54,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
       real: [...document.querySelectorAll('#shklib .sl-e')].filter(c => c.querySelector('.sl-clip.real')).map(c => { const i = c.querySelector('img');
         return { webp: !!i && /^data:image\/webp;base64,/.test(i.src), w: i && i.naturalWidth, h: i && i.naturalHeight, aw: i && +i.getAttribute('width'), ah: i && +i.getAttribute('height'), t: c.querySelector('.sl-clip.real').title }; }),
       stand: document.querySelectorAll('#shklib .sl-e .sl-clip:not(.real)').length }));
+    const realCards = real.filter(e => !(e.group && GR[e.group])).length + realG.length, nCards = E.length - inG.length + GK.length;
     ok(v.clips === 'Real clips: ' + RM.length + ' of ' + M.length + ' mandatory', '"' + v.clips + '"');
-    ok(v.real.length === real.length && v.stand === E.length - real.length, v.real.length + ' REAL CLIP cards, ' + v.stand + ' STAND-IN');
+    ok(v.real.length === realCards && v.stand === nCards - realCards, v.real.length + ' REAL CLIP cards, ' + v.stand + ' STAND-IN (' + nCards + ' cards)');
     ok(v.real.every(x => x.webp && x.w === x.aw && x.h === x.ah && x.w === 320), 'each real card shows a WebP that decodes to its size (' + v.real.filter(x => !(x.webp && x.w === x.aw && x.h === x.ah)).length + ' bad)');
     ok(v.real.every(x => /console recording|emulator/.test(x.t)), 'the REAL CLIP badge names the source');
     ok(!errs.length, 'no page errors ' + JSON.stringify(errs.slice(0, 2)));

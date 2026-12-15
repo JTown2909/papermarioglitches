@@ -395,3 +395,23 @@ replaces is gone. `media/` is 5.5 MB (4.6 MB of clips, 0.9 MB of stand-ins).
 - `test_v300_shkclips.js`: every real entry has its animated WebP, no unused file in `media/`, the rebuilt standalone equals
   the built one, and in the page each real card's WebP decodes at its size. `test_v299_shklib.js` reads the expected counts
   from the data now.
+
+### v301: Koopa Koot's favours as one card
+
+The 83 lines of Koopa Koot's favours (nok_02: 78 of his, from the Fuzzies line before Kooper joins and the first meeting through
+every favour, the rewards and the Silver / Gold Credits, plus 5 of the blue Bob-ombs in the "make the neighbours quiet" favour;
+all optional) are one card now: **Koopa Koot's favours: 83 lines of shaking text (all optional)**, with a short description,
+the speaker and area, the trigger (talking to Koopa Koot for favours), the OPTIONAL badge, one real emulator clip (MSG_CH1_00A3,
+the first meeting: warped into nok_02 at STORY_CH1_KOOPER_JOINED_PARTY, through his door, B held) and a collapsible
+"Show all 83 lines" list (message name, JP text, page and frames; no media). The other two Koopa Village lines (the sprinting
+kid, Kolorado) are not favours and keep their own cards.
+
+- Data: those entries have `"group": "koot"` (and no `gif`); `groups.koot` in `library_data.json` holds the card (title, desc,
+  speaker, area, room, trigger, verdict, clip / source / clip_note, `gif` `0C00A3.webp`). Any group key works the same way.
+- The counts still count lines: "206 lines (83 of them Koopa Koot's favours, shown as one card): 43 mandatory · 123 optional ·
+  40 depends"; the area says "85 lines, 83 in one card". The filters and the search work on cards (Optional shows 41 cards; a
+  search that matches one of the favour lines shows the card and opens its list on the matching lines). 124 cards in all.
+- The five stand-in GIFs of those lines are gone; `media/` is 5.47 MB. Artifact 10.33 MB, standalone 9.37 MB, the library
+  alone (`build_library.py`) 7.46 MB.
+- `test_v299_shklib.js` / `test_v300_shkclips.js` expect the cards from the data (lines in a group: one card per group, the
+  group's clip counted once) and check the group card's list and clip.

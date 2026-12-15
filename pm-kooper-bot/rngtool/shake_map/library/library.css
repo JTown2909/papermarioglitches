@@ -38,5 +38,13 @@
 .shklib .sl-meta { font-family: var(--sl-mono); font-size: .8rem; color: var(--sl-muted); }
 .shklib .sl-meta b { color: var(--sl-ink); }
 .shklib .sl-note { font-size: .85rem; color: var(--sl-muted); margin-top: 3px; }
+.shklib .sl-gtitle { font-weight: 700; font-size: 1.05rem; margin: 0 0 4px; }
+.shklib .sl-glist { margin-top: 6px; }
+.shklib .sl-glist > summary { cursor: pointer; color: var(--sl-muted); font-size: .9rem; }
+.shklib .sl-glist ol { margin: 6px 0 0; padding-left: 2.2em; max-height: 28em; overflow-y: auto; }
+.shklib .sl-glist li { margin: 0 0 6px; }
+.shklib .sl-glist .sl-gname { font-family: var(--sl-mono); font-size: .8rem; }
+.shklib .sl-glist .sl-gfr { font-family: var(--sl-mono); font-size: .78rem; color: var(--sl-muted); }
+.shklib .sl-glist .sl-jp { margin: 2px 0 0; font-size: .9rem; }
 .shklib .sl-hidden { display: none !important; }
 @media (max-width: 640px) { .shklib .sl-e { grid-template-columns: 1fr; } .shklib .sl-media img { max-width: 100%; } .shklib .sl-search { min-width: 0; flex: 1 1 10em; } }
