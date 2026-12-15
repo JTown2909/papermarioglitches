@@ -4,6 +4,8 @@
  *                                             id="shklib-media" the first time it is called (lazy: nothing is parsed or decoded
  *                                             before the tab opens), then renders. Later calls do nothing.
  * The filter (All / Mandatory / Optional / Depends) and the search box only hide cards; GIFs load as their area is opened.
+ * Real clips are animated WebP (source: "console" = the runner's own recording, "emulator" = the real scene on the JP ROM); clip_note says
+ * where each came from, or why a line is still a stand-in.
  * "Real clips: X of N mandatory" at the top counts the mandatory lines whose entry has clip: "real"; each card has a REAL CLIP / STAND-IN badge. */
 (function () {
   'use strict';
@@ -12,7 +14,7 @@
 
   // clip: "real" (the actual cutscene) or "stand-in" (the line rendered in Blooper's room, or text only); missing = stand-in
   const isReal = e => e.clip === 'real';
-  const clipBadge = e => isReal(e) ? '<span class="sl-clip real" title="A real clip of the cutscene">REAL CLIP</span>'
+  const clipBadge = e => isReal(e) ? '<span class="sl-clip real" title="A real clip of the scene (' + (e.source === 'console' ? 'a console recording' : 'the emulator') + ')">REAL CLIP</span>'
     : '<span class="sl-clip" title="Stand-in: ' + (e.gif ? 'the line rendered in Blooper\'s room, not the real scene' : 'no clip yet, text only') + '">STAND-IN</span>';
 
   function card(e, media) {
@@ -28,7 +30,8 @@
       '<div class="sl-gist">' + esc(e.gist) + '</div>' +
       '<div class="sl-jp" lang="ja">' + esc(e.jp) + '</div>' +
       '<div class="sl-meta">page ' + esc(e.page) + ' · ' + esc(e.effect) + ' · frames for a seed read: ' + fr +
-      (e.pages_rng > 1 ? ' · ' + e.pages_rng + ' pages draw RNG' : '') + (src ? '' : ' · text only (no GIF)') + '</div>' +
+      (e.pages_rng > 1 ? ' · ' + e.pages_rng + ' pages draw RNG' : '') + (src ? '' : ' · text only (no GIF)') +
+        (e.clip_note ? ' · ' + esc(e.clip_note) : '') + '</div>' +
       (e.note ? '<div class="sl-note">' + esc(e.note) + '</div>' : '') + '</div></div>';
   }
 

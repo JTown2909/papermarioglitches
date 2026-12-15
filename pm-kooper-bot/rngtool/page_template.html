@@ -2263,7 +2263,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v299';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v300';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -3584,9 +3584,11 @@ function autoPlan() {
 }
 // claude.ai: offer the page as a file, since the camera only works outside the claude.ai frame
 // v236: the copy is gzipped (data-enc="gzip"), 1.1 MB less to load; inflated on Save
+// v300: the copy's #shklib-media holds /*SHK_MEDIA*/ (the library's clips are in this page once, not twice): put this page's back
 async function standaloneHtml(src) { const b = Uint8Array.from(atob(src.textContent.trim()), c => c.charCodeAt(0));
-  if (src.dataset.enc !== 'gzip') return new TextDecoder().decode(b);
-  return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+  const html = src.dataset.enc !== 'gzip' ? new TextDecoder().decode(b) : await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const m = document.getElementById('shklib-media'), tag = '<script type="application/json" id="shklib-' + 'media">/*SHK_MEDIA*/';   // split: this line must not match itself
+  return m && html.indexOf(tag) >= 0 ? html.split(tag).join(tag.slice(0, -13) + m.textContent) : html; }
 (async function () {
   const src = document.getElementById('standalone'); if (!src || !window.claude || !window.claude.use) return;
   const dl = await window.claude.use('downloads'); if (!dl) return;

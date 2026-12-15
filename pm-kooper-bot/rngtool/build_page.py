@@ -21,7 +21,14 @@ core = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pmrng_core
 assert '</script' not in core
 standalone = t.replace('/*CORE*/', core)
 open(os.path.join(D, 'timeout_timer_standalone.html'), 'w').write(standalone)
-b64 = base64.b64encode(gzip.compress(standalone.encode(), 9, mtime=0)).decode()   # v236: gzipped (the Save button inflates it)
+# v300: the copy carries the library's clips (#shklib-media) only once - the page itself has them; the Save button puts them back
+_mt = '<script type="application/json" id="shklib-media">'
+copy = standalone
+if _mt in copy:
+    _a = copy.index(_mt) + len(_mt); _z = copy.index('</script>', _a)
+    copy = copy[:_a] + '/*SHK_MEDIA*/' + copy[_z:]
+    assert copy.count(_mt) == 1 and copy.count(_mt + '/*SHK_MEDIA*/') == 1
+b64 = base64.b64encode(gzip.compress(copy.encode(), 9, mtime=0)).decode()   # v236: gzipped (the Save button inflates it)
 art = standalone.replace('<script id="core-src">', '<script type="text/plain" id="standalone" data-enc="gzip">' + b64 + '</script>\n<script id="core-src">', 1)
 open(os.path.join(D, 'timeout_timer.html'), 'w').write(art)
 print('standalone', len(standalone), 'artifact', len(art))

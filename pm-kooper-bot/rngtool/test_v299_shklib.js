@@ -5,7 +5,7 @@
  *    the first 10 s, the main thread's task time at 10 s (CDP), the JS heap after a GC, and the steady-state cost of each capture frame
  *    (a synthetic capture: Chrome's fake camera, passed off as the OBS camera) while Any% (No ACE) runs.
  * 3. Choosing the library mid-capture stops the watching as All Cards does (no stall banner, no frame errors), hides every panel and the
- *    route, shows the library ("Real clips: 0 of 43 mandatory", a STAND-IN badge per card); back to Any% (No ACE), the camera watches
+ *    route, shows the library ("Real clips: X of 43 mandatory" and a REAL CLIP / STAND-IN badge per card, as library_data.json says; v300); back to Any% (No ACE), the camera watches
  *    again and the panels, the route column and the route step are as before. High Caps (no bundle) has no such option.
  * usage: node test_v299_shklib.js   (TOT_OUT: the build with the library; NOLIB_OUT: SHK_LIB=0 python3 build_page.py; RUNS, default 4) */
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
@@ -13,6 +13,10 @@ const SP = '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratc
 const D = process.env.TOT_OUT || path.join(SP, 'timeout_timer'), DN = process.env.NOLIB_OUT || path.join(SP, 'shk_nolib');
 const PAGE = path.join(D, 'timeout_timer_standalone.html'), NOLIB = path.join(DN, 'timeout_timer_standalone.html'), HC = path.join(D, 'high_caps_standalone.html');
 const RUNS = +(process.env.RUNS || 4);
+// v300: real clips (animated WebP) replace stand-ins; the expected counts come from the data
+const LIBD = JSON.parse(fs.readFileSync(path.join(__dirname, 'shake_map', 'library', 'library_data.json'), 'utf8')).entries;
+const NREAL = LIBD.filter(e => e.clip === 'real').length, NREALM = LIBD.filter(e => e.clip === 'real' && e.verdict === 'mandatory').length;
+const NMAND = LIBD.filter(e => e.verdict === 'mandatory').length;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
 const r1 = x => Math.round(x * 10) / 10;
@@ -36,7 +40,7 @@ const metrics = async cdp => Object.fromEntries((await cdp.send('Performance.get
 async function loadRun(br, file) {
   const o = await open(br, file); await o.p.waitForTimeout(10000);
   const nav = await o.p.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return { di: n.domInteractive, dcl: n.domContentLoadedEventEnd, load: n.loadEventEnd, lt: window.__lt, jp: window.__jp,
-    lib: (document.getElementById('shklib') || {}).childElementCount || 0, gifs: [...document.images].filter(i => /^data:image\/gif/.test(i.src)).length }; });
+    lib: (document.getElementById('shklib') || {}).childElementCount || 0, gifs: [...document.images].filter(i => /^data:image\/(gif|webp)/.test(i.src)).length }; });
   const m1 = await metrics(o.cdp); await o.cdp.send('HeapProfiler.enable'); await o.cdp.send('HeapProfiler.collectGarbage'); const m2 = await metrics(o.cdp);
   await o.ctx.close();
   return { di: nav.di, dcl: nav.dcl, load: nav.load, ltN: nav.lt.filter(x => x[0] < 10000).length, ltMs: nav.lt.filter(x => x[0] < 10000).reduce((a, x) => a + x[1], 0),
@@ -68,7 +72,7 @@ async function frameRun(br, file) {
   for (const [m, n] of [['di', 'domInteractive'], ['dcl', 'DOMContentLoaded end'], ['load', 'load end'], ['ltN', 'long tasks in 10 s (count)'], ['ltMs', 'long tasks in 10 s (total ms)'], ['ltMax', 'longest task'], ['task', 'main-thread task time at 10 s'], ['script', '  of it script'], ['layout', '  of it layout'], ['heap', 'JS heap after GC (MB)']])
     console.log('  ' + n.padEnd(34) + String(S.lib[m]).padStart(9) + ' / ' + String(S.nolib[m]).padEnd(9) + ' (' + L.lib.map(r => r1(r[m])).join(',') + ' / ' + L.nolib.map(r => r1(r[m])).join(',') + ')');
   ok(L.lib.every(r => !r.jp.length), 'no JSON.parse of 100 kB+ before the option is chosen (' + JSON.stringify(L.lib.map(r => r.jp)) + ')');
-  ok(L.lib.every(r => r.lib === 0 && r.gifs === 0), '#shklib empty and no GIF <img> in the page before the option is chosen');
+  ok(L.lib.every(r => r.lib === 0 && r.gifs === 0), '#shklib empty and no GIF / WebP clip <img> in the page before the option is chosen');
   ok(L.lib.concat(L.nolib).every(r => !r.errs.length), 'no page errors ' + JSON.stringify(L.lib.concat(L.nolib).map(r => r.errs).flat().slice(0, 3)));
   ok(Math.abs(S.lib.task - S.nolib.task) <= Math.max(60, 0.1 * S.nolib.task), 'main-thread task time at 10 s: within max(60 ms, 10%) (' + S.lib.task + ' / ' + S.nolib.task + ')');
   ok(Math.abs(S.lib.script - S.nolib.script) <= Math.max(30, 0.1 * S.nolib.script), 'script time: within max(30 ms, 10%) - nothing of the library runs (' + S.lib.script + ' / ' + S.nolib.script + ')');
@@ -101,9 +105,10 @@ async function frameRun(br, file) {
       cards: document.querySelectorAll('#shklib .sl-e').length, clips: (document.querySelector('#shklib .sl-clips') || {}).textContent, stand: document.querySelectorAll('#shklib .sl-e .sl-clip:not(.real)').length,
       real: document.querySelectorAll('#shklib .sl-e .sl-clip.real').length, w: Math.round(document.getElementById('shklib').getBoundingClientRect().width), sw: document.documentElement.scrollWidth, vw: innerWidth }));
     ok(/cat-other/.test(v1.cls) && /cat-lib/.test(v1.cls) && JSON.stringify(v1.shown) === '["shklib"]', 'only #shklib shows (every panel, the "no fights" note and the route column hidden) ' + JSON.stringify(v1.shown));
-    ok(v1.cards === 206 && v1.clips === 'Real clips: 0 of 43 mandatory' && v1.stand === 206 && v1.real === 0, 'the library: 206 cards, "' + v1.clips + '", a STAND-IN badge on each (' + v1.stand + ')');
+    ok(v1.cards === 206 && v1.clips === 'Real clips: ' + NREALM + ' of ' + NMAND + ' mandatory' && v1.stand === 206 - NREAL && v1.real === NREAL,
+      'the library: 206 cards, "' + v1.clips + '", ' + v1.real + ' REAL CLIP and ' + v1.stand + ' STAND-IN badges (data: ' + NREAL + ' real)');
     ok(v1.sw <= v1.vw, 'no horizontal scroll (' + v1.sw + ' <= ' + v1.vw + ', library ' + v1.w + ' px wide)');
-    await p.click('#shklib .sl-filter button[data-f="mandatory"]'); const vm = await p.$$eval('#shklib .sl-e:not(.sl-hidden)', a => a.length); ok(vm === 43, 'its Mandatory filter shows 43 cards (' + vm + ')');
+    await p.click('#shklib .sl-filter button[data-f="mandatory"]'); const vm = await p.$$eval('#shklib .sl-e:not(.sl-hidden)', a => a.length); ok(vm === NMAND, 'its Mandatory filter shows ' + NMAND + ' cards (' + vm + ')');
     await p.click('#shklib .sl-filter button[data-f="all"]');
     await p.selectOption('#s-cat', 'any-noace'); await p.waitForTimeout(2500);
     const c2 = await camState(), s2 = await snap();

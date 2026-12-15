@@ -374,3 +374,24 @@ page and a GIF of the line. The component lives in `shake_map/library/` (`librar
   JS heap after GC 2.3 / 2.3 MB; while Any% (No ACE) watches a synthetic capture: 6.49 / 6.45 ms per frame, 217 / 214 ms of
   main-thread work per second. The only cost is the file (+3.8 MB; the artifact build 10.1 MB) and the browser reading that
   text during the load (about 50 to 90 ms of main-thread time spread over the load, no new long task, no script).
+
+### v300: real clips
+
+69 of the 206 lines have a real clip now (`clip: "real"`, `source`, `clip_note`), **all 43 mandatory** and 26 of the 40 depends;
+the 123 optional lines and 14 depends keep their stand-in GIF, with the reason in `clip_note`. Clips are animated WebP
+(`media/<id>.webp`, 320 px wide, 15 fps, about 1.5-2.5 s around the line, the game area only); the stand-in GIF a clip
+replaces is gone. `media/` is 5.5 MB (4.6 MB of clips, 0.9 MB of stand-ins).
+
+- **Console** (6): the runner's own recordings, cropped to the game without the seed watch or the page overlays:
+  CH8_002B (the fake Peach), CH8_005A, CH8_0063, CH8_0082, CH8_0094 from the 12-14 14:42 run (v293), and MGM_0000 (Blooper)
+  from the 12-13 10:54 High Caps attempt.
+- **Emulator** (63): the real scene on the JP ROM (glide64 render), B held through every box as the runner does. Each was set
+  up by warping in from `shake_map/sm_mkstate.py` with the story byte and flags the decomp script checks (and, where the script
+  waits for it, Mario placed on the trigger, a choice picked, or a fight won by writing the enemies' HP); `clip_note` says
+  what was written. Jr. Troopa's transform (CH8_005E) is an emulator clip: the run's Power Bounce kills him before it.
+- The artifact build carries the clips once: its gzipped standalone copy (Save for OBS mode) has `/*SHK_MEDIA*/` in place of
+  `#shklib-media`, and the Save button puts the page's own block back (`standaloneHtml`), so the saved file is the standalone
+  byte for byte. Artifact 10.4 MB, standalone 9.4 MB (without this the artifact would be 17.7 MB).
+- `test_v300_shkclips.js`: every real entry has its animated WebP, no unused file in `media/`, the rebuilt standalone equals
+  the built one, and in the page each real card's WebP decodes at its size. `test_v299_shklib.js` reads the expected counts
+  from the data now.
