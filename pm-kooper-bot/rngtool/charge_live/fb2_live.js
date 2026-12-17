@@ -1097,6 +1097,9 @@ function fbnbTrack(t, upMs, brk, gapMs) {
   if (CHG.trig && ['locked', 'nolock', 'failed'].includes(CHG.state) && typeof fb2Pic === 'function' && fb2Pic(t) - FB2_NBG_HIDE > FB2_NBG_CMAX && !fbnbPlanDue(t) && (gch || upMs >= FBNB_TURN_UP_MS)) {
     slog('fbnbTurnLate', { at: Math.round(t), upMs: Math.round(upMs), c: +(fb2Pic(t) - FB2_NBG_HIDE).toFixed(1), from: routeStep, to: nxt, state: CHG.state });
     if (window.__fbnbNoResync) return;
+    // v304 (console 12-17 17:16 T4: this hide moved the route to T5 and the same hide, read as a confirm 50 ms on, moved it to T6): the hide
+    // that moved the route is not the next turn's confirm (fb2Confirm's FB2_NBG_SAME_MS guard)
+    FB2.nbgStepT = t;
     FBNB.moveT = t; cancelBeeps(); if (st.plan && st.plan.prof === 'fb2') st.plan = null; setStep(nxt);
     if (typeof chgReset === 'function' && !RT()[nxt].nbgCarry) chgReset('the turn is over (a late hide)');
     if (typeof render === 'function') render(); }
@@ -1141,6 +1144,14 @@ function fbnbHold(ncc) {
   const s = fbnbS(); if (!fbnbOnStep(s)) return null;
   if (s.nbg) { if (typeof chgP === 'function' && chgP().id === 'fb2' && typeof CHG !== 'undefined' && CHG.trig) fbnbSC(CHG.trig.t, ncc); return null; }
   return fbnbSC(typeof CHG !== 'undefined' && CHG.trig ? CHG.trig.t : (FBNB.last != null ? FBNB.last + 500 : 0), ncc);
+}
+/* v304 (console 12-17 17:16: the runner picked phase 1 T1 in the field before the fight; the fight's own start, a break, was then taken for
+ * the phase change (phase 2 T1), and phase 1's T1 Super Charge for phase 2 T2's: the route moved to T2 and that Charge was read as phase 2's): Bowser's
+ * shaking line plays right before phase 1, so seen on this route it puts the count before the fight (phase 0): the next break is the fight's start */
+function fbnbLineSeen() {
+  if (typeof FBNB === 'undefined' || !fbnbRouteOn()) return;
+  const was = { ph: FBNB.ph, turn: FBNB.turn }; Object.assign(FBNB, { ph: 0, turn: 1, t1At: null, p2At: null, tent: false, moved: false, pt: null, sc: null });
+  slog('fbnbLineSeen', { was, why: 'phase 1\'s shaking line: the fight starts next' });
 }
 /* v262: a click: the count takes the clicked turn (a click to the holding step in phase 2: T1 again, a save loaded) */
 function fbnbClick(i) {

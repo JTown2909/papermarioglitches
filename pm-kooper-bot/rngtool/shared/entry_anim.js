@@ -16,10 +16,10 @@
  * The fade: a dark stretch (the region's mean under dark + 3 for 4+ pictures), then a rise of 20+ to a plateau (4 pictures within 2 %);
  * t50 = the interpolated time of the 50 % crossing between the dark level and the plateau. Each class scores the mean NCC of its frames
  * against the pictures nearest to tE + o x rate (within 0.6 frame), the best of shifts -1 / 0 / +1; conf from the lead over the second class
- * (EntryAnim.CONF_K: a lead of 0.03 = 0.9). */
+ * as a share of 1 - the second's score (v304; EntryAnim.CONF_K: a share of 0.58 = 0.9). */
 (function (G) {
   'use strict';
-  const CONF_K = 77, MAXF = 160;
+  const CONF_K = 4, MAXF = 160;     // v304: on the relative lead (was 77 on the lead itself)
   const RANGE = { run: [51, 99], hop: [21, 50], trip: [0, 20] };
   const classOf = v => v > 50 ? 'run' : v > 20 ? 'hop' : 'trip';
   const rollRange = c => RANGE[c] ? RANGE[c].slice() : [0, 99];
@@ -31,6 +31,8 @@
     const va = saa - sa * sa / n, vb = sbb - sb * sb / n; return va > 1e-6 && vb > 1e-6 ? (sab - sa * sb / n) / Math.sqrt(va * vb) : 0;
   }
   const mean = g => { let s = 0; for (let i = 0; i < g.length; i++) s += g[i]; return s / g.length; };
+  // v304: a read's confidence from its class scores: the lead over the second as a share of 1 - the second's score
+  function confOf(score) { const v = Object.values(score).sort((a, b) => b - a); if (!v.length) return 0; const second = v.length > 1 ? v[1] : -1, rel = Math.max(0, v[0] - second) / Math.max(0.02, 1 - second); return +(1 - Math.exp(-CONF_K * rel)).toFixed(3); }
   function make(cfg) {
     const refs = {}; for (const c of Object.keys(cfg.refs || {})) refs[c] = cfg.refs[c].map(x => (typeof x === 'string' ? b64u8(x) : x));
     const F = [];     // { t, g, l }
@@ -71,13 +73,17 @@
             const v = n >= 0.6 * (cfg.o1 - cfg.o0 + 1) ? sum / n : -2; if (v > bc) { bc = v; if (v > best) { best = v; shift = s; } } }
           score[c] = +bc.toFixed(4); }
         const ord = Object.keys(score).sort((a, b) => score[b] - score[a]); if (!ord.length || score[ord[0]] <= -1) return null;
-        const lead = score[ord[0]] - (ord.length > 1 ? score[ord[1]] : -1), conf = +(1 - Math.exp(-CONF_K * Math.max(0, lead))).toFixed(3);
+        // v304 (console 12-17 16:35 / 17:16 phase 1: run 0.75 / hop 0.748 / trip 0.769 read trip at 78 %, then 0.734 / 0.692 / 0.724 at 54 %): conf
+        // is the lead over the second class as a share of what the second still lacks of a perfect fit (1 - second), not the lead alone: a
+        // near-tie between poor fits is no read (the clips: leads 0.047-0.053 over seconds 0.94-0.95 = 0.94-1.0 of the gap, 97-98 %; the
+        // US clip 0.024 of 0.12, 55 %; 16:35 0.019 of 0.25, 27 %; 17:16 0.010 of 0.28, 13 %)
+        const conf = confOf(score);
         const hc = cfg.halfBy && cfg.halfBy[ord[0]] != null ? cfg.halfBy[ord[0]] : cfg.half, tEc = fd.t50 - hc * rate + shift * 0;     // E's time from the class's own crossing
         return (res = { cls: ord[0], conf, score, tE: tEc, t50: fd.t50, shift, roll: rollRange(ord[0]), dark: +fd.dark.toFixed(1), top: +fd.top.toFixed(1) });
       },
     };
     return I;
   }
-  const API = { make, classOf, rollRange, rollOk, ncc, CONF_K, FIGHTS: (G && G.ENTRY_ANIM_FIGHTS) || {} };
+  const API = { make, confOf, classOf, rollRange, rollOk, ncc, CONF_K, FIGHTS: (G && G.ENTRY_ANIM_FIGHTS) || {} };
   if (typeof module !== 'undefined' && module.exports) { try { API.FIGHTS = require('./entry_anim_data.js'); } catch (e) {} module.exports = API; } else G.EntryAnim = API;
 })(typeof window !== 'undefined' ? window : globalThis);
