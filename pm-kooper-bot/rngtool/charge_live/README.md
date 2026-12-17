@@ -9290,3 +9290,82 @@ input model (B held / the ink's) has no state of the read's class (10:08, 14:42:
 Tests: `test_v303_entry_roll.js` (fixture `fixtures/entry_roll_v303.json.gz`: the emulator carries' last 50 frames, the 9 clips' entry
 samples, the T1 shifts, the Blooper emulator runs of High Caps v35); High Caps' side is `test_high_caps_hc35.js`.
 
+
+## v304: three console runs on v303 (12-17 16:35 with the seed watch, 17:15, 17:16 Normal Boots Goombario): the Duplighost carry, the entry read's confidence, a flipping T2 beep, the Normal Boots phase 1 count
+
+Logs fbd98edc (16:35, Ultra Boots, won; clip 16-35-19.mkv, page clock = video + 819.0 s, seed watch 0x800743F0 at 923,680,208,26 read with
+`tools/seed_ocr.py`, calibration frames 12000=4f5f12b7 12002=d993bf34 30000=8cc92352 30002=4cd12add 40000=1a5e33ca 40002=bcb91cb3: 14934 of
+49860 frames on the stream), 308a0900 (17:15, a Duplighost attempt) and 0a41db02 (17:16, Normal Boots Goombario, page clock = video + 169.8 s).
+Every lock of 16:35 is on the watch's stream: Jr. d3ea6dd8 (49 steps before a read at 895.7 s), Hallway a3cc77b3 (exact, 1075.0), phase 1
+ea68d397 (24 steps before 1243.1, the Charge's own frame), phase 2 T1 667e4336, T2 35611cc2, T4 ff6ea3ca, T6 07e56aae.
+
+### The Duplighost carry never reached its T1 Charge (3 of 3 runs)
+
+| run | line read | bar (frames after R) | T1 Charge maps | carry done | why |
+|---|---|---|---|---|---|
+| 16:35 | before the log erase (~803 s) | 1441.8 | 831.5 s | 850.9 s (23.4 s) | the read was from the attempt before; the line at 820 s (video 1.2 s) was never looked at |
+| 17:15 | 106.7 s | 211.9 | 117.7 s | 122.2 s (8.5 s) | the carry: ~1.6 s of work, run as 12 ms slices with 200 ms rests while the Charge is busy |
+| 17:16 | 172.5 s | 222.9 | 183.8 s | 186.9 s (7.0 s) | the same |
+
+1. **A stale read blocked the line.** A Duplighost read waits in `carrying` for its battle's status bar, and `shkFrame` looked at no line in
+   that state. On 16:35 the read came from the attempt before the log erase; the line played again 16 s later and was ignored, and the next
+   bar (1442 frames after the old line) carried the wrong read with H 1257-1266 (1440-frame carries: 23 s). Now a Duplighost read still
+   waiting for its bar keeps watching, and the line again supersedes it (`shakeRearm` was `carrying`); a bar more than SHK_BARMAX (900)
+   frames after the line fails the read ("not this line's battle").
+2. **The carry itself** (`SHKC.dupUnit`, the same states as carryDup's 151200 jobs, checked carry for carry): for one packing, seed, sparkle
+   phase and next coin, the frames before the third hammer hit do not depend on H, and the hammer's 150 frames do not depend on M or the load,
+   so each frame is stepped once for all the jobs that share it: 1.55 s -> 0.57 s (17:15's read, node), 6.9 s -> 0.8 s at 16:35's M 1462.
+3. **The T1 Charge waits for it** (`shkDupWait`, SHK_DUPWAIT 2.5 s, `chgSolve` before the carried window): a carry still running then runs
+   at full speed (the 200 ms rests were for the capture; the Charge's own search waits on it anyway), and `shakeCands` logs `rushMs`.
+   On the page with 17:15's read: 0.6-0.9 s, 1005 states (live: 1005).
+
+### Final Bowser phase 1: Mario's entry (16:35 trip, 17:16 run)
+
+The video shows Mario trip at 16:35 (video 422.5 s, lying on the floor), so the read's class was right and the lock (ea68d397, on the watch)
+came from the kept states. But the read was a near-tie between poor fits: run 0.75, hop 0.748, trip 0.769 (the console clips score their
+own class 0.997-0.9995 and the others 0.93-0.95). v303's conf, 1 - exp(-77 x lead), made a 0.019 lead 78 % and cut 112 states to 20. 17:16:
+0.734 / 0.692 / 0.724, 54 %.
+
+- `EntryAnim.confOf`: the lead over the second class as a share of what the second lacks of a perfect fit, lead / (1 - second), conf = 1 -
+  exp(-4 x that). The clips stay 97-98 % (0.94-1.0 of the gap), the US hop 55 %; 16:35 is 27 %, 17:16 13 %.
+- `SHKC.entryWeigh`: a read under ENT.PRUNE (0.9) weighs the other classes down to KEEP at the least: it orders them, it never cuts by itself
+  (the soft penalty stays; the T1 shift cue as before). 16:35 with Mario 0.3 px from home: the hops go, run and trip both stay.
+
+The bounce after the plan (593, pressed 594.03) capped at 5 hits (6, 5, 4, 3, 2 on the video).
+
+### Final Bowser T2 (16:35): 1365 -> 1475 -> "No edge" -> 1365
+
+A refine 2.7 s before 1365's first beep moved the plan to 1475 (0.90 against 0.81 realistic, over FB14_KEEP_GAIN 0.06); a bolt read 0.8 s
+later put every frame at 0.059 ("No edge", beeps cancelled) and the next plan, 1.8 s before the press, was 1365 again (3 frames, 1364-1366).
+Pressed on 1366.79 (frame 1367, "works: false, +1.79"): Bowser's Fire Breath missed (`fb14Missed`), so the planned window was a frame narrow
+or the read a frame late; T2's lock 35611cc2 is on the watch (22 steps before a read at 1502.5 s), the watch has no reads 1511.4-1516.8 s.
+**Fix:** a frame whose beeps are scheduled and whose realistic chance is still FB14_KEEP_SOLID (0.75) or more gives way only to a gain of
+FB14_KEEP_GAIN_SOLID (0.15) (`fb14Anchor`, `fb14ReplanKeptCurrent` solid); a frame that is now clearly bad (under the cut or under 0.75) moves
+as before. The 0.059 "No edge" from one bolt read is left as it is (not resolved without a model replay). T3 (2.46 late, dEdge 0.04),
+T6 (p 0.638, the best frame of the window) and T7 (718, 0.97) worked as planned.
+
+### Between the fights (16:35)
+
+The `chargeNotSeen` "no burst" / `coinPhaseLost` events between Jr. Troopa and the Hallway are the field: door and room loads, the Ultra
+Shroom block, the partner swap (video 162-220 s). After the Hallway's Power Bounce (step 12, phase 1 armed) they are Mario's three Jump
+turns that finished the Hallway (video 307-321 s) and the level-up: no Charge was due. Harmless.
+
+### 17:16 Normal Boots Goombario
+
+- **Jr. Troopa's box-A Close Calls** (`jrcc_gch`): there is no key-later for them (Goombario's box closes by itself; the plan is held inside
+  the box). T2's plan after the read was a 1-frame window at 0.65 realistic (0.97 on a perfect press), T3's (k 5) a 1-frame window at 0.48
+  (0.998 perfect, blind 0.30; `weakWindow`). The beeps were on those frames; `pNow` 0.25 is the pressed frame's own share (pressed 1.25
+  frames early), not the plan's. Not changed.
+- **Phase 1** (video 476-490 s: Mario's T1 Super Charge, Goombario, Bowser's Fire Breath): this route reads no phase 1 Charge by design
+  (`shakeNoConsumer`; the 180 s `shakeFallback` follows from it). The runner had picked phase 1 T1 in the field before the fight
+  (`fbnbPick` 1.1); the fight's own start (a break) was then taken for the phase change (phase 2 T1) and phase 1's T1 Super Charge for phase 2
+  T2's (`fbnbPhase2`, step 15). **Fix:** Bowser's shaking line (it plays right before phase 1) puts the count before the fight
+  (`fbnbLineSeen`): the break is the fight's start and the Charge stays phase 1's.
+- **Steps 17 -> 18 -> 19 in 9 ms (812.98 s):** a late hide moved the route to T5 (`fbnbTurnLate`) and the same hide, read as a confirm,
+  moved it to T6. The late hide now marks the step move (`FB2.nbgStepT`), so fb2Confirm's FB2_NBG_SAME_MS guard drops its own confirm. The
+  other step changes (16 -> 14, 15 -> 14, 20 -> 18, 18 -> 19, 19 -> 20) were the runner's clicks (`userStep`).
+- **Phase 2 T2 box A:** planned 223 at 0.45 (`longShot`, a 0-frame window, blind 0.35), pressed 221.06: no frame worked for most states.
+
+Tests: `test_v304_dup_carry.js` (1: the tree against carryDup on 17:15's, 12-14's and 16:35's reads; 2: the confidence on the clips and the
+live near-ties, entryWeigh; 3: the page - a waiting read superseded, the 1442-frame bar, the Charge waiting for the carry, the T2 keep,
+the Normal Boots count and the late hide).

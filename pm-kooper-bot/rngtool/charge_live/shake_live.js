@@ -13,7 +13,7 @@
  * nothing came of the read: the Charge read as before). The read never replaces the Charge read: a carried window that does not lock
  * leaves the full search exactly as before (README v275 "Never worse").
  * Off: Settings "Read the shaking line" (s-shk) or window.__shakeOff = true. */
-var SHK_BAR = { fb1: 20, jr: 20, dup: 20 }, SHK_BARMIN = { fb1: 150, jr: 250, dup: 200 }, SHK_DUPM = 3;     // the battle's status bar shows this many frames before the first menu (Final Bowser phase 1 render: bar 213, menu 233; Jr. / Duplighosts assumed the same: logged, shakeBar)
+var SHK_BAR = { fb1: 20, jr: 20, dup: 20 }, SHK_BARMIN = { fb1: 150, jr: 250, dup: 200 }, SHK_DUPM = 3, SHK_BARMAX = { fb1: 1e9, jr: 1e9, dup: 900 }, SHK_DUPWAIT = 2500;     // the battle's status bar shows this many frames before the first menu (Final Bowser phase 1 render: bar 213, menu 233; Jr. / Duplighosts assumed the same: logged, shakeBar)
 // rate: the menu -> T1 Charge steps a frame (v277: console 12-13 09:21, phase 1: 38 steps over the ~53 frames from the model's menu frame to the
 // rays, 0.7 a frame: the lower bound went from 1.4 / 0.9 to 0.5)
 var SHK_F = {
@@ -31,7 +31,7 @@ function shkReset(fight, why) {
   if (SHKL.job) { try { SHKL.job.stop(); } catch (e) {} }
   // v283: fight null = watching every line (the route only sets the order the lines are tried in); a fight = a read of that line
   Object.assign(SHKL, { st: 'watch', fight: fight || null, msg: fight ? SHK_F[fight].name + ': watching for the shaking line ' + SHK_F[fight].text + ' (hold B through the text).' : 'watching for the shaking lines (hold B through the text).', why: why || null,
-    last: null, lastC: {}, pre: [], fr: [], pf: [], ink: {}, t0: null, down: 0, sol: null, cands: null, tR: null, rate: null, bar: null, barUp: [], barOn: null, shines: [], job: null, win: null, used: null, done: false, seenT: null, readT: null, judged: false, coinOk: null, inkDone: false, ev: null, dupR: null, dupJob: false, Mmodel: null, chain: null, carriedT: null, rej: {}, ea: null, ent: null, entA3: null, entW: null });
+    last: null, lastC: {}, pre: [], fr: [], pf: [], ink: {}, t0: null, down: 0, sol: null, cands: null, tR: null, rate: null, bar: null, barUp: [], barOn: null, shines: [], job: null, win: null, used: null, done: false, seenT: null, readT: null, judged: false, coinOk: null, inkDone: false, ev: null, dupR: null, dupJob: false, dupRun: null, dupRush: false, dupRushMs: null, dupWait: null, Mmodel: null, chain: null, carriedT: null, rej: {}, ea: null, ent: null, entA3: null, entW: null });
   if (typeof shkRouteShow === 'function') shkRouteShow();
 }
 shkReset(null);
@@ -106,7 +106,9 @@ function shkFrame(t, present) {
   if (SHKL.fight && SHKL.cands && !SHKL.used && performance.now() - (SHKL.carriedT || 0) > SHK_STALE && SHKL.st === 'carried') { slog('shakeFallback', { fight: SHKL.fight, why: 'no Charge for this fight within ' + SHK_STALE / 1000 + ' s of the carry' }); shkMark(SHKL.fight, 'bad', 'not used (no Charge came)'); shkReset(null, 'stale'); }
   if (shkBusy()) return;
   if (SHKL.st === 'reading') return shkReadStep(t);
-  if (['search', 'carrying'].includes(SHKL.st)) return;
+  // v304 (console 12-17 16:35: a Duplighost read from the attempt before waited for its battle's bar; the line played again 16 s later and was never
+  // looked at): a Duplighost read still waiting for its bar keeps watching, and the line again supersedes it
+  if (SHKL.st === 'search' || (SHKL.st === 'carrying' && !(SHKL.fight === 'dup' && !SHKL.dupJob && SHKL.bar == null))) return;
   // watching (also while a read waits for its Charge or after one failed: a new line start supersedes it)
   if (SHKL.fight === 'fb1' || shkArmed() === 'fb1') { const k = shkInk(); if (k) { SHKL.pre.push([t, k]); if (SHKL.pre.length > 6) SHKL.pre.shift(); } }
   const arm = shkArmed();
@@ -131,6 +133,7 @@ function shkFrame(t, present) {
 function shkStart(id, t, r) {
   const prev = SHKL.fight && SHKL.st !== 'watch' && SHKL.st !== 'failed' ? { fight: SHKL.fight, st: SHKL.st, used: !!SHKL.used } : null;
   if (prev && SHKL.cands && !SHKL.used) slog('shakeSuperseded', Object.assign({ by: id }, prev));
+  if (prev && prev.st === 'carrying') slog('shakeRearm', { fight: id, was: prev.st, wasFight: prev.fight, why: 'the line again while the last read waited for its battle (an earlier attempt)' });
   if (prev && ['confirmed', 'fallback'].includes(prev.st)) slog('shakeRearm', { fight: id, was: prev.st, wasFight: prev.fight, why: 'the line again (a new attempt of the fight)' });
   const pre = SHKL.pre; shkReset(id, 'seen'); SHKL.pre = pre;
   const L = shkLine(SHK_F[id].line);
@@ -138,6 +141,7 @@ function shkStart(id, t, r) {
   if (id === 'fb1') { for (const [tp, k] of SHKL.pre) SHKL.ink[Math.round((tp - t) / SHKL.rate)] = k; } SHKL.pre = [];
   const arm = shkArmed(); SHKL.routeAt = { step: routeStep, armed: arm, fight: typeof fightName === 'function' ? fightName(RT()[routeStep]) : null };
   slog('shakeSeen', { fight: id, score: +r.det.score.toFixed(3), glyphs: r.np, of: L.n, off: [r.det.ox, r.det.oy], run: r.gate.run, med: r.gate.med, route: SHKL.routeAt, armed: arm === id });
+  if (id === 'fb1' && typeof fbnbLineSeen === 'function') fbnbLineSeen();     // v304: the Normal Boots count: the fight starts next
   shkSay(SHK_F[id].name + ': shaking line seen, reading…'); shkMark(id, 'read', 'reading…');
   shkAdd(t, r);
 }
@@ -276,20 +280,41 @@ function shkDupCarry() {
   const R = SHKL.dupR, ch = SHKL.chain, F0 = ch[0].f - R; if (F0 < 0 || F0 > 6) return shkFail('the line was up too long for the B-held model (A presses?)', { F0 });
   // v286 (console 12-13 11:30: the bar 211 frames after R, the third hammer hit ~29 frames after the line, under the renders' Hmin 40: every
   // job skipped, 0 states): H from the end of the line's own frames (SHKC.hLoDup)
-  const Mb = Math.round((SHKL.bar - SHKL.tR) / SHKL.rate) + SHK_BAR.dup, jobs = [], hLo = SHKC.hLoDup ? SHKC.hLoDup(SHK_DATA.specs.dup) : SHK_DATA.specs.dup.Hmin;
-  for (const sol of SHKL.sol) for (const k of ['dup', 'dup_v']) { const sp = SHK_DATA.specs[k];
-    for (let M = Mb - SHK_DUPM; M <= Mb + SHK_DUPM; M++) for (const d in sp.loads) { const H = M - sp.GH - +d; if (H < hLo) continue; for (let lv = 0; lv < sp.loads[d].length; lv++) for (let TP = 1; TP <= 50; TP++) jobs.push([sol, k, M, H, lv, TP]); } }
-  const out = [], t1 = performance.now(); let i = 0; SHKL.dupJob = true; SHKL.Mmodel = [Mb - SHK_DUPM, Mb + SHK_DUPM];
-  const slice = () => {
-    if (SHKL.st !== 'carrying') return; const te = performance.now() + 12;
-    while (i < jobs.length && performance.now() < te) { const [sol, k, M, H, lv, TP] = jobs[i++], sp = SHK_DATA.specs[k];
-      for (let nc = F0; nc < F0 + 48; nc++) { const r = SHKC.carryDup(sp, sol.s[0], nc, H, M, TP, F0, 0, lv); if (r) out.push({ s: r[0], nc: r[1], st: r[2], M, R, base: sol.s[0] >>> 0, spec: k, H, TP }); } }
-    if (i < jobs.length) { setTimeout(slice, shkBusy() ? 200 : 0); return; }
-    SHKL.dupJob = false;
-    if (!out.length) return shkFail('the carry fits no state (bar ' + Mb + ' frames after R)', { R, Mbar: Mb, jobs: jobs.length, hLo, F0 });     // (v286: never an empty carry: logged as a fallback)
-    shkCandsDone(shkDedupe(out), { R, Mbar: Mb, F0, H: [out.reduce((a, c) => Math.min(a, c.H), 1e9), out.reduce((a, c) => Math.max(a, c.H), -1)], jobs: jobs.length, ms: Math.round(performance.now() - t1) });
+  const Mb = Math.round((SHKL.bar - SHKL.tR) / SHKL.rate) + SHK_BAR.dup, hLo = SHKC.hLoDup ? SHKC.hLoDup(SHK_DATA.specs.dup) : SHK_DATA.specs.dup.Hmin;
+  // v304 (console 12-17 16:35: the read was from the attempt before, 24 s earlier; the bar 1442 frames after its R gave a 23 s carry of the wrong
+  // line): a bar more than SHK_BARMAX frames after the line is not this line's battle
+  if (Mb - SHK_BAR.dup > SHK_BARMAX.dup) return shkFail('the battle\'s bar came ' + (Mb - SHK_BAR.dup) + ' frames after the line: not this line\'s battle (an earlier attempt\'s read)', { R, Mbar: Mb });
+  // v304 (console 12-17, 3 of 3 runs: the carry still running at the T1 Charge): SHKC.dupUnit steps each frame once for all the (M, load) jobs
+  // that share it (2.5x carryDup's jobs, the same states); the units are (seed, packing, sparkle phase, next coin)
+  const units = [];
+  for (const sol of SHKL.sol) for (const k of ['dup', 'dup_v']) { const sp = SHK_DATA.specs[k], MD = []; for (let M = Mb - SHK_DUPM; M <= Mb + SHK_DUPM; M++) for (const d in sp.loads) MD.push([M, +d]);
+    for (let TP = 1; TP <= 50; TP++) for (let nc = F0; nc < F0 + 48; nc++) units.push([sol, k, TP, nc, MD]); }
+  const out = [], t1 = performance.now(); let i = 0, nJobs = 0; SHKL.dupJob = true; SHKL.Mmodel = [Mb - SHK_DUPM, Mb + SHK_DUPM];
+  const done = () => {
+    SHKL.dupJob = false; SHKL.dupRun = null;
+    if (!out.length) shkFail('the carry fits no state (bar ' + Mb + ' frames after R)', { R, Mbar: Mb, jobs: nJobs, hLo, F0 });     // (v286: never an empty carry: logged as a fallback)
+    else shkCandsDone(shkDedupe(out), { R, Mbar: Mb, F0, H: [out.reduce((a, c) => Math.min(a, c.H), 1e9), out.reduce((a, c) => Math.max(a, c.H), -1)], jobs: nJobs, units: units.length, ms: Math.round(performance.now() - t1), rushMs: SHKL.dupRushMs || undefined });
+    const w = SHKL.dupWait; SHKL.dupWait = null; if (w) w.forEach(f => f());
   };
+  const work = ms => { const te = performance.now() + ms;
+    while (i < units.length && performance.now() < te) { const [sol, k, TP, nc, MD] = units[i++], sp = SHK_DATA.specs[k];
+      for (const r of SHKC.dupUnit(sp, sol.s[0], nc, TP, F0, MD, hLo)) { nJobs++; out.push({ s: r.s, nc: r.nc, st: r.st, M: r.M, R, base: sol.s[0] >>> 0, spec: k, H: r.H, TP }); } }
+    return i >= units.length; };
+  const slice = () => {
+    if (SHKL.st !== 'carrying' || SHKL.dupRun !== run) return;
+    if (work(SHKL.dupRush ? 40 : 12)) return done();
+    setTimeout(slice, SHKL.dupRush ? 0 : shkBusy() ? 200 : 0);
+  };
+  const run = { work, done, left: () => units.length - i, n: units.length }; SHKL.dupRun = run;
   slice();
+}
+/* v304: the T1 Charge waits for a Duplighost carry still running (up to ms): the carry then runs at full speed (no 200 ms yields while the
+ * Charge is busy; the Charge's own search waits on it anyway). Resolves true when the states are in. */
+function shkDupWait(ms) {
+  if (!(SHKL.fight === 'dup' && SHKL.st === 'carrying' && SHKL.dupRun)) return Promise.resolve(false);
+  const t0 = performance.now(); SHKL.dupRush = true;
+  return new Promise(res => { let fin = false; const end = v => { if (fin) return; fin = true; SHKL.dupRush = false; SHKL.dupRushMs = Math.round(performance.now() - t0); res(v); };
+    (SHKL.dupWait = SHKL.dupWait || []).push(() => end(true)); setTimeout(() => end(false), ms); });
 }
 
 /* ---------- v303: Mario's battle entry (phase 1) ----------

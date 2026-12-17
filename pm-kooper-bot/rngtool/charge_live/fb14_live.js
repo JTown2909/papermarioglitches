@@ -1624,7 +1624,7 @@ function fb14FreshQuiet() {
   const SP = st.plan; if (!SP || SP.prof !== 'fb14' || SP.stopped || !SP.tPress || SP.fb14 !== (fb14Step() || {}).fb14) return null;
   const dt = SP.tPress - performance.now(); return dt > -300 && dt < FB14_FRESH_QUIET_MS && (FB14.doubt || 0) < FB14_FRESH_QUIET_DOUBT ? dt : null;
 }
-const FB14_KEEP_SLACK = 0.02, FB14_KEEP_GAIN = 0.06, FB14_CARRY_FRESH = true, FB14_ANCHOR_RTOL = 0.03, FB14_NARROW_GAIN = 0.1, FB14_FREEZE_MS = 1200;
+const FB14_KEEP_SLACK = 0.02, FB14_KEEP_GAIN = 0.06, FB14_KEEP_SOLID = 0.75, FB14_KEEP_GAIN_SOLID = 0.15, FB14_CARRY_FRESH = true, FB14_ANCHOR_RTOL = 0.03, FB14_NARROW_GAIN = 0.1, FB14_FREEZE_MS = 1200;
 function fb14Anchor(C, from, W, turn, PD, nKept) {
   FB14.anchor = FB14.anchor || {}; const A = FB14.anchor[turn];
   if (C.none || C.target == null) return C;
@@ -1660,7 +1660,11 @@ function fb14Anchor(C, from, W, turn, PD, nKept) {
   // runner hearing the countdown restart each time): a beeping frame whose perfect-press share fell under the cut still stays while
   // its realistic chance is within FB14_KEEP_SLACK of the pick's
   const Kin = K != null && K >= from && K <= from + W && (C.b == null || K + Dk <= C.b);
-  if (pick != null && K != null && pick !== K && Kin && (okA(K) ? real(pick) < real(K) + FB14_KEEP_GAIN : real(K) >= real(pick) - FB14_KEEP_SLACK)) { slog('fb14ReplanKeptCurrent', { turn, kept: K, realK: +real(K).toFixed(3), pick, realP: +real(pick).toFixed(3), cut: okA(K) ? undefined : true }); pick = K; }
+  // v304 (console 12-17 16:35 T2: the beeping 1365 at 0.81 left for 1475 at 0.90 2.7 s before its first beep, then back to 1365 2 s later: the
+  // runner's countdown jumped 1365 -> 1475 -> 1365): a beeping frame that still holds FB14_KEEP_SOLID gives way only to a gain of
+  // FB14_KEEP_GAIN_SOLID; a frame that is now clearly bad (under the cut, or under FB14_KEEP_SOLID) moves as before
+  const gainK = Pk && !Pk.stopped && okA(K) && real(K) >= FB14_KEEP_SOLID ? FB14_KEEP_GAIN_SOLID : FB14_KEEP_GAIN;
+  if (pick != null && K != null && pick !== K && Kin && (okA(K) ? real(pick) < real(K) + gainK : real(K) >= real(pick) - FB14_KEEP_SLACK)) { slog('fb14ReplanKeptCurrent', { turn, kept: K, realK: +real(K).toFixed(3), pick, realP: +real(pick).toFixed(3), cut: okA(K) ? undefined : true, solid: gainK !== FB14_KEEP_GAIN || undefined }); pick = K; }
   if (pick === C.target) { if (C.target !== A) slog('fb14ReplanMoved', { turn, anchor: A, target: C.target, pp: +C.pp.toFixed(3), real: +real(pick).toFixed(3) }); return C; }
   const okR = c => honest(c) >= thr - 1e-12; let s0 = pick, e0 = pick; while (s0 - 1 >= from && okR(s0 - 1)) s0--; while (e0 + 1 <= from + W && okR(e0 + 1)) e0++;
   slog('fb14ReplanNear', { turn, anchor: A, best: C.target, bestPP: +C.pp.toFixed(3), bestReal: +real(C.target).toFixed(3), target: pick, pp: +honest(pick).toFixed(3), real: +real(pick).toFixed(3), win: e0 - s0 + 1 });

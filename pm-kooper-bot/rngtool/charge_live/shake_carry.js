@@ -210,21 +210,61 @@
    * ea: the entry read off the battle's fade (shared/entry_anim.js: { cls, conf }) or null; dx / ncc: Mario's shift at the T1 Charge
    * (CHG.info.mario, capture px, and its NCC): the hop leaves him ~17 px right of home until his first move (5.56 world units, emulator),
    * a run or a trip at 0. Soft: a state whose roll's class the read says against is weighed x max(FLOOR, 1 - conf), one the shift says
-   * against x (1 - DXC); kept: weight >= KEEP x the heaviest, so the set is never emptied and two cues that disagree keep both classes.
+   * against x (1 - DXC) (v304: a read under PRUNE (0.9) at most down to KEEP: it orders, it never cuts on its own); kept: weight >= KEEP x the heaviest, so the set is never emptied and two cues that disagree keep both classes.
    * Neither cue (or no state with a roll): every state kept, on = false. -> { on, hop, keep, drop, w, by, keptBy, rolls } */
-  const ENT = { FLOOR: 0.02, KEEP: 0.25, DXC: 0.9, HOP: [10, 24], RUN: 5, NCC: 0.6 };
+  const ENT = { FLOOR: 0.02, KEEP: 0.25, PRUNE: 0.9, DXC: 0.9, HOP: [10, 24], RUN: 5, NCC: 0.6 };
   const entryCls = v => (v > 50 ? 'run' : v > 20 ? 'hop' : 'trip');
   function entryHop(dx, ncc) { if (dx == null || !(ncc >= ENT.NCC)) return null; return dx >= ENT.HOP[0] && dx <= ENT.HOP[1] ? true : Math.abs(dx) <= ENT.RUN ? false : null; }
   function entryWeigh(S, ea, dx, ncc) {
     const hop = entryHop(dx, ncc), on = (!!ea || hop != null) && S.some(c => c.roll != null && c.roll >= 0);
     const W = S.map(c => { if (!on || c.roll == null || c.roll < 0) return 1; const k = entryCls(c.roll); let w = 1;
-      if (ea && ea.cls !== k) w *= Math.max(ENT.FLOOR, 1 - ea.conf);
+      if (ea && ea.cls !== k) w *= Math.max(ea.conf >= ENT.PRUNE ? ENT.FLOOR : ENT.KEEP, 1 - ea.conf);     // (v304: a read under ENT.PRUNE weighs, never cuts)
       if ((hop === true && k !== 'hop') || (hop === false && k === 'hop')) w *= 1 - ENT.DXC;
       return w; });
     const has = c => c.roll != null && c.roll >= 0, mx = Math.max(0, ...W.filter((w, i) => has(S[i]))), keep = [], drop = [], by = {}, keptBy = {}, rolls = {};
     S.forEach((c, i) => { const k = has(c) ? entryCls(c.roll) : '-', kept = !has(c) || W[i] >= ENT.KEEP * mx;     /* (a state without a roll: kept, and out of the heaviest) */ (kept ? keep : drop).push(c); by[k] = (by[k] || 0) + 1; if (kept) { keptBy[k] = (keptBy[k] || 0) + 1; rolls[c.roll] = (rolls[c.roll] || 0) + 1; } });
     return { on, hop, keep, drop, w: W, by, keptBy, rolls };
   }
-  const API = { rint, sim, events, toInputs, refine, printingFb1, carryFb1, phasesFb1, carryNc, carryDup, hLoDup, menuCoins, framesNc, enabled, hexb, ENT, entryCls, entryHop, entryWeigh };
+  /* v304 (console 12-17: the Duplighost carry still running at the T1 Charge on 3 of 3 runs, 8.5 s from the bar on 17:15): carryDup's jobs
+   * as a tree, exactly the same results. For one packing, seed, sparkle phase TP and next coin nc0, the frames before the third hammer hit H
+   * do not depend on H (the line's frames, then idle; the torch counter runs from OV0 whatever H), and the hammer's frames H .. Gm do not
+   * depend on M / the load: each frame is stepped once for all the jobs that share it.
+   * dupUnit(spec, s, nc0, TP, F0, MD, hLo) -> [{ s, nc, st, M, H, lv }] for every (M, d = M - Gm) in MD ([[M, d], ...]) with H >= hLo and every
+   * load variant: carryDup(spec, s, nc0, H, M, TP, F0, 0, lv) for each */
+  function dupUnit(spec, s0, nc0, TP, F0, MD, hLo) {
+    const MUL_ = MUL; let s = s0 >>> 0, nc = nc0, T = 0, c = 0, st = 0;
+    const a1 = x => { st++; return (Math.imul(x, MUL_) + 1) >>> 0; };
+    const d1 = Math.floor(MSK / 1001), r1 = x => { for (;;) { x = a1(x); if (Math.floor(x / d1) <= 1000) return x; } };     // rint(x, 1): ri(x, 1000)
+    const d100 = Math.floor(MSK / 1010), r100 = x => { for (;;) { x = a1(x); const v = Math.floor(x / d100); if (v <= 1009) return [x, Math.floor(v / 10)]; } };
+    const step = (f, q, k, en) => {     // one frame of carryDup's loop on the running state (s, nc, T, c, st)
+      let torch = false; if (en) { c++; torch = c >= TP && (c - TP) % 50 === 0; }
+      for (let i = 0; i < q - k; i++) s = a1(s);
+      for (let j = 0; j < k; j++) {
+        if (T + j === nc) { const r = r100(s); s = r[0]; nc = T + j + (r[1] >= 70 ? 48 : 24); }
+        if (torch && j === 0) for (let i = 0; i < TORCH; i++) s = a1(s);
+        if (j < q) s = r1(s);
+      }
+      if (k === 0 && T === nc) { const r = r100(s); s = r[0]; nc = T + (r[1] >= 70 ? 48 : 24); }
+      T += k;
+    };
+    const pre = f => (f < spec.r_q.length ? [spec.r_q[f], spec.r_k[f]] : [1, 1]);
+    const byH = new Map(); for (const [M, d] of MD) { const ld = spec.loads[String(d)]; if (!ld) continue; const H = M - spec.GH - d; if (H < hLo || H <= F0) continue; if (!byH.has(H)) byH.set(H, []); byH.get(H).push([M, d]); }
+    const Hs = [...byH.keys()].sort((a, b) => a - b), out = [];
+    for (let f = 0; f < F0; f++) T += pre(f)[1];
+    let f = F0;
+    for (const H of Hs) {
+      for (; f < H; f++) { const [q, k] = pre(f); step(f, q, k, OV0 <= f); }     // (f < H: enabled iff f >= OV0)
+      const sv = [s, nc, T, c, st], Gm = H + spec.GH;
+      for (let g = H; g < Gm; g++) step(g, spec.h_q[g - H], spec.h_k[g - H], enabled(g, H, Gm));
+      const sg = [s, nc, T, c, st];
+      for (const [M, d] of byH.get(H)) { const ld = spec.loads[String(d)];
+        for (let lv = 0; lv < ld.length; lv++) { const [lq, lk] = ld[lv]; [s, nc, T, c, st] = sg;
+          for (let g = Gm; g < M; g++) step(g, lq[g - Gm], lk[g - Gm], enabled(g, H, Gm));
+          out.push({ s, nc: nc - T, st, M, H, lv }); } }
+      [s, nc, T, c, st] = sv;
+    }
+    return out;
+  }
+  const API = { dupUnit, rint, sim, events, toInputs, refine, printingFb1, carryFb1, phasesFb1, carryNc, carryDup, hLoDup, menuCoins, framesNc, enabled, hexb, ENT, entryCls, entryHop, entryWeigh };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.SHKC = API;
 })(typeof window !== 'undefined' ? window : globalThis);
