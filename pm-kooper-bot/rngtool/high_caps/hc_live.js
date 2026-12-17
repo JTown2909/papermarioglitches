@@ -265,7 +265,16 @@
   };
   // 12-08 console (Lakilester, 15:30): opening the partner's menu hid the coin for 2.7 s and reset the flower read mid-stretch; the
   // flowers keep spawning through menus (no draws but theirs, the coin's and the step), so only a long hide (an action) restarts it
-  G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) }); if (ms == null || ms > LAKI_ACTION_MS) resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
+  /* v36 (12-17 Lakilester, the five videos 16:54-17:00): the coin's hide around Mario's Power Bounce is 26 frames a hit less 25 frames
+   * (Normal Boots): 4367 / 4400 / 7850 / 8717 / 7000 ms for the 6 / 6 / 10 / 11 / 9 hits counted on the videos (every one within 0.03 of a
+   * hit), so the coin back says the bounce's count, which checks the press read (hc_count.js hcOnBounce): 2 of those 5 reads (the 10 and
+   * the 11) said 5 and 7 */
+  const LAKI_HIDE0 = -25, LAKI_HIDE_RES = 0.2;
+  const lakiHideCount = (ms, rate, per) => { const x = (ms / (rate || 33.43) - LAKI_HIDE0) / (per || 26), c = Math.round(x); return c >= 2 && Math.abs(x - c) <= LAKI_HIDE_RES ? { c, res: +(x - c).toFixed(2) } : null; };
+  G.__hcLakiHideCount = lakiHideCount;
+  G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; G.__hcCoinBackAt = performance.now(); slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) });
+    if (ms != null && boss() === 'laki' && (typeof G.hcBoots !== 'function' || G.hcBoots() === 'normal') && typeof G.hcOnBounce === 'function') { try { const lb = lakiHideCount(ms, (G.HCX.laki || {}).rate);
+      if (lb) { slog('hcLakiBounce', { ms: Math.round(ms), c: lb.c, res: lb.res }); G.hcOnBounce(lb.c, { ms, src: 'lakiHide' }); } } catch (e) {} } if (ms == null || ms > LAKI_ACTION_MS) resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
   G.hcxStatus = function () {
     const id = boss(), h = HC(), L = G.HCX[id], pc = x => Math.round(100 * x) + '%';
     const mode = h && h.hcMode ? h.hcMode() : 'route', nd = mode === 'route' && h && h.hcTarget() !== 'auto' && typeof G.hcRouteNeed === 'function' ? G.hcRouteNeed(id) : null;

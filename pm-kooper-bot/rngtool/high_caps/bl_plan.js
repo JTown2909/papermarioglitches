@@ -109,6 +109,7 @@
     // Goombario already went first this turn: Blooper's turn, then Mario's next menu
     if (BP.hp <= 0) BP.stage = 'done'; else if (pu) { BP.stage = 'mario'; BP.turn++; BP.pu = false; } else BP.stage = 'partner';
     slog('blPlanBounce', Object.assign({ turn: BP.turn, c, src, hp0, hp: BP.hp, pbLeft: BP.pb, partner: a ? a.partner : null, expS: a ? +(a.f / 30).toFixed(1) : 0 }, extra || {}));
+    if (src === 'hide' && typeof G.hcOnBounce === 'function') { try { G.hcOnBounce(c, extra); } catch (e) {} }     // v36: the count checks the press read (hc_count.js)
     setHpField(); show();
   }
   function partnerDid(dmg, src) {
@@ -130,7 +131,7 @@
     slog('blPlanHide', { ms: Math.round(ms), kind: k, stage: BP.stage, turn: BP.turn });
     if (k === 'start' || k === 'long') return;
     if (k === 'pb') {
-      const hc = hideCount(ms, rate, perNow()), rd = G.HCCNT && G.HCCNT.read, pr = rd && rd.r && rd.pr && rd.pr.boss !== 'laki' && rd.pr.t != null && performance.now() - rd.pr.t < ms + 3000 ? rd.r.got : null;
+      const hc = hideCount(ms, rate, perNow()), rd = G.HCCNT && G.HCCNT.read, pr = rd && rd.r && rd.pr && rd.pr.boss !== 'laki' && rd.r.sure !== false && rd.pr.at != null && performance.now() - rd.pr.at < ms + 3000 ? rd.r.got : null;     // v36: the press's time is pr.at (pr.t never existed, so this never applied), and only a read sure of its count
       // the hide is measured to ~0.1 hit (12-09: 10 and 13 hits within 0.05); a press read (a planned press on a lock) when the hide sits between two counts
       const c = Math.abs(hc.res) > 0.3 && pr != null ? pr : hc.c;
       if (BP.stage !== 'mario') { BP.stage = 'mario'; BP.turn++; BP.pu = false; }     // (a partner turn not seen: a new Mario turn all the same)

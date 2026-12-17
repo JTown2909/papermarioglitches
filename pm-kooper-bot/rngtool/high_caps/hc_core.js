@@ -97,6 +97,9 @@ function hcShow() {
 const HC_AURA = { msg: '', t: 0 };
 function hcOnReadKept(cap) {
   try {
+    // v36 (12-17 17:07: a fresh lock under a 2-min-old "aura is up" note, the countdown said NO PLAN): a Super Charge that locks with the
+    // fb2 profile (no aura) clears the note
+    if (HC_PAGE && cap && cap.prof === 'fb2' && cap.result && cap.result.outcome === 'lock' && HC_AURA.msg) { HC_AURA.msg = ''; HC_AURA.t = 0; slog('hcAuraClear', { why: 'lock' }); hcShow(); return; }
     if (!HC_PAGE || (hcBoss() !== 'fb2' && !(window.__hcSc && window.__hcSc.on())) || !cap || cap.prof !== 'fb2' || !cap.result || cap.result.outcome !== 'nolock') return;
     HC_AURA.msg = 'The Super Charge did not lock; checking for Bowser\'s Star Rod aura...'; hcShow();
     setTimeout(async () => {

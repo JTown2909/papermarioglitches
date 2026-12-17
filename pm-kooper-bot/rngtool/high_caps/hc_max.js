@@ -79,6 +79,7 @@
   G.HCMAXCORE = API;
 
   /* ---------- the page ---------- */
+  const MX_AFTER_PRESS_MS = 60000;     // v36: no new series this long after a press unless the coin is back (the action over)
   const MX = G.HCMAX = { on: false, key: null, rows: [], sc: [], st: [], w: [], base: 0, H: 0, filled: 0, capS: null, capP: null, pS: null, pP: null, cand: [], target: null, skipFrom: null, beeped: null, msg: '', t: 0 };
   const $ = id => document.getElementById(id), P = () => G.__hcPage, HC = () => G.__hc;
   const slog = (e, d) => { const p = P(); if (p) p.slog(e, d); };
@@ -223,6 +224,9 @@
      * bouncing): with the status bar hidden (the bounce or another action under way) no new series starts; the coin's return after the
      * action starts the read over anyway */
     { const V = G.__tot && G.__tot.V; if (V && V.hudGone && !V.hudUp && now - V.hudGone > 0) { if (!MX.hidLog || MX.hidLog !== V.hudGone) { MX.hidLog = V.hudGone; slog('hcMaxHidden', { d: T.d, K: T.K, hidMs: Math.round(now - V.hudGone) }); } return; } }
+    /* v36 (12-17 16:57 Lakilester: 1.3 s after the press's bar hide Max beeped a new series for d981 K11 while Mario was still bouncing - over
+     * the flowers the bar reads as up again): after a press (a bar hide read after a beep) no new series starts until the coin is back */
+    { const LP = G.__hcLastPress; if (LP && LP.at != null && now - LP.at < MX_AFTER_PRESS_MS && !(G.__hcCoinBackAt > LP.at)) { if (MX.pressLog !== LP.at) { MX.pressLog = LP.at; slog('hcMaxAfterPress', { d: T.d, K: T.K, sincePressMs: Math.round(now - LP.at) }); } return; } }
     /* v17: 'beepsCancelled n 3' before each new series was only the last series' three beeps, already played (shared/beeps.js keeps
      * them in its list): cancel only a series still to come */
     if (tP - now < 4500) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50) p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), inMs: Math.round(tP - now), dmg0: b.ctx.dmg0, hp: b.ctx.hp === Infinity ? 0 : b.ctx.hp, kill: MX.kill ? MX.kill.kill : null, fallback: T.fallback ? G.hcCapPick : null, short: T.short || null }); } }

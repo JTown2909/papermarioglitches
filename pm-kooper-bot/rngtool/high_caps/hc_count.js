@@ -51,7 +51,27 @@
     for (let e = lo; e <= hi; e++) { if (counts[e + R] >= K) yes++; else no++; }
     return { unc: yes > 0 && no > 0, lo, hi };
   }
-  const API = { countState, heardState, audioLagFrom, pressOff, pressRead, pressGapUnc };
+  /* v36 (12-17 16:53 console, the seed watch on the video: the read said "frame 88 (-0.42): got 22", the bounce did 10): the bar hide puts
+   * the press within about a frame (that run: frame 87 or 89, read -0.42; 16:54: frame 246 exactly, read +0.42), so a count is only told
+   * when every frame within PRESS_U of the read gives the same verdict on K; else the read is unsure and says the frames it can't split.
+   * counts[e + R] for e = -R..R -> { lo, hi, vals, sure } */
+  const PRESS_U = 1, PRESS_U_BOSS = { laki: 3 };     // v36: Lakilester's bar hide over the flowers: the videos put two reads of +1.0 and +3.5 on the planned frames
+  function pressBand(counts, R, K, off, u) {
+    u = Math.max(PRESS_U, u || 0); const lo = Math.max(-R, Math.round(off - u)), hi = Math.min(R, Math.round(off + u)), vals = [];
+    for (let e = lo; e <= hi; e++) vals.push(counts[e + R]);
+    const yes = vals.filter(v => v >= K).length; return { lo, hi, vals, sure: yes === 0 || yes === vals.length };
+  }
+  /* v36: the bounce's own count c (Blooper: the hide, bl_plan.js) against the lock's counts around the plan: the frames that give c, the
+   * nearest to the read (e when only one is within the read's own error PRESS_U of the nearest, else null: 16:53's -0.42 with 10 on 87 and
+   * 89 is such a tie), whether the read's frame gives c, none = no frame within R gives c (the lock or the first hit was wrong, not the press) */
+  function pressTruth(counts, R, c, off) {
+    const frames = []; for (let e = -R; e <= R; e++) if (counts[e + R] === c) frames.push(e);
+    const eRead = Math.max(-R, Math.min(R, Math.round(off)));
+    if (!frames.length) return { frames, near: [], e: null, agrees: false, none: true };
+    const dmin = Math.min(...frames.map(e => Math.abs(e - off))), near = frames.filter(e => Math.abs(e - off) - dmin < PRESS_U - 1e-9);
+    return { frames, near, e: near.length === 1 ? near[0] : null, agrees: counts[eRead + R] === c, none: false };
+  }
+  const API = { countState, heardState, audioLagFrom, pressOff, pressRead, pressGapUnc, pressBand, pressTruth, PRESS_U, PRESS_U_BOSS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCCOUNT = API;
 
@@ -96,8 +116,24 @@
     const off = pressOff(pr.err, pr.bias), counts = countsAround(pl);
     const r = counts && counts.every(v => v != null) ? pressRead(counts, R, pl.K, off) : null;
     const gu = pr.unc && r ? pressGapUnc(counts, R, pl.K, off, pr.unc.gapMs / 2 / (pr.rate || 33.43)) : null;
-    C.read = { pr, pl, off, r, counts, gu };
-    slog('hcPressRead', { boss: pr.boss, d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r ? r.got : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false, gapMs: pr.unc ? pr.unc.gapMs : null, uncertain: !!(gu && gu.unc) });
+    // v36: never a count the read can't know: the frames within its own error (and half a picture gap) must agree on K
+    const band = r ? pressBand(counts, R, pl.K, off, Math.max(PRESS_U_BOSS[pr.boss] || 0, pr.unc ? pr.unc.gapMs / 2 / (pr.rate || 33.43) : 0)) : null;
+    if (r) r.sure = !!band.sure && !(gu && gu.unc);
+    C.read = { pr, pl, off, r, counts, gu, band, truth: null };
+    slog('hcPressRead', { boss: pr.boss, d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r && r.sure ? r.got : null, gotIfExact: r ? r.got : null, band: band ? [pl.d + band.lo, pl.d + band.hi] : null, bandCounts: band ? band.vals : null, sure: r ? r.sure : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false, gapMs: pr.unc ? pr.unc.gapMs : null, uncertain: !!(gu && gu.unc) || !!(r && !r.sure) });
+  };
+  /* v36: the bounce's count (bl_plan.js marioBounce, from the hide) checks the last read: which frame it was on the lock. A single
+   * nearest frame other than the read's is learned in the read's place (hc_ext.js hcPressRelearn); a tie (one frame early or late) is
+   * only said; no frame giving c says the lock or the first hit was wrong */
+  G.hcOnBounce = function (c, o) {
+    const rd = C.read; if (!rd || !rd.r || !rd.counts || rd.truth || c == null) return null;
+    if (rd.pr.at != null && performance.now() - rd.pr.at > ((o && o.ms) || 0) + 8000) return null;
+    const T = pressTruth(rd.counts, R, c, rd.off); rd.truth = Object.assign({ c }, T);
+    let relearn = null;
+    if (T.e != null && !T.agrees && Math.abs(T.e - rd.off) <= Math.max(2.5, (PRESS_U_BOSS[rd.pr.boss] || 0) + 0.5) && !rd.pr.unc && typeof G.hcPressRelearn === 'function') {
+      const errTrue = T.e + (rd.pr.bias || 0); relearn = G.hcPressRelearn(rd.pr.boss, rd.pr.err, errTrue, rd.pr.outlier); rd.truth.errTrue = errTrue; rd.truth.relearn = relearn; }
+    slog('hcPressTruth', { boss: rd.pr.boss, d: rd.pl.d, K: rd.pl.K, c, read: rd.pl.d + rd.r.e, off: +rd.off.toFixed(2), frames: T.frames.map(e => rd.pl.d + e), frame: T.e != null ? rd.pl.d + T.e : null, agrees: T.agrees, none: T.none, errRead: +(+rd.pr.err).toFixed(2), errTrue: rd.truth.errTrue != null ? +rd.truth.errTrue.toFixed(2) : null, biasNext: relearn });
+    return rd.truth;
   };
   function css() {
     if ($('hc-count-css')) return; const st = document.createElement('style'); st.id = 'hc-count-css';
@@ -143,7 +179,14 @@
     let s = 'Last press: <b class="' + (Math.abs(c.off) < 1.5 ? 'ok' : 'bad') + '">' + lateTxt + '</b> for ' + c.pl.K + '+ on frame ' + c.pl.d;
     if (c.gu && c.gu.unc) return 'Last press: <b>?</b> uncertain: a ' + c.pr.unc.gapMs + ' ms picture gap - read ' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + ' frames, anywhere from frame ' + (c.pl.d + c.gu.lo) + ' to ' + (c.pl.d + c.gu.hi) + ', and the ' + c.pl.K + '+ window ends inside that (not learned).';
     if (c.r) { const w = c.r.lo === c.r.hi ? 'frame ' + (c.pl.d + c.r.lo) + ' only' : 'frames ' + (c.pl.d + c.r.lo) + '..' + (c.pl.d + c.r.hi);
-      s += ' → frame ' + (c.pl.d + c.r.e) + (c.r.clipped ? ' (or further)' : '') + ': <b class="' + (c.r.got >= c.pl.K ? 'ok' : 'bad') + '">' + c.r.got + '</b> on the lock' + ' · ' + c.pl.K + '+ window ' + w + ' · ' + (c.r.inWin ? 'inside it' : 'outside the planned window') + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : ''); }
+      if (c.r.sure === false && c.band) {     // v36: the read can't split these frames: no count claimed
+        const fr = []; for (let i = 0; i < c.band.vals.length; i++) fr.push((c.pl.d + c.band.lo + i) + ': ' + c.band.vals[i]);
+        s += ' → about frame ' + (c.pl.d + c.r.e) + ' (±' + Math.max(1, Math.round((c.band.hi - c.band.lo) / 2)) + '): <b>?</b> the lock gives ' + fr.join(', ') + ' - the bar hide can\'t tell these frames apart, so the count is not known from the press (' + c.pl.K + '+ window ' + w + ')' + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : '');
+      } else s += ' → frame ' + (c.pl.d + c.r.e) + (c.r.clipped ? ' (or further)' : '') + ': <b class="' + (c.r.got >= c.pl.K ? 'ok' : 'bad') + '">' + c.r.got + '</b> on the lock (the frames either side give the same)' + ' · ' + c.pl.K + '+ window ' + w + ' · ' + (c.r.inWin ? 'inside it' : 'outside the planned window') + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : '');
+      const T = c.truth; if (T) { const f = e => c.pl.d + e;     // (one line in place of the read's: the box keeps its height)
+        s = 'Last press for ' + c.pl.K + '+ on frame ' + c.pl.d + ' (read ' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + '): the bounce did <b class="' + (T.c >= c.pl.K ? 'ok' : 'bad') + '">' + T.c + '</b> - ' + (T.none ? 'no frame within ' + R + ' of ' + c.pl.d + ' gives ' + T.c + ' on the lock - the lock (or the first hit) was wrong, not the press.'
+          : T.agrees ? 'frame ' + f(c.r.e) + ' gives ' + T.c + ' on the lock, as read.'
+          : 'on the lock that is frame ' + T.near.map(f).join(' or ') + ', not ' + f(c.r.e) + (T.e != null ? ' (learned as the press: ' + (T.errTrue >= 0 ? '+' : '') + (+T.errTrue).toFixed(1) + ' frames against the beep)' : ' (one frame either side: the press is not learned from it)') + '.'); } }
     if (c.pr.outlier === true) s += ' <small>(far from your usual timing: not learned)</small>';
     const hp = HC() && HC().hcHp(); if (hp === Infinity) s += ' <small>· Enemy HP left is not set: a kill ends the bounce early.</small>';
     return s;
@@ -169,7 +212,13 @@
     } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';
       // v17 (12-12 13:06 phase 2: "no lock, 4 cap, 2 charges"): Bowser's aura read locked, the plain Super Charge read did not - say so here
       if (id === 'laki' && G.LAKIR && G.LAKIR.on && G.LAKIR.deadline && G.LAKIR.reread && typeof G.lakiParseRoute === 'function' && (G.lakiParseRoute(G.LAKIR.text)[G.LAKIR.turn - 1] || {}).m === 'B') { big = 'RE-READ'; l1 = 'New bounce turn: re-read the flowers now (stay on Mario\'s menu).'; l2 = 'Nothing carries from the last bounce turn.'; }
-      const A = G.__hcAura && G.__hcAura.st; if (A && A.msg && /aura is up/.test(A.msg) && (id === 'fb2' || id === 'fb2c') && performance.now() - A.t < 120000) { big = 'NO PLAN'; l1 = 'Bowser\'s aura is up: no bounce can be planned now.'; l2 = 'Do not bounce on a guess: the cap is luck. See the status.'; } }
+      /* v36 (12-17 17:07 console, boss 'fb2'): the Super Charge locked on the true seed (37f12fc7, on the video's seed watch), yet this box
+       * said "NO PLAN: Bowser's aura is up" for a minute - the aura note of the attempt before (within 2 min) outlived the new lock; and the
+       * engine's T7 plan never came because Lakilester had moved before Mario (its turn model needs the Do Nothing after the Super Charge) */
+      const F2 = typeof FB2 !== 'undefined' ? FB2 : null, f2Lock = id === 'fb2' && F2 && F2.on && F2.tLock != null && !F2.t7 ? F2.tLock : null;
+      const A = G.__hcAura && G.__hcAura.st; if (A && A.msg && /aura is up/.test(A.msg) && (id === 'fb2' || id === 'fb2c') && performance.now() - A.t < 120000 && !(f2Lock != null && f2Lock > A.t)) { big = 'NO PLAN'; l1 = 'Bowser\'s aura is up: no bounce can be planned now.'; l2 = 'Do not bounce on a guess: the cap is luck. See the status.'; }
+      else if (f2Lock != null) { big = 'WAIT'; l1 = 'Super Charge read: waiting for Lakilester\'s Do Nothing and Bowser\'s turn; the plan comes on the next target screen.';
+        l2 = 'Only this order is carried: Mario\'s Super Charge first, then Lakilester\'s Do Nothing. If Lakilester moved first, no plan comes this turn (read ' + Math.round((performance.now() - f2Lock) / 1000) + ' s ago).'; } }
     else { const M = G.HCMAX, T = M && M.on ? M.target : null; cls = 'off'; big = 'LOCKED';
       l1 = T ? 'Next: ' + T.K + '+ in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : M && M.on && M.msg ? M.msg : 'Waiting for the plan.';
       const ot = M && M.on && typeof M.optsText === 'function' ? M.optsText().replace(/^ · /, '') : '';     // v31: the waits it knows, however long

@@ -44,7 +44,7 @@
   const core = () => G.__hcBlCore || null;
   function resetCh(why, keepReader) {
     BLX.attacks = []; BLX.attMsg = '';
-    BLX.ch = null; BLX.multi = null; BLX.lk = null; BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.anchor = null; BLX.fails = 0; BLX.ph = null; BLX.after = false; BLX.lkLo = null; BLX.lkTaps = 0; BLX.qOff = null; BLX.hid0 = null; BLX.readFrom = null; BLX.cph = null; BLX.lockRead = null; BLX.msg = why || '';
+    BLX.ch = null; BLX.multi = null; BLX.lk = null; BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.anchor = null; BLX.fails = 0; BLX.ph = null; BLX.after = false; BLX.lkLo = null; BLX.lkTaps = 0; BLX.qOff = null; BLX.hid0 = null; BLX.readFrom = null; BLX.cph = null; BLX.lockRead = null; BLX.startBack = false; BLX.msg = why || '';
     if (keepReader) return; const c = core(); if (c) { const C = c.CHG(); if (C.prof && C.prof.id === 'bl' && C.state !== 'idle') c.reset('blooper ' + (why || 'reset')); }
   }
   /* turn 2: shines (taps, ms) -> the seeds before the first tapped shine's draw that fit the pattern, on the stream from the rays */
@@ -83,6 +83,14 @@
    * silence only counts against a draw once that late shine could have come in - else the true place is ruled out by its own missed
    * shine (and a false one can lock from the silence) before the late shine arrives */
   const BL_QUIET_LATE = 22, BL_BACK_KEEP_MS = 1500;
+  /* v36 (12-17 16:53 console, the seed watch on the video: the true place 18303 fits the battle's shines SSSS........S, but the first
+   * shine's silence check ruled it out, so S / SS / SSS -> 0 places and the carry locked 13 s later from a fresh start): at the battle's
+   * start the coin is back (HUD up) while the battle still draws (the stream jumps 2-3 places on frames ~0.4-0.7 s after the HUD
+   * returns), so the coin's own 24-frame schedule does not reach back across that stretch: the place's draw 2 back (50 steps) is not a
+   * coin draw there. The first coin back after the message's hand-over counts the silence from the coin back's own time (the read
+   * ~0.9 s after the coin is back), not 0.9 s before it: on 16:53 that is 1 draw back (18278, no shine) instead of 2 (18253, a shine) */
+  const BL_START_SETTLE_MS = 900;
+  const blVisFrom = (now0, start) => now0 - 900 + (start ? BL_START_SETTLE_MS : 0);
   function blQuietOk(R, seed, pattern, framesSinceLast) {
     let s = seed >>> 0;
     for (let i = 0; i < pattern.length; i++) { s = R.adv(s); s = stepN(R, s, s >= R.SHINE_MIN ? 48 : 24); }
@@ -176,6 +184,7 @@
     resetCh('', true); BLX.plus = [];
     BLX.ch = { seed: o.seed >>> 0, qs: null, t0: o.t0, rate: o.rate, at: nowMs(), msg: true };
     BLX.anchor = { F: o.F, n: o.n, hide: false, span: o.span, msg: true }; BLX.ph = 'next'; G.hcxSetLock('blooper', null);
+    BLX.startBack = true;     // v36: the next coin back is the battle's start (BL_START_SETTLE_MS)
     // v22.1: several seeds carried (the message closed at once): each its own stream, clock and window; the shines pick one
     BLX.multi = o.multi && o.multi.length > 1 ? o.multi.map(m => ({ seed: m.seed >>> 0, t0: m.t0, rate: m.rate, anchor: { F: m.F, n: m.n, hide: false, span: m.span, msg: true } })) : null;
     const d = el('hc-dmg0'), v = blDmg0Now(); if (d && +d.value !== v) { d.value = v; d.dispatchEvent(new Event('change')); }
@@ -326,7 +335,9 @@
        * back (which runs ~1 s after the coin is back) - and the coin back dropped it and counted its draw as silence, so the true place
        * was ruled out on the next shine): the shines tapped since the coin came back are kept */
       const now0 = nowMs(), keepT = BLX.taps.filter(x => x >= now0 - BL_BACK_KEEP_MS && x <= now0);
-      BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.cph = null; BLX.visFrom = ms == null ? null : now0 - 900; BLX.readFrom = BLX.visFrom; /* coinBack runs ~1 s after the coin is back */
+      const start = !!(BLX.startBack && BLX.anchor && BLX.anchor.msg); BLX.startBack = false;
+      BLX.taps = []; BLX.seeds = null; BLX.cands = null; BLX.cph = null; BLX.visFrom = ms == null ? null : blVisFrom(now0, start); BLX.readFrom = BLX.visFrom; /* coinBack runs ~1 s after the coin is back */
+      if (start && ms != null) log('blChStartSettle', { visFrom: Math.round(BLX.visFrom), ms: Math.round(ms) });
       if (keepT.length) { BLX.taps = keepT; BLX.readFrom = Math.min(BLX.readFrom != null ? BLX.readFrom : Infinity, keepT[0] - 2 * FR()); log('blChKeepBack', { taps: keepT.map(x => Math.round(x)), visFrom: BLX.visFrom != null ? Math.round(BLX.visFrom) : null }); }
     }
     return oBack.apply(this, arguments);
@@ -423,5 +434,5 @@
     rec.F = Fobs; rec.before = before; rec.after = after; rec.contra = contra;
     log('blAttack', { kind, F: Fobs, ph: BLX.ph, before, after, contra, n: BLX.lk ? BLX.lk.n0 : null }); show(); return rec;
   }
-  G.__blCharge = { blCphFit, blCphPick, blCphStarts, BL_BACK_KEEP_MS, blKeepThroughGap, blDmg0Now, blAttackAt, blAttackFits, blAttackFilter, blAttackWindow, blObserve, BL_SLAM_MAX, BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
+  G.__blCharge = { BL_START_SETTLE_MS, blVisFrom, blCphFit, blCphPick, blCphStarts, BL_BACK_KEEP_MS, blKeepThroughGap, blDmg0Now, blAttackAt, blAttackFits, blAttackFilter, blAttackWindow, blObserve, BL_SLAM_MAX, BL_CAP, blChargeResync, blQuietOk, blWindow, tapPlace, resetCh, BL_WIN, BL_NEXT, BL_NEXT_HIDE, BL_FAILS, BL_STALE_F, BL_T2_MAX_F, BL_CHG_PLUS, BL_SUPER_PLUS };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v35'`; v34 ... v31, v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v36'`; v35, v34 ... v31, v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1613,3 +1613,79 @@ from the release), so the draws between the roll and a place are not known to th
 cannot be split by the roll until that offset is modelled; the logged rolls and the console clips (15:34: Mario trips) are what that work
 needs. Tests: `test_high_caps_hc35.js`.
 
+
+## v36 (12-17 console, HighCaps v35: Blooper 16:53 / 16:54, Lakilester 16:55-17:00, Final Bowser phase 2 Super Charge read 17:09 / 17:12)
+
+Fixture `fixtures/hc36_console_1217.json`: both Blooper logs, the Lakilester session (five saves of one page session, merged: the presses,
+the locks, the coin backs), the phase 2 lock / no-lock events, and the seed watch on the videos (fp's gRandSeed in the corner, read with
+`tools/seed_ocr.py`: [video frame, seed, place on the hand-over seed's stream]). The page clock in the capture puts the Blooper videos at
+page = video + 17.3 s (16-51-35) and + 116.9 s (16-53-14); the Lakilester and phase 2 videos at page = wall clock - 16:51:18.2.
+
+**Blooper 16:53 ("got 22", the bounce did 10).** The seed watch gives the truth: the coin from place 18303 makes the battle's shines
+(48 / 48 / 48 / 240 frames apart: SSSS........S), and in the carry's window 18248..18380 only 18303 does. **The lock 18401 was right**: it is
+18303's third shine, the same stream (the restart took its first tap from the third shine). **The press read was wrong**: on the true stream
+the plan's 22 is one frame (place 18790 = frame 88), and frames 84 / 86 / 87 / 89 give 10. The read said -0.42 -> frame 88 -> "got 22"; the
+bounce's 10 (the hide, HP 30 -> 20) puts the press on 87 or 89. A press read is good to about a frame (16:54: +0.42 on a press that was
+exactly on its frame), so a one-frame window can not be told from its neighbours by the bar hide.
+- **Why the carry collapsed to 0 places (S -> SS -> SSS -> 0).** The first shine's silence check (`kq`: every coin draw 24 frames apart
+  between the coin's return and the first shine was not a shine) went 2 draws back from 18303, to 18253, which would have shone. At the
+  battle's start that draw is not the coin's: the coin is back (HUD up) while the battle still draws (the watch shows the stream jumping
+  2-3 places on frames 0.4-0.7 s after the HUD returns). So 18303 was out at the first shine, the next two shines ruled out the rest, and
+  a fresh start from the third shine locked 18401 by shines (5.2 s later than it could have).
+- **The late release** (err 3, 1.5 rows after the beep) is handled: the carry is from the release row read (A 1376, `est` false); the
+  true place sits 10 before the carry's 18313, inside its window. The release offset (`blrel`) learned it (-1.5 -> -0.5: the next beeps
+  1 row earlier, the right way); 16:54's +2.5 was left out as an outlier (more than 3 rows from the median of the last releases).
+- **Frame drops.** The 30 s around the hold had 980 pictures (33 fps, 30.6 ms apart; setupCheck "fail", 504 dropped in 18 s); the 30 s
+  from 65.7 s to 95.8 s, which hold the coin's return (77 s), the four shines, the lock (91.6 s) and the press (94.1 s), had 1378 (46 fps,
+  21.4 ms apart, spread 8.2 ms): every shine was seen and placed right; the drops cost the press read its last half frame (a picture
+  every 0.65 frame), not the lock.
+
+**Blooper 16:54 (21, a success).** 12938 is the only place in the window with SS.S.S.S (the watch agrees); the plan's 21 is one frame
+(place 13464 = frame 246; 245 / 247 give 11) and the bounce's 21 puts the press there, as read (+0.42). Its +2.19 against the beep was
+learned (offset 1.77 -> 1.71): the right way. The release's +2.5 (3 rows late) was not learned (outlier).
+
+**Lakilester (five presses).** The coin's hide after each Power Bounce is 26 frames a hit less 25 frames: 4367 / 4400 / 7850 / 8717 / 7000
+ms = 6 / 6 / 10 / 11 / 9 hits, the counts on the five videos (each within 0.03 of a hit).
+
+| press (plan) | read (v35) | the bounce (video, hide) | failed |
+|---|---|---|---|
+| d1427 10+ (1 frame) | +3.17 -> 1430: 5 (outlier) | 6 | the press (or the read) |
+| d802 10+ (1 frame; a relock "with doubt") | -0.81 -> 801: 5 | 6 | the press |
+| d806 10+ (1 frame) | +1.0 -> 807: 5 | **10** | nothing: the read called a hit a miss |
+| d233 11+ (2 frames) | +3.48 -> 236: 7 (outlier) | **11** | nothing: the read called a hit a miss |
+| d823 11+ (1 frame) | +1.28 -> 824: 7 | 9 | the press |
+
+Over the flowers the bar hide is read 1-3.5 frames late (d806, d233), so Lakilester's reads pushed the press offset the wrong way (1.58 -> 1.97,
+the beeps earlier). At 16:57, 1.3 s after the press's read, Max beeped a new series (d981 11+) while Mario was still bouncing (the bar read
+as up again over the flowers; the coin came back 8.9 s later). Turn tracking: after each of the five bounces a new lock came (20.5 / 42.8 /
+15.9 / 14.5 / 2.8 s after the coin's return); the anchored re-find found no place on its first 2-4 tries after three of them and the cold
+search took over (the 42.8 s one spans a 15 s hidden tab). Not changed here.
+
+**Final Bowser phase 2, boss "Super Charge read" (17:07 / 17:10).** 17:07: the Super Charge locked 37f12fc7 (ratio 3.51) and the seed watch
+puts the console on that stream (48 / 50 / 52 / 56 steps on, video frames 120-130). No plan came: Lakilester had moved before Mario (greyed
+on Mario's menu before the Charge), and the engine's turn model carries the turn only through a Do Nothing after the Super Charge; the runner
+waited on the target screen ~60 s. The countdown meanwhile said "NO PLAN: Bowser's aura is up" from the attempt before (its aura note
+lived 2 min, past this aura-free lock). 17:10: no lock (25% of pictures late, gaps to 66 ms, Mario's match 0.38), nor with the aura profile.
+
+**Changes:**
+1. **Battle start** (`bl_charge.js` `BL_START_SETTLE_MS`, `blVisFrom`, log `blChStartSettle`): the first coin back after the message's
+   hand-over counts the silence from the coin back itself (not 0.9 s before): 16:53 keeps 18303 (1 draw back, 18278: no shine) and locks it
+   at 15.8 s instead of 21.0 s; 16:54 and the six 12-13 carries lock the same places at the same times.
+2. **No count the read can't know** (`hc_count.js` `pressBand`): a count is told only when every frame within the read's error (1 frame;
+   Lakilester 3; or half a picture gap) gives the same verdict on K; else "about frame 88 (±1): ? the lock gives 87: 10, 88: 22, 89: 10 -
+   the bar hide can't tell these frames apart". `hcPressRead` logs `got` null then (`gotIfExact`, `band`, `bandCounts`, `sure`).
+3. **The bounce checks the read** (`hc_count.js` `pressTruth`, `G.hcOnBounce`; Blooper from `bl_plan.js` marioBounce on a hide count,
+   Lakilester from the coin's hide in `hc_live.js`, log `hcLakiBounce`): the frames around the plan that give the bounce's count. One frame
+   nearest the read (no other within a frame of it): "the bounce did 14 - on the lock that is frame 90, not 91 (learned as the press ...)"
+   and that press is learned as the count says (`hc_ext.js` `hcPressRelearn`); two (16:53: 87 or 89): said, not learned; none: "the lock (or
+   the first hit) was wrong, not the press". Log `hcPressTruth`. The readout stays one paragraph (the count replaces the read's line).
+   `bl_plan.js`'s press count for a hide between two counts read `pr.t`, which never existed (now `pr.at`, and only a sure read).
+4. **No series between a press and the coin's return** (`hc_max.js`, log `hcMaxAfterPress`; `hc_live.js` keeps `__hcCoinBackAt`).
+5. **Phase 2 countdown** (`hc_core.js`, `hc_count.js`): a Super Charge locked with the fb2 profile clears the aura note (`hcAuraClear`); while
+   the engine holds a lock and no T7 plan: "WAIT - Super Charge read: waiting for Lakilester's Do Nothing and Bowser's turn ... Only this
+   order is carried: Mario's Super Charge first, then Lakilester's Do Nothing".
+
+Not done: a phase 2 turn with the partner first (the engine's model has no such turn: `charge_live/fb2_live.js`, ChargeTime's); the Laki bar
+hide's own latency (the count now corrects the learning; the read stays ±3); the Laki anchored re-find's misses.
+Tests: `test_high_caps_hc36.js` (truth from the watch, the carry replayed v35 / v36 incl. the 12-13 fixtures, the press reads and counts,
+Lakilester's hides, phase 2's lock, the page).

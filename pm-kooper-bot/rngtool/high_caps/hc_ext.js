@@ -48,6 +48,15 @@
       else lsSet(PB_OUT + id, out.slice(-3)); }
     lsSet(PB_V2 + id, a.slice(-8)); return pbBias(id);
   };
+  /* v36: the bounce's count put the press on another frame than the bar hide read (hc_count.js hcOnBounce): that press is learned as the
+   * count says (its entry replaced; an outlier left out is learned now if it is no outlier any more) -> the boss's offset after it */
+  G.hcPressRelearn = (b, errOld, errNew, wasOut) => {
+    const id = bossId(b), a = pbLoad(id), cl = x => Math.max(-3, Math.min(3, x)), o = cl(errOld);
+    let i = -1; if (!wasOut) for (let j = a.length - 1; j >= 0; j--) if (Math.abs(a[j] - o) < 1e-6) { i = j; break; }
+    const isOut = Math.abs(errNew) > 4 || (a.length >= 3 && Math.abs(errNew - median(a.filter((x, j) => j !== i).slice(-8))) > 3);
+    const v = Math.round(cl(errNew) * 100) / 100; if (i >= 0) { if (isOut) a.splice(i, 1); else a[i] = v; } else if (!isOut) a.push(v);
+    lsSet(PB_V2 + id, a.slice(-8)); return +pbBias(id).toFixed(2);
+  };
   const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - pbBias(id)) * HCX[id].rate : 0) });
   // watch the beeps and the following bar hide (page only)
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__hcPbWatch) {
