@@ -194,6 +194,77 @@
     const best = Math.max(...out.map(x => x.lw)); let z = 0; out.forEach(x => { x.w = Math.exp(x.lw - best); z += x.w; }); out.forEach(x => { x.w /= z; });
     return { g0, best, states: out.sort((a, b) => b.w - a.w) };
   }
-  const API = { lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
+  /* v315: General Guy's T5 roll (bomb on 60+). From Mario's Power Bounce on the tank to General Guy's roll nothing draws but the step, the
+   * coin and the text's printing (rand_int(15) a glyph): "ムキィー!!" (6) on Electro Dash's A + 215.., his complaint page 1 (38) from the
+   * A closing it + 8, one a frame (an A while it prints draws the rest that frame), page 2 (35: 5 from its A + 13, 30 from + 28) the same;
+   * the roll 27 frames after the A that closes page 2, first in its frame (emulator, glpb gg_roll.py). The text's frames move the coin only
+   * when a coin draw falls among them (its value, then maybe its next tick). sc: { eda (Electro Dash's target A), a1 (closes the first box),
+   * h2 (an A while page 1 prints, or null), a2 (closes page 1), h3 } (frames from frame 0 of o); A: Mario's target A; c: the tank turn.
+   * -> { v: Int16Array (the roll's value if drawn on frame F0 + i), F0, end3 (page 2 printed) } */
+  function ggSim(o, A, c, sc, F0, N) {
+    const th = thresholds(c.v), H0 = c.H0, P = c.P, B = c.B; let s = o.s >>> 0, nc = o.nc, n = 0, last = false, end = null;
+    const bl = new Map(), add = (f, k) => bl.set(f, (bl.get(f) || 0) + k);
+    for (let i = 0; i < 6; i++) add(sc.eda + 215 + i, 1);
+    // a page: segments [start offset, glyphs] one a frame; an A while it prints (h, from fast0 on) prints 12 a frame from max(h, fast0), a
+    // segment's end ending the frame (emulator: page 1 hurried on its A + 6, page 2 from its A + 8 however early the A)
+    const page = (a, segs, fast0, h) => { let endF = a; const fs = h != null ? Math.max(h, a + fast0) : Infinity; let f = null, inFrame = 0;
+      for (const [o, k] of segs) { let base = a + o, i = 0;
+        while (i < k) { if (f == null || f < base) { f = base; inFrame = 0; }
+          if (f >= fs) { const take = Math.min(12 - inFrame, k - i); add(f, take); i += take; inFrame += take; endF = f; if (inFrame >= 12 && i < k) { f++; inFrame = 0; } }
+          else { add(f, 1); i++; endF = f; f++; inFrame = 0; } }
+        if (f != null && f >= fs) { f = endF + 1; inFrame = 0; } }
+      return endF; };
+    page(sc.a1, [[8, 38]], 6, sc.h2);
+    const end3 = page(sc.a2, [[13, 5], [28, 30]], 8, sc.h3);
+    const v = new Int16Array(N).fill(-1);
+    for (let f = 0; f < F0 + N; f++) {
+      if (f >= F0) v[f - F0] = rint(s, 100)[1];
+      if (end == null && n >= 1 && !last && f === A + H0 + P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
+      if (end == null && f === A + H0 + P * n) { const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; n++; if (last || f === sc.end) end = f; }     // (sc.end: a chain ended by a missed press, tests)
+      const k = bl.get(f); if (k) for (let i = 0; i < k; i++) s = rint(s, 15)[0];
+      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
+      s = step(s);
+    }
+    return { v, F0, end3, chainEnd: end };
+  }
+  /* v315: the beep for the A that closes General Guy's last box. Every kept T5 state x Mario's press spread x NS sampled paces of the presses
+   * the runner makes at will (pace: Electro Dash's target A d1 after Watt's menu, the A closing "ムキィー!!" r1 after it printed, page 1
+   * hurried with h2, page 2's A r2 after page 1, page 2 hurried with h3) -> P(bomb) per closing frame with the press spread; the first
+   * closing frame from the 85th percentile of page 2's end reaching aim, else the best in W frames.
+   * -> { c (closing frame, the states' clock), p, cmin, pBlind } */
+  const GG_PACE = { d1: [45, 210], r1: [10, 90], hurry: 0.5, h2: [3, 30], r2: [10, 90], h3: [3, 50], mash: 0.3, k: [4, 10] };
+  function ggChainEnd(o, A, c) { const th = thresholds(c.v); let s = o.s >>> 0, nc = o.nc, n = 0, last = false;
+    for (let f = 0; f < A + c.H0 + c.P * 64; f++) {
+      if (n >= 1 && !last && f === A + c.H0 + c.P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
+      if (f === A + c.H0 + c.P * n) { const d = Math.max(1, c.B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; n++; if (last) return f; }
+      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+    return null; }
+  /* a pace: a reader (an A after reading each box, page 1 / 2 hurried or not) or a masher (A every k frames through the text) -> the
+   * presses and page 2's end (end3: the first frame the closing A works) */
+  function ggScen(end, R, pace) {
+    pace = pace || GG_PACE; const U = ([a, b]) => a + Math.floor(R() * (b - a + 1)), eda = end + 52 + U(pace.d1), b1 = eda + 220;
+    if (R() < pace.mash) { const k = U(pace.k), ph = U([1, k]); let f = b1 + ph; const a1 = f, h2 = a1 + k, e1 = Math.max(h2, a1 + 6) + 3; while (f < e1 + 1) f += k;
+      const a2 = f, h3 = a2 + k, e3 = Math.max(h3, a2 + 8) + 3; return { eda, a1, h2, a2, h3, end3: e3, mash: k }; }
+    const a1 = b1 + U(pace.r1), p1 = a1 + 8, h2 = R() < pace.hurry ? a1 + 6 + U(pace.h2) : null, e1 = h2 != null && h2 < p1 + 37 ? h2 + 3 : p1 + 37;
+    const a2 = e1 + U(pace.r2), h3 = R() < pace.hurry ? a2 + 8 + U(pace.h3) : null, e3 = h3 != null && h3 < a2 + 85 ? h3 + 3 : a2 + 85;
+    return { eda, a1, h2: h2 != null && h2 < p1 + 37 ? h2 : null, a2, h3: h3 != null && h3 < a2 + 85 ? h3 : null, end3: e3 };
+  }
+  function ggPlan(S, g0, A, c, PD, opt) {
+    opt = opt || {}; const NS = opt.ns || 24, W = opt.w || 300, aim = opt.aim || 0.85, K = opt.k || 24;
+    let seed = opt.seed || 12345; const R = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+    const runs = [], ends3 = [];
+    for (const o of S.slice(0, K)) for (const [e, we] of PD) { const end = ggChainEnd(o, A - g0 + e, c); if (end == null) continue;
+      for (let k = 0; k < NS; k++) { const sc = ggScen(end, R, opt.pace); ends3.push(sc.end3); runs.push({ o, e, w: o.w * we / NS, sc }); } }
+    if (!runs.length) return null;
+    ends3.sort((a, b) => a - b); const cmin = ends3[Math.floor(0.85 * (ends3.length - 1))] + 1, N = W + 8, F0 = cmin + 27 - 4;
+    const P = new Float64Array(W); let tot = 0;
+    for (const r of runs) { tot += r.w; const v = ggSim(r.o, A - g0 + r.e, c, r.sc, F0, N).v;
+      for (let i = 0; i < W; i++) { const cl = cmin + i; let q = 0; for (const [ec, wc] of PD) { const F = cl + ec + 27 - F0; if (F < 0 || F >= N) continue;
+        q += wc * (cl + ec <= r.sc.end3 ? 0.4 : v[F] >= 60 ? 1 : 0); } P[i] += r.w * q; } }
+    for (let i = 0; i < W; i++) P[i] /= tot;
+    let b = 0; for (let i = 0; i < W; i++) { if (P[i] >= aim) { b = i; break; } if (P[i] > P[b]) b = i; }
+    return { c: g0 + cmin + b, p: P[b], cmin: g0 + cmin, wait: b, P };
+  }
+  const API = { ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLB = API;
 })(typeof window !== 'undefined' ? window : globalThis);

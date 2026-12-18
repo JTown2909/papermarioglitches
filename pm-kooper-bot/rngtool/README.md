@@ -629,3 +629,29 @@ bomb on A - 1, A, A + 1 comes ~6 % of frames, ~0.5 s).
 after Mario's Jump ×2 and Power Shock (their action commands and damage draws, the troops' AI, the camera), with no lock in T3 (no Power
 Bounce turn before T5) - not cheap. Untested on console: all of this. `charge_live/tools/glpb/gg_roll.py` (the canonical stream's roll per
 frame), `gg_t5_template.json`.
+
+## Glitchless: General Guy's bomb steered by one beep (ChargeTime v315)
+
+The runner: breaking the light bulb costs a turn, so it is not used (the General Guy row says so). New setting **General Guy bomb**
+(`tot-gb-ggbomb`): **off** (default), **quick**, **sure**. With quick / sure, after T5's Power Bounce press the page plans **one beep: the A
+that closes General Guy's last text box** (his roll comes 27 frames later); every other press - Electro Dash's target A, the A's through
+"ムキィー!!" and his two pages - is the runner's own pace.
+
+The model (`GLB.ggSim`): from Mario's chain to the roll only the step, the coin and the text's printing draw: "ムキィー!!" 6 glyphs from
+Electro Dash's A + 215; page 1 (38) from the A closing that box + 8, one a frame; page 2 (5 from its A + 13, 30 from + 28); an A while a
+page prints prints 12 a frame from then (page 1 from its A + 6, page 2 from + 8 at the earliest), a segment's end ending the frame. It gives
+the roll's frame and value on **13 / 13 emulator runs** (`fixtures/glpb_gg_rolls.json`: Electro Dash's A 357-422 incl. the 75-frame Watt
+wait, text read slowly, hurried, mashed every 6 frames). The planner (`GLB.ggPlan`) samples the runner's pace (Watt's menu 1.5-7 s, a reader
+or a masher, pages hurried or not) for every kept T5 state and Mario's press spread, and picks the closing frame with the best bomb chance
+on -1 / 0 / +1 - after page 2's end for nearly every pace (85th percentile), since the page cannot see the text.
+
+Emulator end to end (`tools/glpb/gg_e2e.py`: T5's coin 20 s -> relock, Mario's press, then the sampled pace, the last box closed on the beep
++ the press spread): **quick 8 / 13 bombs (62 %), sure 24 / 30 (80 %)** - incl. the forced 75-frame Watt wait 6 / 8 and slow text 8 / 8;
+blind 40 %. **The catch: the beep has to wait for slow paces**, so the runner holds the last box ~4-5 s (quick) to ~9 s (sure) past a
+typical pace's end, against the bomb's 2.83 s; the status line shows the expected gain (2.83 x (p - 0.4) - the hold), about -2 to -4 s.
+More beeps do not lift the ceiling (~87 %: the closing press's own spread); a beep on Electro Dash's A with mashed text shortens the hold to
+~3 s at ~76 %, still a loss. It pays only if the page could see page 2 finish (not built) or the runner's pace were fixed. Hence default off.
+
+**T4:** no roll to steer: the tank's arrival (the last wave beaten during Mario's or the partner's move) ends that turn straight into the
+next player turn (emulator, every draw logged: no enemy phase, no General Guy roll). Untested on console: all of this.
+Test `test_v315_gg_bomb.js`; tools `charge_live/tools/glpb/gg_e2e.py`, `gg_plan.js`.

@@ -27,8 +27,8 @@ const GBF = {
             { id: 'T2', what: 'T2: Headbonk ×2, Power Bounce ×5 (the kill)', need: 5, pre: true, c: { v: 75, H0: 41, P: 39, B: 6, hp: 20 } }] },
   gg: { name: 'General Guy', map: 'omo_15', line: 'gg', en: '"Chaaarge!"', kind: null, lead: 8, setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Watt (Super)',
     info: ['T1: Jump ×2; Electro Dash · T2: Star Storm · T3: Jump ×2; Power Shock · T4: Jump ×2 (no plan)', 'T3 Close Call on the Shy Stack: not built (README v312, v314)',
-      'Tank phase: General Guy throws the bomb on a roll of 60+ (40 %), the lightning below; break the light bulb (8 HP: 2 bounce hits) and it is always the bomb (README v314)'],
-    turns: [{ id: 'T5', what: 'T5: Power Bounce ×6 on the tank; Electro Dash', need: 6, pre: false, c: { v: 75, H0: 52, P: 39, B: 4 } },
+      'Tank phase: General Guy throws the bomb on a roll of 60+ (40 %), else the lightning; T5: the General Guy bomb setting beeps the A that closes his last box (README v315: it costs more holding than it saves; breaking the light bulb: not used, costs a turn)'],
+    turns: [{ id: 'T5', what: 'T5: Power Bounce ×6 on the tank; Electro Dash', need: 6, pre: false, bomb: true, c: { v: 75, H0: 52, P: 39, B: 4 } },
             { id: 'T6', what: 'T6: Power Bounce ×4; Electro Dash', need: 4, pre: false, c: { v: 75, H0: 52, P: 39, B: 4 } }] },
   lp: { name: 'Lava Piranha', map: 'kzn_19', line: 'lp', en: 'its speech, page 4', kind: null, setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Watt (Ultra) or Bow',
     turns: [{ id: 'T1', what: 'T1: Mega Shock, Power Bounce ×4', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 6 } },
@@ -195,6 +195,24 @@ function gbRelock(G, E) {
   gbLog('gbRelock', { turn: gbTurn(G) && gbTurn(G).id, bounce: gbIsBounce(G), starts: E.length, kind, cands: G.L.n, kept: S.length, top: +(S[0] ? S[0].w : 0).toFixed(3), best: +G.L.best.toFixed(2), ms: Math.round(performance.now() - t1) });
   if (gbIsBounce(G)) gbPlan(G, 'starts'); else gbShow(true);
 }
+/* v315: General Guy's bomb (T5): the beep for the A that closes his last box (GLB.ggPlan: the kept states x Mario's press spread x the
+ * runner's own pace for Electro Dash and the text) on T5's clock. Modes (#gb-ggbomb): quick (the best frame within 1 s of the box's
+ * likely end: ~65 %), sure (the first frame reaching 85 %: ~4 s more holding), off. The beep series is played at once (it is ~25-35 s on). */
+function gbBombMode() { const v = gbOpt('gb-ggbomb', 'tot-gb-ggbomb', 'off'); return v === 'quick' || v === 'sure' ? v : 'off'; }
+function gbBombPlan(G, T, P) {
+  const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], mode = gbBombMode(), S = GLB.merge(G.L.states || G.S).slice(0, 24);
+  const B = GLB.ggPlan(S, G.L.g0, P.A, T.c, PD, mode === 'sure' ? { aim: 0.85, w: 300 } : { aim: 0.99, w: 30 }); if (!B) return;
+  const rate = G.rate, t0 = G.T0 - (typeof num === 'function' ? num('vlag') : 0) - rate, tPress = typeof pressTime === 'function' ? pressTime(t0, rate, B.c) : t0 + (B.c - 0.5) * rate;
+  // the hold: from the median pace's end of page 2 to the beep (the beep waits for the slow paces too); the expected gain against
+  // closing at once (40 % bomb): 2.83 s x (p - 0.4) - the hold (the runner: the bomb is 2.83 s faster than the lightning)
+  const R = (() => { let q = 77; return () => { q = (Math.imul(q, 1103515245) + 12345) >>> 0; return q / 4294967296; }; })(), end = GLB.ggChainEnd(S[0], P.A - G.L.g0, T.c), e3 = [];
+  if (end != null) for (let i = 0; i < 101; i++) e3.push(GLB.ggScen(end, R).end3); e3.sort((a, b) => a - b);
+  const hold = e3.length ? Math.max(0, (B.c - G.L.g0 - e3[50]) / 30) : 0;
+  G.bomb = { c: B.c, p: B.p, hold, net: 2.83 * (B.p - 0.4) - hold, tPress, mode };
+  gbLog('gbBomb', { mode, c: B.c, p: +B.p.toFixed(3), hold: +(G.bomb.hold).toFixed(2), net: +G.bomb.net.toFixed(2), inMs: Math.round(tPress - performance.now()) });
+  const ok = typeof playBeeps === 'function' ? playBeeps(tPress) : false; G.bomb.beeped = !!ok;
+  G.rows.bomb = { cls: 'ok', text: 'General Guy bomb: close his last box on the beep (' + (mode === 'sure' ? 'sure' : 'quick') + '): ~' + Math.round(100 * B.p) + '% (blind 40%)' };
+}
 // Crystal King: each turn's need from the HP left after the turns before it (their counts as got, else as needed)
 function gbCkNeeds(G) { const T = gbTurns('ck'), out = []; let hp = GBF.ck.hp;
   T.forEach((t, i) => { const n = GLB.ckNeed(hp, t.c.B, T.length - 1 - i, 6, 4); out.push(n); hp = Math.max(0, hp - GLB.dmgOf(G.got[t.id] != null ? G.got[t.id] : n, t.c.B)); }); return out; }
@@ -234,6 +252,7 @@ function gbTick(G) {
   if (nxt && nxt.carry) { const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], C = [];
     for (const o of GLB.merge(G.L.states || G.S)) for (const [e, w] of PD) { if (Math.abs(e) > 2) continue; const r = GLB.lpCarry(o, P.A + e - G.L.g0, Object.assign({}, T.c)); if (r && r.kill) C.push({ s: r.s, nc: r.nc, w: o.w * w, at: G.L.g0 + r.f }); }
     G.carry = C.length ? { cands: C, T0: G.T0, rate: G.rate } : null; gbLog('gbCarry', { to: nxt.id, cands: C.length }); }
+  if (T.bomb && gbBombMode() !== 'off') gbBombPlan(G, T, P);     // v315 (before the lock is let go)
   G.anchors = [at.s]; G.anchorT = P.tPress; G.evN = 0; G.lastEvT = null; G.ev0 = null; G.stretch = 0; G.L = null; G.S = null;
   G.got[T.id] = G.got[T.id] != null ? G.got[T.id] : P.need;
   if (G.k === 'ck') G.hpLeft = Math.max(0, GBF.ck.hp - gbTurns('ck').reduce((a, t) => a + (G.got[t.id] != null ? GLB.dmgOf(G.got[t.id], t.c.B) : 0), 0));
@@ -287,6 +306,7 @@ function gbShow(light) {
     let t = 'Line: ' + G.row.text + '\nSetup: ' + F.setup;
     if (k === 'ck') { const left = gbTurns('ck').slice(G.turn).map(T => T.c.B), sp = GLB.ckSplits(G.hpLeft, left.length ? left : [6], 9).slice(0, 4);
       t += '\nHP left ' + G.hpLeft + ' · fewest bounces: ' + (sp.length ? sp.map(r => r[0].join('+') + ' (' + r[1] + ')').join(', ') : '–'); }
+    if (k === 'gg' && G.bomb) { const l = (G.bomb.tPress - performance.now()) / 1000; t += '\nGeneral Guy\'s bomb: close his last box on the beep' + (l > 0 ? ' (in ' + l.toFixed(1) + ' s)' : '') + ': ~' + Math.round(100 * G.bomb.p) + '% (blind 40%), holding the box ~' + G.bomb.hold.toFixed(1) + ' s: ' + (G.bomb.net >= 0 ? '+' : '') + G.bomb.net.toFixed(1) + ' s expected'; }
     if (G.msg) t += '\n' + G.msg; if (st.textContent !== t) st.textContent = t; }
   const gr = gbEl('gb-got'); if (gr) { const T = gbTurns(k)[Math.max(0, G.turn - 1)]; gr.hidden = !((k === 'ck' || (k === 'lp' && gbLpBow())) && G.turn > 0 && T); /* v313: Lava Piranha's Bow route too (T1's count sets T2's kill) */ if (!gr.hidden) { const v = gbEl('gb-got-n'); if (v) v.textContent = T.id + ' got ' + G.got[T.id] + ' (' + GLB.dmgOf(G.got[T.id] || 0, T.c.B) + ' damage)'; } }
 }
@@ -306,7 +326,7 @@ if (typeof window !== 'undefined') {
     const R = document.getElementById('gl-route');
     if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-gb]'); if (x) gbClick(x.dataset.gb); else if (e.target.closest('[data-gl]')) { GBR.cur = 'put'; gbShow(); } });
       R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest('[data-gb]'); if (x) { e.preventDefault(); gbClick(x.dataset.gb); } }); }
-    for (const [id, key] of [['gb-lp', 'tot-gb-lp'], ['gb-aim', 'tot-gb-aim'], ['gb-lp2', 'tot-gb-lp2'], ['gb-dd', 'tot-gb-dd']]) {
+    for (const [id, key] of [['gb-lp', 'tot-gb-lp'], ['gb-aim', 'tot-gb-aim'], ['gb-lp2', 'tot-gb-lp2'], ['gb-dd', 'tot-gb-dd'], ['gb-ggbomb', 'tot-gb-ggbomb']]) {
       const el = document.getElementById(id); if (!el) continue;
       try { const v = localStorage.getItem(key); if (v != null) { if (el.type === 'checkbox') el.checked = v === '1'; else if ([...el.options].some(o => o.value === v)) el.value = v; } } catch (e) {}
       el.addEventListener('change', () => { try { localStorage.setItem(key, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value); } catch (e) {} gbLog('gbSetting', { id, v: el.type === 'checkbox' ? el.checked : el.value }); const G = GB[GBR.cur]; if (G && G.S && G.S.length && !(typeof beepsInFlight === 'function' && beepsInFlight())) { G.plan = null; gbPlan(G, 'setting'); } gbShow(); });
