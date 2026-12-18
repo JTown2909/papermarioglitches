@@ -9819,3 +9819,37 @@ draws; the read is checked by the stream distance).
 frame jitter on a page clock; the runner presses the final A on the page's frame + a spread of -1 / 0 / 0 / +1; the bounce turns the best
 of 3 action-command press schemes): see README.md "v316". `TRACE=` writes every tick; two traces are `fixtures/glpb_end_e2e.json` (test
 2b replays them into the built page: the same pressed plans).
+
+## v317: Glitchless - the risky Final Bowser: phase 1 with the lightning, phase 2 from Any%'s Charge reader
+
+**Files.** `gl_bounce.js`: the stage lightning in every model (`o.ph` = [p130, p220] at the state's frame 0; `nbolts`, `bolt`: one
+rand_int(359) per bolt first in its frame, as `fb2_live.js` fb2nb; `shift` moves the phases; the relock's kind 'bolts' with `opt.phs`, a
+kind's own prior `ppr`); `ccRoll`: `spec.ev` (the turn's own draws on the lever + rel: Parakarry's reticle rand_int(58) on his target A + 19,
+the shot's 8 sparks on the release + 9), `spec.menu` (a dodge carried to the next menu: + 101 / 83 / 134 after the roll, the state at its
+start); `ccRows` / `ccPlan`: `spec.holds` (the target A that many frames before the release, each alike). `glpb_live.js`: `fb1` (from 'hw',
+kind 'bolts', `gbFade`, `gbPhs`, `gbRelockBolts`), `fb2` (`gbChgProf`, `gbChgLock`, `gbFb2Set` / `Weigh` / `Plan` / `Next` / `Frame`,
+`gbFb2Hp`, `gbFb2T1`); `charge_live.js`: `chgProfNow` / `chgArenaProf` ask `gbChgProf` (Glitchless: profile fb2 while phase 2 waits for its
+T2 Charge, else none; undefined outside Glitchless: Any% as before), a Glitchless lock goes to `gbChgLock` (not `fb2Lock`), a no-lock to
+`gbChgNoLock`, Any%'s Final Bowser trackers (`fb2Frame`, `fb2T5Watch`, `fb2AtkWatch`, the Hallway rearm) are skipped while it reads.
+
+**Measured** (emulator JP; `tools/glpb/p1_run.py`, `p2_run.py`, `p1_load.py`; states `gl_end/mkend.py 2303 fp1 1 4 1`, `DD=1 BOSSHP=51 mkend.py
+2304 fp2 10 4 2` with PUD=1 MAXHP=10): phase 1's bounces and Shell Shots count (99 → 84 after ×3 + 4); Parakarry's Shell Shot (abilities, 1
+down) does 4; Bowser's phase 1 AI on the release + 61 (RandInt(80) / RandInt(60), no recover draw at 1 HP), the Close Call + 52 / 62 / 55,
+the T2 menu + 101 / 83 after it (Body Slam / Claw: 214 / 206 from the release); his phase 1 T2: the Star Rod (no attack). Phase 2 from 51
+HP: the "まだまだ" box on T1 (47 HP after the Shell Shot, under 50 %): its closing A + 9 is T1's AI (the recover check, RandInt(80) / (60));
+Fire Breath hits on the AI + 57, Claw on + 64 (unguarded: 1 HP, the poison kills at the turn's end), so with Damage Dodge a guarded Fire
+Breath leaves 1 HP (without it: 10, dead); T2's AI on the release + 62 (the Star Rod check RandInt(100), then the attack with T1's barred),
+the Close Call + 55 / 62 / 52, Mario's T3 menu + 134 / 83 / 101 after it (fire: release + 251); T3 at 1 HP after the T2 Charge: 9, 8, 7, ...
+on A + 45 + 27k, the cap rolls one frame before (v 60). The Charge: energy_in_out on its A + 13 / + 16 as Any%'s, with the bolts. Phase 1's
+bolts: phases (70, 10) at the battle's load. `fixtures/glpb_fb_cc.json`: 20 / 20 Close Calls exact (phase 1: 8, phase 2: 12; releases on
+the menu + 133..183).
+
+**The read** (`tools/glpb/gl_fb2_read.js`): `fb2_route/t6_render.py` from the Glitchless T2 menu (b2/t6_menu.st: Mario 1 HP after a
+guarded T1 Fire Breath, Parakarry, the Peach Beam used), seed 5a5a1234, through `t6_capsim.py`, fed to the built page in the Glitchless
+category on Final Bowser phase 2: the reader triggered and locked (profile fb2), 55 pairs, 506 states with their phases - the true state
+at the confirm + 61, its first coin and its phases among them (`fixtures/glpb_fb2_read.json`, test 2b).
+
+**End to end** (`tools/glpb/e2e_fb.py` + `e2e_page.js`; Parakarry's stick held through every frame from his target A + 3 to the release; the
+runner waits on the target screen): see README.md "v317". Bugs it found on the way: a carried anchor's window has to move on by its own
+bolts (T2's truth was 8 draws past the window: T2 ×5 missed in about half the runs before, 17 / 18 after); the phase triples a frame apart (the fade, the clock's
+rounding) are weighed by the unrounded count and, after a bounce, by the count it got.

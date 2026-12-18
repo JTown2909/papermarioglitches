@@ -23,9 +23,13 @@ R.on('line', line => {
       clock = q.now; for (const e of q.ev || []) ctx.CPH.ev.push(e); ctx.CPH.nEv += (q.ev || []).length;
       ctx.glRouteFrame(q.now, true);
       out = JSON.parse(vm.runInContext(`(() => { const G = GB[GBR.cur], T = G && gbTurn(G); return JSON.stringify({ k: GBR.cur, turn: G ? G.turn : null, tid: T && T.id, st: G && G.st, stretch: G && G.stretch, seg: G && G.seg,
-        plan: G && G.plan ? { A: G.plan.A, p: G.plan.p, cc: !!G.plan.cc, need: G.plan.need, tPress: G.plan.tPress, T0: G.T0, aimed: G.plan.aimed } : null, top: G && G.S && G.S[0] ? G.S[0].w : null, nS: G && G.S ? G.S.length : 0,
+        plan: G && G.plan ? { A: G.plan.A, p: G.plan.p, cc: !!G.plan.cc, need: G.plan.need, hp: G.plan.hp, tPress: G.plan.tPress, T0: G.T0, aimed: G.plan.aimed } : null, nH: G && G.H ? G.H.length : null, top: G && G.S && G.S[0] ? G.S[0].w : null, nS: G && G.S ? G.S.length : 0,
         win: G && G.L ? G.L.win : null, T0: G && G.T0, g0: G && G.L ? G.L.g0 : null, topS: G && G.S && G.S[0] ? G.S[0].s : null, topNc: G && G.S && G.S[0] ? G.S[0].nc : null }); })()`, ctx));
       out.logs = logs.splice(0);
+    } else if (q.cmd === 'fb2set') {     // v317: phase 2's read as Any%'s reader would hand it over (states at the confirm + 61)
+      clock = q.now; ctx.__q = q; ctx.CPH.ev = []; logs.length = 0;
+      vm.runInContext(`(() => { const q = __q; GBR.cur = 'fb2'; GB.fb2 = gbNew('fb2'); for (const [k, v] of Object.entries(q.pre || {})) GB[k] = Object.assign(gbNew(k), v); const G = GB.fb2; G.c0 = q.c0; G.rate = FRAME; gbFb2Set(G, q.hyps, q.now); })()`, ctx);
+      out = { ok: true };
     } else if (q.cmd === 'eval') out = { v: vm.runInContext(q.code, ctx) };
   } catch (e) { out = { err: String(e && e.stack || e) }; }
   process.stdout.write(JSON.stringify(out) + '\n');

@@ -17,7 +17,7 @@
  *  4. after the press the anchor is the top state at the planned frame and the next bounce turn relocks from it.
  * Crystal King: the needed count of each turn from the HP left (GLB.ckNeed: the later turns at 4 bounces each), the runner's own count
  * after each turn (the -/+ on the panel), and the 'fewest bounces' splits (GLB.ckSplits). */
-const GBX = { STRETCH_GAP: 1800, W: 20000, WBITS: 8000, HORIZON: 900, MIN_STARTS: 3, KEEP: 48, LAT: 5.2, SD: 0.5, AFTER: 12000, CCN: 450, WIDE: 6000, CARRYN: 400, WIDEN: 8, CCMIN: 0.7, CCWAIT: 45000 };
+const GBX = { STRETCH_GAP: 1800, W: 20000, WBITS: 8000, HORIZON: 900, MIN_STARTS: 3, KEEP: 48, LAT: 5.2, SD: 0.5, AFTER: 12000, CCN: 450, WIDE: 6000, CARRYN: 400, WIDEN: 8, CCMIN: 0.7, CCWAIT: 45000, FADE_F: 15, FADE_TOL: 4, CARRYB: 60 };
 /* v316 (the endgame: Jr. Troopa, Hallway Bowser): a stretch relocks in a narrow window when the page knows how far the stream went since its
  * anchor: D frames on the page's clock from the anchor's frame (a locked stretch's last start, or a planned press) to the new stretch's g0,
  * the coin's D / 48 .. D / 24 draws, and the turns' own draws between (F.xs per stretch, T.xNext after a press; emulator-measured) ->
@@ -62,12 +62,22 @@ const GBF = {
     turns: [{ id: 'T1', what: 'T1: Power Bounce ×5', need: 5, pre: false, c: { v: 65, H0: 48, P: 27, B: 7 }, after: 5000, xNext: [24, 80] },
             { id: 'T1cc', cc: true, what: 'T1: Bow Do Nothing on the beep → Close Call (not Outta Sight)', spec: { AI: 13, T: { slam: 54, claw: 70, fire: 55 } }, after: 2500, xNext: [2, 3] },
             { id: 'T2', what: 'T2: Power Bounce ×5 (the kill)', need: 5, pre: false, c: { v: 65, H0: 48, P: 27, B: 7, hp: 25 } }] },
-  fb1: { name: 'Final Bowser, phase 1', map: 'kkj_25', en: 'Bow', info: ['T1: Bounce; Outta Sight · T2: Bounce · T3: Switch to Watt; Star Beam (no plan)',
-    'T1 Close Call instead of Outta Sight (Bow\'s Do Nothing on a beep; AI + 12, the roll + 52 / 62 / 55): not built - the relock would need the lightning\'s phases (README v316)'], turns: [] },
-  fb2: { name: 'Final Bowser, phase 2', map: 'kkj_25', en: 'plan B', p2: true, info: ['Setup: 10 max HP, P-Up D-Down, Damage Dodge; Parakarry (Super): Shell Shot 4 every turn',
-    'T1: Peach Beam; Shell Shot - guard the Fire Breath (9: 10 → 1 HP) or take an unguarded Body Slam (1 HP; Jump lost 1 in 3); a Claw is bad either way',
-    'T2: Bounce; Shell Shot - Close Call on his "まだまだ" box · T3: Bounce; Shell Shot - Close Call, and no Star Rod recast (roll ≥ 15) · T4: Bounce (the kill)',
-    'Beeps not built: phase 2 has no lock source here (Any%\'s is the T1 Super Charge read; the cutscene before it does not carry) - README v316'], turns: [] }
+  // v317: the runner's risky Final Bowser (10 max HP, P-Up D-Down, Damage Dodge, Parakarry Super: Shell Shot 4). Emulator (tools/glpb/
+  // p1_run.py / p2_run.py): phase 1's bounces and Shell Shots count (99 - phase 1 = phase 2's HP); Bowser's AI on Parakarry's Shell Shot
+  // release + 61 (phase 1) / + 62 (phase 2, after the Star Rod check), the reticle rand_int(58) on his target A + 19, 8 sparks on the
+  // release + 9; the Close Call + 52 / 62 / 55 after the AI, the next menu + 101 / 83 / 134 after it (Body Slam / Claw / Fire Breath)
+  fb1: { name: 'Final Bowser, phase 1', map: 'kkj_25', from: 'hw', en: 'no line: the lock is carried from Hallway Bowser\'s, the lightning from the battle\'s fade-in', kind: 'bolts', fade: true,
+    setup: '1 HP (from the Hallway), P-Up D-Down, Ultra Boots, Mega Rush, Power Bounce, Close Call, Damage Dodge; Parakarry (Super)',
+    info: ['T3: Star Beam (no plan). Phase 2 starts with the HP phase 1 left: ×5 + ×5 + two Shell Shots leave 51'],
+    turns: [{ id: 'T1', what: 'T1: Power Bounce ×5', need: 5, pre: false, c: { v: 50, H0: 45, P: 27, B: 6 }, after: 5000, xNext: [20, 80], minP: 0.6 },
+            { id: 'T1cc', cc: true, what: 'T1: Shell Shot, released on the beep → Close Call', after: 2500, xNext: [10, 11],
+              spec: { AI: 61, T: { slam: 52, claw: 62, fire: 55 }, ev: [[19, 58, 1, 'hold'], [9, 359, 8]], holds: [30, 50, 80] } },
+            { id: 'T2', what: 'T2: Power Bounce ×5; Shell Shot (Bowser recasts: no attack)', need: 5, pre: false, c: { v: 50, H0: 45, P: 27, B: 6 }, minP: 0.6 }] },
+  fb2: { name: 'Final Bowser, phase 2', map: 'kkj_25', en: 'the T2 Charge\'s rays (Any%\'s Final Bowser reader)', chg: true,
+    setup: '10 HP at the start, P-Up D-Down, Damage Dodge (a guarded Fire Breath: 10 → 1), Mega Rush, S.Jump Charge; Parakarry (Super)',
+    info: ['T1: Peach Beam; Shell Shot - no lock yet (blind): guard a Fire Breath (→ 1 HP), take a Body Slam unguarded (→ 1 HP, Jump lost 1 in 3); a Claw fails (guarded 3 HP: no Mega Rush; unguarded: the poison) - 67 % blind'],
+    turns: [{ id: 'T2', cc: true, what: 'T2: Charge (its rays are read); Shell Shot, released on the beep → Close Call' },
+            { id: 'T3', what: 'T3: Power Bounce (the kill with the Shell Shot after it)', c: { v: 60, H0: 45, P: 27, B: 9 } }] }
 };
 const GB_ORDER = ['blg', 'gg', 'put', 'lp', 'ck', 'dup', 'jr', 'hw', 'fb1', 'fb2'];
 var GBR = { cur: 'blg' };
@@ -93,8 +103,8 @@ function gbTurns(k) {
   return F.turns;
 }
 function gbNew(k) {
-  const F = GBF[k] || {}, txt = F.from ? 'waiting for ' + GBF[F.from].name + '\'s lock' : !(F.turns || []).length ? 'no plan' : GB_LINES_OK(k) ? 'watching… (hold the line open, then A)' : 'no line data yet: the line is not read (README v312)';
-  const G = { k, st: F.from || !(F.turns || []).length ? 'idle' : 'watch', row: { cls: 'watch', text: txt }, fr: [], last: null, lastSmall: null, down: 0,
+  const F = GBF[k] || {}, txt = F.chg ? 'waiting for T2\'s Charge (its rays are read)' : F.from ? 'waiting for ' + GBF[F.from].name + '\'s lock' : !(F.turns || []).length ? 'no plan' : GB_LINES_OK(k) ? 'watching… (hold the line open, then A)' : 'no line data yet: the line is not read (README v312)';
+  const G = { k, st: F.from || (!F.chg && !(F.turns || []).length) ? 'idle' : 'watch', row: { cls: 'watch', text: txt }, fr: [], last: null, lastSmall: null, down: 0,
     anchors: null, anchorT: null, anchorF: null, anchorW: null, ax: null, seg: 0, turn: 0, stretch: 0, ev0: null, evN: 0, lastEvT: null, T0: null, L: null, plan: null, rows: {}, got: {}, hpLeft: F.hp || null, job: null, msg: '' };
   if (F.from) gbFrom(G);
   return G;
@@ -130,9 +140,121 @@ function gbNext(k) { let i = GB_ORDER.indexOf(k); if (i < 0) return;
 let GB_LINE = {};
 function gbLine(k) { const id = GBF[k] && GBF[k].line, D = gbLineData(k); if (!id || !D || typeof SHK === 'undefined') return null; return GB_LINE[id] || (GB_LINE[id] = SHK.lineOf(D)); }
 function gbFrame(t, present) {
-  const G = gbF();
+  const G = gbF(), F = GBF[G.k];
+  if (F.chg) return gbFb2Frame(G, t, present);     // v317: Final Bowser phase 2 (the T2 Charge read)
+  if (F.fade && !G.S) gbFade(G, t);
   if (G.st === 'watch' || G.st === 'reading') { const L = gbLine(G.k); if (L) gbLineStep(G, t, L); }
   if (G.anchors) gbCoin(G, t);
+}
+/* ---------- v317: Final Bowser phase 2 - the T2 Charge read (Any%'s reader, profile fb2: the rays with the lightning) ----------
+ * charge_live.js asks gbChgProf which profile to read with while the Glitchless category is on (fb2 while phase 2 waits for its T2
+ * Charge, else none) and hands the lock to gbChgLock instead of Any%'s T6 tracker. The lock: every (lightning pattern, first coin)
+ * within the read's tolerance, each with every phase pair behind its pattern (fb2Patterns, as fb2Lock) - states at the confirm + 61 on
+ * the read's clock (frame 0 = the Charge's confirm). Then everything to the T3 menu is modelled (GLB.ccRoll with the lightning):
+ * T2 - Parakarry's Shell Shot (the reticle on his target A + 19: the target A 35 or 70 frames before the release, each alike; 8 sparks on
+ * the release + 9), Bowser's AI on the release + 62 (the Star Rod check, chance 0 two turns after the Peach Beam; then RandInt(80) /
+ * RandInt(60), the attack he used on T1 barred), the Close Call + 52 / 62 / 55: the beep is the release. T3: the dodged turns carried
+ * to the menu (+ 101 / 83 / 134) with the press spread, the Power Bounce (first hit 9 at 1 HP with the Charge, A + 45 + 27k, v 60) for
+ * the count that kills with the Shell Shot after it. */
+const GB2 = { HMAX: 96, HOLDS: [35, 70], N3: 900 };
+function gbChgProf() {
+  if (!(typeof catGl === 'function' && catGl())) return undefined;
+  const G = GB.fb2; return GBR.cur === 'fb2' && G && !G.H && typeof CHG_PROF !== 'undefined' ? CHG_PROF.fb2 : null;
+}
+function gbFb2Hp() { const el = gbEl('gb-fb2hp'), v = el ? parseInt(el.value, 10) : NaN, P = GB.fb1;
+  if (P && P.got && P.got.T1 != null && P.got.T2 != null) return 99 - GLB.dmgOf(P.got.T1, 6) - GLB.dmgOf(P.got.T2, 6) - 8;     // phase 1's bounces and two Shell Shots
+  return v >= 30 && v <= 99 ? v : 51; }
+function gbFb2T1() { return gbOpt('gb-fb2t1', 'tot-gb-fb2t1', 'fire'); }
+function gbFb2Spec(menu) { const a = gbFb2T1();
+  return { AI: 62, starrod: true, srChance: 0, T: { slam: 52, claw: 62, fire: 55 }, slamOk: a !== 'slam', clawOk: a !== 'claw', ev: [[19, 58, 1, 'hold'], [9, 359, 8]], holds: GB2.HOLDS, menu: menu ? { slam: 101, claw: 83, fire: 134 } : undefined }; }
+// the read's clock: frame k (from the Charge's confirm) <-> time (Any%'s fb2Pic / fb2PressT when the reader ran; G.c0 otherwise: tests)
+function gbK(G, t) { return typeof fb2Pic === 'function' && typeof CHG !== 'undefined' && CHG.trig && G.c0 == null ? fb2Pic(t) : (t - G.c0) / G.rate; }
+function gbKT(G, k) { return typeof fb2PressT === 'function' && typeof CHG !== 'undefined' && CHG.trig && G.c0 == null ? fb2PressT(k) : G.c0 + (k - 0.5) * G.rate; }
+function gbKFirst(G, now) { let k = Math.ceil(gbK(G, now)); const e = typeof earliestPress === 'function' ? earliestPress(now) : now + 1800; for (let i = 0; i < 900 && gbKT(G, k) < e; i++) k++; return k; }
+function gbChgLock(res) {
+  const G = GB.fb2; if (!G || typeof fb2Patterns !== 'function') return false;
+  const hy = res && res.fb2 && res.fb2.hyps; if (!hy || !hy.pairs || !hy.pairs.length) { G.row = { cls: 'bad', text: 'the Charge read gave no state' }; gbShow(); return true; }
+  const P = fb2Patterns(5), seen = new Set(), H = [];
+  for (const [p, q, sc, s48, nc48] of hy.pairs) for (const ph of P.list[p].ph) {
+    const key = s48 + ':' + nc48 + ':' + ph; if (seen.has(key)) continue; seen.add(key);
+    H.push({ s: s48 >>> 0, nc: nc48 + 13 - 61, ph: [(ph[0] + 61) % 130, (ph[1] + 61) % 220], w: (ph[0] - ph[1]) % 10 === 0 ? 1 : 0.5 });
+  }
+  return gbFb2Set(G, H, gbNow());
+}
+// the hypotheses (states at the confirm + 61, weights) -> the T2 plan; capped at HMAX (an even sample of a bigger set)
+function gbChgNoLock(why) { const G = GB.fb2; if (!G) return; G.row = { cls: 'bad', text: 'the Charge read did not lock (' + (why || '?') + '): T2 / T3 blind' }; gbLog('gbFb2NoLock', { why: why || null }); gbShow(); }
+function gbFb2Set(G, H, now) {
+  const z0 = H.reduce((a, h) => a + h.w, 0); H.forEach(h => { h.w /= z0; });
+  let S = H.length > GB2.HMAX ? H.filter((h, i) => i % Math.ceil(H.length / GB2.HMAX) === 0) : H.slice(); const z = S.reduce((a, h) => a + h.w, 0); S = S.map(h => Object.assign({}, h, { w: h.w / z }));
+  Object.assign(G, { H: S, Hall: H, nH: H.length, st: 'battle', turn: 0, plan: null, rate: G.rate || gbRate(), lockT: now, nE: 0 });
+  G.row = { cls: 'ok', text: 'Charge read ✓ (' + H.length + ' states with the lightning)' }; gbLog('gbFb2Lock', { hyps: H.length, kept: S.length });
+  gbFb2Plan(G, now); return true;
+}
+function gbFb2Plan(G, now) {
+  const T = gbTurns('fb2')[G.turn]; if (!T || !G.H) return;
+  const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], k0 = gbKFirst(G, now), t1 = gbNow();
+  let P;
+  if (T.cc) { const from = Math.max(k0, 154 + 130); P = GLB.ccPlan(G.H, 0, gbFb2Spec(false), from - 61, GBX.CCN, PD, gbAim()); P.A += 61; P.cc = true;
+    if (P.p < GBX.CCMIN && now - G.lockT < GBX.CCWAIT) { if (G.plan && typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless phase 2: unsure' }); G.plan = null; G.ccWait = { p: P.p }; gbLog('gbCcWait', { fight: 'fb2', p: +P.p.toFixed(3) }); return gbShow(true); } }
+  else {
+    const hp = gbFb2Hp() - 8, need = (() => { let n = 1; while (GLB.dmgOf(n, 9) + 4 < hp && n < 20) n++; return n; })(), g = Math.max(...G.H.map(h => h.at));
+    const S = G.H.map(h => Object.assign(GLB.idle(h, g - h.at), { w: h.w })), from = Math.max(k0, g + 1), c = Object.assign({}, T.c, { hp });
+    const Tb = GLB.table(S, g, from, GB2.N3, c), C = GLB.chances(S, Tb, need, PD); P = GLB.plan(C, from, from, gbAim()); if (!P) return; P.need = need; P.hp = hp;
+  }
+  P.tPress = gbKT(G, P.A); P.turn = T.id; G.plan = P;
+  gbLog('gbPlan', { fight: 'fb2', turn: T.id, cc: !!P.cc, A: P.A, p: +P.p.toFixed(3), aimed: P.aimed, need: P.need, hp: P.hp, states: G.H.length, ms: Math.round(gbNow() - t1) });
+  if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless phase 2 plan' });
+  P.beeped = typeof playBeeps === 'function' ? !!playBeeps(P.tPress) : false; gbShow();
+}
+// after the T2 release: every state x the press spread carried through Bowser's turn (a dodge only) to the T3 menu
+function gbFb2Next(G) {
+  const P = G.plan, PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], C = [], sp = gbFb2Spec(true);
+  for (const h of G.H) for (const [e, q] of PD) for (const hold of GB2.HOLDS) {
+    const r = GLB.ccRoll(h, -1e9, null, P.A + e - 61, Object.assign({}, sp, { holds: undefined, ev: sp.ev.map(x => (x[3] === 'hold' ? [x[0] - hold, x[1], x[2]] : x)) }));
+    if (r && r.f != null) C.push({ s: r.s, nc: r.nc, ph: r.ph, at: 61 + r.f, w: h.w * q / GB2.HOLDS.length });
+  }
+  G.rows.T2 = { cls: 'ok', text: 'pressed: Close Call beep, ' + Math.round(100 * P.p) + '%' };
+  const z = C.reduce((a, c) => a + c.w, 0); gbLog('gbPressed', { fight: 'fb2', turn: 'T2', A: P.A, p: +P.p.toFixed(3), carried: C.length, dodge: +z.toFixed(3) });
+  if (!C.length) { G.st = 'done'; G.msg = 'no state dodges at the planned frame'; return gbShow(); }
+  // merged by the state and its frame
+  const m = new Map(); for (const c of C) { const k = c.s + ':' + c.nc + ':' + c.at + ':' + c.ph; const o = m.get(k); if (o) o.w += c.w; else m.set(k, Object.assign({}, c)); }
+  const Hall = [...m.values()].sort((a, b) => b.w - a.w), z1 = Hall.reduce((a, c) => a + c.w, 0); Hall.forEach(c => { c.w /= z1; });
+  const H = Hall.slice(0, GB2.HMAX).map(c => Object.assign({}, c)), zz = H.reduce((a, c) => a + c.w, 0); H.forEach(c => { c.w /= zz; });
+  G.H = H; G.Hall = Hall; G.nE = 0; G.turn = 1; G.plan = null; gbFb2Plan(G, gbNow());
+}
+/* the read leaves every lightning phase pair behind its bolt pattern (hundreds); they part as the coin draws on (a bolt moves the
+ * stream): Parakarry's menu's spin starts weigh them all, on the read's clock with one offset for all (the best of -10..+10 frames:
+ * the picture's lag against the read's), and the plan takes the heaviest HMAX */
+function gbFb2Weigh(G) {
+  if (typeof CPH === 'undefined' || G.turn > 1) return false;
+  // T2: Parakarry's menu (the states at + 61); T3: Mario's T3 menu (the carried states, each at its own menu frame)
+  const fMin = G.turn === 0 ? 150 : Math.min(...G.Hall.map(h => h.at)) - 2, at = h => (G.turn === 0 ? 61 : h.at);
+  const E0 = CPH.ev.filter(e => e.t > G.lockT - 3000 && e.draw != null).map(e => ({ f: gbK(G, e.t), d: e.draw, c: e.c == null ? 0.9 : e.c })).filter(e => e.f > fMin);
+  if (E0.length === G.nE || E0.filter(e => e.d === true).length < 2) return false; G.nE = E0.length;
+  const H = G.Hall, lastF = E0[E0.length - 1].f, D = H.map(h => GLB.coinDraws(h, Math.max(0, Math.ceil(lastF - at(h)) + 20)).map(f => f + at(h)));
+  let best = null;
+  for (let off = -10; off <= 10; off++) { const E = E0.map(e => ({ f: e.f - off, d: e.d, c: e.c })), lw = D.map((d, i) => Math.log(H[i].w) + GLB.coinLog(d, E, 1.5, GBX.SD)), m = Math.max(...lw);
+    const tot = m + Math.log(lw.reduce((a, x) => a + Math.exp(x - m), 0)); if (!best || tot > best.tot) best = { off, lw, tot, m }; }
+  const W = best.lw.map(x => Math.exp(x - best.m)), z = W.reduce((a, x) => a + x, 0), idx = H.map((h, i) => i).sort((a, b) => W[b] - W[a]).slice(0, GB2.HMAX), zz = idx.reduce((a, i) => a + W[i], 0);
+  G.H = idx.map(i => Object.assign({}, H[i], { w: W[i] / zz })); G.off = best.off; G.topW = W[idx[0]] / z;
+  gbLog('gbFb2Weigh', { starts: E0.length, off: best.off, top: +G.topW.toFixed(3), kept: G.H.length, mass: +(zz / z).toFixed(3) }); return true;
+}
+function gbFb2Frame(G, t, present) {
+  if (!G.H) { if (typeof chgFrame === 'function' && gbChgProf()) chgFrame(t, present); if (typeof V !== 'undefined' && V.frames % 30 === 0) gbShow(true); return; }
+  if (G.turn <= 1 && (!G.plan || G.plan.tPress - gbNow() > 1500) && gbFb2Weigh(G)) gbFb2Plan(G, gbNow());
+  const P = G.plan; if (!P) return;
+  if (gbNow() > P.tPress + 2500) { if (P.cc && G.turn === 0) return gbFb2Next(G); if (!P.cc && G.turn === 1) { G.rows.T3 = { cls: 'ok', text: 'pressed: ×' + P.need + ' needed (' + P.hp + ' HP left before it), ' + Math.round(100 * P.p) + '%' }; gbLog('gbPressed', { fight: 'fb2', turn: 'T3', A: P.A, need: P.need, p: +P.p.toFixed(3) }); G.plan = null; G.turn = 2; G.st = 'done'; return gbShow(); } }
+  else if (P.tPress < gbNow() + 1500 && !P.beeped) { /* too late to beep: keep (the runner presses by the shown time) */ }
+  if (typeof V !== 'undefined' && V.frames % 10 === 0) gbShow(true);
+}
+/* v317: the battle's fade-in (as Any%'s fb14FadeWatch): 20+ dark pictures of the game area, then one brighter than 3.2 - the last such
+ * edge before the fight's first lock is its load (gbPhs) */
+function gbFade(G, t) {
+  if (typeof sample !== 'function' || typeof chgGame !== 'function') return;
+  const g = sample(chgGame(), 32, 24); if (!g) return; let m = 0; for (let i = 0; i < g.length; i += 4) m += 0.299 * g[i] + 0.587 * g[i + 1] + 0.114 * g[i + 2]; m /= 768;
+  if (m < 2.5) { G.fdark = (G.fdark || 0) + 1; return; }
+  if (m > 3.2 && (G.fdark || 0) >= 20) { G.fadeT = t; gbLog('gbFade', { at: Math.round(t), dark: G.fdark, m: +m.toFixed(1) }); }
+  G.fdark = 0;
 }
 /* 1. the line: the watcher starts on a picture of the line (its template, most glyphs present), reads every changed picture while the
  * line shows, and searches once it is gone 3 pictures (or 240 read) */
@@ -200,10 +322,10 @@ function gbCoin(G, t) {
     if (G.ev0 == null || evs[i].t !== G.ev0) {
       // the stretch before locked (90 %+): the anchor moves to its state at its last start (the stream's place then), so the next relock's window starts there
       const F = GBF[G.k], fa = G.lastE ? Math.floor(G.lastE.f) : 0;
-      if (G.L && G.S && G.S[0] && G.S[0].w >= 0.9 && G.lastE) { const q = GLB.idle(G.S[0], Math.max(0, fa - G.L.g0)); G.anchors = [q.s]; G.anchorW = null; G.anchorT = G.lastE.t; G.anchorF = G.T0 + (fa + GBX.LAT) * G.rate; G.ax = [0, 0]; G.axFresh = false; gbLog('gbCarry', { from: G.stretch, w: +G.S[0].w.toFixed(3) }); }
+      if (G.L && G.S && G.S[0] && G.S[0].w >= 0.9 && G.lastE) { const q = GLB.idle(G.S[0], Math.max(0, fa - G.L.g0)); G.anchors = [q.s]; G.anchorPh = q.ph ? [q.ph] : null; G.anchorW = null; G.anchorT = G.lastE.t; G.anchorF = G.T0 + (fa + GBX.LAT) * G.rate; G.ax = [0, 0]; G.axFresh = false; gbLog('gbCarry', { from: G.stretch, w: +G.S[0].w.toFixed(3) }); }
       else if (F.xs && G.L && G.S && G.S.length && G.lastE) {     // v316: short of 90 %: the states carried (each its weight), if they hold 50 %+
-        const top = GLB.merge(G.L.states).slice(0, GBX.CARRYN), z = top.reduce((a, x) => a + x.w, 0);
-        if (z >= 0.5) { G.anchors = top.map(x => GLB.idle(x, Math.max(0, fa - G.L.g0)).s); G.anchorW = top.map(x => x.w / z); G.anchorT = G.lastE.t; G.anchorF = G.T0 + (fa + GBX.LAT) * G.rate; G.ax = [0, 0]; G.axFresh = false; gbLog('gbCarry', { from: G.stretch, top: top.length, w: +z.toFixed(3) }); }
+        const top = GLB.merge(G.L.states).slice(0, F.kind === 'bolts' ? GBX.CARRYB : GBX.CARRYN), z = top.reduce((a, x) => a + x.w, 0);     // (v317: the lightning's 3 phases a state: fewer)
+        if (z >= 0.5) { const qs = top.map(x => GLB.idle(x, Math.max(0, fa - G.L.g0))); G.anchors = qs.map(q => q.s); G.anchorPh = F.kind === 'bolts' ? qs.map(q => q.ph) : null; G.anchorW = top.map(x => x.w / z); G.anchorT = G.lastE.t; G.anchorF = G.T0 + (fa + GBX.LAT) * G.rate; G.ax = [0, 0]; G.axFresh = false; gbLog('gbCarry', { from: G.stretch, top: top.length, w: +z.toFixed(3) }); }
       }
       G.seg = (G.seg || 0) + 1;
       if (G.axFresh) G.axFresh = false; else { const x = F.xs && F.xs[G.seg]; G.ax = G.ax && x ? [G.ax[0] + x[0], G.ax[1] + x[1]] : null; }
@@ -243,6 +365,7 @@ function gbRelock(G, E) {
   }
   const t1 = gbNow(), kind = gbKind(G), W = kind === 'bits' ? GBX.WBITS : GBX.W;
   if (kind === 'bits' && (!G.L || G.L.kind !== kind)) return gbRelockSliced(G, E, kind, W);
+  if (kind === 'bolts' && (!G.L || G.L.kind !== kind)) return gbRelockBolts(G, E);
   if (!G.L || G.L.kind !== kind) {
     const [lo, hi] = gbWin(G, E);
     if (G.anchorW) {     // v316: the carried top states, each its weight as the prior; the pools weighed together
@@ -261,6 +384,41 @@ function gbRelock(G, E) {
   if (GBF[G.k].kind === 'ck' && !G.bits && E.length >= 8 && G.L.best < -6) { gbLog('gbBits', { best: +G.L.best.toFixed(2) }); G.bits = true; G.L = null; return gbRelock(G, E); }
   gbLog('gbRelock', { turn: gbTurn(G) && gbTurn(G).id, bounce: gbIsBounce(G), starts: E.length, kind, cands: G.L.n, kept: S.length, win: G.L.win, top: +(S[0] ? S[0].w : 0).toFixed(3), best: +G.L.best.toFixed(2), ms: Math.round(gbNow() - t1) });
   if (gbIsBounce(G)) gbPlan(G, 'starts'); else gbShow(true);
+}
+/* v317: Final Bowser's lightning in the relock (kind 'bolts'): each anchor's candidates over the bolt phases it can have at the stretch's g0 -
+ * a carried state's own phases moved on by the clock's D frames (+-1), or for the fight's first menu the battle's fade-in: its first
+ * picture shows battle frame ~15 (Any%: fb14_live.js FB14_FADE_E), bolts on battle frames f with (f + 70) mod 130 in P130 and (f + 10) mod
+ * 220 in P220 (emulator, tools/glpb/p1_load.py: phase 1's load) - the load frame +-GBX.FADE_TOL. Sliced (one anchor a slice: the first
+ * menu's window is ~6000 wide). */
+function gbPhs(G, i, g0, D, Df) {
+  const out = [], sh = (ph, d) => [((ph[0] + d) % 130 + 130) % 130, ((ph[1] + d) % 220 + 220) % 220];
+  // a carried state's phases: D frames on, weighed by how far D + d lies from the clock's own (unrounded) count (sd 0.3 frame)
+  if (G.anchorPh && G.anchorPh[i]) { for (const d of [-1, 0, 1]) out.push({ ph: sh(G.anchorPh[i], D + d), ppr: Df == null ? 0 : -Math.pow(D + d - Df, 2) / (2 * 0.09) }); return out; }
+  if (G.fadeT == null) return out;
+  const L = (G.fadeT - G.T0) / G.rate - GBX.LAT - GBX.FADE_F;     // the load frame on this stretch's clock
+  for (let d = -GBX.FADE_TOL; d <= GBX.FADE_TOL; d++) { const l = Math.round(L) + d; out.push(sh([70, 10], g0 - l)); }
+  return out;
+}
+function gbRelockBolts(G, E) {
+  if (G.slicing) return; const Ed = E.filter(e => e.d != null), first = Ed.find(e => e.d === true) || Ed[0]; if (!first) return;
+  const [lo, hi] = gbWin(G, E), g0 = Math.floor(first.f) - 2, Df = G.anchorF == null ? 0 : (G.T0 + (g0 + GBX.LAT) * G.rate - G.anchorF) / G.rate, D = Math.round(Df);
+  const nA = !G.ax && G.wide ? Math.min(GBX.WIDEN, G.anchors.length) : G.anchors.length, pool = [], t1 = gbNow(); let n = 0, i = 0, gg = null;
+  if (!gbPhs(G, 0, g0, D).length) { G.msg = 'no fade-in seen: the lightning\'s phases are not known (the lock needs the battle\'s fade-in on the capture)'; gbShow(true); return; }
+  G.slicing = true;
+  const stepA = () => {
+    // a carried anchor's own bolts between it and g0 are draws too: its window moves on by their count (its phases known)
+    if (i < nA) { const phs = gbPhs(G, i, g0, D, Df), lp = Math.log((G.anchorW && G.anchorW[i]) || 1 / nA);
+      let nb = 0; if (G.anchorPh && G.anchorPh[i] && G.ax) { const o = { ph: G.anchorPh[i] }; for (let f = 0; f < D; f++) nb += GLB.nbolts(o, f); }
+      const R = GLB.relock(G.anchors[i], lo + nb - (nb ? 1 : 0), hi + nb + (nb ? 1 : 0), E, 'bolts', { keep: 400, sd: GBX.SD, prior: () => lp, phs });
+      if (R) { pool.push(...R.pool); gg = R.g0; n += R.n; } i++; G.msg = 'relocking with the lightning (' + i + ' / ' + nA + ')'; gbShow(true); setTimeout(stepA, 0); return; }
+    G.slicing = false; G.msg = ''; if (!pool.length) return;
+    let m = -Infinity; for (const o of pool) if (o.lw > m) m = o.lw; const P = pool.filter(o => o.lw >= m - 8);
+    G.L = Object.assign(GLB.rescore({ pool: P, g0: gg, n }, E, { keep: 400, sd: GBX.SD }), { anchor: G.anchors[0], kind: 'bolts', win: [lo, hi] });
+    G.S = GLB.merge(G.L.states).slice(0, GBX.KEEP);
+    gbLog('gbRelock', { turn: gbTurn(G) && gbTurn(G).id, bounce: gbIsBounce(G), starts: E.length, kind: 'bolts', cands: n, kept: G.S.length, win: [lo, hi], D, top: +(G.S[0] ? G.S[0].w : 0).toFixed(3), best: +G.L.best.toFixed(2), ms: Math.round(gbNow() - t1) });
+    if (gbIsBounce(G)) gbPlan(G, 'starts'); else gbShow(true);
+  };
+  setTimeout(stepA, 0);
 }
 /* v316: the relock's window: [0, W] from a line's anchor; from a lock or a press, the draws the page can count (GBX note) */
 function gbWin(G, E) {
@@ -312,7 +470,10 @@ function gbPlan(G, why) {
   const old = G.plan;
   if (old && old.A === plan.A) { Object.assign(old, { p: plan.p, pp: plan.pp, top: plan.top }); gbShow(); return; }
   if (old && old.tPress - now < 1500) return;
-  G.plan = plan;
+  // v317 (T.minP: phase 1's bounces - a weak first lock's beep loses the states the Close Call needs): no beep under minP while the menu is
+  // under CCWAIT old; the runner keeps waiting, the coin keeps narrowing
+  if (T.minP && P.p < T.minP && now - G.T0 < GBX.CCWAIT) { if (old) { G.plan = null; if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless bounce: unsure' }); } G.pWait = { p: P.p }; gbLog('gbPlanWait', { turn: T.id, p: +P.p.toFixed(3) }); return gbShow(true); }
+  G.plan = plan; G.pWait = null;
   gbLog('gbPlan', { turn: T.id, need, A: P.A, fromMenu: +((P.A + GBX.LAT) * rate / 1000).toFixed(2), p: +P.p.toFixed(3), pp: +P.pp.toFixed(3), aimed: P.aimed, wait: P.wait, top: +plan.top.toFixed(3), states: plan.states, aim: gbAim(), H0: c.H0, B: c.B, why });
   if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless bounce replan' });
   plan.beeped = typeof playBeeps === 'function' ? !!playBeeps(plan.tPress) : false;
@@ -354,8 +515,15 @@ function gbTick(G) {
   G.anchors = [at.s]; G.anchorW = null; G.anchorT = P.tPress + 500; G.evN = 0; G.lastEvT = null; G.ev0 = null; G.stretch = 0;
   // v316: the anchor's frame (the planned press) on this stretch's clock; the draws to the next menu (T.xNext); the endgame carries its top states
   G.anchorF = G.T0 + (P.A + GBX.LAT) * G.rate; G.ax = T.xNext ? T.xNext.slice() : null; G.axFresh = !!T.xNext;
-  if (GBF[G.k].xs || GBF[G.k].from) { const tops = GLB.merge(G.L.states || G.S).slice(0, GBX.CARRYN), z = tops.reduce((a, x) => a + x.w, 0);
-    if (tops.length > 1) { G.anchors = tops.map(x => GLB.idle(x, Math.max(0, P.A - G.L.g0)).s); G.anchorW = tops.map(x => x.w / z); } }
+  if (GBF[G.k].xs || GBF[G.k].from) { let tops = GLB.merge(G.L.states || G.S).slice(0, GBF[G.k].kind === 'bolts' ? GBX.CARRYB : GBX.CARRYN);
+    // v317 (the lightning): a bounce turn's states weighed by their chance of the count it got (as needed, or the - / + count) over the press
+    // spread - the lightning's phase is often a frame unsure (the fade, the clock), and the chain's rolls tell those phases apart
+    if (GBF[G.k].kind === 'bolts' && T.c && !P.cc) { const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], got = G.got[T.id] != null ? G.got[T.id] : P.need;
+      const tw = tops.map(x => { let q = 0; for (const [e, w] of PD) { const h = GLB.bounces(GLB.idle(x, Math.max(0, P.A + e - G.L.g0)), 0, T.c); if (h === got || (got >= P.need && h >= got)) q += w; } return x.w * q; });
+      const zt = tw.reduce((a, x) => a + x, 0); if (zt > 1e-6) { tops = tops.map((x, i) => Object.assign({}, x, { w: tw[i] / zt })).filter(x => x.w > 1e-4).sort((a, b) => b.w - a.w); gbLog('gbCountWeigh', { turn: T.id, got, kept: tops.length, mass: +zt.toFixed(3) }); } }
+    const z = tops.reduce((a, x) => a + x.w, 0);
+    const qs = tops.map(x => GLB.idle(x, Math.max(0, P.A - G.L.g0))); G.anchorPh = GBF[G.k].kind === 'bolts' ? qs.map(q => q.ph) : null;
+    if (tops.length > 1) { G.anchors = qs.map(q => q.s); G.anchorW = tops.map(x => x.w / z); } else if (qs.length) { G.anchors = [qs[0].s]; G.anchorW = null; if (G.anchorPh) G.anchorPh = G.anchorPh.slice(0, 1); } }
   G.out = { anchors: G.anchors.slice(), w: G.anchorW && G.anchorW.slice(), t: P.tPress, F: G.anchorF };
   G.L = null; G.S = null;
   if (P.cc) { G.rows[T.id] = { cls: 'ok', text: 'pressed: Close Call beep, ' + Math.round(100 * P.p) + '%' }; gbLog('gbPressed', { turn: T.id, cc: true, A: P.A, p: +P.p.toFixed(3) }); G.plan = null; G.turn++; if (!gbTurn(G)) { G.st = 'done'; return gbNext(G.k); } return gbShow(); }
@@ -368,7 +536,12 @@ function gbTick(G) {
 }
 /* ---------- the panel and the route column ---------- */
 function gbPlanText(G) {
+  if (GBF[G.k].chg) { const T = gbTurns('fb2')[G.turn], P = G.plan; if (!T) return G.st === 'done' ? 'done' : '–'; if (!G.H) return T.id + ': waiting for the Charge read';
+    if (!P) return T.id + (G.ccWait && T.cc ? ' Close Call: reading Parakarry\'s menu coin (best ' + Math.round(100 * G.ccWait.p) + '% now: no beep under ' + Math.round(100 * GBX.CCMIN) + '%)' : ': planning'); const left = (P.tPress - gbNow()) / 1000;
+    return P.cc ? 'T2 Close Call: release the Shell Shot on the beep (frame ' + P.A + ' from the Charge), ' + Math.round(100 * P.p) + '% (blind 30%)' + (left > 0 ? ' · in ' + left.toFixed(1) + ' s' : '')
+      : 'T3 Bounce ×' + P.need + ' needed (' + P.hp + ' HP: ×' + P.need + ' + the Shell Shot), ' + Math.round(100 * P.p) + '%' + (P.aimed ? '' : ' (the best in 30 s)') + (left > 0 ? ' · press in ' + left.toFixed(1) + ' s' : ''); }
   const P = G.plan, T = gbTurn(G); if (!T) return G.st === 'done' ? 'done' : '–';
+  if (!P && T.minP && G.pWait && G.S) return T.id + ' Bounce ×' + T.need + ': reading the coin (the best frame now ' + Math.round(100 * G.pWait.p) + '%: no beep under ' + Math.round(100 * T.minP) + '%)';
   if (!P && T.cc && G.ccWait && G.S) return T.id + ' Close Call: reading the coin (the best frame now ' + Math.round(100 * G.ccWait.p) + '%: no beep under ' + Math.round(100 * GBX.CCMIN) + '%)';
   if (!P) { if (!G.anchors) return T.id + ': ' + (GBF[G.k].from ? 'no lock carried from ' + GBF[GBF[G.k].from].name : 'waiting for the line'); return T.id + ': ' + (gbIsBounce(G) ? 'reading the coin (' + (G.L ? 'top ' + Math.round(100 * (G.S && G.S[0] ? G.S[0].w : 0)) + '%' : 'starts') + ')' : (T.pre && G.stretch < 2 ? 'waiting for the bounce menu (after the partner)' : 'waiting for the menu')); }
   const s = ((P.A + GBX.LAT) * G.rate / 1000).toFixed(1), left = (P.tPress - gbNow()) / 1000;
@@ -376,6 +549,7 @@ function gbPlanText(G) {
   return T.id + ' Bounce ×' + P.need + ' needed: A at +' + s + ' s, ' + Math.round(100 * P.p) + '%' + (P.aimed ? '' : ' (the best in 30 s)') + (left > 0 ? ' · press in ' + left.toFixed(1) + ' s' : '') + (P.beeped ? '' : ' · no beeps (too soon)');
 }
 function gbBadge(G) {
+  if (GBF[G.k].chg) return G.H ? { state: 'ok', text: 'CHARGE READ', why: G.H.length + ' states' } : { state: 'no', text: 'NOT LOCKED', why: 'waiting for the T2 Charge' };
   if (G.st === 'reading' || G.st === 'search') return { state: 'reading', text: 'READING LINE', why: GBF[G.k].name };
   if (!G.anchors) return { state: 'no', text: 'NOT LOCKED', why: G.st === 'failed' ? 'no read' : 'watching for the line' };
   if (!G.S || !G.S.length) return { state: 'reading', text: 'LINE READ', why: 'waiting for the coin' };
@@ -389,10 +563,10 @@ function gbRouteHtml(part) {
     const F = GBF[k], G = GB[k] || gbNew(k), on = GBR.cur === k;
     h += '<li class="glhead' + (on ? ' on' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0"><b>' + esc(F.name + ' (' + F.map + ')') + '</b> <i class="note">' + esc(F.en) + '</i></li>';
     const plays = !!(F.turns || []).length;     // v316: Duplighosts / Final Bowser: the route's turns only (no plan)
-    if (plays) h += '<li class="glrow shkrow shk-' + G.row.cls + (on && !G.anchors ? ' shk-cur' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0" title="' + (F.from ? 'Click: take the lock from ' + GBF[F.from].name + ' again.' : 'Click: watch for this line again.') + '"><span class="shkt">' + (F.from ? 'lock: ' : 'line: ') + esc(G.row.text) + '</span></li>';
+    if (plays) h += '<li class="glrow shkrow shk-' + G.row.cls + (on && !G.anchors && !G.H ? ' shk-cur' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0" title="' + (F.chg ? 'Click: wait for the T2 Charge again.' : F.from ? 'Click: take the lock from ' + GBF[F.from].name + ' again.' : 'Click: watch for this line again.') + '"><span class="shkt">' + (F.chg ? 'read: ' : F.from ? 'lock: ' : 'line: ') + esc(G.row.text) + '</span></li>';
     for (const s of F.info || []) h += '<li class="glrow shkrow shk-watch" data-gb="' + k + ':info"><span class="shkt">' + esc(s) + '</span></li>';
     gbTurns(k).forEach((T, i) => {
-      const cur = on && G.anchors && G.turn === i, r = G.rows[T.id];
+      const cur = on && (G.anchors || G.H) && G.turn === i, r = G.rows[T.id];
       const need = k === 'ck' ? gbCkNeeds(G)[i] : T.need;
       const txt = r ? r.text : cur && G.plan ? gbPlanText(G) : cur ? gbPlanText(G) : T.cc ? 'Close Call beep' : (need ? 'Bounce ×' + need + ' needed' : 'Bounce');
       h += '<li class="glrow shkrow shk-' + (r ? r.cls : cur ? 'read' : 'watch') + (cur ? ' shk-cur' : '') + '" data-gb="' + k + ':' + i + '" role="button" tabindex="0" title="Click: the route on this turn (its relock starts from the anchor the page holds)."><span class="shkt">' + esc(T.what + ' · ' + txt) + (k === 'ck' && G.got[T.id] != null ? ' · got ' + G.got[T.id] : '') + '</span></li>';
@@ -420,16 +594,16 @@ function gbShow(light) {
     if (k === 'ck') { const left = gbTurns('ck').slice(G.turn).map(T => T.c.B), sp = GLB.ckSplits(G.hpLeft, left.length ? left : [6], 9).slice(0, 4);
       t += '\nHP left ' + G.hpLeft + ' · fewest bounces: ' + (sp.length ? sp.map(r => r[0].join('+') + ' (' + r[1] + ')').join(', ') : '–'); }
     if (k === 'gg' && G.bomb) { const l = (G.bomb.tPress - gbNow()) / 1000; t += '\nGeneral Guy\'s bomb: close his last box on the beep' + (l > 0 ? ' (in ' + l.toFixed(1) + ' s)' : '') + ': ~' + Math.round(100 * G.bomb.p) + '% (blind 40%), holding the box ~' + G.bomb.hold.toFixed(1) + ' s: ' + (G.bomb.net >= 0 ? '+' : '') + G.bomb.net.toFixed(1) + ' s expected'; }
+    if (k === 'fb2') t += '\n' + gbFb2Text();
     if (G.msg) t += '\n' + G.msg; if (st.textContent !== t) st.textContent = t; }
-  const gr = gbEl('gb-got'); if (gr) { const T = gbTurns(k)[Math.max(0, G.turn - 1)]; gr.hidden = !((k === 'ck' || k === 'hw' || (k === 'lp' && gbLpBow())) && G.turn > 0 && T && !T.cc); /* v313: Lava Piranha's Bow route too (T1's count sets T2's kill) */ if (!gr.hidden) { const v = gbEl('gb-got-n'); if (v) v.textContent = T.id + ' got ' + G.got[T.id] + ' (' + GLB.dmgOf(G.got[T.id] || 0, T.c.B) + ' damage)'; } }
+  const gr = gbEl('gb-got'); if (gr) { const T = gbTurns(k)[Math.max(0, G.turn - 1)]; gr.hidden = !((k === 'ck' || k === 'hw' || k === 'fb1' || (k === 'lp' && gbLpBow())) && G.turn > 0 && T && !T.cc); /* v313: Lava Piranha's Bow route too (T1's count sets T2's kill) */ if (!gr.hidden) { const v = gbEl('gb-got-n'); if (v) v.textContent = T.id + ' got ' + G.got[T.id] + ' (' + GLB.dmgOf(G.got[T.id] || 0, T.c.B) + ' damage)'; } }
 }
 /* v316: Final Bowser phase 2, plan B: from his HP when phase 2 starts (#gb-fb2hp), the Shell Shots (4 on each of T1-T4; T4's after Mario's
  * bounce) and the bounces T2-T4 (first hit 6 at 1 HP: Mega Rush 4 + Ultra Boots 3 + P-Up D-Down 1 - his defense 2; v 60): what each turn
  * must get to kill on T4 (GLB.ckSplits: the fewest bounces, the most even first) and the HP left after T1 */
-function gbFb2Hp() { const el = gbEl('gb-fb2hp'), v = el ? parseInt(el.value, 10) : 66; return v >= 30 && v <= 99 ? v : 66; }
-function gbFb2Text() {
-  const hp = gbFb2Hp(), left = hp - 16, sp = GLB.ckSplits(left, [6, 6, 6], 8).slice(0, 3);
-  return 'Phase 2 HP ' + hp + ': after T1\'s Shell Shot ' + (hp - 4) + '; the T2-T4 bounces must deal ' + left + ' (four Shell Shots: 16) → ' + (sp.length ? sp.map(r => '×' + r[0].join(' / ×') + ' (' + r[1] + ')').join(', ') : 'not by T4') + ' · ×4 / ×4 / ×4 = 54 kills up to 70';
+function gbFb2Text() {     // v317: the risky plan's kill: T1 / T2 Shell Shots (4 each), T3's bounces (first hit 9) + its Shell Shot
+  const hp = gbFb2Hp(), h3 = hp - 8; let n = 1; while (GLB.dmgOf(n, 9) + 4 < h3 && n < 20) n++;
+  return 'Phase 2 HP ' + hp + (GB.fb1 && GB.fb1.got.T2 != null ? ' (from phase 1\'s counts)' : '') + ': ' + h3 + ' at T3 → Bounce ×' + n + ' (' + GLB.dmgOf(n, 9) + ') + the Shell Shot kills · Bowser\'s T1 attack: ' + gbFb2T1();
 }
 function gbClick(key) {
   const [k, what] = String(key).split(':'); if (!GBF[k]) return;
@@ -448,7 +622,7 @@ if (typeof window !== 'undefined') {
     const R = document.getElementById('gl-route');
     if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-gb]'); if (x) gbClick(x.dataset.gb); else if (e.target.closest('[data-gl]')) { GBR.cur = 'put'; gbShow(); } });
       R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest('[data-gb]'); if (x) { e.preventDefault(); gbClick(x.dataset.gb); } }); }
-    for (const [id, key] of [['gb-lp', 'tot-gb-lp'], ['gb-aim', 'tot-gb-aim'], ['gb-lp2', 'tot-gb-lp2'], ['gb-dd', 'tot-gb-dd'], ['gb-ggbomb', 'tot-gb-ggbomb'], ['gb-fb2hp', 'tot-gb-fb2hp']]) {
+    for (const [id, key] of [['gb-lp', 'tot-gb-lp'], ['gb-aim', 'tot-gb-aim'], ['gb-lp2', 'tot-gb-lp2'], ['gb-dd', 'tot-gb-dd'], ['gb-ggbomb', 'tot-gb-ggbomb'], ['gb-fb2hp', 'tot-gb-fb2hp'], ['gb-fb2t1', 'tot-gb-fb2t1']]) {
       const el = document.getElementById(id); if (!el) continue;
       try { const v = localStorage.getItem(key); if (v != null) { if (el.type === 'checkbox') el.checked = v === '1'; else if (el.type === 'number') el.value = v; else if ([...el.options].some(o => o.value === v)) el.value = v; } } catch (e) {}
       el.addEventListener('change', () => { try { localStorage.setItem(key, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value); } catch (e) {} gbLog('gbSetting', { id, v: el.type === 'checkbox' ? el.checked : el.value }); const G = GB[GBR.cur]; if (G && G.S && G.S.length && !(typeof beepsInFlight === 'function' && beepsInFlight())) { G.plan = null; gbPlan(G, 'setting'); } gbShow(); });

@@ -144,7 +144,7 @@ function chgEnabled() { const el = $('s-chg'); return !el || el.checked; }
 /* any Hallway Bowser step arms the Hallway Charge (the runner is often on T2 after a retry; a burst seen there sets the
  * route back to T1, chgFrame) */
 const chgHallStep = s => !!(s && s.t && /^Hallway Bowser/.test(s.t));
-function chgProfNow() { const s = isRoute() && RT()[routeStep]; if (!s) return null; if (s.fb14 && s.fb14role === 'lever' && !s.chg && !s.nb) return CHG_PROF.fb1;     /* v109 (fb0722: T3's Do Nothing unread after a hit, the route sat on T3 and T4's Charge was never read): T3's step reads T4's Charge, whose burst moves the route (fb14StepByBurst) */ if (s.nb) return (s.chg && CHG_PROF[s.chg]) || null;     /* v84: a Normal Boots step reads only its own chg (v85: the Duplighosts', Jr. Troopa's, Hallway T1's) */ if (chgHallStep(s)) return CHG_PROF.hw; if (s.turn === 'fb2_k') return CHG_PROF.fb2;     /* v93: T6's own step reads the T6 Charge too */ if (s.chg && CHG_PROF[s.chg]) return CHG_PROF[s.chg]; for (const k in CHG_PROF) if (CHG_PROF[k].turn && CHG_PROF[k].turn === s.turn) return CHG_PROF[k]; return null; }
+function chgProfNow() { if (typeof gbChgProf === 'function') { const g = gbChgProf(); if (g !== undefined) return g; }     /* v317: the Glitchless category reads only what its route asks (glpb_live.js) */ const s = isRoute() && RT()[routeStep]; if (!s) return null; if (s.fb14 && s.fb14role === 'lever' && !s.chg && !s.nb) return CHG_PROF.fb1;     /* v109 (fb0722: T3's Do Nothing unread after a hit, the route sat on T3 and T4's Charge was never read): T3's step reads T4's Charge, whose burst moves the route (fb14StepByBurst) */ if (s.nb) return (s.chg && CHG_PROF[s.chg]) || null;     /* v84: a Normal Boots step reads only its own chg (v85: the Duplighosts', Jr. Troopa's, Hallway T1's) */ if (chgHallStep(s)) return CHG_PROF.hw; if (s.turn === 'fb2_k') return CHG_PROF.fb2;     /* v93: T6's own step reads the T6 Charge too */ if (s.chg && CHG_PROF[s.chg]) return CHG_PROF[s.chg]; for (const k in CHG_PROF) if (CHG_PROF[k].turn && CHG_PROF[k].turn === s.turn) return CHG_PROF[k]; return null; }
 function chgStepActive() { return !!chgProfNow(); }
 /* Which arena the capture shows, read at a real bar hide (the menu just closed, battle camera): the band under the
  * battle floor (320-space y 165-190) is the dark bushes in the Hallway (luma 45-67 at all 43 bar hides of the 14
@@ -211,6 +211,7 @@ function arenaMoveOk(toI, A, t) {
   return true;
 }
 function chgArenaProf(P0, real) {
+  if (typeof gbChgProf === 'function' && gbChgProf() !== undefined) return P0;     // v317: Glitchless: no arena moves (its route says the fight)
   const A = chgArena(); CHG.arenaSeen = { a: A.a, L: A.L, br: A.br, lbr: A.lbr, real: !!real };
   // v85, Normal Boots: a Hallway picture on a Jr. Troopa step is the Hallway (its T1 reads with nbhw); the other moves as v84 (none)
   if (typeof bootsNow === 'function' && bootsNow() === 'normal') {
@@ -303,15 +304,16 @@ function chgFrame(t, present) {
   if (typeof gchFrame === 'function') gchFrame(t);     // v209: Goombario's Charge rays (gch_live.js), whatever the reader does
   if (V.frames % 15 === 0) chgShow();
   if (!chgEnabled() || !CHG_WASM || CHG_WASM.length < 100) return;
-  if (CHG.trig && chgP().id === 'fb2' && typeof fb2Frame === 'function') fb2Frame(t, present);   // FB2: the popup and the coin from the trigger on
-  if (typeof fb2T5Watch === 'function') fb2T5Watch(t, present);
-  if (typeof fb2AtkWatch === 'function') fb2AtkWatch(t, present);     // v167: Bowser's T6 attack (Fire Breath or not) on the main T7 step     // v156: Mario's HP after Bowser's T5 attack, on T6's step before its Charge
+  const glc = typeof gbChgProf === 'function' && gbChgProf() !== undefined;     // v317: Glitchless (glpb_live.js): none of Any%'s Final Bowser trackers
+  if (!glc && CHG.trig && chgP().id === 'fb2' && typeof fb2Frame === 'function') fb2Frame(t, present);   // FB2: the popup and the coin from the trigger on
+  if (!glc && typeof fb2T5Watch === 'function') fb2T5Watch(t, present);
+  if (!glc && typeof fb2AtkWatch === 'function') fb2AtkWatch(t, present);     // v167: Bowser's T6 attack (Fire Breath or not) on the main T7 step     // v156: Mario's HP after Bowser's T5 attack, on T6's step before its Charge
   // v188 (console 11-29 14:54, a run from the Duplighosts: Hallway T3's Power Bounce, hallwayDone, then the route stayed on Hallway T3 through
   // Phase 1 - the Hallway lock kept the reader 'locked' (the coin tracker only), so no bar hide reached chgArenaProf and Phase 1's arena and
   // Charge were never seen): once the Hallway is done, the reader watches again (a retry's Charge, or Final Bowser's arena -> Phase 1)
   // v194 (console 11-29 16:59, on v193: v192's move to Phase 1 at the Hallway's last press left the Hallway's lock in the reader on Phase 1's
   // step, where this check did not run: Phase 1's Charge was never read, no beep): a Hallway lock on Phase 1's step is reset too
-  if (['locked', 'nolock', 'failed'].includes(CHG.state) && isRoute() && ((st.hwDone && chgHallStep(RT()[routeStep])) || (RT()[routeStep] && RT()[routeStep].fbp1 && CHG.prof && CHG.prof.id === 'hw') || chgNbFbStale())) { slog('chargeRearmAfterHallway', { from: CHG.state, step: routeStep, prof: CHG.prof && CHG.prof.id }); chgReset(); }
+  if (!glc && ['locked', 'nolock', 'failed'].includes(CHG.state) && isRoute() && ((st.hwDone && chgHallStep(RT()[routeStep])) || (RT()[routeStep] && RT()[routeStep].fbp1 && CHG.prof && CHG.prof.id === 'hw') || chgNbFbStale())) { slog('chargeRearmAfterHallway', { from: CHG.state, step: routeStep, prof: CHG.prof && CHG.prof.id }); chgReset(); }
   if (CHG.state !== 'idle' && CHG.state !== 'notseen' && CHG.state !== 'armed' && CHG.state !== 'capture') { chgCoin(t, present); return; }
   if (!chgStepActive()) { if (CHG.state !== 'idle') chgReset(); return; }
   if (present && V.presentSince) CHG.menuSince = V.presentSince;            // the turn-1 menu's coin (for the q check)
@@ -1373,7 +1375,8 @@ function chgDecide() {
     if (CHG.res.fb1 && chgP().id === 'fb1' && CHG.info.best && !CHG.res.stream && (!CHG.weakBest || CHG.info.best.ratio > CHG.weakBest.ratio)) CHG.weakBest = Object.assign({ alt: CHG.alt || 0 }, CHG.info.best);
     CHG.state = 'nolock'; CHG.why = a ? 'no clear seed (best ' + Math.round(a.sc) + ', ' + (a.sc / b.sc).toFixed(2) + 'x the next)' : 'no candidates';
     if (!CHG.replay) slog('chargeNoLock', CHG.info);
-    if (fb2 && !CHG.replay && typeof fb2BoxPendFail === 'function') fb2BoxPendFail();     // v255: Goombario's confirm held for the lock goes on as a confirm
+    if (fb2 && !CHG.replay && typeof gbChgProf === 'function' && gbChgProf() !== undefined && typeof gbChgNoLock === 'function') gbChgNoLock(CHG.why);     // v317
+    else if (fb2 && !CHG.replay && typeof fb2BoxPendFail === 'function') fb2BoxPendFail();     // v255: Goombario's confirm held for the lock goes on as a confirm
     if (!fb2 && CHG.info.marioNcc >= CHG_NCC_MIN && CHG.F0 && !CHG.Gfix) {
       if (chgRetryTime()) { CHG.why += '; re-reading (placement ' + (CHG.alt + 2) + ')'; chgShow(); chgYield(chgRetry); return; }   // a task of its own: the page stays responsive
       chgRetryStop('time'); return;
@@ -1387,6 +1390,7 @@ function chgDecide() {
   if (CHG.replay && CHG.replay.fbp1 && CHG.res.fb1 && typeof fbp1Build === 'function') { CHG.state = 'locked'; if (CHG.replay.menuRel != null) CHG.menuSince = CHG.trig.t + CHG.replay.menuRel; fb14Refine(CHG.res, G).then(r => { const n = fbp1Build(r, r.trigT != null ? r.trigT : CHG.trig.t); chgReplayDone({ state: 'locked', fbp1: n, trigT: r.trigT, trig0: CHG.trig ? CHG.trig.t - (CHG.info.placementShift || 0) * FRAME : null, place: CHG.info.placementShift || 0 }); }); return; }     // v132 (tests): a Phase 1 read replayed into the Phase 1 states
   if (CHG.replay && CHG.replay.fb2 && fb2) { CHG.state = 'locked'; fb2Lock(CHG.res); chgReplayDone({ state: 'locked', fb2: FB2.hyps ? FB2.hyps.length : 0 }); return; }     // v108 (tests): an FB2 read replayed into the T6 tracker, as live
   if (CHG.replay) { const qs = []; if (a.qs) a.qs.forEach((s, q) => { if (s >= a.sc * (1 - CHG_QTOL)) qs.push(q); }); CHG.state = 'locked'; chgReplayDone({ state: 'locked', qsRays: qs }); return; }
+  if (fb2 && typeof gbChgProf === 'function' && gbChgProf() !== undefined) { CHG.state = 'locked'; CHG.qs = [a.q]; slog('chargeLock', Object.assign({ fb2: true, glitchless: true, scored: CHG.res.fb2.scored }, CHG.info)); chgRecEnd('lock'); gbChgLock(CHG.res); chgShow(); return; }     // v317: Glitchless phase 2's T2
   if (fb2) { CHG.state = 'locked'; CHG.qs = [a.q]; slog('chargeLock', Object.assign({ fb2: true, scored: CHG.res.fb2.scored }, CHG.info)); chgRecEnd('lock'); fb2Lock(CHG.res); chgShow(); return; }
   // v132: Phase 1's read takes phase 2's placement too (fb14Refine: the burst's frame, the rays re-read a frame either side; no joint
   // fit), then its fits become the Phase 1 states (fbp1_live.js)

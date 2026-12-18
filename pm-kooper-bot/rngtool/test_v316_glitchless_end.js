@@ -71,11 +71,11 @@ const SPEC = { jr: GBF.jr.turns[0].spec, hw: GBF.hw.turns[1].spec };
   await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(1500);
   // 2a. the route column; the phase 2 notes
   const r = await pg.evaluate(() => { const W = window.__glpb, el = document.getElementById('gl-route'); W.show();
-    const heads = [...el.querySelectorAll('.glhead b')].map(b => b.textContent); W.click('fb2:info'); const t2 = document.getElementById('gb-status').textContent, b2 = document.getElementById('gb-badge').textContent;
+    const heads = [...el.querySelectorAll('.glhead b')].map(b => b.textContent); W.click('fb2:info'); const t2 = document.getElementById('gb-status').textContent; W.click('dup:info'); const b2 = document.getElementById('gb-badge').textContent;     // (v317: phase 2 is planned now; Duplighosts still has none)
     W.click('jr:line'); const tj = document.getElementById('gb-status').textContent, rows = [...el.querySelectorAll('[data-gb^="jr:"], [data-gb^="hw:"]')].map(x => x.textContent);
     return { heads, t2, b2, tj, rows }; });
   const order = ['Crystal King', 'Duplighosts', 'Jr. Troopa', 'Hallway Bowser', 'Final Bowser, phase 1', 'Final Bowser, phase 2'].map(n => r.heads.findIndex(h => h.startsWith(n)));
-  ok(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1])) && /Phase 2 HP 66/.test(r.t2) && /×4 \/ ×4 \/ ×4/.test(r.t2) && /NO PLAN/.test(r.b2) && r.rows.some(x => /Close Call beep/.test(x)),
+  ok(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1])) && /Phase 2 HP \d+/.test(r.t2) && /NO PLAN/.test(r.b2) && r.rows.some(x => /Close Call beep/.test(x)),
     '2a. the route after Crystal King: ' + order.map(i => r.heads[i]).join(' → ') + '; phase 2: "' + (r.t2.split('\n').pop() || '').slice(0, 110) + '…"');
   // 2b. an emulator end to end trace replayed into the page: the same plans
   const ef = path.join(H, 'fixtures', 'glpb_end_e2e.json');

@@ -704,3 +704,60 @@ on T4 with four Shell Shots (4 each; first hit 6): ×4 / ×4 / ×4 = 54 kills up
 
 **Untested on console:** all of it (Jr.'s line on a real capture, the windows, the carried states, the beeps). Test
 `test_v316_glitchless_end.js`; tools `charge_live/tools/glpb/e2e_end.py`, `e2e_page.js`, `e2e_replay.js`, `end_fixture.py`.
+
+## Glitchless: the risky Final Bowser - phase 1 ×5 + Close Call + ×5, phase 2 locked from T2's Charge (ChargeTime v317)
+
+The runner's plan: **phase 1** T1 Bounce ×5; Shell Shot - Close Call · T2 Bounce ×5; Shell Shot · T3 Star Beam; **phase 2** T1 Peach Beam;
+Shell Shot - peril · T2 Charge; Shell Shot - Close Call · T3 Bounce ×6; Shell Shot. Setup: 10 max HP, P-Up D-Down, Parakarry Super (Shell
+Shot 4), **and Damage Dodge - the HP path needs it**: Bowser's phase 2 T1 Fire Breath does 11, guarded 10 (Mario 10 → 0); with Damage
+Dodge guarded 9 → 1 HP (emulator). Everything below is emulator-measured (JP) or the page's own end to end; nothing is tested on console.
+
+**HP and the kill** (emulator): phase 1's bounces and Shell Shots count - ×5 + ×5 (first hit 6 at 1 HP: 20 each) + two Shell Shots leave
+Bowser **51** for phase 2. Phase 2: T1's and T2's Shell Shots → 43 at T3; T3's first hit at 1 HP with the Charge is **9** (9, 8, 7, ...),
+so **×6 = 39 + T3's Shell Shot 4 = 43: exactly the kill**. Phase 1 short of ×5 + ×5 moves it: ×5 + ×4 needs ×7, ×4 + ×4 ×8 (the panel
+works it out from phase 1's counts, or from its Phase 2 HP box). The Star Beam does no damage. Blind: ×5 at v 50 13 %, ×6 at v 60 7.8 %,
+×7 1.4 %.
+
+**Phase 2 T1 "peril" - blind, no lock exists yet.** At 51 HP the "まだまだ" box comes on T1 (47 HP, under half): Bowser's AI is on the A
+that closes it + 9 (the recover check, then RandInt(80) / RandInt(60)): Fire Breath 50 %, Body Slam 25 %, Claw 25 %. **Guard the Fire
+Breath** (→ 1 HP), **take the Body Slam unguarded** (→ 1 HP; it takes away Jump 1 time in 3 - guarded leaves 3 HP: no Mega Rush), a Claw
+fails either way (guarded 3 HP; unguarded 1 HP and the poison kills at the turn's end): **67 % blind**. The page asks which T1 attack it
+was (Phase 2 T1 attack: the attack he cannot repeat on T2).
+
+**Phase 2 T2 - the Charge's rays lock it.** The route's Charge is the same energy_in_out as Any%'s Super Charge (its A + 13 / + 16, the
+stage lightning drawn first in its frames), so the page reads it with **Any%'s Final Bowser reader (profile fb2)**: on an emulator render
+of this T2 Charge (Parakarry out, the Peach Beam used) through the capture simulation, fed to the page in the Glitchless category, it
+locked with the true state and its lightning phases among its 506 states. Then everything to T3 is modelled (the lightning, Parakarry's
+reticle on his target A + 19, the shot's sparks, Bowser's AI on the release + 62 with the Star Rod check, the Close Call + 55 / 62 / 52, the
+T3 menu + 134 / 83 / 101): Parakarry's menu's coin narrows the read's states, **the beep is the Shell Shot's release** (pick Shell Shot,
+target, hold the stick; let go on the beep), and **T3's Power Bounce** is planned from the carried states (the count that kills with the
+Shell Shot after it), the T3 menu's coin narrowing them again.
+
+**Phase 1 - the lock carried from Hallway Bowser, the lightning from the fade-in.** The page watches the battle's fade-in (as Any%'s
+fade watch) for the lightning's phases, relocks phase 1's first menu from Hallway Bowser's last press (a ~6000-draw window, every
+lightning phase the fade allows, sliced), then carries every menu's states (with their phases) through the turns: **T1 ×5** (no beep
+under 60 % for 45 s), **the Close Call beep on Parakarry's release** (AI on the release + 61, the roll + 52 / 62 / 55), **T2 ×5**.
+
+**End to end** (emulator, `charge_live/tools/glpb/e2e_fb.py`: the page module fed the visible coin; Parakarry's stick held from his target
+A to the release; presses ±1 frame; waits are the median time in that menu):
+
+| | step | got | page's p | wait |
+|---|---|---|---|---|
+| phase 1 (23 runs) | T1 ×5 | 18 / 23 | 0.7 | 20 s |
+| | T1 Close Call | 19 / 22 | 0.92 | 17 s |
+| | T2 ×5 | 17 / 18 (+1 harness timeout) | 0.95 | 23 s |
+| phase 2 (24 runs, the read as the reader keeps its true pattern) | T2 Close Call | **23 / 24** | 0.94 | 9 s |
+| | T3 kill (×6 + Shell Shot) | **22 / 23** | 0.77 | 22 s |
+| phase 2 (12 runs, + 54 read-like decoy seeds: ~2000-3400 states) | T2 Close Call / T3 kill | 11 / 12, 7 / 11 | 0.93 / 0.81 | 11 s / 20 s |
+
+**Joint, rough:** phase 1 ~0.65-0.7 (×5, Close Call, ×5), phase 2 0.67 (T1 blind) × ~0.95 × ~0.65-0.95 ≈ 0.4-0.6, so ~0.3-0.4 for the
+whole ending against ~0.01 % blind (13 % × 30 % × 13 % × 67 % × 30 % × 8 %). **Time:** phase 2 saves two of the safe ending's five turns
+(Bowser's two attacks, the Life Shroom, the Repel Gel, the Electro Dashes: roughly 25-35 s) but spends ~30 s waiting for the Close Call and
+the ×6; phase 1 saves Outta Sight's animation (~5-6 s) and the Watt switch (~2 s) but waits ~60 s over its three steps. **On these
+numbers the risky ending is not faster than the safe one;** it only wins if the waits shrink (a lock already in hand: phase 1 needs a
+better first lock than the Hallway carry and the fade give).
+
+**Not built / open:** the phase 1 fade-in's offset on console (±4 frames searched), bolt reads (Any%'s fbbolt) to pin the phases, the
+"まだまだ" box on T2 instead of T1 (phase 2 HP 54+: its closing A becomes T2's lever; no beep then), Parakarry's 90-frames-untouched
+rand_int(100) (hold the stick at once). Tests `test_v317_glitchless_fb.js` (and v316's route check updated); tools `charge_live/tools/glpb/`
+`p1_run.py`, `p2_run.py`, `p1_load.py`, `e2e_fb.py`, `fb_cc_check.js`, `gl_fb2_read.js`.

@@ -32,7 +32,13 @@
     if (o.bits) for (let i = 0; i < o.bits.length; i++) if (mod6(f - o.bits[i]) === 0) { s = rint(s, 24)[0]; s = rint(s, 24)[0]; s = rint(s, 10)[0]; s = rint(s, 10)[0]; }
     return s;
   }
-  const shift = (o, t, s, nc) => ({ s, nc, lantern: o.lantern, bits: o.bits ? o.bits.map(p => mod6(p - t)) : undefined });
+  /* v317: Final Bowser's stage lightning, rand_int(359) per bolt first in its frame (before everything else): o.ph = [p130, p220] the
+   * phases at the state's frame 0 - a bolt on f when (f + p130) mod 130 is in P130, another when (f + p220) mod 220 is in P220 (as
+   * fb2_live.js fb2nb, tools/gl_end/cc_model.py bolts) */
+  const P130 = [78, 83, 113, 118], P220 = [18, 78, 88, 178];
+  const nbolts = (o, f) => (o.ph ? (P130.includes((f + o.ph[0]) % 130) ? 1 : 0) + (P220.includes((f + o.ph[1]) % 220) ? 1 : 0) : 0);
+  function bolt(s, o, f) { for (let i = nbolts(o, f); i > 0; i--) s = rint(s, 359)[0]; return s; }
+  const shift = (o, t, s, nc) => ({ s, nc, lantern: o.lantern, bits: o.bits ? o.bits.map(p => mod6(p - t)) : undefined, ph: o.ph ? [(o.ph[0] + t) % 130, (o.ph[1] + t) % 220] : undefined });
   // every Crystal Bit set the relock tries: none, or 3 bits (phases as a multiset: the draws do not tell the bits apart)
   const BITSETS = (() => { const o = [null]; for (let a = 0; a < 6; a++) for (let b = a; b < 6; b++) for (let c = b; c < 6; c++) o.push([a, b, c]); return o; })();
   const nsparks = d => d >= 9 ? 11 : d >= 5 ? 10 : d >= 3 ? 8 : 6;
@@ -44,6 +50,7 @@
     let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0;
     const end = A + H0 + P * 64;
     for (let f = 0; f < end; f++) {
+      if (o.ph) s = bolt(s, o, f);
       if (n >= 1 && !last && f === A + H0 + P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
       if (f === A + H0 + P * n) {
         const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0];
@@ -58,13 +65,13 @@
   /* idle (a menu, the target screen): t frames of [extra] [coin] [step] -> the state t frames on */
   function idle(o, t) {
     let s = o.s >>> 0, nc = o.nc;
-    for (let f = 0; f < t; f++) { s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+    for (let f = 0; f < t; f++) { if (o.ph) s = bolt(s, o, f); s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
     return shift(o, t, s, nc - t);
   }
   // the coin draws a state makes over the next n frames (frame offsets)
   function coinDraws(o, n) {
     const out = []; let s = o.s >>> 0, nc = o.nc;
-    for (let f = 0; f < n; f++) { s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; out.push(f); nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+    for (let f = 0; f < n; f++) { if (o.ph) s = bolt(s, o, f); s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; out.push(f); nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
     return out;
   }
   /* the coin's spin starts against a state's draws (as gl_putrid.js coinFactor, v309 timing weight): log weight */
@@ -89,13 +96,13 @@
     const ncs = []; for (let k = Math.max(0, Math.floor(first.f - 1.5 - g0)); k <= Math.ceil(first.f + 1.5 - g0); k++) ncs.push(k);
     const E0 = Ed.map(e => ({ f: e.f - g0, d: e.d, c: e.c })), E3 = E0.slice(0, 3);
     const span = Math.ceil(E0[E0.length - 1].f) + 4, span3 = Math.ceil(E3[E3.length - 1].f) + 4;
-    const kinds = kind === 'lantern' ? [{ lantern: true }] : kind === 'bits' ? BITSETS.map(b => (b ? { bits: b } : {})) : [{}];
+    const kinds = kind === 'lantern' ? [{ lantern: true }] : kind === 'bits' ? BITSETS.map(b => (b ? { bits: b } : {})) : kind === 'bolts' ? (opt.phs || []).map(ph => (Array.isArray(ph) ? { ph } : ph)) : [{}];
     let s = anchor >>> 0; for (let i = 0; i < lo; i++) s = adv(s);
     const pass1 = []; let best1 = -Infinity, n = 0;
     for (let k = lo; k <= hi; k++, s = adv(s)) {
       const pr = opt.prior ? opt.prior(k) : 0; if (pr === -Infinity) continue;
       for (const nc of ncs) for (const kd of kinds) {
-        n++; const o = Object.assign({ s, nc, n: k, pr }, kd), lw = pr + coinLog(coinDraws(o, span3), E3, 1.5, sd);
+        n++; const p0 = pr + (kd.ppr || 0), o = Object.assign({ s, nc, n: k }, kd, { pr: p0 }), lw = p0 + coinLog(coinDraws(o, span3), E3, 1.5, sd);     // v317: kd.ppr, a kind's own prior (the lightning's phase)
         if (lw < best1 - 4) continue; if (lw > best1) best1 = lw; o.lw = lw; pass1.push(o);
       }
     }
@@ -114,7 +121,7 @@
   }
   // the same game state reached by two candidates: merged by the state 8 frames on
   function merge(S) {
-    const by = new Map(); for (const c of S) { const q = idle(c, 8), key = q.s + ':' + q.nc + ':' + (q.bits || []).join('') + (q.lantern ? 'L' : ''); const o = by.get(key); if (o) o.w += c.w; else by.set(key, Object.assign({}, c)); }
+    const by = new Map(); for (const c of S) { const q = idle(c, 8), key = q.s + ':' + q.nc + ':' + (q.bits || []).join('') + (q.lantern ? 'L' : '') + (q.ph ? ':' + q.ph.join(',') : ''); const o = by.get(key); if (o) o.w += c.w; else by.set(key, Object.assign({}, c)); }
     return [...by.values()].sort((a, b) => b.w - a.w);
   }
   /* the hits table: per state (at page frame g0), the hits for the target A on each page frame from - 1 .. from + N (row[i]: frame
@@ -189,8 +196,8 @@
    * -> { g0, best, states [{ s, nc, w, lw }] } */
   function carryWeigh(C, E, sd) {
     const g0 = Math.max(...C.map(c => c.at)), Ed = E.filter(e => e.d != null), lastF = Ed.length ? Ed[Ed.length - 1].f : g0;
-    const out = C.map(c => { const o = { s: c.s >>> 0, nc: c.nc }, D = coinDraws(o, Math.max(0, Math.ceil(lastF - c.at) + 4)).map(f => f + c.at);
-      const lw = Math.log(c.w) + coinLog(D, Ed, 1.5, sd == null ? 0.5 : sd), q = idle(o, g0 - c.at); return { s: q.s, nc: q.nc, lw, at: c.at }; });
+    const out = C.map(c => { const o = { s: c.s >>> 0, nc: c.nc, ph: c.ph }, D = coinDraws(o, Math.max(0, Math.ceil(lastF - c.at) + 4)).map(f => f + c.at);
+      const lw = Math.log(c.w) + coinLog(D, Ed, 1.5, sd == null ? 0.5 : sd), q = idle(o, g0 - c.at); return { s: q.s, nc: q.nc, ph: q.ph, lw, at: c.at, tag: c.tag }; });
     const best = Math.max(...out.map(x => x.lw)); let z = 0; out.forEach(x => { x.w = Math.exp(x.lw - best); z += x.w; }); out.forEach(x => { x.w /= z; });
     return { g0, best, states: out.sort((a, b) => b.w - a.w) };
   }
@@ -272,7 +279,12 @@
    * Claw (if clawOk) else Fire Breath; the roll on AI + spec.T[attack]. Each draw first in its frame. -> { atk, v (the roll; < 30 dodges) } */
   function ccRoll(o, A, c, K, spec) {
     const th = c ? thresholds(c.v) : null, hp = c && c.hp != null ? c.hp : Infinity; let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0, done = !c, atk = null, tcc = null;
-    for (let f = 0; f < K + 400; f++) {
+    const EV = new Map(); for (const [rel, mx, cnt] of spec.ev || []) { const k = K + rel; EV.set(k, (EV.get(k) || []).concat(Array(cnt || 1).fill(mx))); }     // v317: the turn's own draws on lever + rel (bolts first)
+    let tm = null, vcc = null;     // v317 spec.menu: a dodge carried on to the next menu (tm = the roll + menu[attack]): the state at its start
+    for (let f = 0; f < K + 800; f++) {
+      if (tm != null && f === tm) return { atk, v: vcc, hits: n, f: tm, s, nc: nc - tm, ph: o.ph ? [(o.ph[0] + tm) % 130, (o.ph[1] + tm) % 220] : undefined };
+      if (o.ph) s = bolt(s, o, f);
+      { const m = EV.get(f); if (m) for (const x of m) s = rint(s, x)[0]; }
       if (!done && n >= 1 && !last && f === A + c.H0 + c.P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
       if (!done && f === A + c.H0 + c.P * n) { const d = Math.max(1, c.B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; dealt += d; n++; if (last || dealt >= hp) done = true; }
       if (spec.T0 != null && f === K + spec.T0) return { atk: 'leap', v: rint(s, 100)[1], hits: n };
@@ -283,7 +295,7 @@
         if (r[1] < 20 && spec.slamOk !== false) atk = 'slam'; else { r = rint(s, 60); s = r[0]; atk = r[1] < 20 && spec.clawOk !== false ? 'claw' : 'fire'; }
         tcc = f + spec.T[atk];
       }
-      if (tcc != null && f === tcc) return { atk, v: rint(s, 100)[1], hits: n };
+      if (tcc != null && f === tcc && tm == null) { const r = rint(s, 100); if (!spec.menu || r[1] >= 30) return { atk, v: r[1], hits: n }; s = r[0]; vcc = r[1]; tm = f + spec.menu[atk]; }
       if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
       s = step(s);
     }
@@ -291,11 +303,17 @@
   }
   /* the lever's outcome on frames from - 1 .. from + N (the chain done: only the coin and the step before the lever) for one state at g0:
    * 1 = the Close Call dodges (and spec.need passes) -> Uint8Array(N + 2). Incremental: the state on the lever frame, then the turn. */
+  // v317: spec.ev's draws before the lever (a Shell Shot's reticle on the target A + 19): the state from that frame on; spec.holds (the
+  // target A this many frames before the lever, each alike) -> the row holds the share of holds that dodge
   function ccRows(o, g0, from, N, spec) {
-    const row = new Uint8Array(N + 2); let q = idle(o, Math.max(0, from - 1 - g0)), f0 = from - 1 - g0;
-    for (let i = 0; i < N + 2; i++, f0++) {
-      const r = ccRoll(q, -1e9, null, 0, spec); row[i] = r && r.v != null && r.v < 30 && (!spec.need || spec.need(r)) ? 1 : 0;
-      q = idle(q, 1);
+    const H = spec.holds || [null], row = new Float32Array(N + 2);
+    for (const h of H) {
+      const sp = h == null ? spec : Object.assign({}, spec, { ev: (spec.ev || []).map(e => (e[3] === 'hold' ? [e[0] - h, e[1], e[2]] : e)) });
+      const m = Math.min(0, ...(sp.ev || []).map(e => e[0])); let q = idle(o, Math.max(0, from - 1 + m - g0));
+      for (let i = 0; i < N + 2; i++) {
+        const r = ccRoll(q, -1e9, null, -m, sp); if (r && r.v != null && r.v < 30 && (!sp.need || sp.need(r))) row[i] += 1 / H.length;
+        q = idle(q, 1);
+      }
     }
     return row;
   }
@@ -304,10 +322,10 @@
   function ccPlan(S, g0, spec, from, N, PD, aim) {
     const p = new Float64Array(N); let W = 0; S.forEach(o => { W += o.w; });
     for (const o of S) { const w = o.w / W, row = ccRows(o, g0, from, N, spec);
-      for (let i = 0; i < N; i++) for (const [e, q] of PD) { const j = i + 1 + e; if (j >= 0 && j < N + 2 && row[j]) p[i] += w * q; } }
+      for (let i = 0; i < N; i++) for (const [e, q] of PD) { const j = i + 1 + e; if (j >= 0 && j < N + 2 && row[j]) p[i] += w * q * row[j]; } }
     let b = 0; for (let i = 0; i < N; i++) { if (p[i] >= aim) { b = i; break; } if (p[i] > p[b]) b = i; }
     return { A: from + b, p: p[b], aimed: p[b] >= aim, wait: b, P: p };
   }
-  const API = { ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
+  const API = { nbolts, P130, P220, ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLB = API;
 })(typeof window !== 'undefined' ? window : globalThis);
