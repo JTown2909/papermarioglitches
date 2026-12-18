@@ -15,9 +15,13 @@
  *     f. the Spook the runner pressed (tick 293, 39 frames after the menu): the model's rolls 5, 60, 34, 64 (all 4 fled: q 65+, the clip),
  *        the effects' 44 draws on A + 144 = the watch's jump at picture 1157;
  *     g. the beep's clock: the true state's g-frame of tick A plus frac is the watch's real time of tick A within 0.75 frame (ticks 255-292);
- *     h. spookPlan (aim 0.9) on the coin-weighted states: the true state's rolls at the planned A pass the 3 plants at q 55.
+ *     h. spookPlan (aim 0.9) on the coin-weighted states: the true state's rolls at the planned A pass the 3 plants at q 55; v306: Consistent's
+ *        plan is still v305's (+17.7 s: 3 plants ~87%, all 4 ~28%);
+ *     i. v306 Fast (the laugh + the entry, no coin yet): the best frame from the menu + 39 (the runner's pace) through 3 s on: within the window,
+ *        the 3 plants ~47% (README v305's table: 47 / 17), all 4 ~17%; none when the window is gone.
  *  2. the page (the build): the clip's samples painted through the page's raster map, the coin starts fed -> the seed, run, the true
- *     state on top, a plan line; GL_FR.LOAD is the test's.
+ *     state on top, a plan line; GL_FR.LOAD is the test's. v306: the line names the mode (Consistent by default); choosing Fast is stored;
+ *     a page opened with Fast stored says it waits for the plan, then plans and beeps inside the window, logs mode fast, the line's box fixed.
  * usage: node test_v305_glitchless_console.js   (the page checks need the build: TOT_OUT or the scratchpad's timeout_timer) */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), vm = require('vm'), H = __dirname;
@@ -98,7 +102,15 @@ const TWINS = [], CEV = coinRead(), LAT = +GLSRC.match(/GL_CPH_LAT = ([\d.]+)/)[
   const from = C305.Mr0 + 90, to = from + 1800, TT = { from, to, m3: [], m4: [] }; for (const x of S) { const [a, b] = GLP.outcomes(x, from, to - from + 1); TT.m3.push(a); TT.m4.push(b); }
   const PD = (() => { const sd = 0.96, o = []; let z = 0; for (let k = -4; k <= 4; k++) { const w = Math.exp(-k * k / (2 * sd * sd)); o.push([k, w]); z += w; } return o.map(([k, w]) => [k, w / z]); })();
   const P = GLP.spookPlan(GLP.chances(S, TT), from, PD, {}), [sa, na] = GLP.advFrames(trM.s, trM.nc, P.A - trM.sh - trM.M), rr = GLP.rolls(sa, na);
-  ok(P.p3 >= 0.75 && Math.max(rr[0], rr[1], rr[2]) < 55, '1h. spookPlan on the weighted states: A ' + P.A + ' (+' + ((P.A - C305.Mr0) * RATE / 1000).toFixed(1) + ' s): 3 plants ~' + Math.round(100 * P.p3) + '%, all 4 ~' + Math.round(100 * P.p4) + '%; the true rolls there ' + rr.join(',')); }
+  ok(P.p3 >= 0.75 && Math.max(rr[0], rr[1], rr[2]) < 55 && ((P.A - C305.Mr0) * RATE / 1000).toFixed(1) === '17.7' && Math.round(100 * P.p3) === 87 && Math.round(100 * P.p4) === 28, '1h. spookPlan on the weighted states: A ' + P.A + ' (+' + ((P.A - C305.Mr0) * RATE / 1000).toFixed(1) + ' s): 3 plants ~' + Math.round(100 * P.p3) + '%, all 4 ~' + Math.round(100 * P.p4) + '%; the true rolls there ' + rr.join(',')); }
+// ---- 1i. v306 Fast on the states before the coin (the laugh + the entry)
+{ const S0 = C305.states.filter(x => x.w0 >= 0.02 * wMax).map(x => Object.assign({}, x, { w: x.w0 }));
+  const PD = (() => { const sd = 0.96, o = []; let z = 0; for (let k = -4; k <= 4; k++) { const w = Math.exp(-k * k / (2 * sd * sd)); o.push([k, w]); z += w; } return o.map(([k, w]) => [k, w / z]); })();
+  const A0 = +GLSRC.match(/GL_FAST = \{ A0: (\d+)/)[1], Wf = Math.round(+GLSRC.match(/GL_FAST = \{ A0: \d+, S: ([\d.]+)/)[1] * 1000 / RATE), from = C305.Mr0 + A0, to = from + Wf + 8, TT = { from, to, m3: [], m4: [] };
+  for (const x of S0) { const [a, b] = GLP.outcomes(x, from, to - from + 1); TT.m3.push(a); TT.m4.push(b); }
+  const ch = GLP.chances(S0, TT), P = GLP.spookPlan(ch, from, PD, { last: from + Wf }), P0 = GLP.spookPlan(ch, from, PD, { last: from }), gone = GLP.spookPlan(ch, from + Wf + 1, PD, { last: from + Wf });
+  ok(A0 === 39 && P && P.fast && P.A >= from && P.A <= from + Wf && P.p3 >= 0.44 && P.p3 <= 0.5 && P.p4 >= 0.14 && P.p4 <= 0.2 && P0.p3 < P.p3 && gone === null,
+    '1i. Fast (laugh + entry): window menu +' + A0 + '..+' + (A0 + Wf) + ' frames: A ' + (P && P.A) + ' (+' + (P && ((P.A - C305.Mr0) * RATE / 1000).toFixed(1)) + ' s): 3 plants ~' + (P && Math.round(100 * P.p3)) + '%, all 4 ~' + (P && Math.round(100 * P.p4)) + '% (at once ' + Math.round(100 * P0.p3) + ' / ' + Math.round(100 * P0.p4) + '); past the window: ' + gone); }
 // ---- 1f. the Spook the runner pressed
 { const [s, nc] = GLP.advFrames(parseInt(T.s_menu, 16), T.nc_menu, T.spookA - T.M), r = GLP.rolls(s, nc), [s2] = GLP.advFrames(s, nc, 144);
   const before = watchAt(T.spawnPic - 1), after = watchAt(T.spawnPic), dAfter = idx.get(parseInt(after, 16) >>> 0) - idx.get(s2 >>> 0);
@@ -111,29 +123,44 @@ const TWINS = [], CEV = coinRead(), LAT = +GLSRC.match(/GL_CPH_LAT = ([\d.]+)/)[
 (async () => {
   const page = path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'timeout_timer_standalone.html');
   if (!fs.existsSync(page)) { console.log('skip page checks (no build at ' + page + ')'); return done(); }
-  const { chromium } = require('playwright'), br = await chromium.launch(), errs = [], pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e)));
-  await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(1500);
-  const r = await pg.evaluate(async ([FX, Dr, EAc, CEV, TW, TK]) => {
-    const T = window.__tot, S = window.__shk, G = window.__gl, T0 = performance.now() + 50, PIC = 1000 / 60;
+  const { chromium } = require('playwright'), br = await chromium.launch(), errs = [];
+  const open = async aim => { const pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e)));
+    await pg.addInitScript(a => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); if (a) localStorage.setItem('tot-gl-aim', a); } catch (e) {} }, aim); await pg.goto('file://' + page); await pg.waitForTimeout(1500); return pg; };
+  const run = (pg, ahead) => pg.evaluate(async ([FX, Dr, EAc, CEV, TW, TK, AH]) => {
+    const T = window.__tot, S = window.__shk, G = window.__gl, T0 = performance.now() + 50 + AH, PIC = 1000 / 60, pl = document.getElementById('gl-plan'), box0 = [pl.offsetWidth, pl.offsetHeight], aim0 = document.getElementById('gl-aim').value;
     const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
     const paint = (vals, w, h, X, Y, W, Hh) => { const tc = document.createElement('canvas'); tc.width = w; tc.height = h; const id = tc.getContext('2d').createImageData(w, h); for (let i = 0; i < w * h; i++) { const o = 4 * i; id.data[o] = id.data[o + 1] = id.data[o + 2] = vals[i]; id.data[o + 3] = 255; } tc.getContext('2d').putImageData(id, 0, 0); const b = S.box(X, Y, W, Hh); x.imageSmoothingEnabled = true; x.drawImage(tc, b.x * 1280, b.y * 720, b.w * 1280, b.h * 720); };
     const b64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0)), [rx, ry] = Dr.region, P = 16, W = FX.laugh.W, H = FX.laugh.H;
     const feed = n => { T.V.src = c; G.frame(T0 + n * PIC, true); T.V.src = null; };
     for (const f of FX.laugh.frames) { x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); const q = b64(f.g4), v = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) { const u = q[i >> 1]; v[i] = (i & 1 ? u & 15 : u >> 4) * 16 + 8; } paint(v, W, H, rx - P, ry - P, W, H); feed(f.n); await new Promise(z => setTimeout(z, 5)); }
     for (let n = 270; n < 276; n++) { x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); feed(n); }
+    const waitText = pl.textContent;
     const [ex, ey, ew, eh] = EAc.region;
     for (const f of FX.entry.frames) { x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); paint(b64(f.g), EAc.sw, EAc.sh, 310 + 3 * ex, 3 * ey, 3 * ew, 3 * eh); feed(f.n); }
     for (let j = 0; j < 240 && !['planned', 'failed'].includes(G.G().st); j++) await new Promise(z => setTimeout(z, 250));
+    const g0 = G.G(), plan0 = g0.plan && { A: g0.plan.A, M: g0.plan.M, p3: g0.plan.p3, p4: g0.plan.p4, beeped: g0.plan.beeped, mode: g0.plan.mode }, text0 = pl.textContent, box1 = [pl.offsetWidth, pl.offsetHeight];
     const E = CEV.filter(e => e.t <= 930 * PIC).map(e => ({ t: T0 + e.t, b: T0 + e.b, draw: e.draw, shine: e.shine, c: e.c }));
     T.v111.ev('CPH.ev.push(...' + JSON.stringify(E) + '); CPH.nEv += ' + E.length); feed(931); await new Promise(z => setTimeout(z, 300));
     const g = G.G(), hx = s => (s >>> 0).toString(16).padStart(8, '0'), by = new Map(); (g.states || []).forEach(s => by.set(hx(s.s) + ':' + s.nc, (by.get(hx(s.s) + ':' + s.nc) || 0) + s.w));
     const tot = [...by.values()].reduce((a, w) => a + w, 0), top = [...by.entries()].sort((a, b) => b[1] - a[1])[0], log = T.v106.SLOG.filter(e => /^gl/.test(e.ev)), pT = TW.reduce((a, k) => a + (by.get(k) || 0), 0) / tot, pTrue = (by.get(TK) || 0) / tot;
-    return { st: g.st, pT, pTrue, load: T.v111.ev('GL_FR.LOAD'), Mreal: g.Mreal, Mr0: g.Mr0, seed: (log.find(e => e.ev === 'glSearch') || {}).first, ent: g.ent && { cls: g.ent.cls, conf: g.ent.conf }, top: top && [top[0], top[1] / tot], n: g.states && g.states.length, plan: g.plan && { A: g.plan.A, p3: g.plan.p3, p4: g.plan.p4, M: g.plan.M, cph: g.plan.cph }, planText: document.getElementById('gl-plan').textContent };
-  }, [FX, D.lines.put, EA.FIGHTS.jan15, CEV, TWINS, T.s_menu + ':' + T.nc_menu]);
+    return { st: g.st, pT, pTrue, load: T.v111.ev('GL_FR.LOAD'), Mreal: g.Mreal, Mr0: g.Mr0, seed: (log.find(e => e.ev === 'glSearch') || {}).first, ent: g.ent && { cls: g.ent.cls, conf: g.ent.conf }, top: top && [top[0], top[1] / tot], n: g.states && g.states.length, plan: g.plan && { A: g.plan.A, p3: g.plan.p3, p4: g.plan.p4, M: g.plan.M, cph: g.plan.cph }, planText: pl.textContent,
+      aim0, waitText, plan0, text0, box: [box0, box1, [pl.offsetWidth, pl.offsetHeight]], rate: G.G().rate, logPlans: log.filter(e => e.ev === 'glPlan').map(e => ({ mode: e.mode, A: e.A, late: e.late })), beeps: log.filter(e => e.ev === 'glBeep').map(e => e.ok) };
+  }, [FX, D.lines.put, EA.FIGHTS.jan15, CEV, TWINS, T.s_menu + ':' + T.nc_menu, ahead]);
+  const pg = await open(null), r = await run(pg, 0);
   ok(r.load === LOAD && r.seed && r.seed[0] === T.s0 && r.ent && r.ent.cls === T.entry && r.ent.conf >= 0.8 && Math.abs(menuErr(r.Mreal)) < 0.4 && r.Mr0 === Math.round(r.Mreal),
     '2a. page: the laugh -> ' + (r.seed && r.seed.join(',')) + '; the entry ' + (r.ent && r.ent.cls + ' ' + r.ent.conf) + '; the menu at ' + (r.Mreal && r.Mreal.toFixed(2)) + ' real (g ' + r.Mr0 + ', LOAD ' + r.load + ')');
-  ok(r.st === 'planned' && r.top && TWINS.includes(r.top[0]) && r.pTrue >= 0.25 && r.pT >= 0.6 && r.plan && r.plan.cph === 3 && r.plan.M === r.Mr0 && /^A at \+[\d.]+ s: all 4 ~\d+%, 3 plants ~\d+%/.test(r.planText),
+  ok(r.st === 'planned' && r.top && TWINS.includes(r.top[0]) && r.pTrue >= 0.25 && r.pT >= 0.6 && r.plan && r.plan.cph === 3 && r.plan.M === r.Mr0 && /^Consistent: A at \+[\d.]+ s: 3 plants ~\d+%, all 4 ~\d+%/.test(r.planText) && r.aim0 === '0.9' && r.logPlans.length && r.logPlans.every(e => e.mode === 'consistent'),
     '2b. page: after the 3 coin starts ' + r.n + ' states, top ' + (r.top && r.top[0] + ' ' + Math.round(100 * r.top[1]) + '%') + ' (the true ' + T.s_menu + ':' + T.nc_menu + ' ' + Math.round(100 * r.pTrue) + '%, with its +-1-frame twins ' + Math.round(100 * r.pT) + '%); ' + r.planText);
+  // v306: choosing Fast is stored; a page opened with it stored plans Fast inside its window
+  const st = await pg.evaluate(() => { const A = document.getElementById('gl-aim'); A.value = 'fast'; A.dispatchEvent(new Event('change')); return [localStorage.getItem('tot-gl-aim'), window.__tot.v106.SLOG.filter(e => e.ev === 'glAim').map(e => e.mode).join()]; });
+  await pg.close();
+  const pf = await open(st[0]), f = await run(pf, 20000), fm = /^Fast: A at \+([\d.]+) s: 3 plants ~(\d+)%, all 4 ~(\d+)%/.exec(f.text0 || ''), fA = f.plan0 && f.plan0.A - f.plan0.M, fW = Math.round(3000 / f.rate);
+  ok(st[0] === 'fast' && st[1] === 'fast' && f.aim0 === 'fast' && /^Fast: no plan yet \(/.test(f.waitText),
+    '2c. v306: choosing Fast stores it (' + st.join(' / ') + '); a page opened again starts on ' + f.aim0 + ', and says "' + f.waitText + '" while the seed is searched');
+  ok(fm && f.plan0 && f.plan0.mode === 'fast' && fA >= 39 && fA <= 39 + fW && f.plan0.p3 >= 0.4 && f.plan0.p3 <= 0.55 && f.plan0.beeped && f.logPlans[0] && f.logPlans[0].mode === 'fast' && f.beeps[0] === true,
+    '2d. v306 Fast (before the coin): ' + f.text0 + ' (A = menu + ' + fA + ' frames, the window 39..' + (39 + fW) + '); beeped ' + (f.plan0 && f.plan0.beeped) + '; glPlan modes ' + f.logPlans.map(e => e.mode).join());
+  ok([r, f].every(x => x.box.every(b => b[0] === x.box[0][0] && b[1] === x.box[0][1])), '2e. the plan line\'s box never changes (' + r.box.map(b => b.join('x')).join(' ') + ' / ' + f.box.map(b => b.join('x')).join(' ') + ')');
+  await pf.close();
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await br.close(); done();
 })().catch(e => { console.log('FAIL ' + (e && e.stack || e)); fails++; done(); });
