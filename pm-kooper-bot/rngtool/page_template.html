@@ -2334,7 +2334,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v317';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v318';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2910,7 +2910,11 @@ function onFrame0(t) {
   V.lastFrameT = performance.now(); if (V.stalled) { slog('captureResumed', { afterMs: Math.round(V.lastFrameT - V.stalled) }); V.stalled = null; V.camEnded = null; }
   V.frames++; if (t - V.fpsT > 1000) { V.fps = V.frames * 1000 / (t - V.fpsT); V.frames = 0; V.fpsT = t; }
 /*@include shared/coin_detect.frag.js*/
-  if (GL_ON) { if (EC_ON) ecFrame(t, present); else glRouteFrame(t, present); return; }     // v312: glRouteFrame (charge_live/glpb_live.js): the route's fight (the Putrid Piranhas: glFrame)     // v302: Glitchless only (charge_live/gl_live.js): none of Any%'s readers; v307: Any% English CC (encc_live.js)
+  if (GL_ON) { if (EC_ON) ecFrame(t, present); else glRouteFrame(t, present);
+    /* v318 (the runner: "the page is not capturing obs" on Glitchless and English): this early return skipped the preview and the fps line
+     * below, so the preview stayed black ("Camera preview appears here") while the pictures were read. Draw them here too. */
+    if (V.frames % 2 === 0) { const f = $('r-fps'); if (f) f.textContent = V.fps.toFixed(0) + ' fps · ' + dims().join('×') + (V.src ? ' · background' : ''); if (!document.hidden) drawPreview(); }
+    return; }     // v312: glRouteFrame (charge_live/glpb_live.js): the route's fight (the Putrid Piranhas: glFrame)     // v302: Glitchless only (charge_live/gl_live.js): none of Any%'s readers; v307: Any% English CC (encc_live.js)
   coinHealth(t, steady); menuStartTick(t); V.fcm.push(performance.now());
   // v260 (console 12-09 14:45 Ultra Boots T2: a bolt read's long task ran inside this callback, between the picture's time t and the target
   // screen's sample further down; the sample then drew the video as it was ~200 ms later - the Strategies box already dimming - under the old
