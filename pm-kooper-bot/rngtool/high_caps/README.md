@@ -1661,6 +1661,8 @@ as up again over the flowers; the coin came back 8.9 s later). Turn tracking: af
 15.9 / 14.5 / 2.8 s after the coin's return); the anchored re-find found no place on its first 2-4 tries after three of them and the cold
 search took over (the 42.8 s one spans a 15 s hidden tab). Not changed here.
 
+**Note (the runner, 12-18): the 17:07 / 17:10 phase 2 attempts were played with a cheat that forces Bowser to always use Fire Breath (to avoid his shield).** Their AI draws and turn outcomes after the lock are not vanilla: use them only for the Super Charge read and lock (unaffected, the lock was on the watch), never for AI, turn-model or plan checks. test_high_caps_hc36 uses only the lock.
+
 **Final Bowser phase 2, boss "Super Charge read" (17:07 / 17:10).** 17:07: the Super Charge locked 37f12fc7 (ratio 3.51) and the seed watch
 puts the console on that stream (48 / 50 / 52 / 56 steps on, video frames 120-130). No plan came: Lakilester had moved before Mario (greyed
 on Mario's menu before the Charge), and the engine's turn model carries the turn only through a Do Nothing after the Super Charge; the runner
