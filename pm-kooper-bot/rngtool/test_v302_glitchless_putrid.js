@@ -7,7 +7,8 @@
  *     frame from the fade; the carry holds the true menu state; the menu coin's spin starts put the true trajectory on top; spookPlan's frame
  *     gives the 3 plants at q 55 on the true state; the model's rolls at the second run's frame are the emulator's, and its outcome fits q 52-53.
  *  2. the page (one fixture): the same through the Glitchless capture path (glFrame) -> the seed, the entry, the true state, the plan line and
- *     the beeps; the route column's two rows; the panel keeps its height; Any% (No ACE) never runs it.
+ *     the beeps; the route column's two rows; the panel keeps its height; Any% (No ACE) never runs it. v305: the battle's pictures and the coin
+ *     starts come GL_FR.LOAD - GL_FR.FADE frames later, as on console (the load's pictures with no tick; the renders have a picture a tick).
  * usage: node test_v302_glitchless_putrid.js   (the page checks need the build: TOT_OUT or the scratchpad's timeout_timer) */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), H = __dirname;
@@ -65,7 +66,7 @@ for (const name of FIX) {
   { const pg = await open('glitchless');
     const h0 = await pg.evaluate(() => document.getElementById('gl-panel').offsetHeight);
     const r = await pg.evaluate(async ([FX, D, EAc]) => {
-      const T = window.__tot, S = window.__shk, G = window.__gl, FR = T.v111.ev('consoleRate()'), T0 = performance.now() + 50;
+      const T = window.__tot, S = window.__shk, G = window.__gl, FR = T.v111.ev('consoleRate()'), T0 = performance.now() + 50, LS = T.v111.ev('GL_FR.LOAD - GL_FR.FADE');     // v305: the console's load (pictures with no tick) before the battle's pictures
       const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
       const paint = (vals, w, h, X, Y, W, Hh) => { const tc = document.createElement('canvas'); tc.width = w; tc.height = h; const id = tc.getContext('2d').createImageData(w, h); for (let i = 0; i < w * h; i++) { const o = 4 * i; id.data[o] = id.data[o + 1] = id.data[o + 2] = vals[i]; id.data[o + 3] = 255; } tc.getContext('2d').putImageData(id, 0, 0); const b = S.box(X, Y, W, Hh); x.imageSmoothingEnabled = true; x.drawImage(tc, b.x * 1280, b.y * 720, b.w * 1280, b.h * 720); };
       const b64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0)), [rx, ry, rw, rh] = D.region, P = 16, W = rw + 2 * P, H = rh + 2 * P;
@@ -73,13 +74,13 @@ for (const name of FIX) {
       for (const f of FX.frames) { x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); const r = b64(f.g4), v = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) { const q = r[i >> 1]; v[i] = (i & 1 ? q & 15 : q >> 4) * 16 + 8; } paint(v, W, H, rx - P, ry - P, W, H); feed(f.f); await new Promise(z => setTimeout(z, 5)); }
       for (let g = 6; g < 9; g++) { x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); feed(g); }
       const [ex, ey, ew, eh] = EAc.region;
-      for (let i = 0; i < FX.entry.g.length; i++) { x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); paint(b64(FX.entry.g[i]), EAc.sw, EAc.sh, 310 + 3 * ex, 3 * ey, 3 * ew, 3 * eh); feed(FX.entry.first + i); }
+      for (let i = 0; i < FX.entry.g.length; i++) { x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); paint(b64(FX.entry.g[i]), EAc.sw, EAc.sh, 310 + 3 * ex, 3 * ey, 3 * ew, 3 * eh); feed(FX.entry.first + i + LS); }
       for (let j = 0; j < 240 && !['planned', 'failed'].includes(G.G().st); j++) await new Promise(z => setTimeout(z, 250));
       const g0 = G.G(), st0 = { st: g0.st, plan: g0.plan && { A: g0.plan.A, p3: g0.plan.p3 }, badge: G.badge().text, rows: [...document.querySelectorAll('#gl-route li')].map(e => e.textContent), planText: document.getElementById('gl-plan').textContent };
       // the menu coin's spin starts, 4 s of the menu (as the coin read gives them: the start's picture + 5.2 frames)
       const ev = []; for (const [f, v] of FX.truth.coins) { if (f >= FX.truth.M - 10 && f <= FX.truth.M + 120) ev.push({ f, d: true }); if (v >= 70 && f + 24 >= FX.truth.M - 10 && f + 24 <= FX.truth.M + 120) ev.push({ f: f + 24, d: false }); }
-      const E = ev.map(e => ({ t: T0 + (e.f + 1 + 5.2) * FR, b: T0 + (e.f + 1) * FR, draw: e.d, shine: null, c: 0.9 }));
-      T.v111.ev('CPH.ev.push(...' + JSON.stringify(E) + '); CPH.nEv += ' + E.length); feed(FX.truth.M + 121);
+      const E = ev.map(e => ({ t: T0 + (e.f + 1 + 5.2 + LS) * FR, b: T0 + (e.f + 1 + LS) * FR, draw: e.d, shine: null, c: 0.9 }));
+      T.v111.ev('CPH.ev.push(...' + JSON.stringify(E) + '); CPH.nEv += ' + E.length); feed(FX.truth.M + 121 + LS);
       await new Promise(z => setTimeout(z, 300));
       const g1 = G.G(), hx = s => (s >>> 0).toString(16).padStart(8, '0'), ts = g1.states.find(s => hx(s.s) === FX.truth.s_menu && s.nc === FX.truth.nc_menu && s.M === FX.truth.M);
       const log = T.v106.SLOG.filter(e => /^gl/.test(e.ev));

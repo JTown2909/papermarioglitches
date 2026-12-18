@@ -16,8 +16,8 @@ const PAGE = process.env.PAGE || path.join(process.env.TOT_OUT || '.', 'timeout_
     const pg = await br.newPage(), errs = []; pg.on('pageerror', e => errs.push(String(e)));
     await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); } catch (e) {} });
     await pg.goto('file://' + PAGE); await pg.waitForTimeout(1500);
-    const init = await pg.evaluate(() => { const T = window.__tot; return { map: T.v111.ev('chgMap()'), rate: T.v111.ev('consoleRate()'), on: T.v111.ev('GL_ON'), T0: performance.now() + 100 }; });
-    const T0 = init.T0, rate = init.rate;
+    const init = await pg.evaluate(() => { const T = window.__tot; return { map: T.v111.ev('chgMap()'), rate: T.v111.ev('consoleRate()'), on: T.v111.ev('GL_ON'), T0: performance.now() + 100, ls: T.v111.ev('GL_FR.LOAD - GL_FR.FADE') }; });
+    const T0 = init.T0, rate = init.rate, LS = process.env.NOLOAD ? 0 : init.ls;     // v305: the battle's pictures LS frames later (the console's load; NOLOAD=1: as rendered)
     await pg.evaluate(([T0]) => { window.__c = document.createElement('canvas'); window.__c.width = 1280; window.__c.height = 720; }, [T0]);
     for (const g of gs) {
       const b64 = fs.readFileSync(path.join(dir, 'g' + String(g).padStart(4, '0') + '.png')).toString('base64');
@@ -25,7 +25,7 @@ const PAGE = process.env.PAGE || path.join(process.env.TOT_OUT || '.', 'timeout_
         const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
         const x = window.__c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1280, 720); const [SX, OX, SY, OY] = map; x.imageSmoothingEnabled = true; x.drawImage(im, OX, OY, 320 * SX, 240 * SY);
         const T = window.__tot; T.V.src = window.__c; window.__gl.frame(t, true); T.V.src = null;
-      }, [b64, T0 + g * rate, init.map]);
+      }, [b64, T0 + (g + (g >= 160 ? LS : 0)) * rate, init.map]);
     }
     // wait for the table and the plan
     for (let i = 0; i < 120; i++) { const st = await pg.evaluate(() => window.__gl.G().st); if (st === 'planned' || st === 'failed') break; await pg.waitForTimeout(250); }
@@ -37,9 +37,9 @@ const PAGE = process.env.PAGE || path.join(process.env.TOT_OUT || '.', 'timeout_
       after = {};
       for (const ms of [4000, 12000]) {
         const upto = M + Math.round(ms / rate);
-        await pg.evaluate(([ev, T0, rate, upto, Mlo]) => { window.__Mlo = Mlo; const T = window.__tot; const E = ev.filter(e => e.f >= window.__Mlo && e.f <= upto && !(window.__fed || []).includes(e.f + ':' + e.d)).map(e => ({ t: T0 + (e.f + 1 + 5.2) * rate, b: T0 + (e.f + 1) * rate, draw: e.d, shine: null, c: 0.9 }));
+        await pg.evaluate(([ev, T0, rate, upto, Mlo, LS]) => { window.__Mlo = Mlo; const T = window.__tot; const E = ev.filter(e => e.f >= window.__Mlo && e.f <= upto && !(window.__fed || []).includes(e.f + ':' + e.d)).map(e => ({ t: T0 + (e.f + 1 + 5.2 + LS) * rate, b: T0 + (e.f + 1 + LS) * rate, draw: e.d, shine: null, c: 0.9 }));
           window.__fed = (window.__fed || []).concat(ev.filter(e => e.f <= upto).map(e => e.f + ':' + e.d));
-          T.v111.ev('CPH.ev.push(...' + JSON.stringify(E) + '); CPH.nEv += ' + E.length); window.__gl.frame(T0 + (upto + 1) * rate, true); }, [ev, T0, rate, upto, M - 10]);
+          T.v111.ev('CPH.ev.push(...' + JSON.stringify(E) + '); CPH.nEv += ' + E.length); window.__gl.frame(T0 + (upto + 1 + LS) * rate, true); }, [ev, T0, rate, upto, M - 10, LS]);
         await pg.waitForTimeout(300);
         after['s' + ms] = await pg.evaluate(() => { const G = window.__gl.G(); return G.plan ? { A: G.plan.A, p3: G.plan.p3, p4: G.plan.p4, top: G.plan.top, n50: G.plan.n50, cph: G.plan.cph, aimed: G.plan.aimed } : null; });
       }

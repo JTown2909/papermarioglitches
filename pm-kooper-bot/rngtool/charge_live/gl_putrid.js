@@ -31,10 +31,11 @@
   const nShk = f => PUT.SHK[f] || 0;
   /* the carry: s = the seed after frame F's shake block (the read's last frame), nc = the tick of the next coin draw (walk frame f's step is
    * tick f), k, M (the menu frame), b (chomps on the kill frame) -> { s: seed before frame M's draws, nc: ticks from M's first step to the next
-   * coin, e: the entry roll, cd: [frame] coin draws from G on } or null (M too early) */
+   * coin, e: the entry roll, e2: the value a roll one draw earlier would give (v305: console 12-17 22:49, the seed watch: Mario ran in on a
+   * state whose e is a hop and whose e2 is a run; the emulator's 15 runs roll on e), cd: [frame] coin draws from G on } or null (M too early) */
   function carry(s, F, nc, k, M, b) {
     const E = M - PUT.EM, Gf = E - PUT.GE - k, A = Gf - PUT.AG; if (Gf <= F + 1 || A + 2 < 0) return null;
-    s >>>= 0; let T = F + 1, e = null; const cd = [];
+    s >>>= 0; let T = F + 1, e = null, e2 = null; const cd = [];
     const coin = f => { if (T === nc) { const r = rint(s, 100); s = r[0]; nc = T + (r[1] >= 70 ? 48 : 24); if (f >= Gf) cd.push(f); } };
     for (let f = F + 1; f < M; f++) {
       if (f < Gf) {
@@ -43,10 +44,10 @@
         for (let i = 2 * nShk(f); i > 0; i--) s = rint(s, 10000)[0];
       } else {
         const o = f - Gf, n = (o === k || o === k + 1 || f === E) ? 2 : 1;
-        for (let j = 0; j < n; j++) { if (j === 1 && f === E) { const r = rint(s, 100); s = r[0]; e = r[1]; } coin(f); s = step(s); T++; }
+        for (let j = 0; j < n; j++) { if (j === 1 && f === E) { const r = rint(s, 100); s = r[0]; e = r[1]; } coin(f); if (j === 0 && f === E) e2 = rint(s, 100)[1]; s = step(s); T++; }
       }
     }
-    return { s, nc: nc - T, e, cd };
+    return { s, nc: nc - T, e, e2, cd };
   }
   // after the menu: the coin and the step each frame. s, nc (frames to the next coin draw) -> after t frames
   function advFrames(s, nc, t) { for (let f = 0; f < t; f++) { if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); } return [s, nc - t]; }
@@ -135,28 +136,37 @@
   }
   /* every carry: each seed x M (Mest +-3, a Gaussian of sd mSd about Mest, at least mFloor) x k x the kill frame's chomps x the coin's tick;
    * a state whose entry roll is off the class read: x max(0.005, 1 - conf). Merged by (seed, next coin, M) -> { states [{ s, nc, M, w, w0, e,
-   * k, b, base, cd, key }], n (carries), inE }. key: the trajectory (the state walked to the latest M: the same game state with two labels) */
+   * k, b, base, cd, key }], n (carries), inE }. key: the trajectory (the state walked to the latest M: the same game state with two labels)
+   * v305 (console 12-17 22:49, the seed watch): opt.dM (the window, default +-3), opt.alt (the entry class also passes on e2, the roll one draw
+   * earlier: the console's), opt.Mr (the menu's real time in frames since the clean frame, as the entry's fade measured it: the battle's load
+   * runs ~10 frames of real time without a tick, so the menu's tick M is not its time). With opt.Mr every state's menu is on the page's clock
+   * g at Mr0 = round(Mr): x.sh = Mr0 - M (g = tick + sh), weigh / outcomes / spookPlan run on g, the press of g-frame A is at real A + frac,
+   * and key is the state itself (s:nc at g = Mr0) */
   function carryAll(seeds, Mest, ent, rollOk, opt) {
-    opt = opt || {}; const sd = opt.mSd || 0.6, fl = opt.mFloor || 0.03, M0 = Math.round(Mest), map = new Map(); let n = 0;
-    for (const x of seeds) for (let dM = -3; dM <= 3; dM++) { const M = M0 + dM, d = M - Mest, wM = Math.max(fl, Math.exp(-d * d / (2 * sd * sd)));
+    opt = opt || {}; const sd = opt.mSd || 0.6, fl = opt.mFloor || 0.03, DM = opt.dM || 3, M0 = Math.round(Mest), map = new Map(); let n = 0;
+    const inCls = c => c.e != null && (rollOk(ent.cls, c.e) || (opt.alt && c.e2 != null && rollOk(ent.cls, c.e2)));
+    for (const x of seeds) for (let dM = -DM; dM <= DM; dM++) { const M = M0 + dM, d = M - Mest, wM = Math.max(fl, Math.exp(-d * d / (2 * sd * sd)));
       for (const k of PUT.K) for (const b of PUT.BND) for (const nc of x.ncs) {
         const c = carry(x.s, x.F, nc, k, M, b); if (!c) continue; n++;
-        const wE = !ent || c.e == null ? 1 : rollOk(ent.cls, c.e) ? 1 : Math.max(0.005, 1 - ent.conf), key = c.s + ':' + c.nc + ':' + M, o = map.get(key), w = wM * wE / (x.ncs.length * 12);
-        if (o) o.w += w; else map.set(key, { s: c.s, nc: c.nc, M, w, e: c.e, k, b, base: x.base, cd: c.cd }); } }
+        const wE = !ent || c.e == null ? 1 : inCls(c) ? 1 : Math.max(0.005, 1 - ent.conf), key = c.s + ':' + c.nc + ':' + M, o = map.get(key), w = wM * wE / (x.ncs.length * 12);
+        if (o) o.w += w; else map.set(key, { s: c.s, nc: c.nc, M, w, e: c.e, e2: c.e2, k, b, base: x.base, cd: c.cd }); } }
     const S = [...map.values()]; S.forEach(x => { x.w0 = x.w; });
-    const Mx = S.length ? Math.max(...S.map(x => x.M)) : 0; S.forEach(x => { const [a, b] = advFrames(x.s, x.nc, Mx - x.M); x.key = a + ':' + b; });
-    return { states: S, n, inE: ent ? S.filter(x => x.e != null && rollOk(ent.cls, x.e)).length : S.length, M0 };
+    let Mr0 = null, frac = 0;
+    if (opt.Mr != null) { Mr0 = Math.round(opt.Mr); frac = opt.Mr - Mr0; S.forEach(x => { x.sh = Mr0 - x.M; x.key = (x.s >>> 0) + ':' + x.nc; }); }
+    else { const Mx = S.length ? Math.max(...S.map(x => x.M)) : 0; S.forEach(x => { const [a, b] = advFrames(x.s, x.nc, Mx - x.M); x.key = a + ':' + b; }); }
+    return { states: S, n, inE: ent ? S.filter(inCls).length : S.length, M0, Mr0, frac };
   }
   /* the coin's spin starts weigh every state (from w0): E [{ f, d, c }] (clean-relative frames) */
   function weigh(S, E) {
     if (!E.length) { S.forEach(x => { x.w = x.w0; }); return; }
-    const n = Math.ceil(E[E.length - 1].f - Math.min(...S.map(x => x.M))) + 4;
-    for (const x of S) { const D = x.cd.concat(coinDraws(x.s, x.nc, Math.max(0, n)).map(f => f + x.M)); x.w = x.w0 * coinFactor(D, E); }
+    // v305: E on the page's clock g; a state's own frames are g - sh (sh: carryAll's opt.Mr, 0 without it)
+    for (const x of S) { const sh = x.sh || 0, n = Math.ceil(E[E.length - 1].f - (x.M + sh)) + 4, D = x.cd.concat(coinDraws(x.s, x.nc, Math.max(0, n)).map(f => f + x.M)).map(f => f + sh); x.w = x.w0 * coinFactor(D, E); }
   }
   // trajectories: weight shares, sorted
   function trajectories(S) { const by = new Map(); S.forEach(x => by.set(x.key, (by.get(x.key) || 0) + x.w)); const tot = [...by.values()].reduce((a, w) => a + w, 0); return [...by.entries()].map(([k, w]) => ({ key: k, p: w / tot })).sort((a, b) => b.p - a.p); }
   /* the outcome table of S over A in [from, to]: per state Uint8Arrays m3 / m4 (the max roll; 100 before its menu) */
   function outcomes(x, from, N) {
+    from -= x.sh || 0;     // v305: from on the page's clock g (a state's frames are g - sh)
     const m3 = new Uint8Array(N), m4 = new Uint8Array(N); let [s, nc] = advFrames(x.s, x.nc, Math.max(0, from - x.M));
     for (let a = 0; a < N; a++) { if (from + a < x.M) { m3[a] = m4[a] = 100; continue; } const r = rolls(s, nc); m3[a] = Math.max(r[0], r[1], r[2]); m4[a] = Math.max(m3[a], r[3]); [s, nc] = advOne(s, nc); }
     return [m3, m4];

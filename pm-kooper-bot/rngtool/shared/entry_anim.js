@@ -10,7 +10,7 @@
  *     { cls: 'run' | 'hop' | 'trip', conf (0..1), score: { run, hop, trip } (mean NCC), tE (the time the picture of frame E shows),
  *       t50, shift, roll: [lo, hi] }
  *   EntryAnim.rollRange(cls) -> [lo, hi] (inclusive) of the roll; EntryAnim.rollOk(cls, v); EntryAnim.classOf(v)
- * A fight's config: { id, region: [x, y, w, h] (game px), sw, sh, plateau (pictures the fade's top holds, default 4), half (frames from E to the fade's 50% crossing of the region's mean
+ * A fight's config (v305: shifts, the frame shifts tried, default [-1, 0, 1]): { id, region: [x, y, w, h] (game px), sw, sh, plateau (pictures the fade's top holds, default 4), half (frames from E to the fade's 50% crossing of the region's mean
  *   luminance; halfBy: { run, hop, trip } the same per class, used once the class is known), o0, o1 (the frames E + o0 .. E + o1 the references hold), refs: { run: [b64 gray sw*sh per frame], hop: [...], trip: [...] } }
  *   Record one with shared/entry_anim/build_refs.py from emulator renders of each class (Mario's start and the camera differ per battle).
  * The fade: a dark stretch (the region's mean under dark + 3 for 4+ pictures), then a rise of 20+ to a plateau (4 pictures within 2 %);
@@ -68,7 +68,7 @@
         const near = t => { let b = null, bd = 0.6 * rate; for (const x of F) { const d = Math.abs(x.t - t); if (d <= bd) { bd = d; b = x; } } return b; };
         const score = {}; let shift = 0, best = -2;
         for (const c of Object.keys(refs)) { let bc = -2;
-          for (const s of [-1, 0, 1]) { let sum = 0, n = 0;
+          for (const s of cfg.shifts || [-1, 0, 1]) { let sum = 0, n = 0;     // v305: cfg.shifts (jan15 on console: the frames after the load race, best at -2)
             for (let o = cfg.o0; o <= cfg.o1; o++) { const x = near(tE + (o + s) * rate), r = refs[c][o - cfg.o0]; if (!x || !r) continue; sum += ncc(x.g, r); n++; }
             const v = n >= 0.6 * (cfg.o1 - cfg.o0 + 1) ? sum / n : -2; if (v > bc) { bc = v; if (v > best) { best = v; shift = s; } } }
           score[c] = +bc.toFixed(4); }

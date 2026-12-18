@@ -9369,3 +9369,58 @@ turns that finished the Hallway (video 307-321 s) and the level-up: no Charge wa
 Tests: `test_v304_dup_carry.js` (1: the tree against carryDup on 17:15's, 12-14's and 16:35's reads; 2: the confidence on the clips and the
 live near-ties, entryWeigh; 3: the page - a waiting read superseded, the 1442-frame bar, the Charge waiting for the carry, the T2 keep,
 the Normal Boots count and the late hide).
+
+
+## v305: Glitchless on console - the Putrid Piranha laugh on the runner's clip 12-17 22:49 (JP, B held, the fp seed watch on screen)
+
+The clip (32 s, 1280x720 at 60 fps, the OBS layout `chgMap` was fitted on) holds the laugh, the walk, the battle, the menu and the Spook.
+The seed watch (0x800743F0, box 923,692,208,26, `tools/seed_ocr.py` with 8 calibration frames read by eye) reads 1893 of 1935 pictures
+on one stream. v302's points 1-4 ("not checked on console yet"):
+
+| | console | v302 as is | v305 |
+|---|---|---|---|
+| 1. the laugh | 3 frames up (pictures 260 / 262 / 264: 9, 9, 8 glyphs at 0.81 / 0.80 / 0.60, the box's fade as on the emulator; picture 266 is gone, 0.10) | 18 anchor bits, 16 k hits, **one seed 0b48a7c7**; each frame's block ends on the watch (b3a12fc5, 0bdd7700, e77df76f) | unchanged |
+| 2. the menu's time (M) | the battle's load: 16 frames of picture for 3 ticks, then 3 ticks in 1.5 frames; the menu (tick 254) shows ~10 frames after its tick count | the fade put M at 264: the true state 10 frames outside the +-3 window, **not carried** | `LOAD` / `FADE` |
+| Mario's entry | a run (no jump; the clip and the read) | run at 49 % (0.853 / 0.822 / 0.807) | run at 85 % (shift -2: 0.921 / 0.849 / 0.814) |
+| the entry roll | the model's slot gives 38 (hop); the draw before it 64 (run) | the true state would be weighed as off-class | `alt` |
+| 3. the coin | 3 spin starts before the Spook (drew, drew, did not), 1.1 / 2.7 / 4.3 s after the menu | on v302's clock 10 frames off every state that matters | within 0.3 frame of the true draws; the true stream (with its +-1-frame twin) 89 %, the true state 39-40 % |
+| 4. the beep's clock | the menu's ticks show 0.84 frame before the fade's estimate (at `consoleRate`) | - | -0.03 frame mean, 0.65 worst over ticks 254-292 |
+
+**The Spook** the runner pressed on tick 293, 39 frames after the menu (Z, Spook, all targets in 1.3 s): the model's rolls 5, 60, 34, 64
+(all 4 fled with the meter at 65 %+: the clip shows all 4 gone) and the effects' 44 draws on A + 144 are the watch's jump at picture 1157.
+
+**Changes.**
+- `gl_live.js`: `GL_FR.FADE` -0.8 (the console's correction to the menu's real time from the fade; halfBy is the emulator's) and `GL_FR.LOAD`
+  9.3 (the real time the load adds without a tick). The menu's tick prior is `Mreal - LOAD` (`M_SD` 1.0, `M_DM` +-4). After the menu every state
+  runs on the fade's clock: `carryAll(..., { Mr: Mreal })` puts each state's menu at g = Mr0 = round(Mreal), `x.sh = Mr0 - M`; the coin's
+  starts, the table, spookPlan and the press (`pressTime(t0 + frac x rate, ...)`) are on g, so the load's length only sets the prior. Logged:
+  `glEntry` Mreal / fade / load, `glCands` Mr0.
+- `gl_putrid.js`: `carry` returns `e2` (the roll one draw before the model's slot); `carryAll` opts `dM`, `alt` (the class passes on e or e2),
+  `Mr`; `weigh` / `outcomes` use `x.sh`; the trajectory key is the state itself with `Mr`. Without the new opts it is v302's.
+- `shared/entry_anim.js`: a fight's `shifts` (default -1..+1, fbp1 / Blooper unchanged); jan15 `[-3..1]` (`shared/entry_anim/jan15.json`,
+  `entry_anim_data.js` regenerated): after the load the console's first frames race, so its animation sits 2 frames before the fade's E.
+- Not changed: the laugh's template and gate, `GL_CPH_LAT` (5.2: the starts land 0.3 frame early, inside the 1.5-frame tolerance), MENU_MIN.
+
+**The roll's slot (one clip).** The watch fits the tick-254 carry with no miss over the whole clip; a carry that rolls 64 in the model's slot
+(tick 253) misses picture 704. So on console the roll is one draw earlier than the emulator's 15 runs put it (or the console's step order
+differs there); `alt` keeps both until more console entries are checked (the read's class is logged with e and e2 in each state).
+
+**Fast Spook (the runner: "is there enough time to pin the seed, and then Spook immediately after entering the fight?").** On this clip the
+laugh's pictures end 4.5 s into the video and the menu is at 13.1 s: 8.6 s, against the search's 8-11 s on the workers here plus 1.5-3 s for
+the carry and the table, so the plan is ready about 0-4 s after the menu. From the clip's states (the q weights 50-60 %, at most 78; the
+press spread), the best frame within a wait from the earliest A:
+
+| from the menu + 39 frames (the runner's pace) | at once | best in 1 s | 3 s | 10 s | 20 s | 60 s |
+|---|---|---|---|---|---|---|
+| blind | 3 plants 21 %, all 4 13 % | | | | | |
+| laugh only | 31 / 21 | 43 / 19 | 43 / 19 | 43 / 19 | 57 / 29 | 57 / 29 |
+| laugh + entry | 27 / 15 | 47 / 17 | 47 / 17 | 47 / 17 | 58 / 31 | 58 / 31 |
+| + the coin's 3 starts (only from 4.3 s after the menu) | - | - | - | 65 / 15 | 87 / 28 | 87 / 28 |
+
+(3 plants / all 4, %, at the best 3-plants frame; the best all-4 frame within 60 s with the coin: 81 %.) The read alone doubles the blind
+odds at once; the coin needs ~4.3 s of menu to show its third start, and the 85-90 % frames come after ~16 s of waiting.
+
+Tools: `charge_live/tools/gl_clip_feed.js` (a clip's pictures through the built page's Glitchless path), `gl_console_fixture.js` (the
+fixture). Tests: `test_v305_glitchless_console.js` (fixture `fixtures/gl_console_1217_2249.json.gz`: the page's own samples of the laugh
+and the entry, the coin box, the watch; 1a-1h pure, 2a-2b the page); `test_v302_glitchless_putrid.js` 2a-2i now feed the battle's pictures
+LOAD - FADE frames later, as on console.

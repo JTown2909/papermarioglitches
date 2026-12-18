@@ -9,7 +9,12 @@
  * (k, the coin's tick, the chomps on the kill frame, the menu frame from Mario's entry fade +-3), Mario's entry animation (run / hop / trip),
  * the menu coin's spin phase, then the beep on the Spook's target A (spookPlan) and the plan line. README v302. */
 var GL = { st: 'off', msg: '', step: 0, row1: { cls: 'watch', text: 'watching… (hold B)' }, row2: { cls: 'watch', text: 'waiting for the laugh' } };
-const GL_FR = { MINP: 3, DOWN: 3, MAXF: 12, DET: 0.3, CLEAN: 0.75, MENU_MIN: 90, HORIZON: 1800, SLICE: 10, M_SD: 0.6, M_FLOOR: 0.03, EA_FROM: 150 };     // M_SD: the menu frame from the entry's fade (frames, a Gaussian about it; at least M_FLOOR out to +-3)
+const GL_FR = { MINP: 3, DOWN: 3, MAXF: 12, DET: 0.3, CLEAN: 0.75, MENU_MIN: 90, HORIZON: 1800, SLICE: 10, M_SD: 1.0, M_FLOOR: 0.03, M_DM: 4, EA_FROM: 150, FADE: -0.8, LOAD: 9.3 };     // M_SD: the menu's tick about Mest (frames, a Gaussian; at least M_FLOOR out to +-M_DM)
+/* v305 (console 12-17 22:49 with the seed watch, README v305): FADE, the console's correction to the menu's real time from the entry's fade
+ * (halfBy is the emulator's: on console the menu's ticks show 0.8 frame before the fade's estimate, at consoleRate); LOAD, the real time
+ * (frames) the battle's load adds to the clean frame -> menu span without a tick (the watch: 16 frames of picture for 3 ticks, then 3 ticks in
+ * 1.5 frames; the menu tick 254 at the corrected real time 263.3). The emulator renders (a picture a tick) have neither. The menu's tick
+ * prior is Mreal - LOAD; after the menu every state runs on the fade's clock (carryAll opt.Mr). */
 let GL_LINE = null, GL_TB = null;
 function glLine() { if (!GL_LINE && typeof SHK !== 'undefined' && typeof SHK_DATA !== 'undefined' && SHK_DATA.lines.put) { GL_LINE = SHK.lineOf(SHK_DATA.lines.put); GL_TB = SHK_DATA.lines.put.tb; } return GL_LINE; }
 const glRate = () => (typeof consoleRate === 'function' ? consoleRate() : FRAME);
@@ -20,7 +25,7 @@ function glReset(why) {
   if (GL.tabT) clearTimeout(GL.tabT);
   const step = GL.step || 0;
   GL = { st: 'watch', step, why: why || null, msg: 'watching for the laugh "ギャホホホホォーッ" (hold B through it).', fr: [], pf: [], t0: null, last: null, lastSmall: null, down: 0, sols: null, chain: null,
-    ea: null, ent: null, Mest: null, states: null, tab: null, tabDone: false, plan: null, beeped: null, pressT: null, row1: { cls: 'watch', text: 'watching… (hold B)' }, row2: { cls: 'watch', text: 'waiting for the laugh' }, cph: 0, result: null };
+    ea: null, ent: null, Mest: null, Mreal: null, Mr0: null, frac: 0, states: null, tab: null, tabDone: false, plan: null, beeped: null, pressT: null, row1: { cls: 'watch', text: 'watching… (hold B)' }, row2: { cls: 'watch', text: 'waiting for the laugh' }, cph: 0, result: null };
   glShow();
 }
 /* ---------- every picture (onFrame0, Glitchless only) ---------- */
@@ -98,20 +103,20 @@ function glEntryStep(t) {
   const [x, y, w, h] = cfg.region, g = shkSample(shkBox(310 + 3 * x, 3 * y, 3 * w, 3 * h), cfg.sw, cfg.sh); if (!g) return;
   GL.ea.frame(t, g);
   const r = GL.ea.result(GL.rate); if (!r) { if (GL.ea.fade() && GL.st === 'carried') { GL.st = 'battle'; GL.row2 = { cls: 'read', text: 'battle: reading Mario\'s entry…' }; glShow(); } return; }
-  GL.ent = r; const Ef = (r.tE - GL.t0) / GL.rate, Mest = Ef + GLP.PUT.EM; GL.Mest = Mest;
-  glLog('glEntry', { cls: r.cls, conf: r.conf, score: r.score, E: +Ef.toFixed(2), M: +Mest.toFixed(2), shift: r.shift, dark: r.dark, top: r.top });
+  GL.ent = r; const Ef = (r.tE - GL.t0) / GL.rate, Mreal = Ef + GLP.PUT.EM + GL_FR.FADE, Mest = Mreal - GL_FR.LOAD; GL.Mreal = Mreal; GL.Mest = Mest;
+  glLog('glEntry', { cls: r.cls, conf: r.conf, score: r.score, E: +Ef.toFixed(2), M: +Mest.toFixed(2), Mreal: +Mreal.toFixed(2), fade: GL_FR.FADE, load: GL_FR.LOAD, shift: r.shift, dark: r.dark, top: r.top });
   if (GL.sols) glCarry();
 }
 function glCarry() {
-  const r = GL.ent, seeds = glSeeds(), C = GLP.carryAll(seeds, GL.Mest, r, EntryAnim.rollOk, { mSd: GL_FR.M_SD, mFloor: GL_FR.M_FLOOR }), S = C.states, n = C.n, M0 = C.M0, inE = C.inE;
-  const tot = S.reduce((a, x) => a + x.w, 0);
-  glLog('glCands', { carries: n, states: S.length, entryOk: inE, M: [M0 - 3, M0 + 3], seeds: seeds.map(s => glHex(s.base)), ncs: seeds.map(s => s.ncs.length) });
+  const r = GL.ent, seeds = glSeeds(), C = GLP.carryAll(seeds, GL.Mest, r, EntryAnim.rollOk, { mSd: GL_FR.M_SD, mFloor: GL_FR.M_FLOOR, dM: GL_FR.M_DM, alt: true, Mr: GL.Mreal }), S = C.states, n = C.n, M0 = C.M0, inE = C.inE;
+  const tot = S.reduce((a, x) => a + x.w, 0); GL.Mr0 = C.Mr0; GL.frac = C.frac;
+  glLog('glCands', { carries: n, states: S.length, entryOk: inE, M: [M0 - GL_FR.M_DM, M0 + GL_FR.M_DM], Mr0: C.Mr0, seeds: seeds.map(s => glHex(s.base)), ncs: seeds.map(s => s.ncs.length) });
   if (!S.length || !tot) return glFail2('the carry fits no state');
   // a state's weight only ever falls from here (the coin weighs against, never for): states under 2 % of the heaviest are left out of the
   // table and the plan (their share is logged)
   const wMax = Math.max(...S.map(x => x.w0)), keep = S.filter(x => x.w0 >= 0.02 * wMax), lost = 1 - keep.reduce((a, x) => a + x.w0, 0) / tot;
   if (keep.length < S.length) glLog('glKeep', { kept: keep.length, of: S.length, share: +(1 - lost).toFixed(4) });
-  GL.states = keep; GL.st = 'menu'; GL.menuT = GL.t0 + M0 * GL.rate;
+  GL.states = keep; GL.st = 'menu'; GL.menuT = GL.t0 + GL.Mreal * GL.rate;
   GL.row2 = { cls: 'read', text: 'entry: ' + r.cls + ' (' + Math.round(100 * r.conf) + '%), ' + inE + ' of ' + S.length + ' states; working out the odds…' };
   GL.msg = 'Mario ' + ({ run: 'ran in', hop: 'hopped in', trip: 'tripped' })[r.cls] + ' (' + Math.round(100 * r.conf) + '%): ' + inE + ' states; working out the Spook frames…'; glShow();
   glTable();
@@ -119,7 +124,7 @@ function glCarry() {
 function glFail2(why) { GL.st = 'failed'; glLog('glFallback', { why }); GL.row2 = { cls: 'bad', text: 'no plan (' + why + '): press as usual' }; GL.msg = why; glShow(); }
 /* the outcome table: for each state and each A from its menu + MENU_MIN on, the 3 plants' and all 4's max roll (sliced: SLICE ms a slice) */
 function glTable() {
-  const S = GL.states, from = Math.min(...S.map(x => x.M)) + GL_FR.MENU_MIN, to = from + GL_FR.HORIZON, N = to - from + 1, T = { from, to, m3: [], m4: [] };
+  const S = GL.states, from = GL.Mr0 + GL_FR.MENU_MIN, to = from + GL_FR.HORIZON, N = to - from + 1, T = { from, to, m3: [], m4: [] };     // (v305: the page's clock g, the menu at Mr0)
   let i = 0, t1 = performance.now(); GL.tabDone = false; GL.tab = T;
   const slice = () => {
     if (GL.tab !== T) return; const te = performance.now() + GL_FR.SLICE;
@@ -135,7 +140,7 @@ function glTable() {
 const GL_CPH_LAT = 5.2;      // a spin start's event time: the start's picture + CPH_FLASH frames (the draw is on the start's frame)
 function glCoinWeigh() {
   if (typeof CPH === 'undefined' || !GL.states) return 0;
-  const E = CPH.ev.filter(e => e.t > GL.t0 + (GL.Mest - 60) * GL.rate).map(e => ({ f: (e.t - GL.t0) / GL.rate - GL_CPH_LAT, d: e.draw, c: e.c })).filter(e => e.d != null);
+  const E = CPH.ev.filter(e => e.t > GL.t0 + (GL.Mreal - 60) * GL.rate).map(e => ({ f: (e.t - GL.t0) / GL.rate - GL_CPH_LAT - GL.frac, d: e.draw, c: e.c })).filter(e => e.d != null);     // (v305: g = real - frac)
   if (E.length === GL.cph) return E.length; GL.cph = E.length; if (!E.length) return 0;
   GLP.weigh(GL.states, E);
   return E.length;
@@ -147,10 +152,10 @@ const GL_QW = typeof GLP !== 'undefined' ? GLP.qWeights() : null;
 function glPlan(why) {
   if (!GL.tabDone || !GL.states) return;
   const T = GL.tab, S = GL.states; if (!(S.reduce((a, x) => a + x.w, 0) > 0)) return; const { p3, p4, r3 } = GLP.chances(S, T, GL_QW);
-  const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], rate = GL.rate, t0 = GL.t0 - (typeof num === 'function' ? num('vlag') : 0) - rate;     // t0: the clean frame's real time (its picture shows a frame later, then the video lag)
+  const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], rate = GL.rate, t0 = GL.t0 - (typeof num === 'function' ? num('vlag') : 0) - rate + GL.frac * rate;     // t0: the clean frame's real time (its picture shows a frame later, then the video lag); v305: + frac, so g-frame A presses at real A + frac
   const now = performance.now(), eF = typeof earliestFrame === 'function' ? earliestFrame(t0, rate, now) : Math.ceil((now + 2000 - t0) / rate), earliest = Math.max(T.from, eF);
   const P = GLP.spookPlan({ from: T.from, to: T.to, p3, p4, r3 }, earliest, PD, { aim3: glAim() });
-  const Wt = glWeights(), M0 = Math.round(GL.Mest), plan = Object.assign(P, { why, states: S.length, top: +Wt.top.toFixed(3), n50: Wt.n50, cph: GL.cph, M: M0, tPress: typeof pressTime === 'function' ? pressTime(t0, rate, P.A) : t0 + (P.A - 0.5) * rate });
+  const Wt = glWeights(), M0 = GL.Mr0, plan = Object.assign(P, { why, states: S.length, top: +Wt.top.toFixed(3), n50: Wt.n50, cph: GL.cph, M: M0, tPress: typeof pressTime === 'function' ? pressTime(t0, rate, P.A) : t0 + (P.A - 0.5) * rate });
   const old = GL.plan, begun = typeof beepsInFlight === 'function' && beepsInFlight(now);
   if (old && old.A === plan.A) { GL.plan = Object.assign(old, { p3: plan.p3, p4: plan.p4, top: plan.top, n50: plan.n50, cph: plan.cph }); GL.row2 = { cls: GL.row2.cls, text: glPlanText(GL.plan) }; glShow(); return; }
   if (old && (begun || old.tPress - now < 1500)) return;     // a series under way (or about to be) is kept (the page's beep guard)
@@ -179,7 +184,7 @@ function glPressedStep(t) {
 function glMark(res) {
   if (!GL.plan) return; GL.result = res;
   const S = GL.states, top = S.slice().sort((a, b) => b.w - a.w)[0]; let pred = null;
-  if (top) { const [s, nc] = GLP.advFrames(top.s, top.nc, GL.plan.A - top.M); pred = GLP.rolls(s, nc); }
+  if (top) { const [s, nc] = GLP.advFrames(top.s, top.nc, GL.plan.A - top.M - (top.sh || 0)); pred = GLP.rolls(s, nc); }
   glLog('glResult', { result: res, A: GL.plan.A, p3: +GL.plan.p3.toFixed(3), p4: +GL.plan.p4.toFixed(3), topRolls: pred, top: +glWeights().top.toFixed(3) });
   GL.row2 = { cls: res === 'fail' ? 'bad' : 'ok', text: ({ all4: 'all 4 fled ✓', plants3: '3 plants fled ✓', fail: 'failed' })[res] + ' · ' + glPlanText(GL.plan) }; glShow();
 }
