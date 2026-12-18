@@ -177,7 +177,7 @@ const around = (S, p0, k) => { const o = []; for (let e = -4; e <= 4; e++) o.pus
     o.auraAfter = window.__hcAura.st.msg; o.fbNew = ($('hc-count-big') || {}).textContent; o.fbL1 = ($('hc-count-l1') || {}).textContent;
     return o; }, [S1[k0], nc0, c1]);
   console.log('   page: ' + JSON.stringify(Object.assign({}, r, { rd1: r.rd1.slice(0, 260), rd2: r.rd2.slice(0, 400) })).slice(0, 2600));
-  ok(/^v36$/.test(r.ver), '6. the header says ' + r.ver);
+  ok(+String(r.ver).slice(1) >= 36, '6. the header says ' + r.ver + ' (v36+)');
   ok(r.cnt.join() === c1.join(), '6. the page\'s lock at place 18700 gives the true stream\'s counts around frame ' + r.d + ': ' + r.cnt.join(' '));
   ok(r.read && r.read.got === null && r.read.gotIfExact === 22 && r.read.sure === false && r.read.uncertain === true, '6. hcPressRead: got null (gotIfExact 22, band ' + (r.read && r.read.band) + ' counts ' + (r.read && r.read.bandCounts) + ')');
   ok(/\?/.test(r.rd1) && !/22<\/b> on the lock|: 22 on the lock/.test(r.rd1) && /can't tell these frames apart/.test(r.rd1), '6. the readout claims no count: "' + r.rd1.slice(0, 200) + '"');

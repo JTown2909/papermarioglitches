@@ -85,7 +85,7 @@ for (const c of ['a', 'b']) {
       return { st: e.st, step: e.step, plan: e.plan && { A: e.plan.A, p: e.plan.p, beeped: e.plan.beeped, fight: e.plan.fight }, planText: document.getElementById('ec-plan').textContent, badge: E.badge(), seeds: cands.seeds, pre: cands.pre, n: e.states ? e.states.length : 0,
         rows: [...document.querySelectorAll('#ec-route li')].map(q => q.textContent), cats: [...new Set(log.map(q => q.cat))], evs: log.map(q => q.ev), beeps: T.v106.st().series ? 1 : 0, ver: T.VERSION };
     }, [FX, D.ban]);
-    ok(r.ver === 'v307' && r.st === 'planned' && r.plan && r.plan.fight === 'f2' && r.n >= 1 && r.pre === 1, '3a. page (any-en-cc, fight 2 on clip b): read -> ' + r.seeds + ', ' + r.n + ' coin phases, the last frame +' + r.pre + '; ' + r.planText + ' (badge ' + r.badge.text + ')');
+    ok(+String(r.ver).slice(1) >= 307 && r.st === 'planned' && r.plan && r.plan.fight === 'f2' && r.n >= 1 && r.pre === 1, '3a. page (any-en-cc, fight 2 on clip b): read -> ' + r.seeds + ', ' + r.n + ' coin phases, the last frame +' + r.pre + '; ' + r.planText + ' (badge ' + r.badge.text + ')');
     // the read's seed after its last frame, carried one frame (pre 1) with the true coin phase, is the watch's seed after L
     { const s = r.seeds && parseInt(r.seeds[0], 16); let ok1 = false; if (s != null) { const st = { s, nc: T.nc + 1, pre: 1, ex: 1 }, q = ECM.rollsAt(st, 'f2', T.TR - ECM.LAG); ok1 = q[0] === T.rolls[0] && q[1] === T.rolls[1]; }
       ok(ok1, '3b. page: the seed it read carries to the watch\'s rolls ' + T.rolls + ' at the runner\'s A'); }

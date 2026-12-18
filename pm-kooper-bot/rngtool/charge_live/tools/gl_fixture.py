@@ -5,6 +5,7 @@ menu; charge_live/README.md v302 "End to end") cut down to what the page samples
   - Mario's entry: pictures E-40 .. E+45, the jan15 entry region (shared/entry_anim_data.js) at its sample size, gray bytes;
   - truth: the menu frame M, E, the entry roll, the seed before frame 0's shake block, the seed / next coin before M, every coin draw from
     the battle load on [frame, roll], and, from the pass-2 run at the planned frame (PASS2.json), A, the four Spook rolls and the actors left.
+v309: a held laugh (log.pressed, gl_hold_render.py): the laugh pictures to its A + 4, the truth R, the shake counts, the chomp and coin frames.
 usage: gl_fixture.py RENDERDIR PASS2.json|- OUT.json.gz"""
 import sys, os, json, gzip, base64
 import numpy as np
@@ -42,7 +43,13 @@ coins = [[f, v] for f in sorted(Rw) if f >= G for nm, mx, s, v in draws(Rw[f]) i
 ncM = next((f - M for f in range(M, M + 60) if f in Rw and any(c[0] == 'coin' for c in Rw[f]['d'])), None)
 out = dict(W=w + 2 * PAD, H=h + 2 * PAD, frames=[], entry=dict(sw=EAD['sw'], sh=EAD['sh'], first=E - 40, g=[]),
            truth=dict(seed=log['seed'], M=M, E=E, G=G, entry=entry, s0='%08x' % s0, s_menu='%08x' % Rw[M]['s0'], nc_menu=ncM, coins=coins))
-for g in range(0, 6):
+LAST = log['pressed'] + 4 if log.get('pressed') is not None else 5     # v309: a held laugh (gl_hold_render.py) to its A + 4
+if log.get('pressed') is not None:
+    SH = ('8012ffd0', '8012fff0')
+    out['truth'].update(R=log['pressed'] - 1, closed=log['closed'], shk=[sum(1 for c in Rw[f]['d'] if c[0] in SH) // 2 for f in range(0, log['closed'] + 1)],
+                        chomps=[f for f in sorted(Rw) if 0 <= f < G and any(c[0] == 'evt_RandInt' and c[1] == 5 for c in Rw[f]['d'])],
+                        field_coins=[f for f in sorted(Rw) if 0 <= f < G and any(c[0] == 'coin' for c in Rw[f]['d'])])
+for g in range(0, LAST + 1):
     r = (cap(g)[y - PAD:y + h + PAD, x - PAD:x + w + PAD] >> 4).astype(np.uint8).ravel()
     if len(r) % 2: r = np.append(r, 0)
     out['frames'].append(dict(f=g, g4=base64.b64encode((r[0::2] << 4 | r[1::2]).astype(np.uint8).tobytes()).decode()))

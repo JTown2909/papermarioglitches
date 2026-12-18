@@ -20,6 +20,21 @@ const GL_FR = { MINP: 3, DOWN: 3, MAXF: 12, DET: 0.3, CLEAN: 0.75, MENU_MIN: 90,
  * best frame, by the 3 plants' chance then all 4's, from the earliest humanly possible A, the menu + A0 (the runner's Z, Spook, all targets in
  * 1.3 s on console 12-17 22:49), through S seconds on; a plan that comes too late for the window does not beep) */
 const GL_FAST = { A0: 39, S: 3 };
+/* v309: "Hold the laugh" (#gl-hold, 'tot-gl-hold', default on): the runner lets the box print without B and keeps it open; the page reads
+ * every open frame (9 glyphs each, the coin's tick a gap of 2 between two blocks) and beeps the A that closes it on the clean frame + F
+ * (the first coin tick is at most 48 frames after the clean frame and is seen in a gap once the box is open past it: F 52 leaves 4 frames
+ * for an early press). The release beep goes once the box has stayed open OPEN frames (a box closed with B held never beeps). The last
+ * open frame R = the last frame read - 2 (its two closing frames still show; carried with R + 1 at RALT should the last one be missed).
+ * The chomps start on R + 9 (gl_putrid.js nShk / carry). The mash: the meter is assumed to reach the floor (#gl-q, 'tot-gl-q', 50 %:
+ * "for the mash meter, we can assume that you always hit 50%"): a target flees when its roll < the floor (GLP.qFloor). The kill frame's
+ * chomp count b and the load's k are logged with each plan (glPlan kb: the top trajectory's carries): on the 13 held renders every b (and
+ * k) lands on the same menu state for a given menu tick, so neither is learnt; what is left is the menu tick (+-1, the console's load),
+ * which the coin's spin starts settle (GL_CPH_SD). */
+const GL_HOLD = { F: 52, OPEN: 8, MAXF: 240, RALT: 0.3 };
+function glHold() { const el = typeof document !== 'undefined' && document.getElementById('gl-hold'); return el ? !!el.checked : true; }
+function glQmin() { const el = typeof document !== 'undefined' && document.getElementById('gl-q'), v = el ? parseInt(el.value, 10) : 50; return v >= 20 && v <= 90 ? v : 50; }
+const glQW = () => GLP.qFloor(glQmin());
+
 let GL_LINE = null, GL_TB = null;
 function glLine() { if (!GL_LINE && typeof SHK !== 'undefined' && typeof SHK_DATA !== 'undefined' && SHK_DATA.lines.put) { GL_LINE = SHK.lineOf(SHK_DATA.lines.put); GL_TB = SHK_DATA.lines.put.tb; } return GL_LINE; }
 const glRate = () => (typeof consoleRate === 'function' ? consoleRate() : FRAME);
@@ -29,8 +44,8 @@ function glReset(why) {
   if (GL.job) { try { GL.job.stop(); } catch (e) {} }
   if (GL.tabT) clearTimeout(GL.tabT);
   const step = GL.step || 0;
-  GL = { st: 'watch', step, why: why || null, msg: 'watching for the laugh "ギャホホホホォーッ" (hold B through it).', fr: [], pf: [], t0: null, last: null, lastSmall: null, down: 0, sols: null, chain: null,
-    ea: null, ent: null, Mest: null, Mreal: null, Mr0: null, frac: 0, states: null, tab: null, tabDone: false, plan: null, beeped: null, pressT: null, row1: { cls: 'watch', text: 'watching… (hold B)' }, row2: { cls: 'watch', text: 'waiting for the laugh' }, cph: 0, result: null };
+  GL = { st: 'watch', step, why: why || null, msg: glHold() ? 'Hold the laugh: let "ギャホホホホォーッ" print (no B), keep the box open, press A on the beep.' : 'watching for the laugh "ギャホホホホォーッ" (hold B through it).', fr: [], pf: [], t0: null, last: null, lastSmall: null, down: 0, sols: null, chain: null,
+    ea: null, ent: null, Mest: null, Mreal: null, Mr0: null, frac: 0, states: null, tab: null, tabDone: false, plan: null, beeped: null, pressT: null, row1: { cls: 'watch', text: glHold() ? 'watching… (no B: keep the box open)' : 'watching… (hold B)' }, row2: { cls: 'watch', text: 'waiting for the laugh' }, cph: 0, result: null, hold: glHold(), relBeep: null, R: null, pin: null };
   glShow();
 }
 /* ---------- every picture (onFrame0, Glitchless only) ---------- */
@@ -53,25 +68,42 @@ function glLook(t, L, start) {
 function glWatch(t, L) {
   const r = glLook(t, L, true); if (!r || r.same || !r.pres || r.np < GL_FR.MINP) return;
   if (!r.gate.ok) { if (!GL.rejT || t - GL.rejT > 2000) { GL.rejT = t; glLog('glReject', { why: r.gate.why, score: +r.det.score.toFixed(3), sc: r.pres.sc.map(v => +v.toFixed(2)) }); } return; }
+  if (GL.hold && !(r.pres.sc[GLP.PUT.NG - 1] >= 0.6 && r.det.score >= GL_FR.CLEAN)) return;     // v309: printing (no B): the clean frame is the first with the last glyph
   GL.st = 'reading'; GL.t0 = t; GL.rate = glRate(); GL.fr = []; GL.pf = []; GL.last = r.g; GL.down = 0;
   glLog('glSeen', { score: +r.det.score.toFixed(3), glyphs: r.np, med: r.gate.med });
   GL.row1 = { cls: 'read', text: 'reading…' }; GL.msg = 'the laugh seen, reading…'; glAdd(t, r); glShow();
 }
-function glAdd(t, r) { GL.fr.push({ t, det: r.det, pres: r.pres }); GL.pf.push([Math.round(t - GL.t0), +r.det.score.toFixed(2), r.np]); GL.down = 0; if (GL.fr.length >= GL_FR.MAXF) glAnalyse('held'); }
+function glAdd(t, r) { GL.fr.push({ t, det: r.det, pres: r.pres }); if (GL.pf.length < 400) GL.pf.push([Math.round(t - GL.t0), +r.det.score.toFixed(2), r.np]); GL.down = 0;
+  if (GL.hold) { glHoldStep(t); if (GL.fr.length >= GL_HOLD.MAXF) glAnalyse('held'); return; }
+  if (GL.fr.length >= GL_FR.MAXF) glAnalyse('held'); }
+/* v309: the box held open: once it has stayed open GL_HOLD.OPEN frames, the release beep on the clean frame + GL_HOLD.F (the A that closes it) */
+function glT0() { return GL.t0 - (typeof num === 'function' ? num('vlag') : 0) - GL.rate; }     // the clean frame's real time (its picture shows a frame later)
+function glHoldStep(t) {
+  const f = Math.round((t - GL.t0) / GL.rate);
+  if (GL.relBeep == null && f >= GL_HOLD.OPEN) {
+    const tRel = typeof pressTime === 'function' ? pressTime(glT0(), GL.rate, GL_HOLD.F) : glT0() + (GL_HOLD.F - 0.5) * GL.rate;
+    const ok = typeof playBeeps === 'function' ? playBeeps(tRel) : false; GL.relBeep = { t: tRel, ok: !!ok };
+    glLog('glHoldBeep', { F: GL_HOLD.F, ok: !!ok, inMs: Math.round(tRel - performance.now()) }); }
+  const left = GL.relBeep ? (GL.relBeep.t - performance.now()) / 1000 : null;
+  GL.row1 = { cls: 'read', text: 'box open: ' + (f + 1) + ' frames read' };
+  GL.msg = left == null ? 'the laugh is up: keep the box open (no B)…' : left > 0 ? 'keep the box open: press A on the last beep (' + left.toFixed(1) + ' s)' : 'press A now to close the box (the coin is ' + (f + 1 >= 49 ? 'in' : 'not in yet') + ')';
+  glShow(true);
+}
 function glReadStep(t, L) {
   const g = shkGray(L); if (!g) return; if (!shkChanged(g, GL.last)) return; GL.last = g;
   const r = glLook(t, L, false);
   if (r && r.pres && r.np >= GL_FR.MINP) return glAdd(t, Object.assign(r, { g }));
-  GL.pf.push([Math.round(t - GL.t0), r && r.det ? +r.det.score.toFixed(2) : null, r ? r.np || 0 : 0]);
+  if (GL.pf.length < 400) GL.pf.push([Math.round(t - GL.t0), r && r.det ? +r.det.score.toFixed(2) : null, r ? r.np || 0 : 0]);
   if (++GL.down >= GL_FR.DOWN) glAnalyse('gone');
 }
 /* the read: absolute bits off the template (GLP.absBits), frames labelled by time from the first one (the clean frame: 0, or 1 when the
  * first picture is already faded), the model's glyph lists, the anchor's bits searched over 2^32 (workers), each hit followed with gaps 1..2
  * (a step, and the coin) and 1 misread bit a frame allowed off the anchor */
-function glChain(fr, rate, tb) { return GLP.chainOf(fr, rate, tb, GL_FR.CLEAN); }
+function glChain(fr, rate, tb) { return GLP.chainOf(fr, rate, tb, GL_FR.CLEAN, GL.hold ? 'held' : 0); }
 function glAnalyse(why) {
   GL.st = 'search'; const rate = GL.rate, chain = glChain(GL.fr, rate, GL_TB), cons = SHK.anchorCons(chain);
-  const info = { why, frames: GL.fr.length, chain: chain.map(c => [c.f, c.nvis]), nAbs: cons.nAbs, pf: GL.pf.slice(0, 20) };
+  GL.R = chain.R || 0;
+  const info = { why, frames: GL.fr.length, chain: chain.length > 12 ? chain.slice(0, 4).concat(chain.slice(-5)).map(c => [c.f, c.nvis]) : chain.map(c => [c.f, c.nvis]), n: chain.length, R: GL.R, hold: GL.hold, nAbs: cons.nAbs, pf: GL.hold ? GL.pf.slice(-12) : GL.pf.slice(0, 20) };
   glLog('glFrames', info);
   if (cons.nAbs < 12) { glLog('glFallback', { why: 'too few shake bits (' + cons.nAbs + '): not the laugh, watching again', falseStart: true }); glReset('false start'); return; }
   GL.chain = chain; GL.row1 = { cls: 'read', text: 'searching the seed…' }; GL.msg = 'searching the seed (' + chain.length + ' frames, ' + cons.nAbs + ' bits)…'; glShow();
@@ -91,14 +123,16 @@ function glSolved(hits, chain, cons, t1) {
   if (!sols.length) return glFail('no seed fits the frames read');
   if (sols.length > 16) return glFail(sols.length + ' seeds fit (too few frames)');
   GL.sols = sols; GL.st = 'carried'; GL.carriedT = performance.now();
-  GL.row1 = { cls: 'ok', text: 'read ✓ (' + sols.map(s => glHex(s.s[0])).join(', ') + ')' };
+  const sd = glSeeds(); GL.pin = sd[0] && sd[0].pin;
+  glLog('glHoldRead', { R: GL.R, pin: GL.pin, ncs: sd.map(x => x.ncs.length), Rs: sd.map(x => x.R) });
+  GL.row1 = { cls: 'ok', text: 'read ✓ (' + sols.map(s => glHex(s.s[0])).join(', ') + ')' + (GL.pin ? ' · coin ✓' : GL.hold && GL.R > 2 ? ' · coin not seen' : '') };
   GL.row2 = { cls: 'read', text: 'waiting for the battle (Mario\'s entry)…' }; GL.msg = 'laugh read: ' + sols.length + ' seed' + (sols.length > 1 ? 's' : '') + '; waiting for the battle'; glShow();
   if (GL.ent) glCarry();     // the entry was read while the seed was searched
 }
 function glFail(why) { GL.st = 'failed'; glLog('glFallback', { why }); GL.row1 = { cls: 'bad', text: 'not read (' + why + ')' }; GL.row2 = { cls: 'bad', text: 'no plan: press as usual' }; GL.msg = 'laugh not used: ' + why + '. Click the laugh row to watch again.'; glShow(); }
 /* per seed read: the seed after the last chain frame's block, and the coin's next tick: a coin seen in a gap (gap 2 = the coin before the
  * step) fixes it from its own roll; none seen: every tick the gaps allow */
-function glSeeds() { return GLP.seedsOf(GL.sols, GL.chain); }
+function glSeeds() { return GLP.seedsOf(GL.sols, GL.chain, GL.hold ? { alt: [[1, GL_HOLD.RALT]] } : {}); }
 /* ---------- the battle: Mario's entry (the fade gives the menu frame, the animation the roll's class) ---------- */
 function glEaCfg() { return typeof EntryAnim !== 'undefined' ? EntryAnim.FIGHTS.jan15 || (window.ENTRY_ANIM_FIGHTS || {}).jan15 : null; }
 function glEntryStep(t) {
@@ -115,7 +149,7 @@ function glEntryStep(t) {
 function glCarry() {
   const r = GL.ent, seeds = glSeeds(), C = GLP.carryAll(seeds, GL.Mest, r, EntryAnim.rollOk, { mSd: GL_FR.M_SD, mFloor: GL_FR.M_FLOOR, dM: GL_FR.M_DM, alt: true, Mr: GL.Mreal }), S = C.states, n = C.n, M0 = C.M0, inE = C.inE;
   const tot = S.reduce((a, x) => a + x.w, 0); GL.Mr0 = C.Mr0; GL.frac = C.frac;
-  glLog('glCands', { carries: n, states: S.length, entryOk: inE, M: [M0 - GL_FR.M_DM, M0 + GL_FR.M_DM], Mr0: C.Mr0, seeds: seeds.map(s => glHex(s.base)), ncs: seeds.map(s => s.ncs.length) });
+  glLog('glCands', { carries: n, states: S.length, entryOk: inE, M: [M0 - GL_FR.M_DM, M0 + GL_FR.M_DM], Mr0: C.Mr0, seeds: seeds.map(s => glHex(s.base)), ncs: seeds.map(s => s.ncs.length), R: seeds.map(s => s.R), trajectories: GLP.trajectories(S).length });
   if (!S.length || !tot) return glFail2('the carry fits no state');
   // a state's weight only ever falls from here (the coin weighs against, never for): states under 2 % of the heaviest are left out of the
   // table and the plan (their share is logged)
@@ -144,22 +178,25 @@ function glTable() {
 /* the coin's spin phase (CPH events, every spin start the phase read: drew / did not / unknown) against each state's coin draws (from G on,
  * the carry's; from its menu on, coin + step a frame): a start that drew with no draw of the state near it, a start that did not draw with
  * one, or a draw of the state between the first and last start read with no start near it: x max(0.1, 1 - c) each (shared/coin_phase.js) */
-const GL_CPH_LAT = 5.2;      // a spin start's event time: the start's picture + CPH_FLASH frames (the draw is on the start's frame)
+const GL_CPH_LAT = 5.2;
+/* v309: a start that drew also weighs each state by how far its nearest draw is (GLP.coinFactor sd): the menu tick's +-1 frame (the console's
+ * load) put the same stream a frame early or late; on 12-17 22:49 the true state goes 54 % -> 85 / 97 / 98 % over the 3 starts with the coin
+ * pinned (42 -> 84 % without), where the 1.5-frame window alone stays at 54 % */
+const GL_CPH_SD = 0.5;      // a spin start's event time: the start's picture + CPH_FLASH frames (the draw is on the start's frame)
 function glCoinWeigh() {
   if (typeof CPH === 'undefined' || !GL.states) return 0;
   const E = CPH.ev.filter(e => e.t > GL.t0 + (GL.Mreal - 60) * GL.rate).map(e => ({ f: (e.t - GL.t0) / GL.rate - GL_CPH_LAT - GL.frac, d: e.draw, c: e.c })).filter(e => e.d != null);     // (v305: g = real - frac)
   if (E.length === GL.cph) return E.length; GL.cph = E.length; if (!E.length) return 0;
-  GLP.weigh(GL.states, E);
+  GLP.weigh(GL.states, E, GL_CPH_SD);
   return E.length;
 }
 function glWeights() { const T = GLP.trajectories(GL.states); let c = 0, k = 0; for (const x of T) { c += x.p; k++; if (c >= 0.5) break; } return { top: T[0] ? T[0].p : 0, n50: k, n: T.length }; }
 /* the plan: the weights now, the q spread, the press spread -> spookPlan; beeps on the Spook target A (the runner's press spread, the page's
  * beep path: playBeeps, the beep offset, the video lag); a better frame before the first beep replans */
-const GL_QW = typeof GLP !== 'undefined' ? GLP.qWeights() : null;
 function glPlan(why) {
   if (!GL.tabDone || !GL.states) return;
   const m = glMode(); if (GL.tab.fast !== m.fast) return glTable();     // v306: the mode changed under the table
-  const T = GL.tab, S = GL.states; if (!(S.reduce((a, x) => a + x.w, 0) > 0)) return; const { p3, p4, r3 } = GLP.chances(S, T, GL_QW);
+  const T = GL.tab, S = GL.states; if (!(S.reduce((a, x) => a + x.w, 0) > 0)) return; const { p3, p4, r3 } = GLP.chances(S, T, glQW());
   const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], rate = GL.rate, t0 = GL.t0 - (typeof num === 'function' ? num('vlag') : 0) - rate + GL.frac * rate;     // t0: the clean frame's real time (its picture shows a frame later, then the video lag); v305: + frac, so g-frame A presses at real A + frac
   const now = performance.now(), eF = typeof earliestFrame === 'function' ? earliestFrame(t0, rate, now) : Math.ceil((now + 2000 - t0) / rate), M0 = GL.Mr0;
   const last = m.fast ? M0 + GL_FAST.A0 + glFastW() : null, earliest = Math.max(T.from, eF, m.fast ? M0 + GL_FAST.A0 : -Infinity);
@@ -172,7 +209,8 @@ function glPlan(why) {
   if (old && old.A === plan.A) { GL.plan = Object.assign(old, { p3: plan.p3, p4: plan.p4, mode: plan.mode, aim3: plan.aim3, fast: plan.fast, aimed: plan.aimed, top: plan.top, n50: plan.n50, cph: plan.cph }); GL.row2 = { cls: GL.row2.cls, text: glPlanText(GL.plan) }; glShow(); return; }
   if (old && (begun || old.tPress - now < 1500)) return;     // a series under way (or about to be) is kept (the page's beep guard)
   GL.plan = plan; GL.st = 'planned'; GL.row2 = { cls: plan.aimed ? 'ok' : 'read', text: glPlanText(plan) };
-  glLog('glPlan', { mode: plan.mode, aim3: plan.aim3, last, A: plan.A, fromMenu: plan.A - M0, p3: +plan.p3.toFixed(3), p4: +plan.p4.toFixed(3), r3: +plan.r3.toFixed(3), aimed: plan.aimed, later: !!plan.later, first: plan.first, wait: plan.wait, states: S.length, top: plan.top, n50: plan.n50, cph: plan.cph, why, tPress: Math.round(plan.tPress), earliest });
+  const tk = glTopKb(); plan.kb = tk;
+  glLog('glPlan', { mode: plan.mode, aim3: plan.aim3, qmin: glQmin(), hold: GL.hold, R: GL.R, pin: !!GL.pin, kb: tk, last, A: plan.A, fromMenu: plan.A - M0, p3: +plan.p3.toFixed(3), p4: +plan.p4.toFixed(3), r3: +plan.r3.toFixed(3), aimed: plan.aimed, later: !!plan.later, first: plan.first, wait: plan.wait, states: S.length, top: plan.top, n50: plan.n50, cph: plan.cph, why, tPress: Math.round(plan.tPress), earliest });
   if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless replan' });
   const ok = typeof playBeeps === 'function' ? playBeeps(plan.tPress) : false; plan.beeped = !!ok;
   glLog('glBeep', { A: plan.A, ok: !!ok, inMs: Math.round(plan.tPress - now) });
@@ -208,11 +246,14 @@ function glPressedStep(t) {
   // the result: the rolls land A + 159 .. 174; the runner marks it (All 4 / 3 plants / failed) or it is left unmarked
   if (!GL.resultAsk && performance.now() > GL.pressT + (GLP.PUT.L0 + 20) * GL.rate) { GL.resultAsk = true; GL.msg = 'Spook done? Mark the result below (logged).'; glShow(); }
 }
+/* v309: the top trajectory's (k, b, R) carries (logged) */
+function glTopKb() { if (!GL.states) return null; const T = GLP.trajectories(GL.states)[0]; if (!T) return null; const kb = []; GL.states.filter(x => x.key === T.key).forEach(x => (x.kb || [[x.k, x.b, x.R]]).forEach(v => kb.push(v)));
+  const bs = [...new Set(kb.map(v => v[1]))]; return { p: +T.p.toFixed(3), b: bs.length === 1 ? bs[0] : null, bs, ks: [...new Set(kb.map(v => v[0]))], Rs: [...new Set(kb.map(v => v[2]))] }; }
 function glMark(res) {
   if (!GL.plan) return; GL.result = res;
   const S = GL.states, top = S.slice().sort((a, b) => b.w - a.w)[0]; let pred = null;
   if (top) { const [s, nc] = GLP.advFrames(top.s, top.nc, GL.plan.A - top.M - (top.sh || 0)); pred = GLP.rolls(s, nc); }
-  glLog('glResult', { result: res, A: GL.plan.A, p3: +GL.plan.p3.toFixed(3), p4: +GL.plan.p4.toFixed(3), topRolls: pred, top: +glWeights().top.toFixed(3) });
+  glLog('glResult', { result: res, qmin: glQmin(), hold: GL.hold, R: GL.R, pin: !!GL.pin, kb: glTopKb(), A: GL.plan.A, p3: +GL.plan.p3.toFixed(3), p4: +GL.plan.p4.toFixed(3), topRolls: pred, top: +glWeights().top.toFixed(3) });
   GL.row2 = { cls: res === 'fail' ? 'bad' : 'ok', text: ({ all4: 'all 4 fled ✓', plants3: '3 plants fled ✓', fail: 'failed' })[res] + ' · ' + glPlanText(GL.plan) }; glShow();
 }
 /* ---------- the panel and the route column ---------- */
@@ -243,7 +284,7 @@ function glClick(i) {
   glShow();
 }
 if (typeof window !== 'undefined') {
-  window.__gl = { G: () => GL, frame: (t, p) => glFrame(t, p), reset: w => glReset(w), click: i => glClick(i), mark: r => glMark(r), chain: (fr, rate) => glChain(fr, rate, GL_TB), solve: (h, c, k) => glSolve(h, c, k), plan: w => glPlan(w), weigh: () => glCoinWeigh(), show: () => glShow(), badge: () => glBadge() };
+  window.__gl = { hold: () => glHold(), qmin: () => glQmin(), kb: () => glTopKb(), G: () => GL, frame: (t, p) => glFrame(t, p), reset: w => glReset(w), click: i => glClick(i), mark: r => glMark(r), chain: (fr, rate) => glChain(fr, rate, GL_TB), solve: (h, c, k) => glSolve(h, c, k), plan: w => glPlan(w), weigh: () => glCoinWeigh(), show: () => glShow(), badge: () => glBadge() };
   try {
     const R = document.getElementById('gl-route');
     if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-gl]'); if (x) glClick(x.dataset.gl); });
@@ -256,5 +297,10 @@ if (typeof window !== 'undefined') {
           if (GL.plan) { GL.plan = null; GL.st = 'menu'; if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless mode' }); }
           GL.fastLate = false; if (GL.tabDone && GL.tab.fast === m.fast) glPlan('aim'); else glTable(); }
         glShow(); }); }
+    // v309: the hold and the mash floor (kept per browser); the hold applies from the next laugh (a reading in progress is restarted)
+    const Hd = document.getElementById('gl-hold'); if (Hd) { try { const v = localStorage.getItem('tot-gl-hold'); if (v === '0' || v === '1') Hd.checked = v === '1'; } catch (e) {}
+      Hd.addEventListener('change', () => { try { localStorage.setItem('tot-gl-hold', Hd.checked ? '1' : '0'); } catch (e) {} glLog('glHold', { on: Hd.checked }); if (['off', 'watch', 'reading'].includes(GL.st)) glReset('hold setting'); }); }
+    const Q = document.getElementById('gl-q'); if (Q) { try { const v = localStorage.getItem('tot-gl-q'); if (v && [...Q.options].some(o => o.value === v)) Q.value = v; } catch (e) {}
+      Q.addEventListener('change', () => { try { localStorage.setItem('tot-gl-q', Q.value); } catch (e) {} glLog('glQmin', { qmin: glQmin() }); if (['menu', 'planned'].includes(GL.st) && GL.tabDone && !(typeof beepsInFlight === 'function' && beepsInFlight())) { if (GL.plan) { GL.plan = null; GL.st = 'menu'; if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless mash floor' }); } glPlan('qmin'); } }); }
   } catch (e) {}
 }

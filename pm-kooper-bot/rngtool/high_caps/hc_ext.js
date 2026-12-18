@@ -24,6 +24,19 @@
    *  - an outlier (|err| > 4, or > 3 from the boss's median once it has 3) is logged but not learned, unless the last 3 outliers agree
    *    (same side, within 2 frames: a real change in the runner's timing), then they are learned together */
   const HC_PRESS_LAT_BOSS = { blooper: 250, laki: 395, fb2c: 250, fb2: 250 }, PB_V2 = 'hc-pressbias-v2-', PB_OUT = 'hc-pressout-v2-';
+  /* v37 (12-17 Lakilester videos 16:54-17:00, the five presses of v36: the beep's onset in the recording's audio, the input display's A,
+   * the name tag and the status bar on each video frame): the bar itself vanishes in one game frame, one frame after the name tag goes,
+   * the same on all five (tag +98 / +74 / +125 / +141 / +106 ms after the last beep, the bar +33 later). The page's bar hide is the coin
+   * box's gold fraction falling under 0.3 - over the flowers the bar uncovers the arena's tan wooden beam, which reads as gold until the
+   * camera has panned it out of the box: 3-9 frames later, a different number each press (the read 0.9 / 1.1 / 2.2 / 3.3 / 4.2 frames
+   * late, mean 2.35). So Lakilester's press is read from the bar's own vanish (hcBarVanishStep: the bar band against its last steady
+   * picture, 40+ on a 0-255 scale at the vanish, under 3 otherwise), with Blooper's 250 ms (the same game frame: over Blooper's dark wall
+   * the gold goes with the bar), good to a frame (PRESS_U); with no vanish seen, the bar hide with 395 + 79 ms and +-2 frames, and that
+   * read is not learned (only the bounce's count teaches the offset then, hc_count.js hcOnBounce) */
+  const HC_PRESS_LAT_VANISH = 250, LAKI_HIDE_LAT = 474, LAKI_HIDE_U = 2, VANISH_U = 1, VANISH_THR = 15, VANISH_STILL = 4, VANISH_STILL_N = 6;
+  /* v37: Lakilester's learned offsets were the bar hide's (2.35 frames late on average): kept under a new key, moved by that much */
+  const PB_V3 = { laki: { key: 'hc-pressbias-v3-', out: 'hc-pressout-v3-', from: 'hc-pressbias-v2-', shift: -2.35 } };
+  const kBias = id => (PB_V3[id] ? PB_V3[id].key : PB_V2) + id, kOut = id => (PB_V3[id] ? PB_V3[id].out : PB_OUT) + id;
   const bossId = b => b || (typeof document !== 'undefined' && document.getElementById('hc-boss') ? document.getElementById('hc-boss').value : (G.__hcBossForBias || 'blooper'));
   const lsGet = k => { try { const a = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(a) ? a : null; } catch (e) { return null; } };
   const lsSet = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) {} };
@@ -31,7 +44,9 @@
    * plan), and not seeded from the battle presses (v28-v30: the release beeps took the battle seed's ~+1.35 rows, so they came early and
    * the runner released 1-2 rows early; the -2s were then rejected as outliers against that seed's median) */
   const NO_SEED = { blrel: true };
-  const pbLoad = b => { const a = lsGet(PB_V2 + bossId(b)); if (a) return a; if (NO_SEED[bossId(b)]) return []; const v1 = lsGet(PB_KEY); const s = v1 ? v1.filter(x => Math.abs(x) < 2.999) : null; return s && s.length ? s : PB_SEED.slice(); };
+  const pbLoad = b => { const id = bossId(b), a = lsGet(kBias(id)); if (a) return a;
+    const m = PB_V3[id], o = m ? lsGet(m.from + id) : null; if (o && o.length) return o.map(x => Math.round(Math.max(-3, Math.min(3, x + m.shift)) * 100) / 100);
+    if (NO_SEED[id]) return []; const v1 = lsGet(PB_KEY); const s = v1 ? v1.filter(x => Math.abs(x) < 2.999) : null; return s && s.length ? s : PB_SEED.slice(); };
   const pbBias = b => { if (G.__hcNoPressBias) return 0; const a = pbLoad(b).slice(-8); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; };
   const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
   G.hcPressBias = pbBias;
@@ -39,14 +54,14 @@
   G.hcPressErr = (hideT, tBeep, rate, b) => ((hideT - tBeep) - G.hcPressLat(b)) / (rate || 33.43);
   /* -> the boss's offset after this press; G.hcPressLastOutlier says whether this one was left out */
   G.hcPressLearn = (err, b) => {
-    const id = bossId(b), a = pbLoad(id), out = lsGet(PB_OUT + id) || [];
+    const id = bossId(b), a = pbLoad(id), out = lsGet(kOut(id)) || [];
     const isOut = Math.abs(err) > 4 || (a.length >= 3 && Math.abs(err - median(a.slice(-8))) > 3);
     G.hcPressLastOutlier = isOut;
-    if (!isOut) { a.push(Math.max(-3, Math.min(3, err))); lsSet(PB_OUT + id, []); }
+    if (!isOut) { a.push(Math.max(-3, Math.min(3, err))); lsSet(kOut(id), []); }
     else { out.push(err); const o3 = out.slice(-3);
-      if (o3.length === 3 && o3.every(x => Math.sign(x) === Math.sign(o3[0])) && Math.max(...o3) - Math.min(...o3) <= 2) { o3.forEach(x => a.push(Math.max(-4, Math.min(4, x)))); lsSet(PB_OUT + id, []); G.hcPressLastOutlier = 'learned'; }
-      else lsSet(PB_OUT + id, out.slice(-3)); }
-    lsSet(PB_V2 + id, a.slice(-8)); return pbBias(id);
+      if (o3.length === 3 && o3.every(x => Math.sign(x) === Math.sign(o3[0])) && Math.max(...o3) - Math.min(...o3) <= 2) { o3.forEach(x => a.push(Math.max(-4, Math.min(4, x)))); lsSet(kOut(id), []); G.hcPressLastOutlier = 'learned'; }
+      else lsSet(kOut(id), out.slice(-3)); }
+    lsSet(kBias(id), a.slice(-8)); return pbBias(id);
   };
   /* v36: the bounce's count put the press on another frame than the bar hide read (hc_count.js hcOnBounce): that press is learned as the
    * count says (its entry replaced; an outlier left out is learned now if it is no outlier any more) -> the boss's offset after it */
@@ -55,9 +70,47 @@
     let i = -1; if (!wasOut) for (let j = a.length - 1; j >= 0; j--) if (Math.abs(a[j] - o) < 1e-6) { i = j; break; }
     const isOut = Math.abs(errNew) > 4 || (a.length >= 3 && Math.abs(errNew - median(a.filter((x, j) => j !== i).slice(-8))) > 3);
     const v = Math.round(cl(errNew) * 100) / 100; if (i >= 0) { if (isOut) a.splice(i, 1); else a[i] = v; } else if (!isOut) a.push(v);
-    lsSet(PB_V2 + id, a.slice(-8)); return +pbBias(id).toFixed(2);
+    lsSet(kBias(id), a.slice(-8)); return +pbBias(id).toFixed(2);
+  };
+  /* v37: the bar's vanish. st (kept by the caller) = { ref, n, tPrev }; px = RGBA w x h of the bar band (the game raster's x 20..300,
+   * y 6..38); -> { t, tPrev, diff } on the first picture that differs from the band's last steady picture by VANISH_THR (mean luma) after
+   * VANISH_STILL_N steady pictures (each within VANISH_STILL of the last), else null */
+  G.hcBarVanishStep = (st, t, px, w, h) => {
+    const n = w * h, y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = 0.299 * px[4 * i] + 0.587 * px[4 * i + 1] + 0.114 * px[4 * i + 2];
+    let ev = null;
+    if (st.ref && st.ref.length === n) { let d = 0; for (let i = 0; i < n; i++) d += Math.abs(y[i] - st.ref[i]); d /= n;
+      if (d <= VANISH_STILL) { st.n = (st.n || 0) + 1; st.ref = y; }
+      else { if (d >= VANISH_THR && st.n >= VANISH_STILL_N) ev = { t, tPrev: st.tPrev, diff: Math.round(d * 10) / 10 }; st.n = 0; st.ref = y; } }
+    else { st.ref = y; st.n = 0; }
+    st.tPrev = t; return ev;
+  };
+  G.HC_VANISH = { LAT: HC_PRESS_LAT_VANISH, U: VANISH_U, THR: VANISH_THR, LAKI_HIDE_LAT, LAKI_HIDE_U };
+  /* v37: what a press is read from: Lakilester's bar vanish (hc_live.js keeps G.__hcLakiVanish) when one came between the beep's
+   * window and the bar hide, else the bar hide -> { t, lat, cue, u, gapMs } (u: the read's own error in frames, null = the default) */
+  G.hcPressCue = (b, hideT, tBeep, v) => {
+    const id = bossId(b);
+    if (id !== 'laki') return { t: hideT, lat: G.hcPressLat(id), cue: 'hide', u: null };
+    v = v !== undefined ? v : G.__hcLakiVanish;
+    if (v && v.t <= hideT + 1 && v.t >= hideT - 900 && v.t >= tBeep - 400) return { t: v.t, lat: HC_PRESS_LAT_VANISH, cue: 'vanish', u: VANISH_U, gapMs: v.tPrev != null ? Math.round(v.t - v.tPrev) : null };
+    return { t: hideT, lat: LAKI_HIDE_LAT, cue: 'hide', u: LAKI_HIDE_U };
   };
   const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - pbBias(id)) * HCX[id].rate : 0) });
+  /* the press after a beeped series: lt = { t: the beep's target time, rate, boss, bias }, hideT = the bar hide (V.hudGone); logs hcPress,
+   * learns the offset (unless the read can't be trusted for it) and hands the read to hc_count.js (G.hcOnPress) -> G.__hcLastPress */
+  G.hcReadPress = (lt, hideT, plog) => {
+    plog = plog || (() => {}); const id = lt.boss, b0 = pbBias(id), dt = hideT - lt.t;
+    // v37: Lakilester's press from the bar's vanish (hcPressCue); the bar hide elsewhere
+    const cue = G.hcPressCue(id, hideT, lt.t), err = ((cue.t - lt.t) - cue.lat) / (lt.rate || 33.43);
+    // v20 (Charge Timer v268's rule): a bar hide read across a picture gap over 45 ms can be anywhere in that gap - not learned
+    const unc = cue.cue === 'vanish' ? (cue.gapMs > 45 ? { gapMs: cue.gapMs } : null) : typeof G.hcPressGap === 'function' ? G.hcPressGap(hideT) : null;
+    // v37: Lakilester's bar hide (no vanish seen) is good to +-2 frames: not learned from the read, only from the bounce's count
+    const noLearn = id === 'laki' && cue.cue === 'hide';
+    const b1 = unc || noLearn ? b0 : G.hcPressLearn(err, id); if (unc || noLearn) { G.hcPressLastOutlier = false; plog('pressBiasSkipped', { boss: id, err: +err.toFixed(2), gapMs: unc ? unc.gapMs : null, why: unc ? 'gap' : 'lakiHide' }); }
+    G.__hcLastPress = { at: cue.t, hideAt: hideT, tBeep: lt.t, err, bias: lt.bias, boss: id, outlier: G.hcPressLastOutlier, rate: lt.rate, unc, cue: cue.cue, u: cue.u, learned: !(unc || noLearn || G.hcPressLastOutlier === true) };
+    if (typeof G.hcOnPress === 'function') G.hcOnPress(G.__hcLastPress);
+    plog('hcPress', { err: +err.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2), dt: Math.round(dt), boss: id, lat: cue.lat, cue: cue.cue, vanishMs: cue.cue === 'vanish' ? Math.round(cue.t - lt.t) : null, outlier: G.hcPressLastOutlier || false, gapMs: unc ? unc.gapMs : null });
+    return G.__hcLastPress;
+  };
   // watch the beeps and the following bar hide (page only)
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__hcPbWatch) {
     window.__hcPbWatch = true; let last = null, hide0 = 0;
@@ -68,13 +121,7 @@
     const PV = () => (window.__tot && window.__tot.V) || null;
     const plog = (e, d) => { const P = window.__hcPage; if (P && typeof P.slog === 'function') P.slog(e, d); else if (window.__tot && window.__tot.v106) window.__tot.v106.SLOG.push(Object.assign({ t: Math.round(performance.now()), ev: e }, d)); };
     setInterval(() => { try { wrap(); const V = PV(); if (!V || !V.hudGone || V.hudGone === hide0) return; hide0 = V.hudGone; if (!last || !(V.hudWasUp > 600)) return;
-      const dt = V.hudGone - last.t; if (dt < -400 || dt > 1500) return; const id = last.boss, err = G.hcPressErr(V.hudGone, last.t, last.rate, id), b0 = pbBias(id), lt = last; last = null;
-      // v20 (Charge Timer v268's rule): a bar hide read across a picture gap over 45 ms can be anywhere in that gap - not learned
-      const unc = typeof G.hcPressGap === 'function' ? G.hcPressGap(V.hudGone) : null;
-      const b1 = unc ? b0 : G.hcPressLearn(err, id); if (unc) { G.hcPressLastOutlier = false; plog('pressBiasSkipped', { boss: id, err: +err.toFixed(2), gapMs: unc.gapMs }); }
-      G.__hcLastPress = { at: V.hudGone, tBeep: lt.t, err, bias: lt.bias, boss: id, outlier: G.hcPressLastOutlier, rate: lt.rate, unc };
-      if (typeof G.hcOnPress === 'function') G.hcOnPress(G.__hcLastPress);
-      plog('hcPress', { err: +err.toFixed(2), bias: +b0.toFixed(2), biasNext: +b1.toFixed(2), dt: Math.round(dt), boss: id, lat: G.hcPressLat(id), outlier: G.hcPressLastOutlier || false, gapMs: unc ? unc.gapMs : null }); } catch (e) {} }, 50);
+      const dt = V.hudGone - last.t; if (dt < -400 || dt > 1500) return; const lt = last; last = null; G.hcReadPress(lt, V.hudGone, plog); } catch (e) {} }, 50);
   }
   const laki = Object.assign({ name: 'Lakilester', supported: true, live: true,
     states: () => (HCX.laki ? HCX.laki.cands : []),
