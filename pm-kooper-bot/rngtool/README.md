@@ -453,6 +453,59 @@ MSG_MAC_Gate_0076 (the kid stands behind a house: a warp next to him leaves the 
   +9.0 MB of text (about 18 ms per MB, no script), so that check's bound is now max(60 ms, 10%, 25 ms per MB of library text); if the
   library grows much more, moving it to a page of its own is the way to keep ChargeTime's load as it was.
 
+### v311: story order, the verdicts re-audited, clips without teleports
+
+The runner: "I don't think that the lakilulu clip is mandatory", "for some of these clips you should probably not be teleporting", and
+"the feisty text happens in a chapter 3 stage so it should be lumped in before chapter 3 events, but after chapter 2".
+
+**Order.** The library is in story order now, not grouped by area. Each entry has `story` (the GB_StoryProgress value its script runs at,
+or first allows it, from the decomp; a fraction orders the lines inside one scene), `story_name` (its STORY_ name) and `chapter`;
+`library_data.json` is sorted by `story` and `data.chapters` lists the sections with the first story value of each. A chapter starts at
+the previous chapter's STAR_SPRIT_DEPARTED, so the Fice T. / Bootler scene in mac_02 (STORY_CH2_STAR_SPRIT_DEPARTED) opens Chapter 3, after
+Tutankoopa and the Ch.2 Peach section. Peach sections sit between their chapters (kkj_16's overheard guards run at
+STORY_CH2_BEGAN_PEACH_MISSION: after Ch.2, not Ch.3 as the card said), battles at their fight, optional NPC lines where they first become
+available (Fice T.'s Boo-partner lines in each chapter, the "during Ch.3" Toad Town NPCs at the start of Ch.3). `area_order` is gone; the
+area is on each card (with the STORY_ name). Sections: Prologue (16 lines) · Chapter 1 (89; 83 in Koopa Koot's card) · Chapter 2 (9) ·
+Peach after Ch.2 (2) · Chapter 3 (21) · Chapter 4 (8) · Peach after Ch.4 (2) · Chapter 5 (16) · Chapter 6 (11; the whale home from Lavalava
+with Jr. Troopa's beach fight opens it) · Chapter 7 (15) · Chapter 8 (13) · Epilogue (3) · Unused (1). The filters and the search are as
+before (the search also matches the area).
+
+**Verdicts** (re-audited against the Any% (No ACE) route, mandatory only when the route cannot avoid it): 43 mandatory -> 39.
+- MSG_CH6_00A8 (Lakilulu, flo_13): **optional**. It is the "No" answer to her "please forgive him" (EVS_Scene_LakilesterDefeated:
+  ShowChoice, IfNe(LVar0, 0) -> EVS_Lakilulu_SpinyToss, then she asks again); the default "Yes" goes to MSG_CH6_00A9.
+- MSG_CH8_005E (Jr. Troopa's transform): **depends**. His turn opens with it below 65% HP; the route keeps him above that and ends the
+  fight from there, so it shows only after a weaker turn.
+- MSG_MAC_Port_00B4 / 00B7 (Jr. Troopa at the port, mac_05): **depends**. Leaving Lavalava by whale after Sushie joins starts his 4th
+  fight on the beach (jan_00: MSG_CH5_0008 / 000C, which stay mandatory: the route rides the whale home); the mac_05 arrival scene runs only
+  while GF_MAC01_Defeated_JrTroopa4 is still false (after fleeing the beach fight). The card said "Ch.5 start"; fixed.
+- Per-category notes (`cats`, shown on the card) where the runner's other routes differ: Glitchless (the Putrid Piranha laugh is that
+  route's read; the Flower Gate seed and the kmr_11 gatehouse switch cannot be skipped without glitches) and Any% English CC (the Player
+  First Strike banner is read in both kzn_03 Spike Top fights, US text).
+
+**Clips without teleports** (36 clips, `approach: "natural"`, clip_note "... No teleport (v311)"): warped to the room's real entrance with the
+story state, then Mario walked in with stick input (the recording driver, kept outside the repo like v300/v308's: the stick from the real camera yaw, a jump where a step needs
+one, the room's floor read from the collision to plan the waypoints), so the camera and the scene are as in a run.
+- Mandatory / depends: MSG_MAC_Plaza_002F (mac_01, from the west), the Fice T. / Bootler scene 0022-0029 (mac_02, from the plaza; "Yes" and
+  "No" each), Yakkey 00FA / 00FF (dgb_18, along the bedroom to the chest), the Lavalava beach Jr. Troopa 0008 / 000C (jan_00, down the
+  beach to the whale), Kolorado's eruption line 010D (kzn_20, up the stone stairs), the Koopatrol ambush 0018 / 001A (kpa_16, up the
+  lava-hall stairs), the Goomba Bros. 00C0 / 00C1 / 00C2 (kmr_07), the gatehouse switch 00D8 / 00D9 (kmr_11, jumped on), Kolorado captive
+  00BC (jan_22), the Putrid Piranha laugh 00BB (jan_15), Monstar 00E0-00E4 / 00E8 (sam_05, up the ice steps; the room's wandering enemies,
+  never in the shot, kept out of the way), and Lakilulu 00A8 (flo_13).
+- Optional: the dojo's MSG_MAC_Gate_0017 / 0041 / 0043 and the epilogue's MSG_Outro_0028 (mac_00, up the steps and in through the
+  door), the kids MSG_MAC_Housing_0040 (mac_04), the skaters MSG_CH7_00C4 (sam_11).
+- Left as they were: the console clips; MSG_Peach_0071 / 0075 (kkj_16: walking Peach in means sneaking past the patrolling guards; the
+  teleport stays inside the room, 30 frames before the scene) and the epilogue's Koopa Koot line (optional), with the reason in clip_note.
+- Each new clip has the old one's width and frame count and is no larger (2.28 MB -> 2.09 MB for the 36). `media/` 6.43 MB; artifact
+  12.32 MB (was 12.52), standalone 11.10 MB, the library alone 8.77 MB.
+
+Tests: `test_v311_shkorder.js` (the data sorted by story, each chapter key from `data.chapters`' ranges, the Fice T. scene opening
+Chapter 3, the verdicts, the natural clips; in the page one section per chapter in order, the cards in story order, the area on each card,
+the filters and the search), `test_v300_shkclips.js`, `test_v299_shklib.js` (load check as v308 left it; medians of 6, with / without
+the library: domInteractive 340 / 247 ms, main-thread task time at 10 s 1204 / 1049 ms (+155, bound 219), script 259 / 270 ms, long
+tasks 2 (max 80 ms) / 1 (max 81 ms)), `test_v294_layout.js`: all ok. The library has `overflow-anchor: none` now: with the chapters,
+the Mandatory filter and back to All showed cards above the one in view, Chrome's scroll anchoring moved the page, and that scroll
+stayed when going back to Any% (No ACE) (v299's "panels as before" check caught it).
+
 ## Glitchless: the Putrid Piranha miniboss (ChargeTime v302)
 
 The Category menu's **Glitchless** option has its own route column and capture path (JP only): the Putrid Piranhas' laugh MSG_CH5_00BB

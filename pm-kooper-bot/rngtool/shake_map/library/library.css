@@ -3,6 +3,9 @@
 .shklib { --sl-bg: var(--bg, #14161a); --sl-ink: var(--ink, #e6e6e6); --sl-muted: var(--muted, #9aa0a6); --sl-line: var(--line, #2c3038);
   --sl-card: #1b1e24; --sl-mono: var(--mono, ui-monospace, Menlo, Consolas, monospace);
   --sl-m: #c62828; --sl-o: #3a7d44; --sl-d: #b26a00; color: var(--sl-ink); font-size: 14px; line-height: 1.4; }
+/* v311: no scroll anchoring in the library: a filter change that shows cards above the one in view (the first sections now open with
+   optional lines before their mandatory ones) would scroll the page, and that scroll stays when going back to a run category */
+.shklib { overflow-anchor: none; }
 .shklib h2 { margin: 0 0 4px; font-size: 1.25rem; }
 .shklib .sl-intro { color: var(--sl-muted); margin: 0 0 10px; max-width: 70em; }
 .shklib .sl-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 12px; position: sticky; top: 0; z-index: 2;
@@ -32,7 +35,10 @@
 .shklib .sl-clip.real { border: 1px solid #2e7dd7; background: #2e7dd7; color: #fff; }
 .shklib .sl-trig { color: var(--sl-muted); font-size: .85rem; border: 1px solid var(--sl-line); border-radius: 4px; padding: 0 6px; }
 .shklib .sl-id { color: var(--sl-muted); font-family: var(--sl-mono); font-size: .78rem; margin-left: auto; }
-.shklib .sl-when { margin: 4px 0 2px; }
+.shklib .sl-when { margin: 2px 0 2px; }
+.shklib .sl-where { margin: 4px 0 0; font-size: .85rem; font-weight: 600; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }    /* v311: the area on each card */
+.shklib .sl-story { font-family: var(--sl-mono); font-size: .72rem; font-weight: 400; color: var(--sl-muted); overflow-wrap: anywhere; }
+.shklib .sl-cat { font-size: .85rem; margin-top: 3px; padding-left: 6px; border-left: 3px solid #2e7dd7; }
 .shklib .sl-gist { margin: 2px 0; font-style: italic; }
 .shklib .sl-jp { font-size: .95rem; margin: 4px 0; padding: 4px 8px; border-left: 3px solid var(--sl-line); white-space: pre-line; }
 .shklib .sl-meta { font-family: var(--sl-mono); font-size: .8rem; color: var(--sl-muted); }
