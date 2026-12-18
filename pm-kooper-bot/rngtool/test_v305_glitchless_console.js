@@ -149,15 +149,16 @@ const TWINS = [], CEV = coinRead(), LAT = +GLSRC.match(/GL_CPH_LAT = ([\d.]+)/)[
   const pg = await open(null), r = await run(pg, 0);
   ok(r.load === LOAD && r.seed && r.seed[0] === T.s0 && r.ent && r.ent.cls === T.entry && r.ent.conf >= 0.8 && Math.abs(menuErr(r.Mreal)) < 0.4 && r.Mr0 === Math.round(r.Mreal),
     '2a. page: the laugh -> ' + (r.seed && r.seed.join(',')) + '; the entry ' + (r.ent && r.ent.cls + ' ' + r.ent.conf) + '; the menu at ' + (r.Mreal && r.Mreal.toFixed(2)) + ' real (g ' + r.Mr0 + ', LOAD ' + r.load + ')');
-  ok(r.st === 'planned' && r.top && TWINS.includes(r.top[0]) && r.pTrue >= 0.25 && r.pT >= 0.6 && r.plan && r.plan.cph === 3 && r.plan.M === r.Mr0 && /^Consistent: A at \+[\d.]+ s: 3 plants ~\d+%, all 4 ~\d+%/.test(r.planText) && r.aim0 === '0.9' && r.logPlans.length && r.logPlans.every(e => e.mode === 'consistent'),
+  ok(r.st === 'planned' && r.top && TWINS.includes(r.top[0]) && r.pTrue >= 0.25 && r.pT >= 0.6 && r.plan && r.plan.cph === 3 && r.plan.M === r.Mr0 && /^Consistent( \d+%)?: A at \+[\d.]+ s: 3 plants ~\d+%, all 4 ~\d+%/.test(r.planText) && r.aim0 === '0.8' && r.logPlans.length && r.logPlans.every(e => e.mode === 'consistent'),
     '2b. page: after the 3 coin starts ' + r.n + ' states, top ' + (r.top && r.top[0] + ' ' + Math.round(100 * r.top[1]) + '%') + ' (the true ' + T.s_menu + ':' + T.nc_menu + ' ' + Math.round(100 * r.pTrue) + '%, with its +-1-frame twins ' + Math.round(100 * r.pT) + '%); ' + r.planText);
   // v306: choosing Fast is stored; a page opened with it stored plans Fast inside its window
   const st = await pg.evaluate(() => { const A = document.getElementById('gl-aim'); A.value = 'fast'; A.dispatchEvent(new Event('change')); return [localStorage.getItem('tot-gl-aim'), window.__tot.v106.SLOG.filter(e => e.ev === 'glAim').map(e => e.mode).join()]; });
   await pg.close();
   const pf = await open(st[0]), f = await run(pf, 20000), fm = /^Fast: A at \+([\d.]+) s: 3 plants ~(\d+)%, all 4 ~(\d+)%/.exec(f.text0 || ''), fA = f.plan0 && f.plan0.A - f.plan0.M, fW = Math.round(3000 / f.rate);
+  // v309: the default is Consistent 80% and the mash a 50 % floor (no hold on this B-held clip): Fast's 3 plants ~35 % (v306's q prior: 47)
   ok(st[0] === 'fast' && st[1] === 'fast' && f.aim0 === 'fast' && /^Fast: no plan yet \(/.test(f.waitText),
     '2c. v306: choosing Fast stores it (' + st.join(' / ') + '); a page opened again starts on ' + f.aim0 + ', and says "' + f.waitText + '" while the seed is searched');
-  ok(fm && f.plan0 && f.plan0.mode === 'fast' && fA >= 39 && fA <= 39 + fW && f.plan0.p3 >= 0.4 && f.plan0.p3 <= 0.55 && f.plan0.beeped && f.logPlans[0] && f.logPlans[0].mode === 'fast' && f.beeps[0] === true,
+  ok(fm && f.plan0 && f.plan0.mode === 'fast' && fA >= 39 && fA <= 39 + fW && f.plan0.p3 >= 0.3 && f.plan0.p3 <= 0.55 && f.plan0.beeped && f.logPlans[0] && f.logPlans[0].mode === 'fast' && f.beeps[0] === true,
     '2d. v306 Fast (before the coin): ' + f.text0 + ' (A = menu + ' + fA + ' frames, the window 39..' + (39 + fW) + '); beeped ' + (f.plan0 && f.plan0.beeped) + '; glPlan modes ' + f.logPlans.map(e => e.mode).join());
   ok([r, f].every(x => x.box.every(b => b[0] === x.box[0][0] && b[1] === x.box[0][1])), '2e. the plan line\'s box never changes (' + r.box.map(b => b.join('x')).join(' ') + ' / ' + f.box.map(b => b.join('x')).join(' ') + ')');
   await pf.close();

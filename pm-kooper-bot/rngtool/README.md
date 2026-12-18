@@ -432,3 +432,15 @@ whose 3 plants reach the aim, then up to 3 s on for a likelier all 4); **Fast** 
 ("Fast: A at +1.9 s: 3 plants ~47%, all 4 ~17%" on that clip, "Consistent: A at +17.7 s: 3 plants ~87%, all 4 ~28%"); before a Fast plan
 exists it says what it waits on, and a plan too late for the window does not beep. The choice is kept (`tot-gl-aim`) and logged in `glPlan`
 (`mode`). `charge_live/README.md` v306; test `test_v305_glitchless_console.js` 1h-1i, 2b-2e.
+
+**v309: Hold the laugh, the mash floor.** New panel row: **Hold the laugh** (on by default, `tot-gl-hold`) - let the laugh print without B,
+keep the box open, press A on the page's beep (the clean frame + 52, ~1.7 s). The page reads every open frame (54 on the emulator renders),
+so the first coin tick shows as a gap of 2 between two frames' blocks and the menu coin's phase is pinned before the battle; the last open
+frame R (the last frame read - 2) moves the close (9 glyphs to R + 2, then 8 / 7 / 6) and the chomps (from R + 9: they start when the
+message returns, jan_15 npc.c). A box closed with B held reads as before (R 0). **Mash at least** (50 %, `tot-gl-q`): the runner's "assume
+you always hit 50%" - a target flees when its roll is under the floor (no q spread). The coin's spin starts now also weigh by timing
+(sd 0.5 frame), which settles the menu tick's +-1 frame (the console's load) in 1-2 starts (12-17 22:49: the true state 54 -> 98 %).
+Default Spook: Consistent 80 %. 13 / 13 emulator renders of a held laugh: R, the seed and the coin tick right; the true state on top after
+the coin (88-100 %); the press on the page's frame gave the 3 plants every time (6 all 4), every plant roll under 50. Simulated (48 seeds,
+the default press spread): held + Consistent 80 % median 10 s from the menu, 3 plants 91 %; + Consistent 90 % 18 s, 92 %; Fast 3.6 s, 63 %;
+with a tight press spread (sd 0.6 frame) held + Consistent 95 % 12 s, ~100 %. `charge_live/README.md` v309; test `test_v309_glitchless_hold.js`.

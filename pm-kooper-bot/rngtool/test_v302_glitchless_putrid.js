@@ -79,7 +79,7 @@ for (const name of FIX) {
       const g0 = G.G(), st0 = { st: g0.st, plan: g0.plan && { A: g0.plan.A, p3: g0.plan.p3 }, badge: G.badge().text, rows: [...document.querySelectorAll('#gl-route li')].map(e => e.textContent), planText: document.getElementById('gl-plan').textContent };
       // the menu coin's spin starts, 4 s of the menu (as the coin read gives them: the start's picture + 5.2 frames)
       const ev = []; for (const [f, v] of FX.truth.coins) { if (f >= FX.truth.M - 10 && f <= FX.truth.M + 120) ev.push({ f, d: true }); if (v >= 70 && f + 24 >= FX.truth.M - 10 && f + 24 <= FX.truth.M + 120) ev.push({ f: f + 24, d: false }); }
-      const E = ev.map(e => ({ t: T0 + (e.f + 1 + 5.2 + LS) * FR, b: T0 + (e.f + 1 + LS) * FR, draw: e.d, shine: null, c: 0.9 }));
+      const LC = T.v111.ev('GL_FR.LOAD'), E = ev.map(e => ({ t: T0 + (e.f + 1 + 5.2 + LC) * FR, b: T0 + (e.f + 1 + LC) * FR,     /* v309: the coin's starts on the real clock (LOAD; FADE is the fade's own) */ draw: e.d, shine: null, c: 0.9 }));
       T.v111.ev('CPH.ev.push(...' + JSON.stringify(E) + '); CPH.nEv += ' + E.length); feed(FX.truth.M + 121 + LS);
       await new Promise(z => setTimeout(z, 300));
       const g1 = G.G(), hx = s => (s >>> 0).toString(16).padStart(8, '0'), ts = g1.states.find(s => hx(s.s) === FX.truth.s_menu && s.nc === FX.truth.nc_menu && s.M === FX.truth.M);
@@ -88,8 +88,9 @@ for (const name of FIX) {
         seed: (log.find(e => e.ev === 'glSearch') || {}).first, entry: (log.find(e => e.ev === 'glEntry') || {}).cls, Mlog: (log.find(e => e.ev === 'glEntry') || {}).M, cats: [...new Set(log.map(e => e.cat))], evs: log.map(e => e.ev), beeps: T.v106.st().series ? 1 : 0, glOn: T.v111.ev('GL_ON') };
     }, [FX, D.lines.put, EA.FIGHTS.jan15]);
     ok(r.glOn && r.seed && r.seed[0] === T.s0 && r.entry === EA.classOf(T.entry) && Math.abs(r.Mlog - T.M) < 0.5, '2a. page (Glitchless): the laugh read -> ' + r.seed + ' (the emulator\'s ' + T.s0 + '); the entry ' + r.entry + ', the menu ' + r.Mlog + ' (' + T.M + ')');
-    ok(r.st0.st === 'planned' && r.st0.plan && /^Consistent: A at \+[\d.]+ s: 3 plants ~\d+%, all 4 ~\d+%/.test(r.st0.planText), '2b. page: planned before the menu coin: ' + r.st0.planText + ' (badge ' + r.st0.badge + ')');
-    ok(r.truthIn && r.plan && r.plan.p3 >= 0.8 && r.plan.beeped && r.beeps === 1, '2c. page: after 4 s of the menu coin: ' + r.n + ' states, the true one kept, top trajectory ' + (r.plan ? Math.round(100 * r.plan.top) : '-') + '%; ' + r.planText + '; beeped ' + (r.plan && r.plan.beeped) + ' (badge ' + r.badge.text + ' · ' + r.badge.why + ')');
+    ok(r.st0.st === 'planned' && r.st0.plan && /^Consistent( \d+%)?: A at \+[\d.]+ s: 3 plants ~\d+%, all 4 ~\d+%/.test(r.st0.planText), '2b. page: planned before the menu coin: ' + r.st0.planText + ' (badge ' + r.st0.badge + ')');
+    // v309: Consistent 80% by default and the mash a 50 % floor; a B-held laugh (the coin not pinned) gives ~70 % here (v306's q prior: 80+)
+    ok(r.truthIn && r.plan && r.plan.p3 >= 0.6 && r.plan.beeped && r.beeps === 1, '2c. page: after 4 s of the menu coin: ' + r.n + ' states, the true one kept, top trajectory ' + (r.plan ? Math.round(100 * r.plan.top) : '-') + '%; ' + r.planText + '; beeped ' + (r.plan && r.plan.beeped) + ' (badge ' + r.badge.text + ' · ' + r.badge.why + ')');
     ok(r.st0.rows.length === 4 && /Putrid Piranha laugh \(jan_15\)/.test(r.st0.rows[0]) && /Gyahohohoho!/.test(r.st0.rows[0]) && /read ✓/.test(r.st0.rows[1]) && /T1 Z → Bow, Spook/.test(r.st0.rows[2]), '2d. the route column: ' + r.st0.rows.join(' | '));
     ok(r.cats.length === 1 && r.cats[0] === 'glitchless' && ['glSeen', 'glFrames', 'glSearch', 'glEntry', 'glCands', 'glTable', 'glPlan', 'glBeep', 'glCoin'].every(k => r.evs.includes(k)), '2e. the log: every gl event carries category glitchless (' + [...new Set(r.evs)].join(' ') + ')');
     const h1 = await pg.evaluate(() => document.getElementById('gl-panel').offsetHeight);
