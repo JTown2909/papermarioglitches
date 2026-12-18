@@ -35,7 +35,7 @@
 "when": "Ending: Parakarry delivers a letter to the archaeologists in Shiver City (sam_11)",
 "trigger": "ending",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "Ending scenes: the run is timed to the last hit on Bowser, so these never matter.",
 "gist": "\"Wawawawa... Parakarry, why didn't you say so first?! This is bad, I must rush home!\"",
 "jp": "あわわわわわ・・・",
@@ -44,9 +44,11 @@
 "frames_known": 3,
 "frames_relative": 3,
 "pages_rng": 1,
-"gif": "010021.gif",
-"w": 268,
-"h": 72
+"gif": "010021.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; the epilogue entry of sam_11 with the epilogue story value; Parakarry's delivery plays by itself"
 },
 {
 "id": "0x010029",
@@ -57,7 +59,7 @@
 "when": "Epilogue: talking to The Master in his dojo (mac_00)",
 "trigger": "ending",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "Ending scenes: the run is timed to the last hit on Bowser, so these never matter.",
 "gist": "\"Oh, Mario... *cough*... You beat Bowser... (last page: *cough cough* *hack*...)\"",
 "jp": "・・・しかし まあ\nワシも ちょっとだけ・・・\nゴホッ ゴホッ ゲホッ・・・",
@@ -66,9 +68,11 @@
 "frames_known": 2,
 "frames_relative": 3,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "010029.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (epilogue); into the dojo through its door (a DIAGNOSTIC teleport onto the porch), talking to The Master (last page shown)"
 },
 {
 "id": "0x01003F",
@@ -79,7 +83,7 @@
 "when": "Epilogue: talking to Koopa Koot in Toad Town (mac_01)",
 "trigger": "ending",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "Ending scenes: the run is timed to the last hit on Bowser, so these never matter.",
 "gist": "\"Oh, is that Mario? It's me, Koopa Koot... By the way, where is the castle? I forgot where it was.\"",
 "jp": "おや マリオさんかのぅ？\nワシじゃ ノコジロウじゃぞい",
@@ -88,9 +92,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "01003F.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (epilogue); a DIAGNOSTIC teleport next to Koopa Koot, then talking to him"
 },
 {
 "id": "0x020018",
@@ -101,7 +107,7 @@
 "when": "Dojo (mac_00): first time you talk to The Master (coughing fits, pages 3 and 7)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I am The Master of this dojo... *cough cough hack* ... Excuse me, I am frail...\"",
 "jp": "・・・ゴホッ ゴホッ ゲホッ",
@@ -110,9 +116,11 @@
 "frames_known": 2,
 "frames_relative": 3,
 "pages_rng": 2,
-"gif": "020018.gif",
-"w": 268,
-"h": 72
+"gif": "020018.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; into the dojo through its door (a DIAGNOSTIC teleport onto the porch), first talk to The Master (page 3 shown)"
 },
 {
 "id": "0x020042",
@@ -123,7 +131,7 @@
 "when": "Dojo: after you win a dojo fight (ranks 1-4)",
 "trigger": "side event",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Come challenge us again any time. *cough*...\"",
 "jp": "また いつでも ちょうせんしにくると\nよいでござる\nゴホ・・・",
@@ -132,9 +140,11 @@
 "frames_known": 4,
 "frames_relative": 5,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "020042.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; the rank-1 fight with Chan won (DIAGNOSTIC: his HP set to 1), the card handed over, then this line"
 },
 {
 "id": "0x020043",
@@ -156,7 +166,8 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"clip_note": "real clip not made: losing (or fleeing) the dojo fight against Chan did not happen in the emulator run (Mario at 1 HP was never knocked out)"
 },
 {
 "id": "0x020044",
@@ -167,7 +178,7 @@
 "when": "Dojo: talking to him after you have beaten him (rank 5)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"*cough cough*... You have already surpassed me. Keep training on your own.\"",
 "jp": "ゴホゴホ・・・\nマリオどのは すでに ワシを\nこえておるでござる",
@@ -176,9 +187,11 @@
 "frames_known": 3,
 "frames_relative": 4,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "020044.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with the dojo rank at 5; \"challenge\" picked, he answers in the same box"
 },
 {
 "id": "0x020077",
@@ -200,7 +213,8 @@
 "pages_rng": 1,
 "gif": null,
 "w": null,
-"h": null
+"h": null,
+"clip_note": "real clip not made: the kid stands behind a house; a warp next to him leaves the house wall in the camera, so the clip was wrong"
 },
 {
 "id": "0x03002F",
@@ -235,7 +249,7 @@
 "when": "Flower gate garden (mac_01), Ch.4, talking to Minh T. while Shy Guys trample her garden",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Noooo!!! Don't step on them!\"",
 "jp": "いやーーーっ！！！\nふまないでーーーっ！",
@@ -244,9 +258,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "03006E.gif",
-"w": 268,
-"h": 72
+"gif": "03006E.webp",
+"w": 240,
+"h": 168,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Ch.4, Shy Guys in the garden); talking to Minh T. a second time"
 },
 {
 "id": "0x030070",
@@ -257,7 +273,7 @@
 "when": "Flower gate garden: the 4th magical seed is planted and the Flower Gate appears",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Size jitter only. Only if the route plants the seeds to open the Flower Gate.",
 "gist": "\"Kyaaaa!!! <3<3<3\" (size jitter, no shake) - the door to Flower Fields appeared",
 "jp": "キャーーーーーーー！！",
@@ -266,10 +282,11 @@
 "frames_known": null,
 "frames_relative": null,
 "pages_rng": 1,
-"gif": "030070.gif",
-"w": 268,
-"h": 72,
-"clip_note": "real clip not tried yet (the 4th seed planting in the Flower Gate garden)"
+"gif": "030070.webp",
+"w": 240,
+"h": 168,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written, three seeds already planted and Magical Seed 4 in the key items; Minh T. plants it and the Flower Gate appears",
+"source": "emulator"
 },
 {
 "id": "0x040016",
@@ -496,7 +513,7 @@
 "when": "Riverside (mac_02): talking to Fice T. (Ch.3-7; the 2nd line shows when a Boo partner is out)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Forever Forest is dangerous, so I'm watching that no kids go in.\"",
 "jp": "まよいの森は キケンなので\nこどもたちが 入らないように\nここで 見はってます",
@@ -505,9 +522,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "04002A.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Ch.3); talking to Fice T."
 },
 {
 "id": "0x04002B",
@@ -518,7 +537,7 @@
 "when": "Riverside (mac_02): talking to Fice T. (Ch.3-7; the 2nd line shows when a Boo partner is out)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I guard Forever Forest so kids don't go in\" / \"B-behind you, Mario! Gyaaaa... a g-g-ghost!\"",
 "jp": "マ マリオさんの うしろにっ！\nギャ～～～～～～～～～～～っ",
@@ -527,9 +546,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": "04002B.gif",
-"w": 268,
-"h": 72
+"gif": "04002B.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Ch.3) with Bow as the partner; talking to Fice T."
 },
 {
 "id": "0x04002D",
@@ -540,7 +561,7 @@
 "when": "Riverside (mac_02): talking to Fice T. (Ch.3-7; the 2nd line shows when a Boo partner is out)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I guard Forever Forest so kids don't go in\" / \"B-behind you, Mario! Gyaaaa... a g-g-ghost!\"",
 "jp": "マ マリオさんの うしろにっ！\nギャ～～～～～～～～～～～っ",
@@ -549,9 +570,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "04002B.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Bow as the partner; talking to Fice T. The same clip as 0x04002B: this chapter's line renders the same text in the same scene, frame for frame"
 },
 {
 "id": "0x04002F",
@@ -562,7 +585,7 @@
 "when": "Riverside (mac_02): talking to Fice T. (Ch.3-7; the 2nd line shows when a Boo partner is out)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I guard Forever Forest so kids don't go in\" / \"B-behind you, Mario! Gyaaaa... a g-g-ghost!\"",
 "jp": "マ マリオさんの うしろにっ！\nギャ～～～～～～～～～～～っ",
@@ -571,9 +594,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "04002B.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Bow as the partner; talking to Fice T. The same clip as 0x04002B: this chapter's line renders the same text in the same scene, frame for frame"
 },
 {
 "id": "0x040031",
@@ -584,7 +609,7 @@
 "when": "Riverside (mac_02): talking to Fice T. (Ch.3-7; the 2nd line shows when a Boo partner is out)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I guard Forever Forest so kids don't go in\" / \"B-behind you, Mario! Gyaaaa... a g-g-ghost!\"",
 "jp": "マ マリオさんの うしろにっ！\nギャ～～～～～～～～～～～っ",
@@ -593,9 +618,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "04002B.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Bow as the partner; talking to Fice T. The same clip as 0x04002B: this chapter's line renders the same text in the same scene, frame for frame"
 },
 {
 "id": "0x040033",
@@ -606,7 +633,7 @@
 "when": "Riverside (mac_02): talking to Fice T. (Ch.3-7; the 2nd line shows when a Boo partner is out)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I guard Forever Forest so kids don't go in\" / \"B-behind you, Mario! Gyaaaa... a g-g-ghost!\"",
 "jp": "マ マリオさんの うしろにっ！\nギャ～～～～～～～～～～～っ",
@@ -615,9 +642,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "04002B.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Bow as the partner; talking to Fice T. The same clip as 0x04002B: this chapter's line renders the same text in the same scene, frame for frame"
 },
 {
 "id": "0x040035",
@@ -628,7 +657,7 @@
 "when": "Riverside (mac_02): talking to Fice T. (Ch.3-7; the 2nd line shows when a Boo partner is out)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I guard Forever Forest so kids don't go in\" / \"B-behind you, Mario! Gyaaaa... a g-g-ghost!\"",
 "jp": "マ マリオさんの うしろにっ！\nギャ～～～～～～～～～～～っ",
@@ -637,9 +666,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "04002B.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Bow as the partner; talking to Fice T. The same clip as 0x04002B: this chapter's line renders the same text in the same scene, frame for frame"
 },
 {
 "id": "0x040039",
@@ -650,7 +681,7 @@
 "when": "Riverside: delivering the letter from Sebastian (Parakarry letter side quest)",
 "trigger": "side event",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Who is Sebastian?... Ugh, noooo! It's from that ghost!... Anyway, here's my thanks.\"",
 "jp": "うぇっ・・・\nイヤだ～～～～～！！",
@@ -659,9 +690,11 @@
 "frames_known": 2,
 "frames_relative": 3,
 "pages_rng": 3,
-"gif": null,
-"w": null,
-"h": null
+"gif": "040039.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written, Parakarry out and the letter in the key items; the letter handed to Fice T. (page 2 shown)"
 },
 {
 "id": "0x060040",
@@ -672,7 +705,7 @@
 "when": "Residential area (mac_04): talking to the kids playing during Ch.3",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Gwaaaah, you got meeee!\"",
 "jp": "ぐわあぁぁぁぁ やられたぁぁぁぁぁ",
@@ -681,9 +714,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "060040.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Ch.3); a DIAGNOSTIC teleport next to the kids, then talking to them"
 },
 {
 "id": "0x070036",
@@ -694,7 +729,7 @@
 "when": "Port (mac_05): talking to a Toad during Ch.3 (page 7: his story about Moustafa)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"...I saw Moustafa's secret... Moustafa is actually... ah~\"",
 "jp": "ロレンチュさん じつは・・・\nあ～ やっぱり いえない～",
@@ -703,9 +738,11 @@
 "frames_known": 2,
 "frames_relative": 3,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "070036.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Ch.3); talking to the Toad at the port (page 7 shown)"
 },
 {
 "id": "0x07009B",
@@ -716,7 +753,7 @@
 "when": "Inside the whale (kgr_02): Fuzzipede reacts when the belly is lit up",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Only when the room gets lit (Watt) before the fight; not every way into the Fuzzipede fight shows it.",
 "gist": "\"Uwaaah! Who's there?! Don't light it up all of a sudden, you scared me!\"",
 "jp": "うわぁぁぁ！\nだんれだぁぁぁ～！！",
@@ -725,10 +762,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "07009B.gif",
-"w": 268,
-"h": 84,
-"clip_note": "real clip not made: the Fuzzipede reacts only while Watt is the acting partner; a warp-in with Watt set did not trigger it"
+"gif": "07009B.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written, Watt as the partner; his light (C-down) makes the Fuzzipede jump out and speak",
+"source": "emulator"
 },
 {
 "id": "0x0700B4",
@@ -811,7 +849,7 @@
 "when": "Shooting Star Path (hos_00), after the prologue: Twink is chased by a Magikoopa, which then attacks (page 5)",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Forced when you walk up the path at STORY_CH0_BEGAN_PEACH_MISSION (Twink / Lucky Star). Depends on whether the route goes up for the Lucky Star.",
 "gist": "\"Stupid Koopaaa!... If I beat Mario here, the glory is all mine! ... Here I come!!\"",
 "jp": "いくぞ～っ！！",
@@ -820,10 +858,11 @@
 "frames_known": 3,
 "frames_relative": 4,
 "pages_rng": 1,
-"gif": "0A0033.gif",
-"w": 268,
-"h": 72,
-"clip_note": "real clip not made: the emulator run stalls in the scripted first battle before this line"
+"gif": "0A0033.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (the Peach prologue on hos_00); \"No\" twice to Twink's practice-battle offer, so the scripted battle is skipped",
+"source": "emulator"
 },
 {
 "id": "0x0B00C0",
@@ -834,7 +873,7 @@
 "when": "Goomba Bros. battle (Goomba Road): the Red brother is defeated while Blue still stands",
 "trigger": "battle",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Exactly one of 00C0 / 00C1 shows in this fight: 00C0 if you defeat Red first.",
 "gist": "\"R-Red bro... Dammit! You did it, Mario!!\"",
 "jp": "レ レッドアニキぃぃぃ・・・\nちくしょう！\nやりやがったな！ マリオ！！",
@@ -843,10 +882,11 @@
 "frames_known": 2,
 "frames_relative": 3,
 "pages_rng": 1,
-"gif": "0B00C0.gif",
-"w": 268,
-"h": 72,
-"clip_note": "real clip not made: needs the Red brother beaten first; the battle driver always hit Blue first (see 0x0B00C1)"
+"gif": "0B00C0.webp",
+"w": 224,
+"h": 158,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; in the Goomba Bros. battle (DIAGNOSTIC) Blue's HP set high and Red's to 1, then a Fire Flower: Red falls while Blue stands",
+"source": "emulator"
 },
 {
 "id": "0x0B00C1",
@@ -953,7 +993,7 @@
 "when": "Goomba King's Castle: pressing A against the wall to overhear the Goombas",
 "trigger": "side event",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "Only if you press A at that wall.",
 "gist": "\"You fool! Hide it in the fort or Mario will find it!\" (overheard)",
 "jp": "バカモ～ン！\nとりでの中に かくしておかないと\nマリオに 見つけられてしまうだろうが！",
@@ -962,9 +1002,11 @@
 "frames_known": 4,
 "frames_relative": 4,
 "pages_rng": 1,
-"gif": "0B00D5.gif",
-"w": 268,
-"h": 84
+"gif": "0B00D5.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; A against the castle wall to overhear the Goombas"
 },
 {
 "id": "0x0B00D8",
@@ -1023,7 +1065,7 @@
 "when": "Koopa Village (nok_02), Ch.1 before Kooper joins: talking to the Koopa who wants to fight the Fuzzies (page 2)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"I won't lose to Fuzzies! Watch my fighting spirit! Toryaaaa!\" (size jitter)",
 "jp": "とりゃあああああああぁああぁあああぁ！",
@@ -1032,9 +1074,11 @@
 "frames_known": null,
 "frames_relative": null,
 "pages_rng": 1,
-"gif": "0C0064.gif",
-"w": 268,
-"h": 104
+"gif": "0C0064.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Ch.1, before Kooper joins); talking to the sprinting Koopa (page 2 shown)"
 },
 {
 "id": "0x0C0074",
@@ -1165,7 +1209,7 @@
 "when": "Koopa Village: talking to Kolorado at his house (Ch.1-2)",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Shh... actually, I'm going to look for the lost temple in the north. Keep it secret from my wife.\"",
 "jp": "シーッ・・・\nじつを いうとね",
@@ -1174,9 +1218,11 @@
 "frames_known": 4,
 "frames_relative": 4,
 "pages_rng": 1,
-"gif": "0C0096.gif",
-"w": 268,
-"h": 84
+"gif": "0C0096.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Kolorado back home after the Kent C. Koopa flag); talking to Kolorado"
 },
 {
 "id": "0x0C00A2",
@@ -1931,7 +1977,7 @@
 "when": "Toy Box (omo_05): you give Gourmet Guy the Cake (page 2)",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Only if the route gives him the Cake (Gourmet Guy skip avoids it).",
 "gist": "\"Oh... ohhhh... Deliciouuus!!! Too tasty!!!\"",
 "jp": "デリ～シャスぅ～～～～～～～！！！",
@@ -1940,10 +1986,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "0F0044.gif",
-"w": 268,
-"h": 68,
-"clip_note": "real clip not tried yet (giving Gourmet Guy the cake)"
+"gif": "0F0044.webp",
+"w": 224,
+"h": 158,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written, a Cake as the first item; Gourmet Guy is given the Cake (page 2 shown)",
+"source": "emulator"
 },
 {
 "id": "0x0F004E",
@@ -2290,7 +2337,7 @@
 "when": "Mt. Lavalava entrance: talking to Kolorado",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Please, Mario, go ahead of me. Ouch ouch...\"",
 "jp": "どうぞ マリオくん\nぜひとも 先に 行きたまえ\nあちちち・・・",
@@ -2299,9 +2346,11 @@
 "frames_known": 3,
 "frames_relative": 4,
 "pages_rng": 1,
-"gif": "1000F0.gif",
-"w": 268,
-"h": 104
+"gif": "1000F0.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Kolorado fell in the lava); talking to Kolorado"
 },
 {
 "id": "0x1000F5",
@@ -2432,7 +2481,7 @@
 "when": "Flower Fields well room (flo_22): sobbing from the well each time you enter",
 "trigger": "cutscene/forced",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "Every entry to flo_22, a side room off the route.",
 "gist": "\"Orooon... ororooon...\" (well voice)",
 "jp": "おろろ～ん おろろろ～ん・・・",
@@ -2441,9 +2490,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1100DB.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; walking into the well room"
 },
 {
 "id": "0x1100DC",
@@ -2454,7 +2505,7 @@
 "when": "Well room: throwing an item (not a Blue Berry) into the well",
 "trigger": "side event",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Orooon, who is throwing things in here~ Take this!\"",
 "jp": "おろろ～ん\nだれだ～\nここに 物を すてるのは～",
@@ -2463,9 +2514,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1100DC.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; a Red Berry thrown into the well (any item but a Blue Berry)"
 },
 {
 "id": "0x1100DD",
@@ -2476,7 +2529,7 @@
 "when": "Well room: throwing a Blue Berry into the well",
 "trigger": "side event",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Who's throwing... oh, a tasty Blue Berry! Take this as thanks.\" (Flower Saver B)",
 "jp": "おろろろろ～ん！\nだれだ～\nここに 物を すてるのは～",
@@ -2485,9 +2538,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 3,
-"gif": "1100DD.gif",
-"w": 268,
-"h": 72
+"gif": "1100DD.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; a Blue Berry thrown into the well"
 },
 {
 "id": "0x1100DE",
@@ -2498,7 +2553,7 @@
 "when": "Well room: throwing a Blue Berry again",
 "trigger": "side event",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Ororoon! Burp, I'm full~\"",
 "jp": "おろろろろ～ん！",
@@ -2507,9 +2562,11 @@
 "frames_known": 3,
 "frames_relative": 3,
 "pages_rng": 2,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1100DE.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (a Blue Berry already given); another Blue Berry thrown into the well"
 },
 {
 "id": "0x120006",
@@ -2520,7 +2577,7 @@
 "when": "Shiver City (sam_01): she finds the Mayor \"dead\"",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Murder-mystery scene: depends on whether the route triggers the mystery (some routes skip it).",
 "gist": "\"Kyaaaaaaaaaaaaa!!\"",
 "jp": "キャーーーーーーーーーーーーーーッ！！",
@@ -2529,10 +2586,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "120006.gif",
-"w": 268,
-"h": 84,
-"clip_note": "real clip not made: a warp into the Mayor's house leaves its walls in the camera, so the clip was wrong"
+"gif": "120006.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; through the Mayor's front and office doors (walls open as in the game), then talking to the Mayor",
+"source": "emulator"
 },
 {
 "id": "0x120007",
@@ -2543,7 +2601,7 @@
 "when": "Same scene",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Same as 0006.",
 "gist": "\"Somebody come! My husband is dead! Murder!!... No - penguin-murder!!!\"",
 "jp": "だれか きてぇ～！\nウチのしゅじんが しんでるぅ！！\n人ごろしよ～～～！！！",
@@ -2552,10 +2610,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": "120007.gif",
-"w": 268,
-"h": 84,
-"clip_note": "real clip not made: a warp into the Mayor's house leaves its walls in the camera, so the clip was wrong"
+"gif": "120007.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; through the Mayor's front and office doors (walls open as in the game), then talking to the Mayor",
+"source": "emulator"
 },
 {
 "id": "0x120028",
@@ -2566,7 +2625,7 @@
 "when": "Shiver City: mystery solved, the Mayor wakes up",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Same as 0006.",
 "gist": "\"Kyaa! My husband came back to life! A ghost!!!\"",
 "jp": "キャーッ！",
@@ -2575,10 +2634,11 @@
 "frames_known": 4,
 "frames_relative": 5,
 "pages_rng": 2,
-"gif": "120028.gif",
-"w": 268,
-"h": 72,
-"clip_note": "real clip not tried yet (the mystery-solved scene)"
+"gif": "120028.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Herringway walks in); through the Mayor's doors into the office, where the mystery-solved scene starts",
+"source": "emulator"
 },
 {
 "id": "0x1200C4",
@@ -2589,7 +2649,7 @@
 "when": "Shiver City (sam_11): talking to the Toadette skaters in Ch.7",
 "trigger": "talk-to-NPC",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Cold... too colddd! (size jitter) ...I won't go back to Toad Town like this!\"",
 "jp": "さむい・・・ さむいわ・・・ こんなの\nさむすぎるわ～～～っ\nぶるぶるぶる",
@@ -2598,9 +2658,11 @@
 "frames_known": 4,
 "frames_relative": 4,
 "pages_rng": 3,
-"gif": "1200C4.gif",
-"w": 268,
-"h": 72
+"gif": "1200C4.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written (Ch.7); a DIAGNOSTIC teleport next to the skaters, then talking to them"
 },
 {
 "id": "0x1200E0",
@@ -2683,7 +2745,7 @@
 "when": "Same scene: you answer that you'll turn back (page 2)",
 "trigger": "cutscene/forced",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "Only with the \"turn back\" answer.",
 "gist": "\"Yes, that's right. Good.\"",
 "jp": "そうだ～\nそれで いいのだ～\nわかれば よろしいぃ～",
@@ -2692,9 +2754,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "1200E3.gif",
-"w": 268,
-"h": 72
+"gif": "1200E3.webp",
+"w": 224,
+"h": 158,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; \"turn back\" picked (the default), Monstar answers in the same box"
 },
 {
 "id": "0x1200E4",
@@ -2753,7 +2817,7 @@
 "when": "Crystal Palace (pra_19): Duplighost puzzle - you hit the real partner (page 2)",
 "trigger": "side event",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "Only if you hit the real one.",
 "gist": "\"Mario, you hit me on purpose! That's mean!!\"",
 "jp": "ひどいっス～～っ！！",
@@ -2762,9 +2826,11 @@
 "frames_known": 2,
 "frames_relative": 3,
 "pages_rng": 1,
-"gif": "120162.gif",
-"w": 268,
-"h": 68
+"gif": "120162.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written, Kooper as the partner; his shell sent past the mirror starts the imposters scene, then the hammer on the real Kooper"
 },
 {
 "id": "0x12016B",
@@ -2895,7 +2961,7 @@
 "when": "Bowser's Castle (kpa_82): you answer all 5 quiz questions right",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "One of 003F (quiz all right) / 0043 (lose the quiz, beat the Anti Guy squad) shows.",
 "gist": "\"Ugugugu! C-correct! ... Gwaooh! I lost to Mario!!\"",
 "jp": "うぐぐぐぐぐぐぐぐぐぐぐぐぐぐっ！\nせ・・・せいかいだっ！",
@@ -2904,10 +2970,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": "13003F.gif",
-"w": 268,
-"h": 84,
-"clip_note": "real clip not tried yet (needs all 5 quiz answers right)"
+"gif": "13003F.webp",
+"w": 240,
+"h": 168,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; the door guard's quiz answered right (stick + A at each choice)",
+"source": "emulator"
 },
 {
 "id": "0x130043",
@@ -2918,7 +2985,7 @@
 "when": "Bowser's Castle (kpa_82): after the Black Shy Guy squad battle (page 3)",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Same as 003F.",
 "gist": "\"No way! My squad was beaten! Gwaooh! I lost to Mario!!\"",
 "jp": "グワォゥーーーッ！！\nまけたっ・・・！\nオレは マリオに まけたーーーっ！！",
@@ -2927,10 +2994,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "130043.gif",
-"w": 268,
-"h": 72,
-"clip_note": "real clip not tried yet (after the Black Shy Guy squad battle)"
+"gif": "130043.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written; three quiz answers wrong, the Anti Guy squad battle won (DIAGNOSTIC: Mario's HP raised, the squad's HP set to 1), page 3 shown",
+"source": "emulator"
 },
 {
 "id": "0x13005A",
@@ -3085,7 +3153,7 @@
 "when": "Peach's Castle (kkj_16), Peach after Ch.3: overheard guards talk about Tubba's secret",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Peach intermission: depends on how the route plays this Peach section.",
 "gist": "\"Hiiii! Scary... I won't be able to go to the toilet at night...\"",
 "jp": "ひぃいぃ～～～っ！！\nおそろしい・・・",
@@ -3094,10 +3162,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 2,
-"gif": "140071.gif",
-"w": 268,
-"h": 84,
-"clip_note": "real clip not tried yet (a Peach section: the warp sets up Mario, not Peach)"
+"gif": "140071.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up as Peach (Peach flag and Twink written before the map loads, as the game's own Peach intermission does); a DIAGNOSTIC teleport past the patrolling guards in the same room, then the overheard scene",
+"source": "emulator"
 },
 {
 "id": "0x140075",
@@ -3108,7 +3177,7 @@
 "when": "Same scene",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Same as 0071.",
 "gist": "\"Shhhhhh!! If Tubba Blubba hears this, he'll eat us...\"",
 "jp": "シ～～～～～～～～～～～～～～～ッ！！",
@@ -3117,10 +3186,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "140075.gif",
-"w": 268,
-"h": 84,
-"clip_note": "real clip not tried yet (a Peach section: the warp sets up Mario, not Peach)"
+"gif": "140075.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up as Peach (Peach flag and Twink written before the map loads, as the game's own Peach intermission does); a DIAGNOSTIC teleport past the patrolling guards in the same room, then the overheard scene",
+"source": "emulator"
 },
 {
 "id": "0x1400AB",
@@ -3131,7 +3201,7 @@
 "when": "Peach's Castle (kkj_18), Peach after Ch.4: Gourmet Guy tastes Peach's cake (page 2)",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Peach intermission: depends on how the route plays this Peach section.",
 "gist": "\"Oh... ohhh... Deliciouuus!!! Too tasty!!!\"",
 "jp": "デリ～シャスぅ～～～～～～～！！！",
@@ -3140,10 +3210,11 @@
 "frames_known": 2,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "1400AB.gif",
-"w": 268,
-"h": 68,
-"clip_note": "real clip not tried yet (a Peach section: the warp sets up Mario, not Peach)"
+"gif": "1400AB.webp",
+"w": 224,
+"h": 158,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up as Peach; the finished cake's area flags written, out and back in through the door, Gourmet Guy judges the cake (page 2 shown)",
+"source": "emulator"
 },
 {
 "id": "0x1400B3",
@@ -3154,7 +3225,7 @@
 "when": "Same section: Kammy walks in",
 "trigger": "cutscene/forced",
 "verdict": "depends",
-"clip": "stand-in",
+"clip": "real",
 "note": "Same as 00AB.",
 "gist": "\"Who was shouting just now?! Be quiet!!\"",
 "jp": "さっき おおごえを 出してたのは\nだれぢゃ！\nしずかに せんかいっ！！",
@@ -3163,10 +3234,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "1400B3.gif",
-"w": 268,
-"h": 72,
-"clip_note": "real clip not tried yet (a Peach section: the warp sets up Mario, not Peach)"
+"gif": "1400B3.webp",
+"w": 256,
+"h": 180,
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up as Peach; the finished cake's area flags written, out and back in through the door; Kammy walks in after the cake scene",
+"source": "emulator"
 },
 {
 "id": "0x150000",
@@ -4628,7 +4700,8 @@
 "pages_rng": 4,
 "gif": "15003C.gif",
 "w": 268,
-"h": 84
+"h": 84,
+"clip_note": "no real clip possible: no script shows this line"
 },
 {
 "id": "0x1B008C",
@@ -4639,7 +4712,7 @@
 "when": "Dry Dry Desert (sbk_60): room tattle",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"So hot... I don't want to walk the desert any more... let's find shade, Mario.\"",
 "jp": "あっつい～よぉ～\nさばくを あるきまわるのは もうやだ～",
@@ -4648,9 +4721,11 @@
 "frames_known": 4,
 "frames_relative": 5,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1B008C.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x1B00A7",
@@ -4661,7 +4736,7 @@
 "when": "Forever Forest (mim_01): room tattle (page 4)",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"...Hey! Didn't that grass just rustle?\"",
 "jp": "ねぇ！\n今 そこの 草むらが ガサガサって\nうごいたような 気がしない～？",
@@ -4670,9 +4745,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1B00A7.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x1B00A8",
@@ -4683,7 +4760,7 @@
 "when": "Forever Forest (mim_02): room tattle",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Mario... I think I saw eyes glowing in a tree hole...\"",
 "jp": "マリオ～\nなんか どこかの木のあなで\n目が 光っていたような 気がするよぉ～",
@@ -4692,9 +4769,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": "1B00A8.gif",
-"w": 260,
-"h": 76
+"gif": "1B00A8.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x1B00AC",
@@ -4705,7 +4784,7 @@
 "when": "Forever Forest (mim_06): room tattle (page 2)",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"B-but I'm not scared! Really, I'm not scared!\"",
 "jp": "で・でも こわくないよ ほんとだって\nオイラ こわがってないってば！",
@@ -4714,9 +4793,11 @@
 "frames_known": 1,
 "frames_relative": 2,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1B00AC.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x1B010D",
@@ -4727,7 +4808,7 @@
 "when": "Mt. Lavalava (kzn_11): room tattle",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"So much lava, like a sea... (blur) This is the sea of lava~ ...just kidding.\"",
 "jp": "ようがんが いっぱいで 海みたいだね\nここは ようがんの海じゃ～～～\nなんてね じょうだんだよ マリオ",
@@ -4736,9 +4817,11 @@
 "frames_known": null,
 "frames_relative": null,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1B010D.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x1B0149",
@@ -4749,7 +4832,7 @@
 "when": "Crystal Palace (pra_27): room tattle (page 2)",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"It got even colder... (shivering) Uu, cold...\"",
 "jp": "いちだんと ひえてきたみたいだ\nうぅっ さむい・・・",
@@ -4758,9 +4841,11 @@
 "frames_known": 3,
 "frames_relative": 3,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1B0149.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x1B0152",
@@ -4771,7 +4856,7 @@
 "when": "Crystal Palace (pra_37): room tattle",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"Brrrr... it's so cold...\"",
 "jp": "ブルブルブル・・・\nさむいったら ないよぉ～",
@@ -4780,9 +4865,11 @@
 "frames_known": 3,
 "frames_relative": 3,
 "pages_rng": 1,
-"gif": "1B0152.gif",
-"w": 176,
-"h": 60
+"gif": "1B0152.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x1B0157",
@@ -4793,7 +4880,7 @@
 "when": "Bowser's Castle (kpa_60 / kpa_62): room tattle (page 2)",
 "trigger": "tattle (Goombario)",
 "verdict": "optional",
-"clip": "stand-in",
+"clip": "real",
 "note": "",
 "gist": "\"(shiver) I'm trembling with excitement. This is it, Mario.\"",
 "jp": "うううっ むしゃぶるいがする\nいよいよだね マリオ",
@@ -4802,9 +4889,11 @@
 "frames_known": 5,
 "frames_relative": 6,
 "pages_rng": 1,
-"gif": null,
-"w": null,
-"h": null
+"gif": "1B0157.webp",
+"w": 256,
+"h": 180,
+"source": "emulator",
+"clip_note": "emulator (JP ROM, glide64), the real scene with B held; set up by warping in with the story flags written with Goombario as the partner; his tattle (C-down)"
 },
 {
 "id": "0x2000C4",
@@ -4874,7 +4963,8 @@
 "pages_rng": 1,
 "gif": "2000C6.gif",
 "w": 175,
-"h": 31
+"h": 31,
+"clip_note": "real clip not made: the banner is drawn only when an attacking enemy's hitbox touches Mario; the emulator tries (a Piranha Plant's bite, a wandering enemy) started normal battles"
 }
 ],
 "groups": {

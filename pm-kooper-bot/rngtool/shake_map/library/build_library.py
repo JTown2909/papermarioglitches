@@ -6,7 +6,8 @@
                     <script>library.js</script>'
   The JSON stays unparsed text until ShakeLib.mount(container) is called (when the tab opens), so the clips cost nothing before then.
   data.groups (v301): entries with "group" are drawn as one card; the group's own gif is its representative clip.
-  Media: real clips (clip "real", source "console" | "emulator") are animated WebP <id>.webp, 320 px wide at 15 fps; stand-ins are GIFs.
+  Media: real clips (clip "real", source "console" | "emulator") are animated WebP <id>.webp at 15 fps (v300: 320 px wide; v308: 224-256 px;
+  a line may share another real line's file when its chapter shows the same text in the same scene); stand-ins are GIFs.
 
 usage: python3 build_library.py OUT.html     writes a standalone page (the same bundle around a <div>)
 """

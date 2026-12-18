@@ -416,6 +416,43 @@ kid, Kolorado) are not favours and keep their own cards.
 - `test_v299_shklib.js` / `test_v300_shkclips.js` expect the cards from the data (lines in a group: one card per group, the
   group's clip counted once) and check the group card's list and clip.
 
+### v308: real clips for the depends and optional lines
+
+Every line outside Koopa Koot's card that a script can show has a real clip now: **all 40 depends** (the 14 left in v300 included)
+and **36 of the 40 optional lines**, besides the 43 mandatory ones (119 lines with `clip: "real"`, 120 REAL CLIP cards of 124). All
+new clips are emulator clips (JP ROM, glide64, B held through every box), made the v300 way: a warp into the scene with the story
+byte, flags and partner the decomp script checks, and the scene triggered as the game does it (talking, a tattle with C-down, A at a
+wall or door, an item handed over, a choice picked). Each card's `clip_note` says what was set up; the DIAGNOSTIC writes are only
+setup (warp, story byte, flags, key items, a teleport within the room, enemy HP in a battle), never the line itself. Some of the
+harder ones:
+
+- **Peach** (MSG_Peach_0071 / 0075 / 00AB / 00B3): the Peach flag and Twink are written before the map loads, as the game's own
+  Peach intermission does. kkj_16: a teleport past the patrolling guards in the same room, then the overheard talk. kkj_18: the
+  finished cake's area flags, out of the door and back in (same area, so they stay), then Gourmet Guy's cake scene and Kammy.
+- **The Mayor's house** (MSG_CH7_0006 / 0007 / 0028): in through the front and the office doors, so the walls open as in the game
+  (the v300 warp straight into the office left them closed).
+- **The Fuzzipede** (MSG_MAC_Port_009B): Watt's light (C-down) is what sets the acting partner; just having Watt out is not enough.
+- **The Goomba Bros.** (MSG_CH0_00C0): Blue's HP high, Red's 1, then a Fire Flower, so Red falls while Blue stands.
+- **Twink's practice battle** (MSG_HOS_0033): "No" twice to his offer, so the scripted battle that stalled v300's run is skipped.
+- **Bowser's door quiz** (MSG_CH8_003F / 0043): answered right (stick + A at each choice), or three wrong and the Anti Guy squad beaten.
+- Lines said with ContinueSpeech (MSG_MAC_Gate_0043, MSG_CH7_00E3) keep the box of the line before them, so they were cut by eye.
+- Fice T.'s Boo-partner lines for Ch.4-7 (0x04002D / 2F / 31 / 33 / 35) show the same text as Ch.3's (0x04002B) in the same scene,
+  frame for frame, so they point at its file (`gif` `04002B.webp`, clip_note "The same clip as 0x04002B").
+
+Still stand-ins (`clip_note` says why): MSG_MAC_Gate_0042 (losing or fleeing a dojo fight: Mario at 1 HP was never knocked out),
+MSG_MAC_Gate_0076 (the kid stands behind a house: a warp next to him leaves the wall in the camera), the Enemy First Strike banner
+(drawn only when an attacking enemy's hitbox touches Mario; the tries started normal battles) and 0x15003C (no script shows it).
+
+- Clips: animated WebP, 224-256 px wide (the v300 ones stay 320), 15 fps, 1.3-2.4 s, 10-68 KB; the 28 stand-in GIFs they replace
+  are gone. `media/` 6.62 MB (6.56 MB WebP, 2 GIFs left). Artifact 12.52 MB (3.49 MB without the library), standalone 11.31 MB,
+  the library alone 9.00 MB: under the 14 MB where it would move to a page of its own.
+- `test_v300_shkclips.js`: real clips 220-320 px wide, a shared file only with that clip_note, `media/` under 7 MB; the counts in
+  `test_v299_shklib.js` come from the data as before.
+- Load cost (`test_v299_shklib.js`, medians of 6, with / without the library): domInteractive 354 / 291 ms, script 307 / 304 ms,
+  long tasks 2 (max 81 ms) / 1 (max 82 ms), main-thread task time at 10 s 1313 / 1146 ms. The +167 ms is the browser reading the
+  +9.0 MB of text (about 18 ms per MB, no script), so that check's bound is now max(60 ms, 10%, 25 ms per MB of library text); if the
+  library grows much more, moving it to a page of its own is the way to keep ChargeTime's load as it was.
+
 ## Glitchless: the Putrid Piranha miniboss (ChargeTime v302)
 
 The Category menu's **Glitchless** option has its own route column and capture path (JP only): the Putrid Piranhas' laugh MSG_CH5_00BB
