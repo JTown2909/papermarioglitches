@@ -82,6 +82,10 @@ body.cat-gl #cat-none, body.cat-gl #side > .cat-none { display: none !important;
 .ec-only { display: none; }
 body.cat-ec main > section.ec-only, body.cat-ec main > section#auto, body.cat-ec main > section#settings, body.cat-ec #side > .ec-only { display: block !important; }
 body.cat-ec #cat-none, body.cat-ec #side > .cat-none { display: none !important; }
+/* v319 (the runner: "there is no way to download log and reset log" in Glitchless / English): the status panel shows there too, with only its
+ * buttons row (Download session log, Reset seed, Erase log); the Any% chips and lines in it stay hidden. Fixed height: nothing moves the page */
+body.cat-gl main > section.stage, body.cat-ec main > section.stage { display: block !important; }
+body.cat-gl main > section.stage .status > :not(#status-btns), body.cat-ec main > section.stage .status > :not(#status-btns) { display: none !important; }
 #ec-route { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 #ec-route .echead { cursor: pointer; margin-top: 8px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ec-route .echead.on { color: #c4570a; }
@@ -2314,7 +2318,10 @@ function planScreenLost(t, now) {
 }
 function reset() { stopWorkers(); cancelBeeps({ force: true }); st.series = null; zw.on = false; chgReset(); Object.assign(WALK, { start: null, vis: 0, lastT: null, last: null }); Object.assign(st, { segs: [{ taps: [] }], chain: [], carry: null, carry0: null, wtorch: null, wtry: null, rcarry: null, wcarry: null, wbase: null, wcarryPending: null, turnEv: [], hyp: null, carryOk: 0, inputs: [], needResync: false, cands: null, lock: null, prevLock: null, searching: false, clock: null, plan: null, msg: null, note: null, example: true }); render(); }
 $('shine').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
-$('dl-log').onclick = downloadLog; $('find').onclick = find; $('gap').onclick = newSegment; $('plan').onclick = makePlan; $('undo').onclick = undo; $('reset').onclick = () => { reset(); if (typeof arenaReset === 'function') arenaReset(); };
+$('dl-log').onclick = downloadLog; $('find').onclick = find; $('gap').onclick = newSegment; $('plan').onclick = makePlan; $('undo').onclick = undo; $('reset').onclick = () => { reset(); if (typeof arenaReset === 'function') arenaReset();
+  /* v319: Glitchless / English: the category's own state (the current fight) starts over too */
+  try { if (EC_ON && typeof ecReset === 'function') { ecReset('button', true); slog('ecResetButton', { step: EC.step }); }
+    else if (GL_ON && typeof GBR !== 'undefined') { if (GBR.cur === 'put') { if (typeof glReset === 'function') glReset('button'); } else if (typeof gbNew === 'function') { GB[GBR.cur] = gbNew(GBR.cur); if (typeof gbShow === 'function') gbShow(); } slog('glResetButton', { fight: GBR.cur }); } } catch (e) { slog('resetError', { msg: String(e && e.message || e).slice(0, 200) }); } };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.repeat) return;
   if (e.code === 'Space') { e.preventDefault(); tap(); }
@@ -2334,7 +2341,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v318';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v319';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
