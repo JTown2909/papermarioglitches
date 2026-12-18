@@ -13,6 +13,8 @@ e = new_emu('run')
 e.load(ST); e.step(0, 0, 0, 2)
 if os.environ.get('SEED'):
     sd = int(os.environ['SEED'], 16); e.w32(SEED, sd); e.w32(SEED2, sd)
+if os.environ.get('HPSET'):     # DIAGNOSTIC: enemy i's HP: HPSET=i:hp
+    i_, h_ = map(int, os.environ['HPSET'].split(':')); e.w8(e.u32(BSTATUS + 0xE0 + 4 * i_) + 0x1B8, h_)
 e.dbg_log(1); e.dbg_events()
 MAXF = int(os.environ.get('MAXF', '6000'))
 SHOTS = set(int(x) for x in os.environ.get('SHOTS', '').split(',') if x)

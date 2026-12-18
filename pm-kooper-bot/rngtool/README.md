@@ -601,3 +601,31 @@ What limits it once locked is the press spread: with T3's state known, the defau
 90 % in ~1.5 s. So the plan's A comes ~10-30 s after T3's menu at aim 90 % (the Bounce aim select: 70 % beeps sooner). The −/+ on the
 panel corrects T1's count (it sets T2's kill). Untested on console: the whole Bow route (the line read, the relocks, the carry's
 frame count on real hardware). `charge_live/README.md` v313; test `test_v313_glitchless_bow.js`.
+
+## Glitchless: General Guy's bomb vs lightning (ChargeTime v314)
+
+**The choice** (decomp `battle/area/omo2/actor/general_guy.c` EVS_TakeTurn): only in the tank phase (the waves' turns are the troops');
+with the light bulb (ACTOR_ENEMY2, 8 HP) alive and the partner not KO'd, `RandInt(100) < 60` is the lightning, 60+ the bomb (40 %);
+no bulb (or the partner KO'd): the bomb, no roll. The tank and the bulb take no turn (no draws), so General Guy's roll is the enemy
+phase's first draw. Emulator: on the tank-phase state, a bulb set to 1 HP and bounced on -> no roll, General Guy straight to the bomb;
+Mario's Power Bounce does 5 to the bulb on its first hit, so a 2-hit bounce (or Jump ×2) breaks it. **Breaking the bulb makes every
+General Guy attack the bomb**, with nothing to time.
+
+**When it is drawn (T5).** After Mario's chain and Watt's Electro Dash, General Guy's first complaint about Electro Dash ("ムキィー!!",
+then two pages) waits for A; the roll comes **27 frames after the A that closes his last box**. Nothing between Mario's chain and the roll
+draws but the step, the coin and the boxes' printing (79 x rand_int(15)), so the stream on a frame is the same whatever the Watt menu's
+wait and the A's (10 emulator runs: Electro Dash's A 10-12 frames apart, the closing A 782-787 and later: the streams join again and the
+canonical stream gave the roll on 9 of 11). It parts only when a box's printing moves across a coin draw (a long Watt-menu wait, 75 frames;
+unhurried printing, A every 90 frames), because the coin's value then changes. So the bomb **can** be steered by the timing of that last A
+alone, from T5's lock - but only if every earlier press of the turn (Electro Dash's target A and the A's through the text) is on the
+page's canonical frames; a free press shifts the printing and, about one time in ten to five, the coin. **Not built on the page:** it would
+take beeps for Electro Dash's A and all three text boxes; the panel shows the rule and the bulb instead (General Guy's info row). T4
+(the tank arriving after the last wave) can also end with a tank-phase attack whose roll follows General Guy's arrival text the same way;
+not measured. Odds: 40 % bomb per attack blind; 100 % with the bulb broken; with T5's lock and canonical presses each closing frame is
+known (about 4 frames in 10 are bomb frames, so the next one is usually within ~0.1 s; with the 25 / 50 / 25 press spread a frame with
+bomb on A - 1, A, A + 1 comes ~6 % of frames, ~0.5 s).
+
+**The T3 Close Call** (rand_int(100) < 30 at HP < 6 on the Shy Stack's slingshot) is still not built: it is drawn in the waves' enemy phase
+after Mario's Jump ×2 and Power Shock (their action commands and damage draws, the troops' AI, the camera), with no lock in T3 (no Power
+Bounce turn before T5) - not cheap. Untested on console: all of this. `charge_live/tools/glpb/gg_roll.py` (the canonical stream's roll per
+frame), `gg_t5_template.json`.
