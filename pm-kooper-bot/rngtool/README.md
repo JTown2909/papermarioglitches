@@ -534,3 +534,40 @@ Default Spook: Consistent 80 %. 13 / 13 emulator renders of a held laugh: R, the
 the coin (88-100 %); the press on the page's frame gave the 3 plants every time (6 all 4), every plant roll under 50. Simulated (48 seeds,
 the default press spread): held + Consistent 80 % median 10 s from the menu, 3 plants 91 %; + Consistent 90 % 18 s, 92 %; Fast 3.6 s, 63 %;
 with a tight press spread (sd 0.6 frame) held + Consistent 95 % 12 s, ~100 %. `charge_live/README.md` v309; test `test_v309_glitchless_hold.js`.
+
+## Glitchless: the Power Bounce fights (ChargeTime v312)
+
+The Glitchless route column now runs in story order: **Big Lantern Ghost** (omo_12) → **General Guy** (omo_15) → the Putrid Piranhas
+(jan_15, as before) → **Lava Piranha** (kzn_19) → **Crystal King** (pra_32), each with a row for its shaking line and a row per bounce turn
+(the plan line "T1 Bounce ×5 needed: A at +X s, p%"). The route starts on Big Lantern Ghost and moves on by itself when a fight's last bounce
+turn is pressed (the Putrid Piranhas 20 s after the Spook); a click on any row puts the route there. New panel (Glitchless: Big Lantern Ghost
+etc.): the lock badge, the plan line, the status (Crystal King: the HP left and the "fewest bounces" splits), **Bounce aim** (90 %), **Lava
+Piranha partner** (Watt / Bow), **Lava Piranha phase 2** (Ice Power / Fire Shield), **Crystal King: Damage Dodge** (logged only).
+
+How it locks: the fight's line is read off the capture (let it print, keep the box open a second, close it; the v275 generic reader, line
+data from held emulator renders: `charge_live/glpb_lines.js`), which gives the seed (the anchor). Every later menu relocks from the
+anchor (or from the last lock: a 90 % lock carries the anchor on): every stream position up to 20000 draws on, weighed by the coin's
+spin starts of that menu (v309's timing weight). The turns in between (enemy AI, the partner's moves, Mega Shock) are not modelled, so
+each bounce turn waits in Mario's menu while the coin is read. Then the plan: P(bounces >= the needed count) for every target-A frame with
+your press spread, the earliest frame reaching the aim is beeped (press the target screen's A on the last beep).
+
+The bounce model (`charge_live/gl_bounce.js`, High Caps' cap rule per boss: v 75 Big Lantern Ghost / the tank, 70 Lava Piranha / Crystal
+King; the hit and roll frames, the sparks by damage, the lantern's and the Crystal Bits' own draws) matched the emulator on all 151 chains
+of the route's own turns. Measured (JP, the route's badges): Big Lantern Ghost first hit 6 (Super Boots 2 + Mega Rush 4), hits on
+A + 41 + 39k; the tank 4 (defense 2), A + 52; Lava Piranha 6 / 7 with Turbo Charge, A + 48 after Mega Shock (47 without), phase 2 8 with
+Ice Power; Crystal King 9 on T2 (Super Charge +3) and 6 on T3 / T4 (Ultra 3 + Mega Rush 4 + P-Up D-Down 1 - defense 2), A + 49
+(+ 46 with the Crystal Bits out), every 27 frames. **The runner's 5 + 4 + 4 does 71** (35 + 18 + 18 >= 70), the fewest-bounces plan.
+
+Emulator end to end (43 runs, every turn: the bounce menu's own coin as spin starts, the anchor 0-20000 draws back, the plan, then the
+target A pressed on the planned frame): the needed count 43 / 43 (on -1 / 0 / +1 all 41 / 43). The odds after 20 s of the menu's coin:
+Big Lantern Ghost T1 / T2 ×5 95 %, General Guy T5 ×6 89 % (A 5 s later), Lava Piranha T1 / T2 ×4 99 %, T3 ×6 82 %, Crystal King
+T2 ×5 91 %, T3 / T4 ×4 ~100 %. The low counts are likely even without a lock (×4 at v 70: 98 %, ×5 at v 75: 85 %); the lock matters for
+×6 (blind: ~54 % on the tank, ~33 % on Lava Piranha phase 2).
+
+**Not built:** General Guy's T3 Close Call on the Shy Stack's slingshot (it needs the enemy turn's draw order after Mario's T3 actions;
+the T1-T4 turns are shown, not planned). **Open questions for the runner:** Lava Piranha's phase 2 is on fire (jumping on it hurts Mario at
+1 HP unless Ice Power or Fire Shield is on): which one does the route use? (Ice Power, the default, makes the first hit 8.) The Bow
+route's hit frames (47) and damages are the model's, not emulator-checked. **Untested on console:** everything here - the four line reads
+on a real capture, the coin's starts in these battles, the menus counted as separate stretches (the status bar hiding between menus;
+General Guy: 8 menus before T5, Crystal King: 2 before T2 - a row click resyncs), the lock carried from menu to menu.
+`charge_live/README.md` v312; test `test_v312_glitchless_pb.js`; tools `charge_live/tools/glpb/`.

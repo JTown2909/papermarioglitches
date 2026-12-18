@@ -9708,3 +9708,57 @@ flagged and returns before the replan, the press judge's edge).
 Also run on v310: test_v304_dup_carry, test_v293_fb14_aura, test_v280_fb_t4, test_fb14_ai / chain / model / v86 / v87 / v92 / v100-v105,
 test_v294_layout (with high_caps/build_hc.py in the same TOT_OUT), test_setup_check: ok. test_fb14_plan fails as since v291 (v293); test_fb14_page /
 test_fb14_live need a served build (not run).
+
+## v312: Glitchless - the Power Bounce fights: Big Lantern Ghost, General Guy, Lava Piranha, Crystal King (JP)
+
+**Files.** `gl_bounce.js` (GLB, pure: the model, the relock, the plan, the Crystal King splits, the short line's two-frame anchor),
+`glpb_lines.js` (GLB_LINES: the four lines' region / boxes / template, built by `tools/glpb_lines.py`), `glpb_live.js` (the page: the
+route in story order, the line reads, the stretches of coin starts, the relock, the plan and beeps; `glRouteFrame` sends each picture to
+the route's fight, the Putrid Piranhas' `glFrame` as before). Tools (emulator, DIAGNOSTIC setup writes): `tools/glpb/` - `mk.py` (a fight
+from nok_13 with the route's boots / badges / partner, Mario at 1 HP), `run.py` (menu macros: the route's turns, saves, screenshots),
+`ver.py` (the model against every draw of N chains), `e2e.py` + `e2e_plan.js` (coin -> relock -> plan -> the press on the planned frame),
+`scene_log.py` (a story scene held or B held, every draw, the clean frame, the battle's menu, the stream distance; GRAB=1 glide64),
+`gbm.py` (the python twin), `relsim.js` (lock times on simulated starts).
+
+**The model** (frame 0 = the state's frame; A = the target-screen A). Per frame: the roll k (rand_int(100), 0x802A1168) on A + H0 + P(k+1) - 1;
+hit k's sparks (rand_int(359) x 6 / 8 / 10 / 11 for damage < 3 / 3-4 / 5-8 / 9+, 0xE00861EC) on A + H0 + Pk; the boss's own draws; the coin
+(0x80146D54); the step. A roll > c_(k) (c_0 = 2v, c_k = floor(c_(k-1) v / 100), power_bounce.c) lets the next hit land and ends the chain;
+the kill too. Damage max(1, B - k) (dmg_player.c: the charge, Turbo Charge, Mega Rush, P-Up D-Down all before the defense; the -1 a bounce
+after). The boss's draws: Big Lantern Ghost's lantern rand_int(16384) every frame (0x802182EC); each Crystal Bit rand_int(24) x 2 +
+rand_int(10) x 2 every 6 frames at its own phase (0xE00E4478..4584; three after a summon, none once they attacked: the relock tries no bits,
+then all 56 phase sets when 8+ starts fit badly). H0 / B per turn (the route's own turns, `run.py`): Big Lantern Ghost 41 / 6 (P 39, v 75,
+Goombario's Headbonk ×2 first relights the lantern: the ghost is the target); the tank 52 / 4 (v 75); Lava Piranha 48 / 6, 48 / 7 (Turbo
+Charge; the kill at 22), phase 2 48 / 8 (Ice Power; the kill at 40; type 180 is FIREY: without Ice Power / Fire Shield Mario takes the
+burn at 1 HP); Crystal King 49 / 9 (T2, Super Charge), 46 / 6 (T3, bits out), 49 / 6 (T4), P 27. H0 does not drift with the wait (d 10-900).
+`ver.py` on the saved target screens (seed written at frame 0, A on 0-60): Big Lantern Ghost T1 20 / 20, T2 20 / 20 (the kill); the tank
+16 / 16; Lava Piranha T1 15 / 16 (the 16th: a savestate-load fluke, the same seed and A replayed match), T2 16 / 16, phase 2 16 / 16;
+Crystal King T2 / T3 / T4 16 / 16 each: every draw's frame and range and the hit count (`fixtures/glpb_chains.json`, test 1a).
+
+**The lines** (held: no B, the box left open; `scene_log.py HOLD=40`, story states by warp + story byte as the Shaking text library's
+clips): MSG_CH4_0050 (34 glyphs; 3527 draws from the clean frame to the battle's first coin start with the 40-frame hold), MSG_CH4_0064
+(7 big glyphs: 1 game px shakes like the others; the first ~5 frames pop in, so the template is from a later one; 14 bits a frame: the
+anchor is two frames in a row, GLB.linePairs), MSG_CH5_0103 page 4 (19 glyphs; pages 1-3 shake too: 21 / 22 / 37 glyphs; 2012 draws to
+the coin), MSG_CH7_016B page 3 (42 glyphs; pages 1-2 shake: 25 / 33; 4247 draws). Held frames draw only the shake pairs, the step and the
+coin (no field draws in the four scenes), so SHK.solve's 1-2 draw gaps hold. Off synthetic captures of the renders: one seed each, on the
+emulator's stream (test 1c). The page: pictures with 90 %+ of the glyphs, the last 2 dropped, every glyph drawn every frame (the template
+may miss a weak glyph: "ぁ", "!").
+
+**The relock** (GLB.relock / rescore): the stretch's first drawing start pins the coin's tick (+-1.5 frames); every stream position n in
+[0, 20000] from the anchor (x 3-4 ticks, x 57 bit sets on Crystal King with bits: in slices) scored on the first 3 starts, the survivors
+(within 4 nats) on every start; candidates merged by the state 8 frames on. Simulated (relsim.js): the true state reaches 90 % after ~23
+starts (~18 s), whatever the window (300 or 3000 draws). The plan does not wait for it: P(hits >= need) over the kept states with the press
+spread. Emulator end to end (`e2e.py`, fixtures/glpb_e2e.json, test 1d): 43 / 43 got the needed count on the planned frame (41 / 43 on
+-1, 0 and +1). Odds by seconds of coin (the fixture's starts cut): 8 s - Big Lantern Ghost 91 %, Lava Piranha T1 / T2 98 %, phase 2 44 %,
+the tank 67 %, Crystal King T2 79 %; 16 s - 92 / 98 / 59 / 79 / 88 %; 20 s - 95 / 99 / 82 / 89 / 91 %.
+
+**The page.** Stretches: the coin's starts with no gap of 1.8 s; a turn whose partner acts first (Big Lantern Ghost T1 / T2, Lava Piranha T1
+/ T2, Crystal King T2) bounces in its 2nd stretch, else in its 1st; General Guy's T1-T4 (8 menus) and Crystal King's T1 (2) are lead
+stretches (relocked, not planned; a lock carries the anchor). After the beeped press (+12 s) the anchor is the top state on the planned
+frame and the next turn relocks from it. Crystal King: each turn's need from the HP left (GLB.ckNeed: the later turns at 4 bounces each),
+the −/+ on the panel corrects the last turn's count. Logged: gbSeen, gbFrames, gbSearch, gbStretch, gbRelock, gbCarry, gbBits, gbPlan,
+gbBeep, gbPressed, gbRoute, gbGot, gbSetting (category glitchless). Any% (No ACE) unchanged (the per-picture handler 0.18 ms either way).
+
+**Not built / not checked.** General Guy's T3 Close Call (rand_int(100) < 30 at HP < 6) on the Shy Stack's slingshot: it needs the enemy
+turn's draws after Mario's T3 Jump ×2 and the partner's move, and which roll is the slingshot's; not modelled. The Bow route (H0 47, no
+Turbo Charge) is the model's guess. On console: the four line reads, the coin read in these battles, the stretch counting, the carried
+lock - none tested yet.

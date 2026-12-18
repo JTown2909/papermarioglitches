@@ -259,6 +259,18 @@ details[open] summary { margin-bottom: 10px; }
     <div class="row" id="gl-opts" style="margin:6px 0 0; gap:14px"><label class="note" title="v309: let the laugh print without B and keep the box open; the page beeps the A that closes it ~1.7 s in. Every open frame is read, so the menu coin is pinned before the battle."><input type="checkbox" id="gl-hold" checked> Hold the laugh (A on the beep)</label><label class="note" title="v309: the mash meter is assumed to reach this every time (a target flees when its roll is under it)">Mash at least <select id="gl-q"><option value="45">45%</option><option value="50" selected>50%</option><option value="55">55%</option><option value="60">60%</option></select></label></div>
     <p class="note" style="margin:6px 0 0">Hold B from before the laugh's box. In the battle: Z to Bow, Spook, all targets; mash, and press the final A on the last beep. The odds assume a final mash meter of 50-60% (40-78% possible). JP version only.</p>
   </section>
+  <section class="panel gl-only" id="glpb-panel" aria-label="Glitchless Power Bounce"><!-- v312: the Power Bounce fights (charge_live/glpb_live.js) -->
+    <div class="row" style="justify-content:space-between; align-items:center"><h2 style="margin:0" id="gb-title">Glitchless: Big Lantern Ghost (JP)</h2>
+      <div class="lockb no" id="gb-badge" role="status" aria-live="polite" data-state="no" title="Orange READING LINE: the fight's shaking line is read and searched; LINE READ: waiting for the bounce menu's coin. Amber NARROWING: several states left (the beep plans over all of them). Green LOCKED: one state holds 90%+."><b>NOT LOCKED</b><small>watching for the line</small></div></div>
+    <p class="note" id="gb-plan" title="The Power Bounce's beeped frame: press the target screen's A on the last beep">–</p>
+    <p class="note" id="gb-status" style="white-space:pre-line; min-height:3.9em"></p>
+    <div class="row" id="gb-got" hidden><span class="note" id="gb-got-n"></span><button class="b" id="gb-got-m" title="The last bounce turn got one bounce fewer">−</button><button class="b" id="gb-got-p" title="The last bounce turn got one bounce more">+</button></div>
+    <div class="row" style="margin:6px 0 0; gap:14px; flex-wrap:wrap"><label class="note">Bounce aim <select id="gb-aim"><option value="0.95">95%</option><option value="0.9" selected>90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
+      <label class="note" title="v312: Lava Piranha with Watt (Mega Shock, Turbo Charge) or Bow (Outta Sight: no Watt upgrade)">Lava Piranha partner <select id="gb-lp"><option value="watt" selected>Watt</option><option value="bow">Bow</option></select></label>
+      <label class="note" title="v312: Lava Piranha's phase 2 is on fire: jumping on it needs Ice Power (+1 damage on it) or Fire Shield">Lava Piranha phase 2 <select id="gb-lp2"><option value="ice" selected>Ice Power</option><option value="fire">Fire Shield</option></select></label>
+      <label class="note" title="v312: Crystal King with Damage Dodge (logged; it changes no bounce)"><input type="checkbox" id="gb-dd"> Crystal King: Damage Dodge</label></div>
+    <p class="note" style="margin:6px 0 0">Let the fight's shaking line print, keep the box open about a second, then close it (or hold B). On each bounce turn wait in Mario's menu while the coin is read, go to the Power Bounce target screen and press A on the last beep. JP version only.</p>
+  </section>
   <section class="panel ec-only" id="ec-panel" aria-label="Any% (English, Crooked Cartridge)"><!-- v307: Any% English CC, US (charge_live/encc_live.js) -->
     <div class="row" style="justify-content:space-between; align-items:center"><h2 style="margin:0">Any% (English, CC): kzn_03 Spike Tops (US)</h2>
       <div class="lockb no" id="ec-badge" role="status" aria-live="polite" data-state="no" title="Orange READING LINE: the First Strike banner is read and searched. Amber NARROWING: the coin's phase is not known yet (the beep plans over every phase left). Green LOCKED: one state holds 90%+."><b>NOT LOCKED</b><small>watching for the banner</small></div></div>
@@ -2049,6 +2061,9 @@ function zwTick(now) {
 /*@include shared/entry_anim_data.js*/
 /*@include shared/entry_anim.js*/
 /*@include charge_live/gl_live.js*/
+/*@include charge_live/gl_bounce.js*/
+/*@include charge_live/glpb_lines.js*/
+/*@include charge_live/glpb_live.js*/
 /*@include charge_live/encc_model.js*/
 /*@include charge_live/encc_data.js*/
 /*@include charge_live/encc_live.js*/
@@ -2316,7 +2331,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v311';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v312';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2892,7 +2907,7 @@ function onFrame0(t) {
   V.lastFrameT = performance.now(); if (V.stalled) { slog('captureResumed', { afterMs: Math.round(V.lastFrameT - V.stalled) }); V.stalled = null; V.camEnded = null; }
   V.frames++; if (t - V.fpsT > 1000) { V.fps = V.frames * 1000 / (t - V.fpsT); V.frames = 0; V.fpsT = t; }
 /*@include shared/coin_detect.frag.js*/
-  if (GL_ON) { if (EC_ON) ecFrame(t, present); else glFrame(t, present); return; }     // v302: Glitchless only (charge_live/gl_live.js): none of Any%'s readers; v307: Any% English CC (encc_live.js)
+  if (GL_ON) { if (EC_ON) ecFrame(t, present); else glRouteFrame(t, present); return; }     // v312: glRouteFrame (charge_live/glpb_live.js): the route's fight (the Putrid Piranhas: glFrame)     // v302: Glitchless only (charge_live/gl_live.js): none of Any%'s readers; v307: Any% English CC (encc_live.js)
   coinHealth(t, steady); menuStartTick(t); V.fcm.push(performance.now());
   // v260 (console 12-09 14:45 Ultra Boots T2: a bolt read's long task ran inside this callback, between the picture's time t and the target
   // screen's sample further down; the sample then drew the video as it was ~200 ms later - the Strategies box already dimming - under the old

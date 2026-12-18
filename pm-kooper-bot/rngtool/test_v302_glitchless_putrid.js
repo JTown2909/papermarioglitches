@@ -91,7 +91,9 @@ for (const name of FIX) {
     ok(r.st0.st === 'planned' && r.st0.plan && /^Consistent( \d+%)?: A at \+[\d.]+ s: 3 plants ~\d+%, all 4 ~\d+%/.test(r.st0.planText), '2b. page: planned before the menu coin: ' + r.st0.planText + ' (badge ' + r.st0.badge + ')');
     // v309: Consistent 80% by default and the mash a 50 % floor; a B-held laugh (the coin not pinned) gives ~70 % here (v306's q prior: 80+)
     ok(r.truthIn && r.plan && r.plan.p3 >= 0.6 && r.plan.beeped && r.beeps === 1, '2c. page: after 4 s of the menu coin: ' + r.n + ' states, the true one kept, top trajectory ' + (r.plan ? Math.round(100 * r.plan.top) : '-') + '%; ' + r.planText + '; beeped ' + (r.plan && r.plan.beeped) + ' (badge ' + r.badge.text + ' · ' + r.badge.why + ')');
-    ok(r.st0.rows.length === 4 && /Putrid Piranha laugh \(jan_15\)/.test(r.st0.rows[0]) && /Gyahohohoho!/.test(r.st0.rows[0]) && /read ✓/.test(r.st0.rows[1]) && /T1 Z → Bow, Spook/.test(r.st0.rows[2]), '2d. the route column: ' + r.st0.rows.join(' | '));
+    // v312: the route in story order holds the Power Bounce fights around the Putrid Piranhas' 4 rows (Big Lantern Ghost and General Guy before)
+    const pi = r.st0.rows.findIndex(x => /Putrid Piranha laugh \(jan_15\)/.test(x)), pr = r.st0.rows.slice(pi, pi + 4);
+    ok(pi > 0 && /Gyahohohoho!/.test(pr[0]) && /read ✓/.test(pr[1]) && /T1 Z → Bow, Spook/.test(pr[2]) && /General Guy/.test(r.st0.rows.slice(0, pi).join('|')) && /Lava Piranha/.test(r.st0.rows.slice(pi + 4).join('|')), '2d. the route column (the Putrid Piranhas\' rows ' + pi + '-' + (pi + 3) + ' of ' + r.st0.rows.length + '): ' + pr.join(' | '));
     ok(r.cats.length === 1 && r.cats[0] === 'glitchless' && ['glSeen', 'glFrames', 'glSearch', 'glEntry', 'glCands', 'glTable', 'glPlan', 'glBeep', 'glCoin'].every(k => r.evs.includes(k)), '2e. the log: every gl event carries category glitchless (' + [...new Set(r.evs)].join(' ') + ')');
     const h1 = await pg.evaluate(() => document.getElementById('gl-panel').offsetHeight);
     ok(h0 === h1 && h0 > 0, '2f. the Glitchless panel keeps its height (' + h0 + ' -> ' + h1 + ' px): nothing moves the page');

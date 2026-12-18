@@ -269,8 +269,8 @@ function glRowHtml(i) { const r = i === 1 ? GL.row1 : GL.row2, cur = (GL.step ||
 function glShow(light) {
   if (typeof document === 'undefined') return; const el = document.getElementById('gl-route'); if (!el) return;
   if (!light || !GL._shown) {
-    const head = (i, h, en) => '<li class="glhead' + ((GL.step || 0) === i ? ' on' : '') + '" data-gl="' + (i + 1) + '" role="button" tabindex="0"><b>' + h + '</b>' + (en ? ' <i class="note">' + en + '</i>' : '') + '</li>';
-    el.innerHTML = head(0, 'Putrid Piranha laugh (jan_15)', '"Gyahohohoho!"') + glRowHtml(1) + head(1, 'Putrid Piranhas: T1 Z → Bow, Spook', '') + glRowHtml(2); GL._shown = true; }
+    const head = (i, h, en) => '<li class="glhead' + ((GL.step || 0) === i && (typeof GBR === 'undefined' || GBR.cur === 'put') ? ' on' : '') + '" data-gl="' + (i + 1) + '" role="button" tabindex="0"><b>' + h + '</b>' + (en ? ' <i class="note">' + en + '</i>' : '') + '</li>';
+    el.innerHTML = (typeof gbRouteHtml === 'function' ? gbRouteHtml('pre') : '') + head(0, 'Putrid Piranha laugh (jan_15)', '"Gyahohohoho!"') + glRowHtml(1) + head(1, 'Putrid Piranhas: T1 Z → Bow, Spook', '') + glRowHtml(2) + (typeof gbRouteHtml === 'function' ? gbRouteHtml('post') : ''); GL._shown = true; }     // v312: the route in story order (glpb_live.js: Big Lantern Ghost, General Guy before; Lava Piranha, Crystal King after)
   const B = glBadge(), bb = document.getElementById('gl-badge'); if (bb) { bb.className = 'lockb ' + B.state; bb.dataset.state = B.state; const a = bb.querySelector('b'), s = bb.querySelector('small'); if (a.textContent !== B.text) a.textContent = B.text; if (s.textContent !== B.why) s.textContent = B.why; }
   const st = document.getElementById('gl-status'); if (st) { const txt = 'Laugh: ' + GL.row1.text + '\nFight: ' + GL.row2.text + (GL.msg ? '\n' + GL.msg : ''); if (st.textContent !== txt) st.textContent = txt; }
   const pl = document.getElementById('gl-plan'); if (pl) { const P = GL.plan; let txt = P ? glPlanText(P) : glWaitText() || '–';
@@ -279,7 +279,7 @@ function glShow(light) {
   const rb = document.getElementById('gl-result'); if (rb) rb.hidden = !(GL.plan && ['pressed', 'planned'].includes(GL.st));
 }
 function glClick(i) {
-  i = +i; GL.step = i - 1; glLog('glRoute', { row: i });
+  i = +i; GL.step = i - 1; glLog('glRoute', { row: i }); if (typeof GBR !== 'undefined') { GBR.cur = 'put'; if (typeof gbShow === 'function') setTimeout(gbShow, 0); }     // v312: a Putrid row puts the route there
   if (i === 1) { glReset('clicked'); GL.step = 0; }
   glShow();
 }

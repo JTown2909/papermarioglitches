@@ -1,0 +1,170 @@
+//@ ChargeTime v312 (Glitchless): the Power Bounce fights - Big Lantern Ghost (omo_12), General Guy (omo_15), Lava Piranha (kzn_19), Crystal
+//@ King (pra_32). The model, the coin relock and the planner. Pure: node (module.exports) and the page (window.GLB). README "v312".
+/* Frame 0 = the frame whose start seed is o.s; o.nc = frames to the next coin draw (0: on frame 0); o.lantern / o.bits: the boss's own draws.
+ * Per frame, in this order (emulator, charge_live/tools/glpb: every draw of 120+ chains matched, gbm.py the twin):
+ *   [the Power Bounce roll k: rand_int(100) on A + H0 + P(k+1) - 1] [hit k's sparks: rand_int(359) x 6 / 8 / 10 / 11 for damage
+ *   < 3 / 3-4 / 5-8 / 9+, on A + H0 + Pk] [the boss's extra draws (X)] [the status-bar coin: rand_int(100) on its tick, the next one 24
+ *   frames on, 48 after a value >= 70] [the step: rand_int(1)].
+ * The chain: hit 0 always lands; before hit k (k >= 1) the roll k-1 is drawn; a roll > c_(k-1) (c_0 = 2v, c_k = floor(c_(k-1) v / 100),
+ *   power_bounce.c GetHitChance) still lets hit k land and ends the chain after it; the kill (the damage reaching hp) ends it too.
+ *   Damage: hit k = max(1, B - k), B = the first hit's damage after defense (boots + Mega Rush 4 + P-Up D-Down 1 + Turbo Charge 1 +
+ *   the jump charge, minus the defense; dmg_player.c). The A presses (the action command) are the runner's: a missed press ends the
+ *   chain too (not modelled). */
+(function (G) {
+  'use strict';
+  const MUL = 0x5D588B65, MSK = 0xFFFFFFFF;
+  const adv = s => (Math.imul(s, MUL) + 1) >>> 0;
+  function rint(s, mx) {
+    if (!mx) return [s, 0];
+    const m = mx === 1 ? 1000 : mx === 100 ? 1009 : mx, d = Math.floor(MSK / (m + 1)) || 1; let v;
+    do { s = adv(s); v = Math.floor(s / d); } while (v > m);
+    return [s, mx === 1 ? (v >= 501 ? 1 : 0) : mx === 100 ? Math.floor(v / 10) : v];
+  }
+  const step = s => rint(s, 1)[0];
+  /* the boss's own draws, after the bounce's and before the coin (emulator: the menu, the target screen and the bounce alike):
+   *   o.lantern: Big Lantern Ghost's lantern flicker, rand_int(16384) every frame (0x802182EC);
+   *   o.bits [p...]: Crystal King's Crystal Bits, each its sparkle rand_int(24) x 2 + rand_int(10) x 2 (0xE00E4478..4584) on the frames
+   *   f = p (mod 6); 3 bits after a summon, none once they have attacked (the summons' phases differ: the 12-17 emulator runs saw all
+   *   three on one frame and on three frames in a row) */
+  const mod6 = v => ((v % 6) + 6) % 6;
+  function extra(s, o, f) {
+    if (o.lantern) s = rint(s, 16384)[0];
+    if (o.bits) for (let i = 0; i < o.bits.length; i++) if (mod6(f - o.bits[i]) === 0) { s = rint(s, 24)[0]; s = rint(s, 24)[0]; s = rint(s, 10)[0]; s = rint(s, 10)[0]; }
+    return s;
+  }
+  const shift = (o, t, s, nc) => ({ s, nc, lantern: o.lantern, bits: o.bits ? o.bits.map(p => mod6(p - t)) : undefined });
+  // every Crystal Bit set the relock tries: none, or 3 bits (phases as a multiset: the draws do not tell the bits apart)
+  const BITSETS = (() => { const o = [null]; for (let a = 0; a < 6; a++) for (let b = a; b < 6; b++) for (let c = b; c < 6; c++) o.push([a, b, c]); return o; })();
+  const nsparks = d => d >= 9 ? 11 : d >= 5 ? 10 : d >= 3 ? 8 : 6;
+  const TH = {}; function thresholds(v) { if (TH[v]) return TH[v]; const o = []; let c = 200; for (let i = 0; i < 64; i++) { c = Math.floor(c * v / 100); o.push(c); } return (TH[v] = o); }
+  const dmgOf = (n, B) => { let t = 0; for (let k = 0; k < n; k++) t += Math.max(1, B - k); return t; };
+  /* the hits with the target A on frame A (from frame 0 of o); c: { v, H0, P, B, hp (null: no kill), x (X key) } */
+  function bounces(o, A, c) {
+    const th = thresholds(c.v), H0 = c.H0, P = c.P, B = c.B, hp = c.hp == null ? Infinity : c.hp;
+    let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0;
+    const end = A + H0 + P * 64;
+    for (let f = 0; f < end; f++) {
+      if (n >= 1 && !last && f === A + H0 + P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
+      if (f === A + H0 + P * n) {
+        const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0];
+        dealt += d; n++; if (last || dealt >= hp) return n;
+      }
+      s = extra(s, o, f);
+      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
+      s = step(s);
+    }
+    return n;
+  }
+  /* idle (a menu, the target screen): t frames of [extra] [coin] [step] -> the state t frames on */
+  function idle(o, t) {
+    let s = o.s >>> 0, nc = o.nc;
+    for (let f = 0; f < t; f++) { s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+    return shift(o, t, s, nc - t);
+  }
+  // the coin draws a state makes over the next n frames (frame offsets)
+  function coinDraws(o, n) {
+    const out = []; let s = o.s >>> 0, nc = o.nc;
+    for (let f = 0; f < n; f++) { s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; out.push(f); nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+    return out;
+  }
+  /* the coin's spin starts against a state's draws (as gl_putrid.js coinFactor, v309 timing weight): log weight */
+  function coinLog(D, E, tol, sd) {
+    if (!E.length) return 0; let w = 0; const lo = E[0].f, hi = E[E.length - 1].f;
+    for (const e of E) { let dn = 1e9; for (const f of D) { const a = Math.abs(f - e.f); if (a < dn) dn = a; }
+      const near = dn <= tol;
+      if ((e.d === true && !near) || (e.d === false && near)) w += Math.log(Math.max(0.1, 1 - e.c));
+      else if (sd && e.d === true) w += Math.log(Math.max(0.1, Math.exp(-dn * dn / (2 * sd * sd)))); }
+    for (const f of D) if (f >= lo - 1 && f <= hi + 1 && !E.some(e => Math.abs(f - e.f) <= tol)) w += Math.log(Math.max(0.1, 1 - (E[0].c || 0.5)));
+    return w;
+  }
+  /* the relock: the stream from an anchor seed, n in [lo, hi] draws on, is the state at the start of page frame g0 (2 frames before the
+   * first coin start read: E's first drawing start); its coin tick nc within +-1.5 of that start; kind: 'lantern' (Big Lantern Ghost),
+   * 'bits' (Crystal King: no bits or 3 at any phases), null. Every candidate is weighed by the coin starts E [{ f (page frames), d (drew),
+   * c }] (coinLog, sd the v309 timing weight). Two passes: the first 3 starts on every candidate, then all of them on those within 4 nats
+   * of the best. opt: { prior(n) (log weight), keep (400), drop (9) } -> { states [{ s, nc, lantern, bits, n, lw, w }], g0, n, top } */
+  function relock(anchor, lo, hi, E, kind, opt) {
+    opt = opt || {}; const sd = opt.sd != null ? opt.sd : 0.5, drop = opt.drop || 9;
+    const Ed = E.filter(e => e.d != null); if (!Ed.length) return null;
+    const first = Ed.find(e => e.d === true) || Ed[0], g0 = Math.floor(first.f) - 2;
+    const ncs = []; for (let k = Math.max(0, Math.floor(first.f - 1.5 - g0)); k <= Math.ceil(first.f + 1.5 - g0); k++) ncs.push(k);
+    const E0 = Ed.map(e => ({ f: e.f - g0, d: e.d, c: e.c })), E3 = E0.slice(0, 3);
+    const span = Math.ceil(E0[E0.length - 1].f) + 4, span3 = Math.ceil(E3[E3.length - 1].f) + 4;
+    const kinds = kind === 'lantern' ? [{ lantern: true }] : kind === 'bits' ? BITSETS.map(b => (b ? { bits: b } : {})) : [{}];
+    let s = anchor >>> 0; for (let i = 0; i < lo; i++) s = adv(s);
+    const pass1 = []; let best1 = -Infinity, n = 0;
+    for (let k = lo; k <= hi; k++, s = adv(s)) {
+      const pr = opt.prior ? opt.prior(k) : 0; if (pr === -Infinity) continue;
+      for (const nc of ncs) for (const kd of kinds) {
+        n++; const o = Object.assign({ s, nc, n: k, pr }, kd), lw = pr + coinLog(coinDraws(o, span3), E3, 1.5, sd);
+        if (lw < best1 - 4) continue; if (lw > best1) best1 = lw; o.lw = lw; pass1.push(o);
+      }
+    }
+    const pool = pass1.filter(o => o.lw >= best1 - 4);
+    return Object.assign(rescore({ pool, g0, n }, E, opt), { n });
+  }
+  /* the survivors of the first 3 starts (R.pool) weighed again on every start read so far (E on the same clock; g0 kept) */
+  function rescore(R, E, opt) {
+    opt = opt || {}; const sd = opt.sd != null ? opt.sd : 0.5, drop = opt.drop || 9, g0 = R.g0;
+    const E0 = E.filter(e => e.d != null).map(e => ({ f: e.f - g0, d: e.d, c: e.c })), span = Math.ceil(E0[E0.length - 1].f) + 4;
+    let best = -Infinity; const out = [];
+    for (const o of R.pool) { const lw = o.pr + coinLog(coinDraws(o, span), E0, 1.5, sd); if (lw > best) best = lw; out.push(Object.assign({}, o, { lw })); }
+    const keep = out.filter(c => c.lw >= best - drop).sort((a, b) => b.lw - a.lw).slice(0, opt.keep || 400);
+    let z = 0; keep.forEach(c => { c.w = Math.exp(c.lw - best); z += c.w; }); keep.forEach(c => { c.w /= z; });
+    return { states: keep, g0, n: R.n, best, top: keep[0] ? keep[0].w : 0, pool: R.pool, nE: E0.length };
+  }
+  // the same game state reached by two candidates: merged by the state 8 frames on
+  function merge(S) {
+    const by = new Map(); for (const c of S) { const q = idle(c, 8), key = q.s + ':' + q.nc + ':' + (q.bits || []).join('') + (q.lantern ? 'L' : ''); const o = by.get(key); if (o) o.w += c.w; else by.set(key, Object.assign({}, c)); }
+    return [...by.values()].sort((a, b) => b.w - a.w);
+  }
+  /* the hits table: per state (at page frame g0), the hits for the target A on each page frame from - 1 .. from + N (row[i]: frame
+   * from - 1 + i); c the turn: { v, H0, P, B, hp } (an H0 list: every H0 weighed alike, the row its mean is not taken: the lowest) */
+  function table(S, g0, from, N, c) {
+    return S.map(o => { let q = idle(o, Math.max(0, from - 1 - g0)); const row = new Uint8Array(N + 2);
+      for (let i = 0; i < N + 2; i++) { row[i] = bounces(q, 0, c); q = idle(q, 1); }
+      return row; });
+  }
+  /* P(hits >= need) for the A on each frame, with the press spread PD [[e, q]] (e in -1..+1 read off the row's neighbours) */
+  function chances(S, T, need, PD) {
+    const N = T[0] ? T[0].length - 2 : 0, p = new Float64Array(N), pp = new Float64Array(N); let W = 0; S.forEach(o => { W += o.w; });
+    S.forEach((o, j) => { const r = T[j], w = o.w / W; for (let i = 0; i < N; i++) { if (r[i + 1] >= need) pp[i] += w;
+      for (const [e, q] of PD) { const k = Math.max(0, Math.min(N + 1, i + 1 + e)); if (r[k] >= need) p[i] += w * q; } } });
+    return { p, pp };
+  }
+  /* the plan: the earliest frame from `earliest` whose chance reaches aim; none: the best one (honestly not aimed). -> { A, p, pp, aimed, wait } */
+  function plan(C, from, earliest, aim, last) {
+    const N = C.p.length, i0 = Math.max(0, earliest - from), lim = last != null ? Math.min(N - 1, last - from) : N - 1; if (i0 > lim) return null;
+    for (let i = i0; i <= lim; i++) if (C.p[i] >= aim) return { A: from + i, p: C.p[i], pp: C.pp[i], aimed: true, wait: i - i0 };
+    let b = i0; for (let i = i0; i <= lim; i++) if (C.p[i] > C.p[b] + 1e-9) b = i;
+    return { A: from + b, p: C.p[b], pp: C.pp[b], aimed: false, wait: b - i0 };
+  }
+  /* Crystal King: the bounces a turn needs so that the HP left can still go with `later` turns of `m` bounces each at the later B */
+  function ckNeed(hpLeft, B, later, Blater, m) {
+    const rest = later * dmgOf(m, Blater);
+    for (let n = 1; n <= 40; n++) if (dmgOf(n, B) + rest >= hpLeft) return n;
+    return 40;
+  }
+  /* the 'fewest bounces' plans for the turns left: every split (n per turn, B per turn) reaching hpLeft with the fewest total bounces,
+   * then the most even (the likeliest) first -> [[n1, n2, ...], total damage] */
+  function ckSplits(hpLeft, Bs, maxN) {
+    maxN = maxN || 10; const out = []; const rec = (i, acc, dmg) => { if (i === Bs.length) { if (dmg >= hpLeft) out.push([acc.slice(), dmg]); return; }
+      for (let n = 1; n <= maxN; n++) { acc.push(n); rec(i + 1, acc, dmg + dmgOf(n, Bs[i])); acc.pop(); } };
+    rec(0, [], 0);
+    const tot = a => a.reduce((x, y) => x + y, 0), spread = a => Math.max(...a) - Math.min(...a);
+    out.sort((a, b) => tot(a[0]) - tot(b[0]) || spread(a[0]) - spread(b[0]) || b[1] - a[1]);
+    const t0 = out.length ? tot(out[0][0]) : 0; return out.filter(r => tot(r[0]) <= t0 + 1);
+  }
+  /* the line read's anchor for a short line (General Guy: 7 glyphs, 14 bits a frame): two frames in a row, the second's bits 2n + 1 draws
+   * after the first's block start (its n glyphs' pairs, then the step); a coin between them breaks the pair (the next pair is tried).
+   * S: shake_core (SHK.AC); C: SHK.plan's chain (full glyph lists) -> [cons] (24+ bits each, at most 4) */
+  function linePairs(S, C) {
+    const out = [];
+    for (let j = 0; j + 1 < C.length && out.length < 4; j += 2) { const a = C[j], b = C[j + 1]; if (b.f !== a.f + 1) continue; const abs = [], nA = 2 * a.list.length;
+      a.list.forEach((k, i) => { for (let x = 0; x < 2; x++) if (a.abs[k][x] != null) { const [p, q] = S.AC(2 * i + x + 1); abs.push({ a: p, c: q, b: a.abs[k][x] }); } });
+      b.list.forEach((k, i) => { for (let x = 0; x < 2; x++) if (b.abs[k][x] != null) { const [p, q] = S.AC(nA + 1 + 2 * i + x + 1); abs.push({ a: p, c: q, b: b.abs[k][x] }); } });
+      if (abs.length >= 24) out.push({ A: j, abs, pairs: [], nAbs: abs.length }); }
+    return out;
+  }
+  const API = { linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLB = API;
+})(typeof window !== 'undefined' ? window : globalThis);
