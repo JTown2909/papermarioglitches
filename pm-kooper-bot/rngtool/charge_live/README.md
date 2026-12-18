@@ -9424,3 +9424,133 @@ Tools: `charge_live/tools/gl_clip_feed.js` (a clip's pictures through the built 
 fixture). Tests: `test_v305_glitchless_console.js` (fixture `fixtures/gl_console_1217_2249.json.gz`: the page's own samples of the laugh
 and the entry, the coin box, the watch; 1a-1h pure, 2a-2b the page); `test_v302_glitchless_putrid.js` 2a-2i now feed the battle's pictures
 LOAD - FADE frames later, as on console.
+
+## v307: Any% (English, Crooked Cartridge) - the US version's two kzn_03 Spike Top fights: the First Strike banner read, the carry to the Fright Jar, the beep for "all flee"
+
+A new Category option, **Any% (English, Crooked Cartridge)** (`s-cat any-en-cc`), for the **US** version. It runs on the Glitchless capture path
+(v302) and touches nothing of Any% (No ACE) or Glitchless (see "Isolation").
+
+**The route column** (`#ec-side`, `charge_live/encc_live.js`), each step with a one-line status row (the v283 rows' look):
+1. **Kolorado: Yeowch (kzn_02)** - the optional pre-lock. Not read on US (below); the row says so. Nothing depends on it.
+2. **Fight 1: top-left Spike Top: jump First Strike → T1 Fright Jar** (NPC_SpikeTop_02, BTL_KZN_FORMATION_09: Spike Top + Lava Bubble).
+3. **Fight 2: top-right Spike Top: hammer First Strike → T1 Fright Jar** (NPC_SpikeTop_01, FORMATION_08: 2 Spike Tops).
+
+The panel (`#ec-panel`): its own lock badge (orange READING LINE, amber NARROWING: coin phases left, green LOCKED: one state 90%+), the plan line
+**"A at +X s after the banner: all flee ~p% (n-frame window)"**, the status, the Aim select (all flee 99 / **95** / 90 %+, `tot-ec-aim`) and the result
+buttons (All fled / Not all fled: logged `ecResult`; fight 1's result moves the route to fight 2, so does a banner after fight 1's press).
+Clicking a fight watches for its banner again. Fixed heights: nothing moves the page (v294 / v297).
+
+### US differences (the US ROM, sha1 3837f44c, the decomp's ver/us; `charge_live/tools/encc_us/msg_us.py` decodes the English markup with
+pm_msg.py's CHARSET_STANDARD from the US message archive at ROM 0x1B83000)
+
+| | JP (the earlier research) | US |
+|---|---|---|
+| Kolorado's line in kzn_02 | MSG_CH5_00EF "Yeowch" | 0x1000EF page 1 `[Style right][Size 48,48][Shake][PrintRising]Yaaaah!!!`: 9 shaking glyphs, 18 draws a frame |
+| the Player First Strike banner | 14 shaking glyphs; 14, 22, then 28 draws | MSG_Menus_PlayerFirstStrike 0x1D00AC `[Color 0x0][Shake][DropShadow]You made the First Strike!!`: **23** shaking glyphs; **26, 34, 42, then 46** draws (13 / 17 / 21 glyphs while it slides in: msg_draw's clip, charPosX + width > 0) |
+| banner frames | 40 (hammer hit+5..+44, jump hit+6..+45) | 40: frames 0-2 slide in, frame 3 has all 23 drawn 40 game px left, frames 4-39 at rest (36). Emulator: jump hit+9..+48, hammer hit+4..+43 |
+| the battle (emulator) | menu 74-75 (hammer) / 101-102 (jump) after the mode change | the mode change on L + 1; menu + 74 (hammer) / + 102 (jump); the jump's 6 x rand_int(359) hit stars on frame L + 28; the Fright Jar's two rand_int(99) on **A + 122**, target order (Spike Top, then Lava Bubble), before that tick's coin and step |
+| addresses | gRandSeed 0x800743F0 | gRandSeed 0x80074410, rand_int 0x800299FC, the step's return step_game_loop+0x298, the coin's hud_element_update+0x5A0, the shake's appendGfx_message+0x30C8 / +0x30E8, gMessagePrinters 0x80154C30 (windowState +0x4F8, 0x558 a printer), gBattleState 0x800DC068, CurGameMode 0x800A08F0 (`encc_us/us.py`) |
+
+With B held the US line prints on one frame (9 blips + its first shake) and shakes on 4 more (console 22:55: advances 28, 19, 19, 19, 19), but
+PrintRising raises it into a box that clips it: 2-4 glyphs are whole on any picture (clip 22:55 v1502-1513). Too few for a read (its x bits
+only, ~16 over the line); the row is the pre-lock the task allows, unread.
+
+### Console (the runner's US clips 12-17 22:55 = fight 1, 22:57 = fight 2, Goombario; the fp seed watch 0x80074410 read with `tools/seed_ocr.py --box 922,690,210,30`)
+- The banner is 40 frames on both. On console other world draws come and go during it (+1 now and then: 22:57 seven over its 40 frames with the
+  coin, 22:55 three); after it, none. The last frame can be drawn under the load's black (22:57: frame 39's shake drawn, the picture black).
+- From the banner's last frame L on, one tick a frame (no double ticks on console: the emulator runs two in the load), the coin on its
+  24 / 48 **tick** schedule, the jump's stars on tick **28** (the emulator's frame L + 28 is its tick 30). Tick T shows on picture
+  L + T + **D**: D = 2 after the jump (22:55), 3 after the hammer (22:57), steady to the rolls (+-0.5).
+- The rolls are the first draws of their tick (scripts, then the HUD coin, then the step): 22:55 the runner's A on tick 137 -> 80 (Spike Top
+  stays), 40 (Lava Bubble flees): the clip ends with the Spike Top alone; 22:57 tick 108 -> 89, 4: one Spike Top stays, as on the clip.
+  (A scare shows "NICE": dmg_item.c's BS_FLAGS1_NICE_HIT.)
+- The watch's bits fit the glyph shifts on every banner picture at rest (0-2 of 46 off on the 4-bit-free frames, `encc_us/ban_lay.py`).
+
+### The read (`charge_live/encc_model.js` ECM, `encc_data.js` ECD)
+- The line: the banner's 23 glyph boxes and gray template from clip 22:57 v2134, with that picture's own shake bits from the watch (`tb`);
+  region 452, 222, 680 x 52 (1280x720, game picture at x 310, the clips' placement), built by `charge_live/tools/encc_build.py`.
+- Absolute bits off the template (v302's rule) with a confidence; the anchor is the frame with the most **sure** bits (within a capture px of
+  its cluster: one misread bit on 22:57's first frame gave no hit), searched over 2^32 on the workers.
+- Frames are **counted, not timed**: the console's frames are uneven (3-VI frames; 22:55's banner spans 83 video frames for 39 frames) and its
+  capture blends two frames now and then. Pictures equal to the last one are one frame; pictures whose bits agree (85 %+) with the one before
+  are one frame. verify() runs wide (a frame label off by one) with 2 bad bits a frame, and a gap of a whole frame's draws is a frame never
+  seen (`fixFrames`). The first picture at rest is frame 4 (frame 3, 40 game px left, does not match the template).
+- The carry from the last frame read F: its frames up to 39 (pre: [world draws 0 / 1 / 2, weights 1 / 0.3 / 0.1] [coin] [step] [46]), then
+  ticks. The coin's next tick: each gap of 2+ may be the coin (its roll gives the next one, weight 1) or a world draw; every other tick the
+  gaps do not rule out keeps 0.15. The battle coin's spin starts (v284 CPH, the picture = tick + D + 5.2) weigh the phases (v302's rule).
+
+| clip | pictures at rest | frames | anchor | seed (first frame) | last frame | the watch | coin phases |
+|---|---|---|---|---|---|---|---|
+| 22:55 fight 1 | 37 | 36 (4-39) | 46 sure bits | 4e00c92e | 39 | seed after L eee51a68 = the read's | the true one a "coin gap" (weight 1) |
+| 22:57 fight 2 | 36 | 34 + 1 never seen (4-38) | 46 | ef73707e | 38 (+1 under the black) | after frame 38 f6067e07 = the read's (the page's read too) | the true one (and a world draw in frame 39) among 126 |
+| 17:21 full run, fight 1 (30 fps, no watch) | 38 | 34 (4-38) | 46 | 2ceb0d1d, one hit, gaps 1-2 a frame | 38 | - | |
+| 17:21 full run, fight 2 (a save box still up) | 39 | 36 (4-39) | 46 | 075906ec, one hit | 39 | - | |
+
+The 17:21 run fought both Spike Tops with attacks (Thunder Rage, hammer; no Fright Jar), so its rolls say nothing; both banners read to one
+seed each with every frame's bits on the chain, on a 30 fps capture.
+
+### The plan (ECM.table / chances / plan)
+For each state and each final-A tick a from the fight's menu + 30 ticks (the runner's own clips: A on menu + 31 / 32) for 60 s: both rolls on
+a + 122 under the thresholds (fight 1: Spike Top < 60 and Lava Bubble < 50; fight 2: both < 60). The chance is the states' weighted share,
+spread by the runner's press spread (`psPD()`) and +-1 frame of doubt on D (0.15 each side). The beep: the earliest tick reaching the Aim
+(0.95: with the spread that is a 5+ tick window; 0.99 a 7+ one), then up to 3 s on one 0.05 better (ties to the wider window); none in 60 s: the best, said so. Beeped with `playBeeps` on
+`pressTime(t0, rate, a + D)`, t0 = L's picture time - the video lag - 1 frame (the Glitchless convention). Every new coin start replans until
+1.5 s before the press; a series under way is kept. Logs (category `any-en-cc` on every event and the log's top-level `category`): `ecOn`,
+`ecSeen`, `ecFrames`, `ecSearch`, `ecCands`, `ecTable`, `ecPlan` (A, p, raw, window, wait, states, top, coin starts, the top state's rolls),
+`ecBeep`, `ecCoin`, `ecPressed`, `ecResult`, `ecRoute`, `ecAim`, `ecFallback`.
+
+**Pinning the state.** The Fright Jar has no mash: with the state exact the only risk left is the press. What the carry does not know:
+(1) the coin's tick - the banner's gaps fix it when the coin fell in a gap with no world draw beside it (22:55: the true one is the only
+"coin gap"), else the battle coin's spin starts (v284) pin it within a few starts (1h: 22:55 the true phase at 100 % of the weight); (2) on
+console, world draws in banner frames not read (0-2, only when the last frame is under the black: 22:57); (3) D, the tick -> picture
+offset (+-1 in the spread; one clip per fight). Nothing else: the console's load adds no tick after L (unlike Glitchless' battle load the
+tick count after L is the picture count - D, measured on both clips), and the script slot is fixed (the rolls are their tick's first draws:
+both clips' outcomes and the emulator's 16 runs).
+
+On the clips' true states (pinned) the plan at Aim 0.95 is A tick 790 on 22:55 (fight 1: 21.8 s after the runner's press; at Aim 0.9 tick
+156, 0.6 s after, window 155-158, p 0.91: the Lava Bubble's < 50 makes wide windows rare on this seed) and 172 on 22:57 (fight 2: 2.1 s after
+the runner's, window 170-174, p 0.98).
+
+The US emulator's 16 seeds (from the target screen's first possible A; median / max wait, the plan's p, the true state's own p with the
+press spread, the raw window):
+
+| fight | states | Aim | wait median (max) | plan p | true state's p median (min) | window median |
+|---|---|---|---|---|---|---|
+| 1 (jump) | every coin phase | 0.95 | 2.7 s (15.2) | 0.963 | 0.991 (0.920) | 8 |
+| 1 | pinned | 0.95 | 1.5 s (7.5) | 0.990 | 0.990 (0.980) | 6 |
+| 1 | pinned | 0.99 | 3.0 s (15.2) | 0.990 | 0.990 (0.990) | 7 |
+| 2 (hammer) | every coin phase | 0.95 | 2.2 s (3.3) | 0.970 | 0.990 (0.921) | 9 |
+| 2 | pinned | 0.95 | 1.9 s (2.7) | 0.990 | 0.990 (0.990) | 7 |
+| 2 | pinned | 0.99 | 2.2 s (3.5) | 0.990 | 0.990 (0.990) | 8 |
+
+(0.99 is the ceiling with +-1 tick of doubt on D in the spread.) The full run 17:21 has no seed watch, so its odds are not known; its two
+banners read to one seed each (above).
+
+### The US emulator end to end (`charge_live/tools/encc_us/`: us.py, mk_us.py, fj_run_us.py, encc_e2e.py; ../encc_plan_cli.js)
+The US states are made from a boot (`mk_us.py`: a new file, and on the game's entry to the world the JP research state's save data, PlayerData
+and location written in: DIAGNOSTIC setup writes; Kooper as partner - with Goombario the US state's first battle prints his tutorial). Per seed:
+run 1 to the target screen logs the banner off the debug core, the model plans (env `emu`: stars on tick 30, D -2), run 2 presses the final A on
+L + A - 2. **16 / 16 every enemy fled** (8 seeds a fight; plans 0.7-15 s after the target screen, p 0.92-0.997), the rolls on A + 122 every
+time and among the model's states every time (`fixtures/encc_e2e.json`).
+
+### Isolation
+`EC_ON` (set with the category; never on High Caps) and `GL_ON` (now on for it too): onFrame0 hands the picture to `ecFrame` instead of
+`glFrame`; `addShine`, `coinBack`, `hudWatch` return as for Glitchless. In Any% and Glitchless the only new work a picture is the `EC_ON` test
+inside the existing `GL_ON` branch (Glitchless only). Body class `cat-ec` shows `#ec-panel`, `#ec-side`, the camera panel and Settings.
+
+### Not checked on console yet
+1. The page live: the beep's time base (D 2 / 3 from one clip each, +-1 in the spread) with the runner's beep offset; the coin read
+   (CPH, LAT 5.2) in this battle; the menu minimum (30 ticks).
+2. The frame count's start: the first picture at rest is taken as frame 4. A missed frame-4 picture moves L by one (the carry is then
+   wrong by a frame's draws); the read logs the frames (`ecFrames`) and the pictures.
+3. The console's world draws in the banner frames not read (0-2 assumed). The Kolorado line is not read.
+4. Templates come from one console clip's capture (22:57); another capture's scaling or levels may move the scores (`ecSeen`, `ecFrames`).
+
+Tests: `test_v307_en_cc.js` (fixtures `fixtures/encc_ban_a.json.gz` / `encc_ban_b.json.gz`: each clip's banner region on every distinct
+picture and the watch's truth; `fixtures/encc_e2e.json`: the emulator runs. 1a-1i pure: the US constants, both reads, the carry to the
+watch's rolls at the runner's A, the runner's presses failing as on the clips, the plans, the coin read, the window rule; 2 the emulator
+16 / 16; 3a-3i the page: the read, the carry, the plan line and beeps, the route column, the log's category, the panel's height, the row
+click, Any% (No ACE) and Glitchless leave it off, the category switch).
+Also run on v307: test_v305_glitchless_console, test_v304_dup_carry, test_v303_entry_roll, test_v302_glitchless_putrid, test_v294_layout,
+test_setup_check, test_high_caps_hc36 / hc35: ok; test_v299_shklib: ok with its own SHK_LIB=0 build of this tree (NOLIB_OUT) and RUNS=6 (with
+4 runs its 10 s task-time check failed once here, 1115 / 910 ms, the one build's own samples spreading 900-1240 ms).
