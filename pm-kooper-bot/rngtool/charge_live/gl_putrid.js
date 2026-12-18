@@ -90,11 +90,17 @@
   /* spookPlan: the frame to beep. aim3 (0.9): the earliest frame (from `earliest` on) whose 3-plants chance with the spread reaches aim3;
    * then (keyLater, as Any%'s key levers) up to keyF frames on, a frame whose all-4 chance is gain (0.1) better (the likeliest such, earliest
    * of ties within 0.01) while it keeps aim3. No frame reaches aim3: the best 3-plants frame (then all 4) in the whole range, honestly
-   * reported (aimed: false). Ties go to the robust one (more states work at q 45). */
+   * reported (aimed: false). Ties go to the robust one (more states work at q 45).
+   * v306 Fast (opt.last): the best frame from `earliest` through opt.last (the 3 plants' chance, then all 4's); null when earliest > last. */
   function spookPlan(T, earliest, PD, opt) {
     opt = opt || {}; const aim3 = opt.aim3 != null ? opt.aim3 : 0.9, gain = opt.gain != null ? opt.gain : 0.1, keyF = opt.keyF != null ? opt.keyF : 90;
     const s3 = spread(T.p3, T.from, PD), s4 = spread(T.p4, T.from, PD), R3 = spread(T.r3, T.from, PD), i0 = Math.max(0, earliest - T.from), N = s3.length;
     const pick = i => ({ A: T.from + i, p3: s3[i], p4: s4[i], p3p: T.p3[i], p4p: T.p4[i], r3: R3[i] });
+    if (opt.last != null) {     // v306 Fast: the best frame in [earliest, opt.last] by the 3 plants' chance, then all 4's; none reachable: null
+      const lim = Math.min(N - 1, opt.last - T.from); if (i0 > lim) return null; let b = i0;
+      for (let i = i0 + 1; i <= lim; i++) if (s3[i] > s3[b] + 1e-9 || (Math.abs(s3[i] - s3[b]) <= 1e-9 && s4[i] > s4[b] + 1e-9)) b = i;
+      return Object.assign(pick(b), { aimed: true, fast: true, wait: b - i0 });
+    }
     let hit = -1; for (let i = i0; i < N; i++) if (s3[i] >= aim3) { hit = i; break; }
     if (hit >= 0) {
       let b = hit; const lim = Math.min(N - 1, hit + keyF);

@@ -425,3 +425,10 @@ Any% (No ACE) is unchanged. Mario's entry read is a shared module (`shared/entry
 for the other fights later. On 15 emulator runs the laugh read, the entry class and the carry were right every time and the planned press gave
 the 3 plants or better 15 / 15 (6 all 4) at a 52-53 % mash. Details, files and what is not checked on console: `charge_live/README.md` v302;
 test `test_v302_glitchless_putrid.js`.
+
+**v306: Consistent / Fast.** The panel's Spook select: **Consistent** (the default, and 80 / 70 % variants) is v302-v305's plan (the earliest frame
+whose 3 plants reach the aim, then up to 3 s on for a likelier all 4); **Fast** is the best frame (the 3 plants' chance, then all 4's) from
+39 frames after the menu (the runner's own pace on the 12-17 22:49 clip) through 3 s on. The plan line names the mode and odds
+("Fast: A at +1.9 s: 3 plants ~47%, all 4 ~17%" on that clip, "Consistent: A at +17.7 s: 3 plants ~87%, all 4 ~28%"); before a Fast plan
+exists it says what it waits on, and a plan too late for the window does not beep. The choice is kept (`tot-gl-aim`) and logged in `glPlan`
+(`mode`). `charge_live/README.md` v306; test `test_v305_glitchless_console.js` 1h-1i, 2b-2e.

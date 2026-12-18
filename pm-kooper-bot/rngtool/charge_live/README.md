@@ -9424,3 +9424,21 @@ Tools: `charge_live/tools/gl_clip_feed.js` (a clip's pictures through the built 
 fixture). Tests: `test_v305_glitchless_console.js` (fixture `fixtures/gl_console_1217_2249.json.gz`: the page's own samples of the laugh
 and the entry, the coin box, the watch; 1a-1h pure, 2a-2b the page); `test_v302_glitchless_putrid.js` 2a-2i now feed the battle's pictures
 LOAD - FADE frames later, as on console.
+
+## v306: Glitchless - the Spook's Consistent and Fast modes (the runner: "add the fast aim but have a setting for consistent as well")
+
+- The Spook select (`#gl-aim`, still stored as `tot-gl-aim`, so a stored 0.9 / 0.8 / 0.7 keeps working): **Consistent** 90 % (default), 80 %, 70 %
+  is v305's spookPlan unchanged; **Fast** (`fast`) picks the best frame from the menu + `GL_FAST.A0` (39 frames: the runner pressed the Spook's
+  final A 39 frames after the menu on 12-17 22:49) through `GL_FAST.S` (3) seconds on, ranked by the 3 plants' chance, then all 4's, with the
+  q weights and the press spread as before (`spookPlan(..., { last })`; null when the earliest reachable frame is past the window).
+- Fast's outcome table holds only its window (~100 frames: built in a fraction of Consistent's 1800-frame table); switching the mode in the
+  menu rebuilds the table and replans unless a beep series is under way.
+- The plan line (fixed box, one line) names the mode first: "Fast: A at +1.9 s: 3 plants ~47%, all 4 ~17%" (the 22:49 clip before the coin;
+  README v305's table: 47 / 17), "Consistent: A at +17.7 s: 3 plants ~87%, all 4 ~28%" (after the coin's 3 starts). Before a Fast plan:
+  "Fast: no plan yet (searching the seed / waiting for the battle / reading Mario's entry / working out the odds): beeps if ready by +4.3 s";
+  once the window is gone: "Fast: plan too late for the window (A by +4.3 s): no beep, press as usual" (logged `glPlan { mode: 'fast', late }`).
+- Logs: `glPlan` gains `mode`, `aim3`, `last`; `glAim` `{ mode, aim3 }`; `glTable` `fast`.
+- Tests: `test_v305_glitchless_console.js` 1h (Consistent is still +17.7 s, 87 / 28), 1i (Fast in its window, 47 / 17; none past it), 2b-2e
+  (the page: Consistent's line; Fast stored and restored, the waiting line, the plan and beep inside the window, mode fast logged; the line's
+  box never changes); `test_v302_glitchless_putrid.js` 2b's line pattern.
+

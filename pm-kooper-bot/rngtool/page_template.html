@@ -243,7 +243,7 @@ details[open] summary { margin-bottom: 10px; }
     <p class="note" id="gl-plan" title="The Spook's beeped frame: press the final A (the target) on the last beep">–</p>
     <p class="note" id="gl-status"></p>
     <div class="row" id="gl-result" hidden><span class="note">Result:</span><button class="b" data-res="all4">All 4 fled</button><button class="b" data-res="plants3">3 plants fled</button><button class="b" data-res="fail">Failed</button></div>
-    <label class="f" style="margin:6px 0 0; max-width:420px">Aim<select id="gl-aim"><option value="0.9" selected>3 plants 90%+ (then all 4 likelier)</option><option value="0.8">3 plants 80%+ (sooner)</option><option value="0.7">3 plants 70%+ (sooner still)</option></select><small>The earliest frame whose chance (your press spread, a 50-60% mash) reaches this; none in 60 s: the best one.</small></label>
+    <label class="f" style="margin:6px 0 0; max-width:420px">Spook<select id="gl-aim"><option value="0.9" selected>Consistent: 3 plants 90%+ (then all 4 likelier)</option><option value="0.8">Consistent 80%: 3 plants 80%+ (sooner)</option><option value="0.7">Consistent 70%: 3 plants 70%+ (sooner still)</option><option value="fast">Fast: the best frame in 3 s from the earliest A</option></select><small>Consistent: the earliest frame whose chance (your press spread, a 50-60% mash) reaches this; none in 60 s: the best one. Fast: the likeliest 3 plants from 1.3 s after the menu to 3 s later (no beep if the plan comes too late).</small></label>
     <p class="note" style="margin:6px 0 0">Hold B from before the laugh's box. In the battle: Z to Bow, Spook, all targets; mash, and press the final A on the last beep. The odds assume a final mash meter of 50-60% (40-78% possible). JP version only.</p>
   </section>
 
@@ -2290,7 +2290,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v305';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v306';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
