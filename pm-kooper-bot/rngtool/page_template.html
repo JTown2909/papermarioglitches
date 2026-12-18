@@ -269,7 +269,8 @@ details[open] summary { margin-bottom: 10px; }
       <label class="note" title="v312: Lava Piranha with Watt (Mega Shock, Turbo Charge) or Bow (Outta Sight: no Watt upgrade)">Lava Piranha partner <select id="gb-lp"><option value="watt" selected>Watt</option><option value="bow">Bow</option></select></label>
       <label class="note" title="v312: Lava Piranha's phase 2 is on fire: jumping on it needs Ice Power (+1 damage on it) or Fire Shield">Lava Piranha phase 2 <select id="gb-lp2"><option value="ice" selected>Ice Power</option><option value="fire">Fire Shield</option></select></label>
       <label class="note" title="v312: Crystal King with Damage Dodge (logged; it changes no bounce)"><input type="checkbox" id="gb-dd"> Crystal King: Damage Dodge</label>
-      <label class="note" title="v315: T5 - the beep for the A that closes General Guy's last text box (his roll comes 27 frames later): quick = the best frame within ~1 s of the box's likely end (~65 % bomb), sure = the first frame reaching 85 % (~4 s more holding the box)">General Guy bomb <select id="gb-ggbomb"><option value="off" selected>off (40%)</option><option value="quick">quick (~65%, hold ~4 s)</option><option value="sure">sure (~85%, hold ~9 s)</option></select></label></div>
+      <label class="note" title="v315: T5 - the beep for the A that closes General Guy's last text box (his roll comes 27 frames later): quick = the best frame within ~1 s of the box's likely end (~65 % bomb), sure = the first frame reaching 85 % (~4 s more holding the box)">General Guy bomb <select id="gb-ggbomb"><option value="off" selected>off (40%)</option><option value="quick">quick (~65%, hold ~4 s)</option><option value="sure">sure (~85%, hold ~9 s)</option></select></label>
+      <label class="note" title="v316: Final Bowser phase 2 (plan B): his HP when phase 2 starts (99 minus phase 1's two bounce turns: 58-69, most often 66); the panel shows the bounces T2-T4 need to kill on T4 with four Shell Shots (4 each)">Phase 2 HP <input type="number" id="gb-fb2hp" min="30" max="99" value="66" style="width:4em"></label></div>
     <p class="note" style="margin:6px 0 0">Let the fight's shaking line print, keep the box open about a second, then close it (or hold B). On each bounce turn wait in Mario's menu while the coin is read, go to the Power Bounce target screen and press A on the last beep. JP version only.</p>
   </section>
   <section class="panel ec-only" id="ec-panel" aria-label="Any% (English, Crooked Cartridge)"><!-- v307: Any% English CC, US (charge_live/encc_live.js) -->
@@ -2332,7 +2333,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v315';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v316';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

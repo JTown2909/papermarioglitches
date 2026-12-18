@@ -265,6 +265,49 @@
     let b = 0; for (let i = 0; i < W; i++) { if (P[i] >= aim) { b = i; break; } if (P[i] > P[b]) b = i; }
     return { c: g0 + cmin + b, p: P[b], cmin: g0 + cmin, wait: b, P };
   }
-  const API = { ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
+  /* v316: the Close Call after a turn (charge_live/tools/gl_end REPORT.md, emulator). From frame 0 of o: Mario's chain (target A on A, c;
+   * null: no chain), then only the step and the coin until the lever K (the turn's last confirm: Bow's do-nothing, ...), then the enemy:
+   * spec.T0 (no AI draw: Jr. Troopa's Leap): the Close Call roll rand_int(100) on K + T0; else the AI on K + spec.AI: [recover: RandInt(100),
+   * a 2nd if < 75] [starrod: RandInt(100) < srChance: he recasts, no attack] RandInt(80) < 20 Body Slam (if slamOk) else RandInt(60) < 20
+   * Claw (if clawOk) else Fire Breath; the roll on AI + spec.T[attack]. Each draw first in its frame. -> { atk, v (the roll; < 30 dodges) } */
+  function ccRoll(o, A, c, K, spec) {
+    const th = c ? thresholds(c.v) : null, hp = c && c.hp != null ? c.hp : Infinity; let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0, done = !c, atk = null, tcc = null;
+    for (let f = 0; f < K + 400; f++) {
+      if (!done && n >= 1 && !last && f === A + c.H0 + c.P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
+      if (!done && f === A + c.H0 + c.P * n) { const d = Math.max(1, c.B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; dealt += d; n++; if (last || dealt >= hp) done = true; }
+      if (spec.T0 != null && f === K + spec.T0) return { atk: 'leap', v: rint(s, 100)[1], hits: n };
+      if (spec.T0 == null && f === K + spec.AI) {
+        if (spec.recover) { let r = rint(s, 100); s = r[0]; if (r[1] < 75) s = rint(s, 100)[0]; }
+        if (spec.starrod) { const r = rint(s, 100); s = r[0]; if (r[1] < (spec.srChance || 0)) return { atk: 'starrod', v: null, hits: n }; }
+        let r = rint(s, 80); s = r[0];
+        if (r[1] < 20 && spec.slamOk !== false) atk = 'slam'; else { r = rint(s, 60); s = r[0]; atk = r[1] < 20 && spec.clawOk !== false ? 'claw' : 'fire'; }
+        tcc = f + spec.T[atk];
+      }
+      if (tcc != null && f === tcc) return { atk, v: rint(s, 100)[1], hits: n };
+      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
+      s = step(s);
+    }
+    return null;
+  }
+  /* the lever's outcome on frames from - 1 .. from + N (the chain done: only the coin and the step before the lever) for one state at g0:
+   * 1 = the Close Call dodges (and spec.need passes) -> Uint8Array(N + 2). Incremental: the state on the lever frame, then the turn. */
+  function ccRows(o, g0, from, N, spec) {
+    const row = new Uint8Array(N + 2); let q = idle(o, Math.max(0, from - 1 - g0)), f0 = from - 1 - g0;
+    for (let i = 0; i < N + 2; i++, f0++) {
+      const r = ccRoll(q, -1e9, null, 0, spec); row[i] = r && r.v != null && r.v < 30 && (!spec.need || spec.need(r)) ? 1 : 0;
+      q = idle(q, 1);
+    }
+    return row;
+  }
+  /* the lever's plan: P(dodge) per lever frame K in [from, from + N) over the states (at g0) with the press spread PD -> { K, p, aimed,
+   * wait, P } (the first frame reaching aim, else the best) */
+  function ccPlan(S, g0, spec, from, N, PD, aim) {
+    const p = new Float64Array(N); let W = 0; S.forEach(o => { W += o.w; });
+    for (const o of S) { const w = o.w / W, row = ccRows(o, g0, from, N, spec);
+      for (let i = 0; i < N; i++) for (const [e, q] of PD) { const j = i + 1 + e; if (j >= 0 && j < N + 2 && row[j]) p[i] += w * q; } }
+    let b = 0; for (let i = 0; i < N; i++) { if (p[i] >= aim) { b = i; break; } if (p[i] > p[b]) b = i; }
+    return { A: from + b, p: p[b], aimed: p[b] >= aim, wait: b, P: p };
+  }
+  const API = { ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLB = API;
 })(typeof window !== 'undefined' ? window : globalThis);

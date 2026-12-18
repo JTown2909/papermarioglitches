@@ -9784,3 +9784,38 @@ only the 48 planned with) x the press spread -> carried candidates with their me
 phase change -> T3's coin for 2 / 8 / 20 s -> carried relock, ×7 plan -> the target screen, the press on plan + e): the truth among the
 carried 21 / 22; ×7 got 7 / 8 (8 s), 7 / 8 (20 s), 3 / 5 (2 s at aim 70 %); 3 harness runs never reached the target screen (navigation).
 Without the carry (v312's window relock from T2's press): ×7 0 / 6 after 8 s (p ~0.2). Press-limited once locked (test 1c).
+
+## v316: Glitchless - the endgame: Jr. Troopa plan A, Hallway Bowser, Final Bowser notes
+
+**Files.** `gl_bounce.js`: `ccRoll` (from a state at frame 0: Mario's chain if any, then the coin and the step to the lever K, then
+Jr.'s roll on K + T0, or Bowser's AI on K + AI - [recover] [Star Rod] RandInt(80) / RandInt(60) - and the roll on the AI + T[attack]; each
+draw first in its frame, as `tools/gl_end/cc_model.py`), `ccRows` (the outcome per lever frame, incremental), `ccPlan` (P(dodge) per frame
+with the press spread). `glpb_live.js`: the fights `dup` / `fb1` / `fb2` (notes), `jr` (line 'jr' from `shake_data.js`, lead 3, turns T2
+Close Call, T3 ×7), `hw` (from 'jr'); `gbWin`, the weighed anchors, `gbCcPlan`, `gbFrom`, `gbFb2Text`, `gbNow` / `setNow` (a replay's clock).
+
+**The window** (`gbWin`): an anchor with a frame (`anchorF`: a stretch's last start, or a planned press) and the turns' draws since
+(`ax`: `GBF.jr.xs` per stretch, `T.xNext` after a press) give [D + floor(D / 48) - 1 + x0 - 4, D + ceil(D / 24) + 1 + x1 + 4], D the frames
+from the anchor to the new stretch's g0 on the page's clock; a carried fight's first menu (`wide`) [D - 60, D + ceil(D / 24) + 6000] over
+its top 8 anchors; a line's anchor [0, 20000] as before. **The carry:** a stretch short of 90 % hands on all its merged states (up to
+400, each weight the prior of its own relock; the pools within 8 nats of the best) when they hold 50 %+ (Jr., Hallway); a press hands on
+the same, stepped to the planned frame. Why: a 20 s menu's starts are ~15 bits against 2^16.6 candidates (100005: 20000 x 5 ticks); on the
+emulator the true state was the best fit but one of hundreds (top 0.19-0.26), so a fresh relock per menu never locked by the Close Call
+(v316's first runs: 4 of 11 hit); with the carry 24 / 24 dodged.
+
+**After a press** the stretch filter starts 0.5 s after the planned press (the old menu's last starts, between the beep and the real A,
+made a stretch of their own and the next menu became the turn's 2nd: no plan, 6 of 14 runs). **The Close Call beep** is held (no beep,
+"reading the coin") while its best frame is under 70 % and the menu under 45 s old.
+
+**Measured** (`tools/gl_end/erun.py`, NOHP99=1, states `PUD=1 MAXHP=10 mkend.py 0207 jr0 10 9` / `2302 hw0 1 9`; fixture
+`fixtures/glpb_end_turns.json` by `tools/glpb/end_fixture.py`): Jr. - Mario's Charge (jump menu, 2 down, the target A on Mario): Bow's
+menu on the A + 154, 110-116 draws (2 x 21 on + 13 / + 16, the sparkles' redraws); Bow's Do Nothing (Strategies) with Jr.'s Leap (9:
+10 → 1): Mario's menu on its A + 110, 11 sparks on + 53; with the Close Call dodged: the roll on + 26, Mario's menu on + 94. Hallway - T1
+×3-6: Bow's menu on the target A + 153-288, 32-71 draws; Bow's Do Nothing: the AI on + 13, the roll on + 67 / 83 / 68 (Slam / Claw /
+Fire); a dodged Fire Breath: Mario's T2 menu on + 202, 3 draws. Jr.'s line: `scene_log.py HOLD=40 PAGE=2` from `sm_kpa83.st` (clean frame
+440): in this scene the frame's step comes before the shake pairs (the fixture's `truth.s0` is one draw early on the frames without other
+draws; the read is checked by the stream distance).
+
+**End to end** (`tools/glpb/e2e_end.py` + `e2e_page.js`: the page module in a vm, fed the emulator's visible coin starts with +-0.3
+frame jitter on a page clock; the runner presses the final A on the page's frame + a spread of -1 / 0 / 0 / +1; the bounce turns the best
+of 3 action-command press schemes): see README.md "v316". `TRACE=` writes every tick; two traces are `fixtures/glpb_end_e2e.json` (test
+2b replays them into the built page: the same pressed plans).

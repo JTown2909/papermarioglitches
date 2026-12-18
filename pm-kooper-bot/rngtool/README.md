@@ -655,3 +655,52 @@ More beeps do not lift the ceiling (~87 %: the closing press's own spread); a be
 **T4:** no roll to steer: the tank's arrival (the last wave beaten during Mario's or the partner's move) ends that turn straight into the
 next player turn (emulator, every draw logged: no enemy phase, no General Guy roll). Untested on console: all of this.
 Test `test_v315_gg_bomb.js`; tools `charge_live/tools/glpb/gg_e2e.py`, `gg_plan.js`.
+
+## Glitchless: the endgame - Jr. Troopa's Close Call and ×7, Hallway Bowser ×5 + Close Call + ×5 (ChargeTime v316)
+
+The route column goes on after Crystal King in story order: **Duplighosts** (Spook, no plan) → **Jr. Troopa** → **Hallway Bowser** →
+**Final Bowser phase 1** → **phase 2** (route notes). The runner's setup: 10 max HP, P-Up D-Down, Parakarry Super (Bow Super, Ultra
+Boots, Mega Rush, Super Charge, Power Bounce, Close Call). Built on `charge_live/tools/gl_end/REPORT.md` (rounds 1 and 2), re-checked here.
+
+**Jr. Troopa, plan A** (T1 Charge, Bow Do Nothing, no block: 10 → 1 HP; T2 Charge, Bow Do Nothing → Close Call; T3 Bounce ×7). The lock:
+Jr.'s line "マリオっ 見つけたゼーーーーーっっっ" (page 2) read held with Any%'s template (`shake_data.js` 'jr'): off synthetic captures of a
+held emulator render it gives one seed on the emulator's stream (the page now reads only the pictures showing every glyph when 8+ do: the
+first picture, one glyph still printing, had read a bit wrong); the line is ~700 draws before the first menu with B held (Any%'s carry
+spec), ~2000 held - inside the first relock's 20000. Then every menu relocks from the last one: the turns' own draws are known
+(emulator, `tools/gl_end/erun.py`, 11 runs: the Super Charge 110-116 draws, Bow's menu on its A + 154; Jr.'s hit sparks 11, Mario's menu on
+Bow's A + 110; with a dodge only the roll, Mario's T3 menu on Bow's A + 94), so a menu's window is D frames + the coin + those draws (~30
+positions instead of 20000), and a menu short of 90 % carries all its states (up to 400, each weighed) to the next: the menus' starts add
+up. **The beep on T2 is Bow's Do Nothing confirm** (the roll `rand_int(100) < 30` on it + 26); no beep under 70 % while the menu is under
+45 s old (a miss kills). **T3: Bounce ×7** (first hit 12 with P-Up D-Down and two Charges: 63 ≥ 60) planned from the T2 press, its menu
+in a window of ~13 positions.
+
+**Hallway Bowser** (no line): the lock is carried from Jr. Troopa's last press (its states; the first menu's window D - 60 .. D + D / 24 +
+6000: the victory, the walk, the hallway text). T1 Bounce ×5 (first hit 7, A + 48, every 27, v 65), then **Bow's Do Nothing on a beep for
+the Close Call** (Bowser's AI on it + 13: RandInt(80) / RandInt(60); the roll on the AI + 54 / 70 / 55 for Body Slam / Claw / Fire; T1 has no
+recover draw at 1 HP), then T2 Bounce ×5 (the kill at what T1 left: the − / + on the panel corrects T1's count).
+
+**The model** (`GLB.ccRoll / ccRows / ccPlan`): every Close Call logged on the emulator, from the partner menu's state: **21 / 21 rolls
+exact** (Jr. 11; Hallway: Body Slam 2, Claw 2, Fire 6). **Emulator end to end** (`tools/glpb/e2e_end.py`: the emulator plays the fight
+from its first menu while the page module gets the coin's starts of every visible menu; the runner waits 20 s in the first menu, 3-6 s in
+the others, waits on the confirm's screen for the beeps and presses on them ±1 frame):
+
+| | step | got | the page's p | wait in that menu (median) |
+|---|---|---|---|---|
+| Jr. Troopa (18 runs) | T2 Close Call | **18 / 18** dodged | 0.93 | 13 s |
+| | T3 ×7 | **17 / 18** | 0.91 | 25 s |
+| Jr. Troopa, 8 s in the first menu (6) | Close Call / ×7 | 6 / 6, 5 / 6 | 0.95 / 0.89 | 21 s / 22 s |
+| Hallway Bowser (14 runs) | T1 ×5 | 13 / 14 | 0.93 | 22 s |
+| | T1 Close Call | **14 / 14** | 0.95 | 14 s |
+| | T2 kill | 14 / 14 | | 10 s |
+
+Blind: the Close Call 29.7 %, Jr.'s ×7 10.4 %. The waits are the cost: the ×7 frames are rare (aim 90 % is reached late), and the Close
+Call waits for the menus' starts to settle; a T3 ×7 wait of 25 s against the safe route's 15-25 s saving is close to even (REPORT.md).
+
+**Final Bowser** - route notes only: **phase 1** T1 Close Call (AI + 12, the roll + 52 / 62 / 55) is not built: the relock would need the
+lightning's phases (Any% reads them from the fade). **Phase 2, plan B** (T1 Peach Beam, T2-T4 Bounce, Shell Shot each turn): no beeps - there
+is no lock source in phase 2 on this route (Any%'s is the T1 Super Charge read; the cutscene before phase 2 does not carry a lock), so the
+Fire Breath / Close Call / Star Rod beeps cannot be planned. The panel's **Phase 2 HP** box gives the kill math: the T2-T4 bounces that kill
+on T4 with four Shell Shots (4 each; first hit 6): ×4 / ×4 / ×4 = 54 kills up to 70.
+
+**Untested on console:** all of it (Jr.'s line on a real capture, the windows, the carried states, the beeps). Test
+`test_v316_glitchless_end.js`; tools `charge_live/tools/glpb/e2e_end.py`, `e2e_page.js`, `e2e_replay.js`, `end_fixture.py`.

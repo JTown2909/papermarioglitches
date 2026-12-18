@@ -1,0 +1,926 @@
+{
+"runs": [
+{
+"fight": "jr",
+"log": "jrA_1.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 74,
+"menu": 228,
+"dt": 154,
+"x": 112
+},
+{
+"kind": "partner",
+"conf": 296,
+"menu": 406,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 480,
+"menu": 634,
+"dt": 154,
+"x": 113
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_22222222.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 130,
+"menu": 284,
+"dt": 154,
+"x": 116
+},
+{
+"kind": "partner",
+"conf": 391,
+"menu": 501,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 625,
+"menu": 779,
+"dt": 154,
+"x": 110
+},
+{
+"kind": "partner",
+"conf": 868,
+"menu": 962,
+"dt": 94,
+"x": 1
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_33333333.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 116,
+"menu": 270,
+"dt": 154,
+"x": 113
+},
+{
+"kind": "partner",
+"conf": 369,
+"menu": 479,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 578,
+"menu": 732,
+"dt": 154,
+"x": 114
+},
+{
+"kind": "partner",
+"conf": 834,
+"menu": 928,
+"dt": 94,
+"x": 1
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_44444444.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 113,
+"menu": 267,
+"dt": 154,
+"x": 113
+},
+{
+"kind": "partner",
+"conf": 338,
+"menu": 448,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 532,
+"menu": 686,
+"dt": 154,
+"x": 113
+},
+{
+"kind": "partner",
+"conf": 774,
+"menu": 868,
+"dt": 94,
+"x": 1
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_55555555.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 119,
+"menu": 273,
+"dt": 154,
+"x": 112
+},
+{
+"kind": "partner",
+"conf": 375,
+"menu": 485,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 586,
+"menu": 740,
+"dt": 154,
+"x": 110
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_66666666.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 87,
+"menu": 241,
+"dt": 154,
+"x": 115
+},
+{
+"kind": "partner",
+"conf": 323,
+"menu": 433,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 514,
+"menu": 668,
+"dt": 154,
+"x": 111
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_77777777.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 106,
+"menu": 260,
+"dt": 154,
+"x": 110
+},
+{
+"kind": "partner",
+"conf": 332,
+"menu": 442,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 535,
+"menu": 689,
+"dt": 154,
+"x": 110
+},
+{
+"kind": "partner",
+"conf": 764,
+"menu": 858,
+"dt": 94,
+"x": 1
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_88888888.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 129,
+"menu": 283,
+"dt": 154,
+"x": 115
+},
+{
+"kind": "partner",
+"conf": 354,
+"menu": 464,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 546,
+"menu": 700,
+"dt": 154,
+"x": 114
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_99999999.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 81,
+"menu": 235,
+"dt": 154,
+"x": 116
+},
+{
+"kind": "partner",
+"conf": 303,
+"menu": 413,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 517,
+"menu": 671,
+"dt": 154,
+"x": 114
+},
+{
+"kind": "partner",
+"conf": 752,
+"menu": 846,
+"dt": 94,
+"x": 1
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_aaaaaaaa.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 113,
+"menu": 267,
+"dt": 154,
+"x": 112
+},
+{
+"kind": "partner",
+"conf": 366,
+"menu": 476,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 580,
+"menu": 734,
+"dt": 154,
+"x": 110
+}
+]
+},
+{
+"fight": "jr",
+"log": "jrA_bbbbbbbb.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 103,
+"menu": 257,
+"dt": 154,
+"x": 110
+},
+{
+"kind": "partner",
+"conf": 358,
+"menu": 468,
+"dt": 110,
+"x": 11
+},
+{
+"kind": "mario",
+"conf": 571,
+"menu": 725,
+"dt": 154,
+"x": 110
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_1111aaaa.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 98,
+"menu": 278,
+"dt": 180,
+"x": 41
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_2222bbbb.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 99,
+"menu": 387,
+"dt": 288,
+"x": 71
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_3333cccc.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 85,
+"menu": 319,
+"dt": 234,
+"x": 57
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_4444dddd.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 65,
+"menu": 272,
+"dt": 207,
+"x": 50
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_5555eeee.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 94,
+"menu": 301,
+"dt": 207,
+"x": 50
+},
+{
+"kind": "partner",
+"conf": 392,
+"menu": 594,
+"dt": 202,
+"x": 3
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_6666ffff.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 82,
+"menu": 289,
+"dt": 207,
+"x": 50
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_7777aaaa.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 98,
+"menu": 251,
+"dt": 153,
+"x": 32
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_8888bbbb.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 90,
+"menu": 270,
+"dt": 180,
+"x": 41
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_9999cccc.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 85,
+"menu": 319,
+"dt": 234,
+"x": 57
+}
+]
+},
+{
+"fight": "hw",
+"log": "hwA_aaaadddd.json",
+"turns": [
+{
+"kind": "mario",
+"conf": 83,
+"menu": 290,
+"dt": 207,
+"x": 50
+}
+]
+}
+],
+"cc": [
+{
+"fight": "jr",
+"log": "jrA_1.json",
+"s": "51d969d7",
+"nc": 9,
+"K": 68,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_1.json",
+"s": "1ae77b05",
+"nc": 11,
+"K": 68,
+"ai": [],
+"cc": [
+26,
+84
+]
+},
+{
+"fight": "jr",
+"log": "jrA_22222222.json",
+"s": "20bd2db3",
+"nc": 1,
+"K": 107,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_22222222.json",
+"s": "4705cdbd",
+"nc": 10,
+"K": 89,
+"ai": [],
+"cc": [
+26,
+17
+]
+},
+{
+"fight": "jr",
+"log": "jrA_33333333.json",
+"s": "77c9f04b",
+"nc": 39,
+"K": 99,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_33333333.json",
+"s": "7e54dba6",
+"nc": 33,
+"K": 102,
+"ai": [],
+"cc": [
+26,
+25
+]
+},
+{
+"fight": "jr",
+"log": "jrA_44444444.json",
+"s": "7fdaeae1",
+"nc": 18,
+"K": 71,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_44444444.json",
+"s": "9847c8da",
+"nc": 7,
+"K": 88,
+"ai": [],
+"cc": [
+26,
+5
+]
+},
+{
+"fight": "jr",
+"log": "jrA_55555555.json",
+"s": "182b4e8b",
+"nc": 12,
+"K": 102,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_55555555.json",
+"s": "fe7d70e6",
+"nc": 1,
+"K": 99,
+"ai": [],
+"cc": [
+26,
+74
+]
+},
+{
+"fight": "jr",
+"log": "jrA_66666666.json",
+"s": "ca30f63a",
+"nc": 20,
+"K": 82,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_66666666.json",
+"s": "d4f36d60",
+"nc": 1,
+"K": 74,
+"ai": [],
+"cc": [
+26,
+74
+]
+},
+{
+"fight": "jr",
+"log": "jrA_77777777.json",
+"s": "58f8b0fc",
+"nc": 1,
+"K": 72,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_77777777.json",
+"s": "c33c4a5b",
+"nc": 4,
+"K": 75,
+"ai": [],
+"cc": [
+26,
+6
+]
+},
+{
+"fight": "jr",
+"log": "jrA_88888888.json",
+"s": "dbc0579a",
+"nc": 2,
+"K": 71,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_88888888.json",
+"s": "17f4b6e9",
+"nc": 41,
+"K": 104,
+"ai": [],
+"cc": [
+26,
+56
+]
+},
+{
+"fight": "jr",
+"log": "jrA_99999999.json",
+"s": "d64986a3",
+"nc": 2,
+"K": 68,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_99999999.json",
+"s": "c03fed63",
+"nc": 22,
+"K": 81,
+"ai": [],
+"cc": [
+26,
+17
+]
+},
+{
+"fight": "jr",
+"log": "jrA_aaaaaaaa.json",
+"s": "1b152966",
+"nc": 18,
+"K": 99,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_aaaaaaaa.json",
+"s": "e51cb304",
+"nc": 31,
+"K": 75,
+"ai": [],
+"cc": [
+26,
+58
+]
+},
+{
+"fight": "jr",
+"log": "jrA_bbbbbbbb.json",
+"s": "e8b7a1fa",
+"nc": 4,
+"K": 101,
+"ai": [],
+"cc": null
+},
+{
+"fight": "jr",
+"log": "jrA_bbbbbbbb.json",
+"s": "5fc3fd9e",
+"nc": 16,
+"K": 90,
+"ai": [],
+"cc": [
+26,
+31
+]
+},
+{
+"fight": "hw",
+"log": "hwA_1111aaaa.json",
+"s": "d21b640d",
+"nc": 5,
+"K": 70,
+"ai": [
+[
+13,
+80,
+29
+],
+[
+13,
+60,
+12
+]
+],
+"cc": [
+83,
+78
+]
+},
+{
+"fight": "hw",
+"log": "hwA_2222bbbb.json",
+"s": "c7862ec3",
+"nc": 40,
+"K": 89,
+"ai": [
+[
+13,
+80,
+79
+],
+[
+13,
+60,
+35
+]
+],
+"cc": [
+68,
+64
+]
+},
+{
+"fight": "hw",
+"log": "hwA_3333cccc.json",
+"s": "f95e3ad2",
+"nc": 12,
+"K": 80,
+"ai": [
+[
+13,
+80,
+56
+],
+[
+13,
+60,
+15
+]
+],
+"cc": [
+83,
+62
+]
+},
+{
+"fight": "hw",
+"log": "hwA_4444dddd.json",
+"s": "09482880",
+"nc": 11,
+"K": 86,
+"ai": [
+[
+13,
+80,
+11
+]
+],
+"cc": [
+67,
+32
+]
+},
+{
+"fight": "hw",
+"log": "hwA_5555eeee.json",
+"s": "23652fe1",
+"nc": 6,
+"K": 91,
+"ai": [
+[
+13,
+80,
+32
+],
+[
+13,
+60,
+43
+]
+],
+"cc": [
+68,
+7
+]
+},
+{
+"fight": "hw",
+"log": "hwA_6666ffff.json",
+"s": "b1c93e60",
+"nc": 18,
+"K": 82,
+"ai": [
+[
+13,
+80,
+24
+],
+[
+13,
+60,
+51
+]
+],
+"cc": [
+68,
+50
+]
+},
+{
+"fight": "hw",
+"log": "hwA_7777aaaa.json",
+"s": "0e152c60",
+"nc": 8,
+"K": 101,
+"ai": [
+[
+13,
+80,
+43
+],
+[
+13,
+60,
+58
+]
+],
+"cc": [
+68,
+70
+]
+},
+{
+"fight": "hw",
+"log": "hwA_8888bbbb.json",
+"s": "cd0b269d",
+"nc": 13,
+"K": 74,
+"ai": [
+[
+13,
+80,
+7
+]
+],
+"cc": [
+67,
+37
+]
+},
+{
+"fight": "hw",
+"log": "hwA_9999cccc.json",
+"s": "3fd43ad2",
+"nc": 12,
+"K": 100,
+"ai": [
+[
+13,
+80,
+39
+],
+[
+13,
+60,
+33
+]
+],
+"cc": [
+68,
+33
+]
+},
+{
+"fight": "hw",
+"log": "hwA_aaaadddd.json",
+"s": "7df0b356",
+"nc": 17,
+"K": 87,
+"ai": [
+[
+13,
+80,
+80
+],
+[
+13,
+60,
+54
+]
+],
+"cc": [
+68,
+77
+]
+}
+]
+}
