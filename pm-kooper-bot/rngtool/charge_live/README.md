@@ -9571,3 +9571,74 @@ click, Any% (No ACE) and Glitchless leave it off, the category switch).
 Also run on v307: test_v305_glitchless_console, test_v304_dup_carry, test_v303_entry_roll, test_v302_glitchless_putrid, test_v294_layout,
 test_setup_check, test_high_caps_hc36 / hc35: ok; test_v299_shklib: ok with its own SHK_LIB=0 build of this tree (NOLIB_OUT) and RUNS=6 (with
 4 runs its 10 s task-time check failed once here, 1115 / 910 ms, the one build's own samples spreading 900-1240 ms).
+
+## v309: Glitchless - hold the laugh (the coin pinned before the battle), the mash floor, the coin's timing
+
+The runner: "is there enough time to pin the seed, and then Spook immediately after entering the fight?", "the consistent plan should request a
+longer shaking text observation", and "for the mash meter, we can assume that you always hit 50%".
+
+**Hold the laugh** (`#gl-hold`, `tot-gl-hold`, on by default). The laugh prints without B and stays open until A. The page starts on the
+first picture showing the last glyph (the clean frame; the printing frames before it hold fewer glyphs), reads every open frame
+(`GL_HOLD.MAXF` 240), and once the box has stayed open 8 frames beeps the A that closes it on the clean frame + 52 (`GL_HOLD.F`; `playBeeps` on
+`pressTime`, so the beep offset and the video lag apply; logged `glHoldBeep`). The status line says what to do ("keep the box open: press A on
+the last beep (1.2 s)"). A box closed with B held never beeps and reads as before. Nothing moves the page (one fixed row under the Spook select).
+- **The model** (`gl_putrid.js` `nShk(f, R)`, `drawList`, `carry(..., R)`): R = the last open frame. Frames 0 .. R + 2 draw 9 glyphs, R + 3 ..
+  R + 5 draw 8 / 7 / 6, the box is closed on R + 6, and the chomps start on R + 9 (jan_15 npc.c: `EVS_PutridPiranhas_IdleChomping` is started
+  when `ShowMessageAtScreenPos` returns, so no chomp draws while the box is up). R 0 is v302's B-held 9, 9, 9, 8, 7, 6. The emulator's held
+  render (A on clean + 50): 9 glyphs on 0-51, 8 / 7 / 6 on 52-54, closed 55, chomps 58, 73, ...
+- **The read** (`chainOf(..., 'held')`): every picture's frame; R = the last frame read - 2 (the two closing frames still show, as with B held).
+  The search is v302's (18 anchor bits, gaps 1..2). **The coin** (`seedsOf`): the first gap of 2 between adjacent frames fixes the tick from its
+  own roll; from it the field is walked frame by frame to the last frame read (coin on its tick, the step, the frame's shake draws; it must land
+  on the read's own seed), so later coins in frames with a missing picture are followed too. The first tick is at most 48 frames after the clean
+  frame, so a box open to frame 46+ always pins it (`glHoldRead` { R, pin, ncs }, the laugh row "read ✓ (seed) · coin ✓"). Carried with R and,
+  at x 0.3, R + 1 (a closing frame not seen).
+- **k and b**: on all 13 held renders every load length k and every kill-frame chomp count b reach the same menu state for a given menu tick
+  (the draws add up the same), so neither is learnt; each plan logs the top trajectory's carries (`glPlan` / `glResult` `kb`). The stop-frame
+  read was not added: the menu tick's +-1 frame is the console load's own lag, which reading the field's last tick would not remove.
+
+**The coin's timing** (`coinFactor(D, E, tol, sd)`, `weigh(S, E, sd)`, `GL_CPH_SD` 0.5). What is left after the pin is the menu tick (+-1 frame
+on the fade's clock, the console's load): the same stream a frame early or late, whose coin draws all sit a frame off. A start that drew now
+also weighs each state x max(0.1, exp(-d^2 / 2 sd^2)) by its nearest draw's distance d. On 12-17 22:49 (the console clip, B held) the true
+state goes 54 -> 85 / 97 / 98 % over the 3 starts with the coin pinned (42 -> 84 % unpinned), where the 1.5-frame window alone stays at 54 %.
+`gl_e2e_page.js` (and `test_v302` 2c) now put the synthetic starts LOAD frames late (the real clock), not LOAD - FADE (the fade's own
+correction): 0.8 frame off, which the timing weight would read as the wrong tick.
+
+**The mash floor** (`#gl-q`, `tot-gl-q`, 45 / 50 / 55 / 60, default 50; `GLP.qFloor`): the meter is assumed to reach the floor every time, so a
+target flees when its roll is under it and the plan's chance is the press spread's alone (v302's 50-60 % weights are no longer used by the
+page). Logged in `glPlan` / `glResult` (`qmin`). The meter is not read off the capture.
+
+**Defaults**: Spook Consistent 80 % (new option 95 % for tight presses); the select names each mode's held-laugh wait.
+
+**Emulator, 13 held renders** (`tools/gl_hold_render.py`, the state from `tools/gl_mk_state.py` (nok14 + the setup writes: story 18, Bow at Super
+rank), A on clean + 47..56, pauses 0 / 7 / 15; the page via `gl_e2e_page.js` with the console load; a second run pressing the planned A, mash
+period 3 = 52-53 %):
+
+| | result |
+|---|---|
+| model (carry with R) | the menu seed from the read 13 / 13 |
+| R, seed, coin pin | 13 / 13 (54-58 frames read, 1 seed each, the next tick right) |
+| at the menu | 4-20 states (the menu tick +-1), the top trajectory 17-59 % |
+| after the coin (12 s of starts) | the true state on top 13 / 13 (88-100 %) |
+| press on the planned frame | **13 / 13 the 3 plants or better (6 all 4)**; the model's rolls = the emulator's 13 / 13; every plant roll < 50 |
+
+(The e2e feeds pictures slower than real time, so its plans come later than live; the waits below are from the simulation.)
+
+**Simulated** (`scratchpad/glh2/sim2.js`, 48 seeds, the page's carry with the console's menu prior (sd 1.0 frame, the fade's error 0.4), the
+coin's starts with the timing weight, the mash at the 50 % floor; wait = from the menu, median / 90th percentile; 3 plants / all 4 true odds):
+
+| press spread | | Fast (3 s) | Consistent 80 % | 90 % | 95 % |
+|---|---|---|---|---|---|
+| sd 0.96 (default) | B held | 3.4 s: 53 / 30 | 10 s / 28 s: 90 / 49 | 22 s / 38 s: 91 / 53 | 37 s: 92 / 53 (rarely reached) |
+| | **held** | 3.6 s: 63 / 25 | **10 s / 25 s: 91 / 48** | 18 s / 42 s: 92 / 59 | 42 s: 94 / 56 (rarely reached) |
+| sd 0.6 | B held | 3.2 s: 71 / 39 | 6.5 s / 11 s: 85 / 73 | 10 s / 28 s: 98 / 54 | 10 s / 29 s: 98 / 54 |
+| | **held** | 3.6 s: 80 / 33 | 5.4 s / 9 s: 84 / 67 | 10 s / 25 s: ~100 / 54 | **12 s / 25 s: ~100 / 54** |
+
+With the floor at 50 % the plan's odds are the press spread's: a frame whose 3 plants all roll under 50 is 1 in 8, and 90 % needs about three
+such frames in a row. The hold mostly buys the first seconds (Fast 53 -> 63 %, 71 -> 80 % with tight presses); after 1-2 coin starts the coin
+and the menu tick are known either way.
+
+Tests: `test_v309_glitchless_hold.js` (fixture `fixtures/gl_hold_13572468.json.gz`: the held render's laugh pictures 0..A + 4, the entry, the
+truth R / shake counts / chomp and coin frames, the second run): 1a-1g pure (the held chain and R, the seed, the coin pin and the walk, the
+model's held frames against the render's draws, the carry, the coin's timing weight, the floor, the second run's rolls), 2a-2g the page
+(defaults, the status line and the release beep, R and the pin, the plan line and `glPlan`'s fields, the true state on top after the coin,
+the settings kept, the panel's height). `test_v302` 2b-2c and `test_v305` 2b / 2d: the new default (80 %) and the floor's odds.

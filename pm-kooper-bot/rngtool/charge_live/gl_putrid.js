@@ -26,22 +26,27 @@
   const step = s => rint(s, 1)[0];
   const PUT = { NG: 9, SHK: [9, 9, 9, 8, 7, 6], CLOSED: 6, CH0: 9, CHT: 15, AG: 168, EM: 43, GE: 5, K: [1, 2, 3], BND: [0, 1, 2, 3], M_MIN: 200, M_MAX: 800,
     L0: 159, LI: 5, SP: 144, FXEND: 188, NLOOK: 190 };
+  /* v309 (the laugh held: no B, the box stays open until A): R = the last open frame (clean-relative; 0 with B held, whose close starts on
+   * frame 1). Frames 0..R+2 draw all 9 glyphs, R+3..R+5 draw 8, 7, 6 (the closing bubble), the box is closed on R+6 and the chomps start on
+   * R+9 (jan_15 npc.c: EVS_PutridPiranhas_IdleChomping starts when ShowMessageAtScreenPos returns). Emulator (gl_hold_render.py, A on clean
+   * + 50): 9 x 52 frames, 8 / 7 / 6 on 52-54, closed 55, chomps 58, 73, ... */
+  const nShk = (f, R) => { R = R || 0; return f < 0 ? 0 : f <= R + 2 ? 9 : f <= R + 5 ? 9 - (f - R - 2) : 0; };
   // the glyphs a frame draws (clean-relative)
-  function drawList(f) { const n = PUT.SHK[f] || 0, o = []; for (let k = PUT.NG - n; k < PUT.NG; k++) o.push(k); return o; }
-  const nShk = f => PUT.SHK[f] || 0;
+  function drawList(f, R) { const n = nShk(f, R), o = []; for (let k = PUT.NG - n; k < PUT.NG; k++) o.push(k); return o; }
   /* the carry: s = the seed after frame F's shake block (the read's last frame), nc = the tick of the next coin draw (walk frame f's step is
    * tick f), k, M (the menu frame), b (chomps on the kill frame) -> { s: seed before frame M's draws, nc: ticks from M's first step to the next
    * coin, e: the entry roll, e2: the value a roll one draw earlier would give (v305: console 12-17 22:49, the seed watch: Mario ran in on a
    * state whose e is a hop and whose e2 is a run; the emulator's 15 runs roll on e), cd: [frame] coin draws from G on } or null (M too early) */
-  function carry(s, F, nc, k, M, b) {
+  function carry(s, F, nc, k, M, b, R) {
+    R = R || 0; const CH0 = PUT.CH0 + R;     // v309: the chomps start 9 frames after the last open frame
     const E = M - PUT.EM, Gf = E - PUT.GE - k, A = Gf - PUT.AG; if (Gf <= F + 1 || A + 2 < 0) return null;
     s >>>= 0; let T = F + 1, e = null, e2 = null; const cd = [];
     const coin = f => { if (T === nc) { const r = rint(s, 100); s = r[0]; nc = T + (r[1] >= 70 ? 48 : 24); if (f >= Gf) cd.push(f); } };
     for (let f = F + 1; f < M; f++) {
       if (f < Gf) {
-        if (f >= PUT.CH0 && (f - PUT.CH0) % PUT.CHT === 0 && f <= A + 2) { const n = f === A + 2 ? b : 3; for (let i = 0; i < n; i++) s = rint(s, 5)[0]; }
+        if (f >= CH0 && (f - CH0) % PUT.CHT === 0 && f <= A + 2) { const n = f === A + 2 ? b : 3; for (let i = 0; i < n; i++) s = rint(s, 5)[0]; }
         coin(f); s = step(s); T++;
-        for (let i = 2 * nShk(f); i > 0; i--) s = rint(s, 10000)[0];
+        for (let i = 2 * nShk(f, R); i > 0; i--) s = rint(s, 10000)[0];
       } else {
         const o = f - Gf, n = (o === k || o === k + 1 || f === E) ? 2 : 1;
         for (let j = 0; j < n; j++) { if (j === 1 && f === E) { const r = rint(s, 100); s = r[0]; e = r[1]; } coin(f); if (j === 0 && f === E) e2 = rint(s, 100)[1]; s = step(s); T++; }
@@ -73,6 +78,9 @@
     for (let q = lo; q <= hi; q++) { w[q] = q < 50 ? 0.2 + 0.8 * (q - lo) / (50 - lo) : q <= 60 ? 1 : 1 - 0.8 * (q - 60) / (hi - 60); z += w[q]; }
     for (let q = 0; q < 100; q++) w[q] /= z; return w;
   }
+  /* v309 (the runner: "for the mash meter, we can assume that you always hit 50%"): the meter is at least qmin every time: all the weight on
+   * qmin, so a target flees when its roll < qmin and the plan's chance is the press spread's alone */
+  function qFloor(qmin) { const w = new Float64Array(100); w[Math.max(1, Math.min(99, Math.round(qmin || 50)))] = 1; return w; }
   // P(the roll max m < q) over the q weights: tail[m] = sum over q > m
   function qTail(w) { const t = new Float64Array(101); for (let m = 99; m >= 0; m--) t[m] = t[m + 1] + (w[m + 1] || 0); return t; }
   const band = v => v > 50 ? 'run' : v > 20 ? 'hop' : 'trip';
@@ -113,30 +121,46 @@
   /* the coin's spin phase against a state: D its coin-draw frames (clean-relative), E the spin starts read [{ f, d (drew: true / false), c }]
    * (frames on the same clock): a start that drew with no draw of the state within tol, one that did not draw with one, or a draw of the
    * state between the first and last start with no start near it: x max(0.1, 1 - c) each (shared/coin_phase.js's soft factors) */
-  function coinFactor(D, E, tol) {
+  /* v309 (opt sd): a start that drew is also weighed by how far the state's nearest draw is, x max(0.1, exp(-d^2 / 2 sd^2)) (the menu tick's
+   * +-1 frame: the same stream with its menu a frame earlier or later draws every coin a frame off; the console's starts sit within 0.3 frame
+   * of the draws, v305) */
+  function coinFactor(D, E, tol, sd) {
     tol = tol || 1.5; if (!E.length) return 1; let w = 1; const lo = E[0].f, hi = E[E.length - 1].f;
-    for (const e of E) { const near = D.some(f => Math.abs(f - e.f) <= tol); if ((e.d === true && !near) || (e.d === false && near)) w *= Math.max(0.1, 1 - e.c); }
+    for (const e of E) { let dn = 1e9; for (const f of D) dn = Math.min(dn, Math.abs(f - e.f)); const near = dn <= tol;
+      if ((e.d === true && !near) || (e.d === false && near)) w *= Math.max(0.1, 1 - e.c); else if (sd && e.d === true) w *= Math.max(0.1, Math.exp(-dn * dn / (2 * sd * sd))); }
     for (const f of D) if (f >= lo - 1 && f <= hi + 1 && !E.some(e => Math.abs(f - e.f) <= tol)) w *= Math.max(0.1, 1 - (E[0].c || 0.5));
     return w;
   }
   /* the read's chain: fr [{ t, det: { score }, pres }] (the pictures the line was seen on), rate (ms a frame), tb (the template's bits) ->
    * [{ f (clean-relative: the first picture is frame 0 when clean, det score >= clean, else frame 1), list, abs, nvis }] */
-  function chainOf(fr, rate, tb, clean) {
+  function chainOf(fr, rate, tb, clean, R) {
     clean = clean || 0.75; const out = [], f0 = fr[0].det.score >= clean ? 0 : 1;
-    for (const x of fr) { const f = f0 + Math.round((x.t - fr[0].t) / rate); if (f > 5 || out.some(c => c.f === f)) continue; out.push({ f, j: out.length, list: drawList(f), abs: absBits(x.pres, tb), nvis: x.pres.sc.filter(v => v >= 0.6).length }); }
-    return out;
+    // v309: held (R null with opt): every picture's frame; R = the last labelled frame - 2 (the last open frame: its two closing frames still show)
+    const fs = fr.map(x => f0 + Math.round((x.t - fr[0].t) / rate)); if (R === 'held') R = Math.max(0, Math.max(...fs) - 2); R = R || 0;
+    fr.forEach((x, i) => { const f = fs[i]; if (f > R + 5 || out.some(c => c.f === f)) return; out.push({ f, j: out.length, list: drawList(f, R), abs: absBits(x.pres, tb), nvis: x.pres.sc.filter(v => v >= 0.6).length }); });
+    out.R = R; return out;
   }
   const DIV = Math.floor(MSK / 10001);
   function bitsEnd(s, n) { for (let i = 0; i < n; i++) { let v; do { s = adv(s); v = Math.floor(s / DIV); } while (v > 10000); } return s; }
   /* per seed read ({ s: [block start a chain frame], gaps }): the seed after the last chain frame's block and the coin's next tick: a coin in
    * a gap between adjacent frames (gap 2 = the coin, then the step) fixes it from its own roll; none: every tick the gaps allow */
-  function seedsOf(sols, C) {
-    const out = [];
+  /* v309 (held): the first coin seen fixes the tick; from it the field is walked frame by frame to the last chain frame (coin on its tick,
+   * the step, the frame's shake draws), so a coin in a gap with a picture missing is followed too (checked: the walk must land on the
+   * read's own seed, else the v302 rule). opt.R (the last open frame), opt.alt ([[dR, w]]: other R to carry as well, e.g. a closing
+   * frame not seen) -> seeds with R and w */
+  function seedsOf(sols, C, opt) {
+    opt = opt || {}; const R = C.R || 0, out = [];
     for (const sol of sols) {
-      const j = C.length - 1, F = C[j].f, sF = bitsEnd(sol.s[j], 2 * C[j].list.length); let ncs = null;
-      for (let i = 0; i < sol.gaps.length; i++) if (sol.gaps[i] === 2 && C[i + 1].f - C[i].f === 1) { const v = rint(bitsEnd(sol.s[i], 2 * C[i].list.length), 100)[1]; ncs = [C[i + 1].f + (v >= 70 ? 48 : 24)]; }
+      const j = C.length - 1, F = C[j].f, sF = bitsEnd(sol.s[j], 2 * C[j].list.length); let ncs = null, i0 = -1, pin = null;
+      for (let i = 0; i < sol.gaps.length; i++) if (sol.gaps[i] === 2 && C[i + 1].f - C[i].f === 1) { const v = rint(bitsEnd(sol.s[i], 2 * C[i].list.length), 100)[1]; ncs = [C[i + 1].f + (v >= 70 ? 48 : 24)]; if (i0 < 0) i0 = i; }
+      if (i0 >= 0) {     // walk from the first coin seen
+        let s = bitsEnd(sol.s[i0], 2 * C[i0].list.length), nc = C[i0 + 1].f, nCoin = 0;
+        for (let f = C[i0].f + 1; f <= F; f++) { if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); nCoin++; } s = step(s); s = bitsEnd(s, 2 * nShk(f, R)); }
+        if ((s >>> 0) === (sF >>> 0)) { ncs = [nc]; pin = { nc, coins: nCoin, from: C[i0 + 1].f }; }
+      }
       if (!ncs) { ncs = []; for (let nc = F + 1; nc <= C[0].f + 48; nc++) ncs.push(nc); }
-      out.push({ base: sol.s[0] >>> 0, s: sF, F, ncs: ncs.filter(nc => nc > F) });
+      const alts = [[0, 1]].concat(opt.alt || []);
+      for (const [dR, w] of alts) out.push({ base: sol.s[0] >>> 0, s: sF, F, ncs: ncs.filter(nc => nc > F), R: R + dR, w, pin });
     }
     return out;
   }
@@ -151,11 +175,13 @@
   function carryAll(seeds, Mest, ent, rollOk, opt) {
     opt = opt || {}; const sd = opt.mSd || 0.6, fl = opt.mFloor || 0.03, DM = opt.dM || 3, M0 = Math.round(Mest), map = new Map(); let n = 0;
     const inCls = c => c.e != null && (rollOk(ent.cls, c.e) || (opt.alt && c.e2 != null && rollOk(ent.cls, c.e2)));
+    // v309: opt.bW (the kill frame's chomp count prior, [4], learned per route), a seed's R (the last open frame) and w (its prior)
+    const bW = opt.bW || [1, 1, 1, 1], bZ = bW.reduce((a, v) => a + v, 0) / 4;
     for (const x of seeds) for (let dM = -DM; dM <= DM; dM++) { const M = M0 + dM, d = M - Mest, wM = Math.max(fl, Math.exp(-d * d / (2 * sd * sd)));
       for (const k of PUT.K) for (const b of PUT.BND) for (const nc of x.ncs) {
-        const c = carry(x.s, x.F, nc, k, M, b); if (!c) continue; n++;
-        const wE = !ent || c.e == null ? 1 : inCls(c) ? 1 : Math.max(0.005, 1 - ent.conf), key = c.s + ':' + c.nc + ':' + M, o = map.get(key), w = wM * wE / (x.ncs.length * 12);
-        if (o) o.w += w; else map.set(key, { s: c.s, nc: c.nc, M, w, e: c.e, e2: c.e2, k, b, base: x.base, cd: c.cd }); } }
+        const c = carry(x.s, x.F, nc, k, M, b, x.R); if (!c) continue; n++;
+        const wE = !ent || c.e == null ? 1 : inCls(c) ? 1 : Math.max(0.005, 1 - ent.conf), key = c.s + ':' + c.nc + ':' + M, o = map.get(key), w = wM * wE * (x.w != null ? x.w : 1) * (bW[b] / bZ) / (x.ncs.length * 12);
+        if (o) { o.w += w; o.kb.push([k, b, x.R || 0]); } else map.set(key, { s: c.s, nc: c.nc, M, w, e: c.e, e2: c.e2, k, b, R: x.R || 0, kb: [[k, b, x.R || 0]], base: x.base, cd: c.cd }); } }
     const S = [...map.values()]; S.forEach(x => { x.w0 = x.w; });
     let Mr0 = null, frac = 0;
     if (opt.Mr != null) { Mr0 = Math.round(opt.Mr); frac = opt.Mr - Mr0; S.forEach(x => { x.sh = Mr0 - x.M; x.key = (x.s >>> 0) + ':' + x.nc; }); }
@@ -163,10 +189,10 @@
     return { states: S, n, inE: ent ? S.filter(inCls).length : S.length, M0, Mr0, frac };
   }
   /* the coin's spin starts weigh every state (from w0): E [{ f, d, c }] (clean-relative frames) */
-  function weigh(S, E) {
+  function weigh(S, E, sd) {
     if (!E.length) { S.forEach(x => { x.w = x.w0; }); return; }
     // v305: E on the page's clock g; a state's own frames are g - sh (sh: carryAll's opt.Mr, 0 without it)
-    for (const x of S) { const sh = x.sh || 0, n = Math.ceil(E[E.length - 1].f - (x.M + sh)) + 4, D = x.cd.concat(coinDraws(x.s, x.nc, Math.max(0, n)).map(f => f + x.M)).map(f => f + sh); x.w = x.w0 * coinFactor(D, E); }
+    for (const x of S) { const sh = x.sh || 0, n = Math.ceil(E[E.length - 1].f - (x.M + sh)) + 4, D = x.cd.concat(coinDraws(x.s, x.nc, Math.max(0, n)).map(f => f + x.M)).map(f => f + sh); x.w = x.w0 * coinFactor(D, E, 1.5, sd); }
   }
   // trajectories: weight shares, sorted
   function trajectories(S) { const by = new Map(); S.forEach(x => by.set(x.key, (by.get(x.key) || 0) + x.w)); const tot = [...by.values()].reduce((a, w) => a + w, 0); return [...by.entries()].map(([k, w]) => ({ key: k, p: w / tot })).sort((a, b) => b.p - a.p); }
@@ -184,6 +210,6 @@
     S.forEach((x, i) => { const w = x.w / W, a3 = T.m3[i], a4 = T.m4[i]; if (!(w >= 1e-6)) return; for (let a = 0; a < N; a++) { p3[a] += w * tail[a3[a]]; p4[a] += w * tail[a4[a]]; if (a3[a] < 45) r3[a] += w; } });
     return { from: T.from, to: T.to, p3, p4, r3 };
   }
-  const API = { chainOf, seedsOf, carryAll, weigh, trajectories, outcomes, chances, bitsEnd, coinFactor, adv, rint, PUT, drawList, carry, advFrames, advOne, coinDraws, rolls, qWeights, qTail, band, absBits, spread, spookPlan };
+  const API = { chainOf, seedsOf, carryAll, weigh, trajectories, outcomes, chances, bitsEnd, coinFactor, adv, rint, PUT, drawList, nShk, carry, advFrames, advOne, coinDraws, rolls, qWeights, qFloor, qTail, band, absBits, spread, spookPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLP = API;
 })(typeof window !== 'undefined' ? window : globalThis);
