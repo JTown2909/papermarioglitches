@@ -20,6 +20,11 @@ def scen(name, s, nc, ph, K):
     if name == 'p2_t1':   return run(s, nc, K, 226, {}, pre=pre, recover=True, stop_at_ai=True)[0] in ('slam', 'claw')
     if name == 'p2_t2_after_slam': return run(s, nc, K, 53, {}, pre=pre, starrod=True, stop_at_ai=True, slam_ok=False)[0] == 'claw'
     if name == 'p2_t2_after_claw': return run(s, nc, K, 53, {}, pre=pre, starrod=True, stop_at_ai=True, claw_ok=False)[0] == 'slam'
+    P2_T = dict(slam=52, claw=62, fire=55)
+    if name == 'p2c_t1':  return run(s, nc, K, 62, {}, pre=pre, recover=True, stop_at_ai=True)[0] == 'fire'       # the release R = K
+    if name == 'p2c_t2':  return run(s, nc, K, 9, P2_T, pre=pre, starrod=True)[1] < 30                             # the box close = K
+    if name == 'p2c_t3':
+        a, v, f = run(s, nc, K, 62, P2_T, pre=pre, starrod=True, sr_chance=15); return a != 'starrod' and v < 30
     raise SystemExit(name)
 def one(args):
     name, seed, N = args; R = random.Random(seed)

@@ -167,6 +167,159 @@ relock window.
 - **T3 with P-Up D-Down:** the phase 2 T3 B with the badge (10) comes from the model, not the emulator.
 - **Console:** nothing here has been tested on console.
 
+# Round 2: the runner's 10 HP / P-Up D-Down plans
+
+Setup: Mario at **10 max HP** with **P-Up D-Down**; Damage Dodge is on for plan B. This settles round 1's conflict for these plans.
+Parakarry is **Super** rank, Bow Super, Watt Ultra. Battle states: `PUD=1 [DD=1] MAXHP=10 mkend.py`.
+
+## A. Jr. Troopa: "T1: Charge - don't block / T2: Charge - Close Call / T3: Bounce ×7"
+
+### HP path (emulator)
+- Jr. Troopa stays in his base form while he has 65% HP or more, which is all of T1 and T2. That form has **only Leap**, with no AI
+  draw. Leap does 8, plus 1 for P-Up D-Down = **9**.
+- **T1, unguarded:** 10 → **1**. It cannot kill him (9 < 10).
+- **T2:** Mario is at 1 HP, under 6, so the Close Call roll is drawn. A dodge leaves him at **exactly 1 HP**; seen on the emulator.
+  A miss kills him.
+- **T3:** Mega Rush is on, so the first hit is **12** (3 + 4 + 1 + 6 Charge − 2). **×7 = 63 kills 60**, and ×6 leaves 3 HP. The
+  chain model matched 12 / 12 runs on this state (H0 52, P 27, v 70; 10.4% blind for 7 hits).
+- **If ×7 fails:** Jr. Troopa drops under 65% and turns into Spiked Para-Jr. Troopa. Mario at 1 HP then faces Swoop or Spike Dive
+  (`RandInt(100) < 50`), so he needs another Close Call. Not modelled.
+
+### The T2 Close Call
+- **Where the roll lands:** with Bow acting last ("do nothing"), the roll `rand_int(100) < 30` lands on **Bow's confirm + 26 frames**.
+  Only the coin and the frame step draw in between. `cc_model.py NOAI=1` matched **16 / 16** runs. This is the same +26 as the
+  Any% "Do Nothing" profile.
+- **Mario last instead:** then Mario's Charge target A is the lever, with the Super Charge sparkles in between. Not measured.
+- **Blind:** 29.7%.
+- **With the seed known:** 82% within 1 s and 97% within 3 s, pressing ±1 frame. This is the same per-frame structure as the Hallway
+  Close Call in `odds.py`.
+
+### Carrying the lock
+- **The turns run on a fixed schedule.** With the same inputs, 4 different seeds reached the menus on the same frames (212 / 372 / 584).
+- **Draws in between:**
+  - the Super Charge rays: `energy_in_out`, `rand_int(360)`, 40 + 40 × `rand_int(10)`, then 133-142 sparkle redraws that depend on
+    the seed;
+  - Jr. Troopa's 11 hit sparks.
+- **An exact carry is possible** with Any%'s Super Charge model (`readouts/charge_model.py`, `jr_chargefit.py`). It is not built
+  here.
+
+### Lock odds (`sim_carry.js`, model games)
+The lock is made in the T1 menu, then carried. Each read input (both Charges, both Bow confirms) is ±1 frame, which gives 27 or 81
+branches. The coin in the target menu then picks the branch. In the table, "T1 lock top" is how often the T1 lock's top state is the
+true one.
+
+| T1 menu coin | T1 lock top | T2 Close Call, +2 s / +8 s of T2 coin | T3 ×7, +2 s | +8 s | +20 s of T3 coin |
+|---|---|---|---|---|---|
+| 20 s | 78-88% | **90% / 91%** | 58% | **82%** | **92%** |
+| 2 or 8 s (no lock) | 0% | 27-45% | no carry; the T3 menu's own relock (round 1): 10% at 2 s, 10% at 8 s, 81% at 20 s, 92% at 30 s |  |  |
+
+### Joint and verdict
+- **With a T1 lock:** about **0.90 × 0.82-0.92 ≈ 74-83%**. A miss on T2 is a game over.
+- **Blind:** 0.297 × 0.104 ≈ **3.1%**.
+- **The safe plan** never fails, but it spends time the risky plan skips: the Watt switch, two Electro Dashes, the T3 partner move,
+  and (about 68% of the time) Jr. Troopa's T3 turn and a T4.
+- **Time:** the risky plan saves roughly 15-25 s of turns. It pays it back in about 20 s of T1 coin, plus the plan waits on T2 and T3
+  (median 1-12 s). That is close to break-even unless the lock comes in already made (the Duplighost or Jr. Troopa line read).
+  These time figures are rough and not measured.
+
+## B. Final Bowser phase 2: "Peach Beam - Fire or buttstomp / T2: Bounce - Close Call / T3: Bounce - Close Call / T4: Bounce"
+
+### HP path from 10 HP
+P-Up D-Down adds 1 to every hit: Body Slam and Claw do 9, Fire Breath does 11. A guard takes 1 off, and Damage Dodge takes 1 more.
+Emulator, Bowser's T1:
+
+| attack | unguarded | guarded (−2) |
+|---|---|---|
+| **Fire Breath** | 11: **dead** | 9: **1 HP** ✔ |
+| **Body Slam** | 9: **1 HP**, but it can take away a command | 7: 3 HP |
+| **Claw** | 9: 1 HP, then the poison kills him at the turn's end | 7: 3 HP, no poison |
+
+**What disables Jump.**
+- Only an **unblocked Body Slam** does it (`!BS_FLAGS1_ATK_BLOCKED` → `CanPlayerLoseAction` → `DisableRandomAbility`).
+- It draws two `rand_int(2)` at the AI + 74 (emulator):
+  - the first sets the turns lost (2-4);
+  - the second picks hammer, jump or items, each 1/3. **Jump is lost 1/3 of the time.**
+- A guarded Body Slam never takes anything.
+
+So the T1 requirement is: **Fire Breath, guarded** (always 1 HP), **or an unguarded Body Slam whose pick is not Jump**. A Claw is bad
+either way.
+
+**Mega Rush needs exactly 1 HP.** At 1 HP the first bounce hit is 6 (3 + 4 + 1 − 2; emulator 59 → 53). At 3 HP it would be 2.
+Close Call works at any HP under 6.
+
+### The draws, and which input decides each
+Parakarry's Shell Shot comes after Mario's bounce on every turn.
+- **Parakarry's Shell Shot draws:**
+  - `rand_int(58)` for the reticle's start angle, on his target A + 19. It is visible on screen, but only about 6 bits, which is too
+    weak to lock from;
+  - an extra `rand_int(100)` if the stick is not touched for 90 frames;
+  - 8 sparks on the stick release + 9;
+  - it always hit Bowser for **4** (6 − 2), at any hold of 5-60 frames.
+- **T1:** Bowser's AI is on the **Shell Shot stick release + 62**. It draws the recover check `RandInt(100)` (a second one if < 75),
+  then `RandInt(80)` / `RandInt(60)`. `shell_check.py` matched **12 / 12** runs, with the lightning. Fire Breath comes up 50.7% of
+  frames blind; with the seed known, **99%** within 1 s.
+- **T2:** the first time Bowser starts a turn under 50% HP, he says "まだまだ これからなのだ~っ!" (`AVAL_Flag_NotOverYet`). On this
+  route that is always T2: about 65 − 4 − 15 − 4 ≈ 42 HP.
+  - The box takes an A once its text has printed. That **closing A is the last input and the lever**.
+  - AI on the close + 9: the Star Rod check (chance 0 two turns after the beam), then the attack. The Close Call follows on the AI +
+    52 / 55 / 62 (Body Slam / Fire / Claw).
+  - Checked on 4 frames (`t2_check.py`); presses before about 178 frames into the turn only finish the text.
+  - Blind 29.6%; with the seed known, 80% within 1 s and **94%** within 3 s.
+- **T3:**
+  - AI on the release + 62.
+  - **The Star Rod check is live: `RandInt(100) < 15` makes him recast**, and seen on the emulator. That gives defence 99 again, so
+    Mario's T4 bounce does no damage (min 1). The roll must be 15 or more **and** the Close Call must dodge.
+  - `shell_check.py T3=1` matched **16 / 16**.
+  - Blind 25.2%; with the seed known, 77% within 1 s and **91%** within 3 s.
+- **Heal:** Bowser's recover check needs Mario's HP% minus his own to be over 25. That is drawn on T1 (Mario at 100%), but it cannot
+  heal yet (TurnsSinceRecover = 1). At 1 / 10 HP after that, it is never drawn. **No heal.**
+- **Sharing inputs:** the bounce count is fixed by Mario's target A. Bowser's turn is fixed by the later input (the Shell Shot
+  release, or the T2 box close), so each turn needs **two beeps**. With Parakarry acting first instead, one A would decide both, like
+  the Hallway in round 1. Not measured here.
+
+### Damage and kill turn (`killmath.py`)
+- **Phase 2 HP:** 99 minus phase 1's two bounce turns (first hit 6, v 50), giving 58-69, mean 65. The likely values are 66 (37%),
+  69 (25%), 63 (16%) and 64 (11%).
+- **Bounce turns** at first hit 6, v 60: ×3 = 15 (×3 is certain at v 60), ×4 = 18, ×5 = 20, ×6 = 21.
+  Blind P(≥4) = 72%, P(≥5) = 31%.
+- **Shell Shots** do 4 per turn.
+- **By T3: impossible.** That would need the two bounces to deal 45 or more; they deal at most about 42.
+- **By T4:**
+  - The bounces on T2-T4 plus four Shell Shots (T4's comes after Mario's bounce, before Bowser's T4 turn).
+  - Blind: **87%**, or 55% if Mario's T4 bounce has to do it alone.
+  - Manipulated: ×3/×3/×3 kills up to 61 HP; ×3/×3/×4 up to 63; ×3/×4/×4 up to 67; **×4/×4/×4 kills up to 70**, which is every
+    phase-2 HP.
+  - With a lock, ×4 is **98% at 20 s** of coin (82% at 2 s, which is mostly the blind 72%). ×5 is 95% at 20 s.
+  - These lock odds use `sim_lock.js`, which has no lightning.
+
+### Joint
+- **Blind:** T1 good (0.507 + 0.167 for a Body Slam that misses Jump) × T2 Close Call 0.296 × T3 0.252 × kill by T4 0.87 ≈ **4%**.
+- **With the seed known on every lever:** 0.99 × 0.94 × 0.91 × 0.98 for the three ×4 bounces ≈ **83%**. The real figure is lower:
+  - the page has to hold the lock through phase 2's lightning and the Peach Beam's roughly 18,000 draws;
+  - every miss of a Close Call is a game over.
+- **Time:** it kills on T4 (Parakarry's shot or Mario's bounce) instead of the safe T5. That saves one full turn plus the Life Shroom
+  and Repel Gel turns, about 10-20 s. It costs three beeps (about 1 s each) and the lock. Rough, not measured.
+
+## Round 2, not verified
+- Plan A's exact carry model (Super Charge plus Leap) is not built. The odds assume one exists.
+- Plan A with Mario acting last on T2.
+- Plan B's T2 box lever was checked on 4 frames only.
+- In Body Slam's ability pick, only the one Body Slam run was observed. The 2/3 assumes the decomp's uniform pick.
+- The lock odds ignore the lightning.
+- Time savings are estimates.
+- Nothing has been tested on console.
+
+## Round 2: what to build, ranked
+1. **Plan B T1 Fire Breath beep:** on the Shell Shot release; 99% with a lock, 50% blind. Then T2's box-close and T3's release Close
+   Call beeps (94% / 91%).
+2. **Plan A T2 Close Call beep:** Bow's do-nothing confirm + 26. Clean: only the coin and the step draw in between.
+3. **Plan B ×4 bounce beeps** on T2-T4. v312's planner with first hit 6, H0 45, P 27, v 60, once the lightning is modelled.
+4. **Plan A T3 ×7:** needs the T1 lock carried through the Super Charges. Without it, it reaches only 81% after 20 s in the T3 menu.
+
+Round 2 files: `sim_carry.js` (the carried lock), `killmath.py`, `shell_check.py` (Shell Shot levers, T1 / T3), `t2_check.py` (the
+box lever). Also `cc_model.py` (`run_noai`, `sr_chance`), `odds.py` (`p2c_*`), and `erun.py` / `lever_log.py` (stick tokens `HL` /
+`KL`).
+
 ## Files
 
 - `mkend.py`: battle states.

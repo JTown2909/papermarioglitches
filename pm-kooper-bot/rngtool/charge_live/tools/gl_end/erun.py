@@ -50,6 +50,7 @@ def run_macro(mac):
             step(*BTN[k]); [step() for i in range(int(a) if a else 10)]
         elif k == 'W': [step() for i in range(int(a))]
         elif k == 'H': [step(A) for i in range(int(a))]
+        elif k == 'HL': [step(0, -80, 0) for i in range(int(a))]
         elif k == 'TW':
             n = 0
             while bstate(e) != 17 and n < 200: step(); n += 1
@@ -77,7 +78,9 @@ def run_macro(mac):
         elif k == 'P':
             from PIL import ImageGrab
             ImageGrab.grab(bbox=(80, 60, 720, 540), xdisplay=os.environ.get('DISPLAY')).save(H + 'shots/%s.png' % a)
-        elif k == 'S': e.save(H + 'st/%s.st' % a); log[-1]['save'] = a
+        elif k == 'S':
+            e.save(H + 'st/%s.st' % a)
+            if log: log[-1]['save'] = a
         else: raise SystemExit('bad token ' + tok)
 prev = None
 if bstate(e) == 17:

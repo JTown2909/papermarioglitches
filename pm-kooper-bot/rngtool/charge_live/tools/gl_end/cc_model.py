@@ -5,7 +5,7 @@ check: cc_model.py LOG.jsonl AI TS TC TF  -> every logged run against the model 
 import sys, os, json
 sys.path.insert(0, os.environ.get('PMBOT', '/tmp/claude-0/pm/bot1'))
 from rngsim import rand_int
-def run(s, nc, K, AI, T, slam_ok=True, claw_ok=True, trace=None, pre=None, recover=False, starrod=False, stop_at_ai=False):
+def run(s, nc, K, AI, T, slam_ok=True, claw_ok=True, trace=None, pre=None, recover=False, starrod=False, stop_at_ai=False, sr_chance=0):
     """-> (attack, cc value, cc frame); T = {'slam': .., 'claw': .., 'fire': ..} frames after the AI; pre(f) -> [maxes] the turn's own draws"""
     f = 0; atk = None; tcc = None
     while True:
@@ -23,6 +23,7 @@ def run(s, nc, K, AI, T, slam_ok=True, claw_ok=True, trace=None, pre=None, recov
             if starrod:                                     # TurnCount > 1, not enchanted: RandInt(100) < 0 / 0 / 15 / 75 by turns since the beam
                 s, v = rand_int(s, 100)
                 if trace is not None: trace.append((f, 100, v))
+                if v < sr_chance: return 'starrod', None, f          # 15 at 3 turns after the beam, 75 later: he re-enchants
             s, v = rand_int(s, 80)
             if trace is not None: trace.append((f, 80, v))
             if v < 20 and slam_ok: atk = 'slam'
@@ -42,6 +43,23 @@ def run(s, nc, K, AI, T, slam_ok=True, claw_ok=True, trace=None, pre=None, recov
             nc = f + (48 if v >= 70 else 24)
         s, v = rand_int(s, 1); f += 1
 P130, P220 = [78, 83, 113, 118], [18, 78, 88, 178]          # Final Bowser's lightning (charge_live/nbg_model.js), rand_int(359) per bolt
+def run_noai(s, nc, K, T0, pre=None, trace=None):
+    """an attacker with no AI draw (Jr. Troopa's base form: Leap only): the Close Call roll on K + T0 -> roll value"""
+    f = 0
+    while True:
+        if pre:
+            for m in pre(f):
+                s, v = rand_int(s, m)
+                if trace is not None: trace.append((f, m, v))
+        if f == K + T0:
+            s, v = rand_int(s, 100)
+            if trace is not None: trace.append((f, 100, v))
+            return v
+        if f == nc:
+            s, v = rand_int(s, 100)
+            if trace is not None: trace.append((f, 100, v))
+            nc = f + (48 if v >= 70 else 24)
+        s, v = rand_int(s, 1); f += 1
 def bolts(p1, p2):
     return lambda f: [359] * ((1 if ((f + p1) % 130) in P130 else 0) + (1 if ((f + p2) % 220) in P220 else 0))
 def bolt_phases(frames, upto):
@@ -71,6 +89,10 @@ if __name__ == '__main__':
         for pre in pres:
             if pre == 'none': break
             for nc in range(0, 49):
+                if os.environ.get('NOAI'):
+                    tr = []; run_noai(int(r['seed'], 16), nc, r['K'], AI, trace=tr)
+                    if tr == act: good = (nc, None, tr[-1][2]); break
+                    continue
                 tr = []; atk, v, fcc = run(int(r['seed'], 16), nc, r['K'], AI, T, trace=tr, pre=pre, recover=REC, starrod=SR, stop_at_ai=STOP, slam_ok=os.environ.get('SLAMOK', '1') == '1', claw_ok=os.environ.get('CLAWOK', '1') == '1')
                 if tr == act: good = (nc, atk, v); break
             if good: break
