@@ -26,6 +26,8 @@ for sd in seeds:
             k, _, arg = tok.partition('/')
             if k == 'W': [step() for i in range(int(arg))]
             elif k == 'H': [step(A) for i in range(int(arg))]
+            elif k == 'HL': [step(0, -80, 0) for i in range(int(arg))]
+            elif k == 'KL': marks['K'] = f; [step(0, -80, 0) for i in range(int(arg))]
             elif k == 'K': marks['K'] = f; step(A); [step() for i in range(int(arg or 10))]
             elif k in BTN:
                 bt = BTN[k]; step(*bt) if isinstance(bt, tuple) else step(bt); [step() for i in range(int(arg) if arg else 10)]
