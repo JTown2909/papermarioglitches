@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v36'`; v35, v34 ... v31, v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v37'`; v36, v35, v34 ... v31, v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1689,3 +1689,48 @@ Not done: a phase 2 turn with the partner first (the engine's model has no such 
 hide's own latency (the count now corrects the learning; the read stays ±3); the Laki anchored re-find's misses.
 Tests: `test_high_caps_hc36.js` (truth from the watch, the carry replayed v35 / v36 incl. the 12-13 fixtures, the press reads and counts,
 Lakilester's hides, phase 2's lock, the page).
+
+
+## v37: Lakilester's press read from the bar's vanish (the 12-17 videos 16:54-17:00, the five presses of v36)
+
+**What the videos show** (`high_caps/laki_vanish_crops.py` -> `fixtures/hc37_laki_vanish_1217.json`: per press the last beep's onset in
+the desktop audio, the input display's A, the name tag, and the bar band on every video frame). After the target-screen A the name tag goes
+first (A down -> tag 150-183 ms, the console's 4.5-5.5 frames) and **the whole status bar vanishes in one game frame, one frame later, on
+all five** (tag +98 / +74 / +125 / +141 / +106 ms after the last beep, the bar +33 after each). Nothing slides. The page's bar hide is the
+coin box's gold fraction falling under 0.3 (`shared/coin_detect.frag.js`); in Lakilester's arena the bar uncovers the tan wooden beam,
+which counts as gold until the camera's pan has moved it out of the box: 3-9 frames after the vanish, and the fraction hovers around 0.3
+for several frames, so the time differs from press to press.
+
+**Against the truth** (the two hits name their frames: d806's 10 is frame 806, d233's 11 is 233 or 234; read from the vanish at Blooper's
+250 ms, the page clock of a video instant being the beep target + the video's time from the beep + 137 ms, fitted on those two and
+inside the 58-158 ms the 16:57 video's page clock allows):
+
+| plan | bounce | v35 (bar hide, 395 ms) | v37 (vanish, 250 ms) | v35 late by |
+|---|---|---|---|---|
+| d1427 10+ | 6 | +3.17 -> 1430 | -1.02 -> 1426 | 4.19 |
+| d802 10+ | 6 | -0.81 -> 801 | -1.74 -> 800 | 0.93 |
+| d806 10+ | **10** | +1.00 -> 807 | -0.11 -> **806** | 1.11 |
+| d233 11+ (233..234) | **11** | +3.48 -> 236 | +0.17 -> **233** | 3.31 |
+| d823 11+ | 9 | +1.28 -> 824 | -0.89 -> 822 | 2.17 |
+
+The bar hide was 0.9-4.2 frames late (mean 2.35), so it pulled the offset the wrong way; the vanish is the game's own reaction to the press
+and puts both hits on their frames and the three misses off their one-frame windows. The fp seed watch at the bottom right is clipped by
+the picture's bottom edge over the bright flowers and could not be read, so the misses' own frames are not checked against the lock.
+
+**Changes:**
+1. **The vanish read** (`hc_ext.js` `hcBarVanishStep`, `hc_live.js` `lakiVanish`, log `hcLakiVanish`): from 2.5 s before a beep series'
+   press to 1.5 s after it, every capture picture's bar band (the game raster's x 20..300, y 6..38, 40x6) against its last steady picture;
+   after 6 steady pictures (within 4 / 255) a change of 15+ is the vanish (the videos: 39.7-41.3 at the vanish, never over 2.6 before it).
+2. **The press read** (`hcPressCue`, `hcReadPress`, log `hcPress` `cue` / `lat` / `vanishMs`): Lakilester's press is read from the vanish
+   seen between the beep's window and the bar hide, with 250 ms (Blooper's: over its dark wall the gold goes with the bar), ±1 frame
+   (`u` 1; a picture gap over 45 ms before it: not learned, as before). With no vanish seen, the bar hide with 474 ms (395 + the videos'
+   2.35 frames) and ±2 (`PRESS_U_BOSS.laki`: the five fall within 1.83 of the vanish), **never learned from the read**
+   (`pressBiasSkipped` why `lakiHide`). Blooper and Bowser read the bar hide as before.
+3. **The count wins, the learning takes only clear cases** (`hc_count.js`): `pressTruth` takes the read's own error, so frames giving the
+   bounce's count within it of the nearest are a tie (d233's 11 on 233 and 234: neither read can split them, not learned); a single frame
+   is learned in the read's place, also for a read that was not learned (`hcPressRelearn` adds it). `hcPressRead` / `hcPressTruth` log `cue`.
+4. **The learned offset** (`hc-pressbias-v3-laki`, `hc-pressout-v3-laki`): Lakilester's old entries were the bar hide's, so they are taken
+   over moved by -2.35 frames; Blooper's key and offsets are unchanged.
+
+Tests: `test_high_caps_hc37.js` (the vanish on the five presses' crops, the reads against the bounces, the bar-hide fallback, the learning,
+the page); `test_high_caps_hc36.js`'s header check is now v36+.

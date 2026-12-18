@@ -253,8 +253,20 @@
   }
 
   /* ---------- page hooks ---------- */
+  /* v37: Lakilester's press read from the bar's vanish (hc_ext.js hcBarVanishStep / hcPressCue): while a beep series is near (2.5 s
+   * before its press to 1.5 s after), the bar band of every capture picture (the game raster's x 20..300, y 6..38, 40x6) against its last
+   * steady picture; the first big change is the bar vanishing, one game frame after the target screen's name tag */
+  const LV = { st: null, S: null };
+  function lakiVanish(t) {
+    const S = G.__hcBeepSeries; if (!S || S.hold || t < S.tPress - 2500 || t > S.tPress + 1500 || typeof G.hcBarVanishStep !== 'function') { LV.st = null; return; }
+    if (LV.S !== S) { LV.S = S; LV.st = null; }
+    const p = P(), gb = p.gameBox(), px = p.sample({ x: gb.x + gb.w * 20 / 320, y: gb.y + gb.h * 6 / 240, w: gb.w * 280 / 320, h: gb.h * 32 / 240 }, 40, 6);
+    if (!px || px.length < 40 * 6 * 4) return; LV.st = LV.st || {};
+    const ev = G.hcBarVanishStep(LV.st, t, px, 40, 6);
+    if (ev) { G.__hcLakiVanish = ev; slog('hcLakiVanish', { at: Math.round(ev.t), diff: ev.diff, gapMs: ev.tPrev != null ? Math.round(ev.t - ev.tPrev) : null, fromPress: Math.round(ev.t - S.tPress) }); }
+  }
   G.hcxFrame = function (t) {
-    const id = boss(); if (id === 'laki') lakiFrame(t);
+    const id = boss(); if (id === 'laki') { try { lakiVanish(t); } catch (e) {} lakiFrame(t); }
     // while the target screen shows, plan by itself once a lock is there (the button replans any time)
     if ((id === 'laki' || id === 'blooper' || id === 'fb2c') && G.HCX[id] && P().onTarget() && !(G.HCMAX && G.HCMAX.on)) { const now = performance.now(); if (!X.plan || X.plan.id !== id || (X.plan.tPress && now > X.plan.tPress + 1500) || X.plan.none) hcxPlan('target'); }
   };

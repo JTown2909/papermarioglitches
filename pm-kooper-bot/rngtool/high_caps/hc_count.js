@@ -55,7 +55,11 @@
    * the press within about a frame (that run: frame 87 or 89, read -0.42; 16:54: frame 246 exactly, read +0.42), so a count is only told
    * when every frame within PRESS_U of the read gives the same verdict on K; else the read is unsure and says the frames it can't split.
    * counts[e + R] for e = -R..R -> { lo, hi, vals, sure } */
-  const PRESS_U = 1, PRESS_U_BOSS = { laki: 3 };     // v36: Lakilester's bar hide over the flowers: the videos put two reads of +1.0 and +3.5 on the planned frames
+  /* v36: Lakilester's bar hide over the flowers: the videos put two reads of +1.0 and +3.5 on the planned frames (3).
+   * v37: the five videos put that read 0.9-4.2 frames late (the tan beam behind the coin box); with its lag taken out (hc_ext.js
+   * LAKI_HIDE_LAT) it is within 1.9 of the press: 2. Lakilester's press is now read from the bar's vanish (pr.cue 'vanish', pr.u 1) */
+  const PRESS_U = 1, PRESS_U_BOSS = { laki: 2 };
+  const pressU = pr => (pr && pr.u != null ? pr.u : PRESS_U_BOSS[pr && pr.boss] || 0);
   function pressBand(counts, R, K, off, u) {
     u = Math.max(PRESS_U, u || 0); const lo = Math.max(-R, Math.round(off - u)), hi = Math.min(R, Math.round(off + u)), vals = [];
     for (let e = lo; e <= hi; e++) vals.push(counts[e + R]);
@@ -64,14 +68,16 @@
   /* v36: the bounce's own count c (Blooper: the hide, bl_plan.js) against the lock's counts around the plan: the frames that give c, the
    * nearest to the read (e when only one is within the read's own error PRESS_U of the nearest, else null: 16:53's -0.42 with 10 on 87 and
    * 89 is such a tie), whether the read's frame gives c, none = no frame within R gives c (the lock or the first hit was wrong, not the press) */
-  function pressTruth(counts, R, c, off) {
+  /* v37: u = the read's own error (Lakilester's bar hide 2): frames giving c within u of the nearest are a tie too (d233's 11 is frames 233
+   * and 234: a bar-hide read of +1.1 can't say which, the vanish's +0.17 can't either) */
+  function pressTruth(counts, R, c, off, u) {
     const frames = []; for (let e = -R; e <= R; e++) if (counts[e + R] === c) frames.push(e);
     const eRead = Math.max(-R, Math.min(R, Math.round(off)));
     if (!frames.length) return { frames, near: [], e: null, agrees: false, none: true };
-    const dmin = Math.min(...frames.map(e => Math.abs(e - off))), near = frames.filter(e => Math.abs(e - off) - dmin < PRESS_U - 1e-9);
+    const dmin = Math.min(...frames.map(e => Math.abs(e - off))), near = frames.filter(e => Math.abs(e - off) - dmin < Math.max(PRESS_U, u || 0) - 1e-9);
     return { frames, near, e: near.length === 1 ? near[0] : null, agrees: counts[eRead + R] === c, none: false };
   }
-  const API = { countState, heardState, audioLagFrom, pressOff, pressRead, pressGapUnc, pressBand, pressTruth, PRESS_U, PRESS_U_BOSS };
+  const API = { countState, heardState, audioLagFrom, pressOff, pressRead, pressGapUnc, pressBand, pressTruth, pressU, PRESS_U, PRESS_U_BOSS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCCOUNT = API;
 
@@ -117,10 +123,10 @@
     const r = counts && counts.every(v => v != null) ? pressRead(counts, R, pl.K, off) : null;
     const gu = pr.unc && r ? pressGapUnc(counts, R, pl.K, off, pr.unc.gapMs / 2 / (pr.rate || 33.43)) : null;
     // v36: never a count the read can't know: the frames within its own error (and half a picture gap) must agree on K
-    const band = r ? pressBand(counts, R, pl.K, off, Math.max(PRESS_U_BOSS[pr.boss] || 0, pr.unc ? pr.unc.gapMs / 2 / (pr.rate || 33.43) : 0)) : null;
+    const band = r ? pressBand(counts, R, pl.K, off, Math.max(pressU(pr), pr.unc ? pr.unc.gapMs / 2 / (pr.rate || 33.43) : 0)) : null;
     if (r) r.sure = !!band.sure && !(gu && gu.unc);
     C.read = { pr, pl, off, r, counts, gu, band, truth: null };
-    slog('hcPressRead', { boss: pr.boss, d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r && r.sure ? r.got : null, gotIfExact: r ? r.got : null, band: band ? [pl.d + band.lo, pl.d + band.hi] : null, bandCounts: band ? band.vals : null, sure: r ? r.sure : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false, gapMs: pr.unc ? pr.unc.gapMs : null, uncertain: !!(gu && gu.unc) || !!(r && !r.sure) });
+    slog('hcPressRead', { boss: pr.boss, cue: pr.cue || 'hide', u: pressU(pr), d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r && r.sure ? r.got : null, gotIfExact: r ? r.got : null, band: band ? [pl.d + band.lo, pl.d + band.hi] : null, bandCounts: band ? band.vals : null, sure: r ? r.sure : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false, gapMs: pr.unc ? pr.unc.gapMs : null, uncertain: !!(gu && gu.unc) || !!(r && !r.sure) });
   };
   /* v36: the bounce's count (bl_plan.js marioBounce, from the hide) checks the last read: which frame it was on the lock. A single
    * nearest frame other than the read's is learned in the read's place (hc_ext.js hcPressRelearn); a tie (one frame early or late) is
@@ -128,11 +134,13 @@
   G.hcOnBounce = function (c, o) {
     const rd = C.read; if (!rd || !rd.r || !rd.counts || rd.truth || c == null) return null;
     if (rd.pr.at != null && performance.now() - rd.pr.at > ((o && o.ms) || 0) + 8000) return null;
-    const T = pressTruth(rd.counts, R, c, rd.off); rd.truth = Object.assign({ c }, T);
+    const T = pressTruth(rd.counts, R, c, rd.off, pressU(rd.pr)); rd.truth = Object.assign({ c }, T);
     let relearn = null;
-    if (T.e != null && !T.agrees && Math.abs(T.e - rd.off) <= Math.max(2.5, (PRESS_U_BOSS[rd.pr.boss] || 0) + 0.5) && !rd.pr.unc && typeof G.hcPressRelearn === 'function') {
-      const errTrue = T.e + (rd.pr.bias || 0); relearn = G.hcPressRelearn(rd.pr.boss, rd.pr.err, errTrue, rd.pr.outlier); rd.truth.errTrue = errTrue; rd.truth.relearn = relearn; }
-    slog('hcPressTruth', { boss: rd.pr.boss, d: rd.pl.d, K: rd.pl.K, c, read: rd.pl.d + rd.r.e, off: +rd.off.toFixed(2), frames: T.frames.map(e => rd.pl.d + e), frame: T.e != null ? rd.pl.d + T.e : null, agrees: T.agrees, none: T.none, errRead: +(+rd.pr.err).toFixed(2), errTrue: rd.truth.errTrue != null ? +rd.truth.errTrue.toFixed(2) : null, biasNext: relearn });
+    // v37: a read that was not learned (Lakilester's bar hide, an outlier) is learned here only when the count names one frame
+    const learnIt = T.e != null && (!T.agrees || rd.pr.learned === false) && Math.abs(T.e - rd.off) <= Math.max(2.5, pressU(rd.pr) + 0.5) && !rd.pr.unc;
+    if (learnIt && typeof G.hcPressRelearn === 'function') {
+      const errTrue = T.e + (rd.pr.bias || 0); relearn = G.hcPressRelearn(rd.pr.boss, rd.pr.err, errTrue, rd.pr.outlier || rd.pr.learned === false); rd.truth.errTrue = errTrue; rd.truth.relearn = relearn; }
+    slog('hcPressTruth', { boss: rd.pr.boss, cue: rd.pr.cue || 'hide', d: rd.pl.d, K: rd.pl.K, c, read: rd.pl.d + rd.r.e, off: +rd.off.toFixed(2), frames: T.frames.map(e => rd.pl.d + e), frame: T.e != null ? rd.pl.d + T.e : null, agrees: T.agrees, none: T.none, errRead: +(+rd.pr.err).toFixed(2), errTrue: rd.truth.errTrue != null ? +rd.truth.errTrue.toFixed(2) : null, biasNext: relearn });
     return rd.truth;
   };
   function css() {
