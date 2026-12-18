@@ -4,7 +4,7 @@ target-screen A), PB/per/first (A presses at d+first-3+per*k after the last T A,
 M/n (mash A every 2nd frame for n frames), W/n (wait n frames), S/tag (save state now as st/tag.st). Enemy turns: Mario's HP 99, back to 1
 at the turn's end (DIAGNOSTIC: no Close Call / KO). Logs per frame: seed, bs, coin draws, non-step draws; per menu: seed, coin next.
 usage: run.py STATE OUTJSON MACRO1 | MACRO2 | ...   env SEED=hex (DIAGNOSTIC: write the seed at frame 0), TGT=enemy idx for HP log"""
-import sys, os, json, collections
+import sys, json, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 ST, OUT = sys.argv[1], sys.argv[2]
@@ -54,8 +54,8 @@ def run_macro(mac):
             [step() for i in range(int(a))]
             lastA = f; step(A); log[-1]['tA'] = 1
         elif k == 'PB':
-            per, first = map(int, a.split(','))
-            P = {lastA + first - 3 + per * kk for kk in range(40)}
+            per, first, *nn = map(int, a.split(','))
+            P = {lastA + first - 3 + per * kk for kk in range(nn[0] if nn else 40)}
             end = lastA + first + per * 40
             while f < end and bstate(e) in (18, 19, 17, 21, 20) or f < lastA + first + 5: step(A if f in P else 0)
         elif k == 'J':
@@ -90,6 +90,6 @@ while f < MAXF:
     if bs in (26, 27, 32): break
     prev = bs
     msg = any(e.u8(0x80159C70 + i * 0x518 + 0x4B8) for i in range(3))
-    step(A if (msg and f % 6 == 0) else 0)
+    step(A if (msg and (f + int(os.environ.get('AOFF', '0'))) % int(os.environ.get('AMOD', '6')) == 0) else 0)
 print('end f', f, 'bs', bstate(e), 'hp', ehp())
 json.dump(dict(state=ST, menus=menus, log=log), open(OUT, 'w'))

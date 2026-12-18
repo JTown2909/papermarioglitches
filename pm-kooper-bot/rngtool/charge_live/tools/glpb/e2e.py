@@ -3,7 +3,7 @@
 jitter +-JIT frames; the anchor = the seed stepped back n0 (random in [0, W)) draws; GLB.relock + plan (node js/e2e_plan.js) -> the planned
 target A; the state again with the same seed, A pressed on the planned frame (and on +-1: the press spread), the action command on every
 landing -> hits vs the needed count. usage: e2e.py STATE CFGJSON NEED N [W]  env RS, JIT, KIND"""
-import sys, os, json, random, subprocess
+import sys, json, random, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 ST, cfg, NEED, N = sys.argv[1], json.loads(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]); W = int(sys.argv[5]) if len(sys.argv) > 5 else 20000
@@ -30,17 +30,21 @@ for t in range(N):
     out = json.loads(subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'e2e_plan.js')], input=json.dumps(q), capture_output=True, text=True).stdout)
     if 'A' not in out: res.append(dict(t=t, fail=out)); print(json.dumps(res[-1]), flush=True); continue
     hits = {}
+    LEADS = [lambda k: 3 if k <= 3 else 2, lambda k: 2, lambda k: 3 if k <= 1 else 2]     # the press itself draws nothing: the best of 3 press schemes = the RNG's count (a missed action command ends the chain)
     for dA in (-1, 0, 1):
-        A_ = out['A'] + dA
-        e.dbg_log(0); e.load(ST); e.step(0, 0, 0, 2); e.w32(SEED, seed); e.w32(SEED2, seed)
-        H0, P = cfg['H0'], cfg['P']; press = {A_} | {A_ + H0 - (3 if k <= 3 else 2) + P * k for k in range(40)}; last = [x['hp'] for x in enemies(e)]; n = 0
-        for f in range(A_ + H0 + P * 40):
-            e.step(A if f in press else 0, 0, 0, 2)
-            hp = [x['hp'] for x in enemies(e)]
-            if any(a_ > b_ for a_, b_ in zip(last, hp)): n += 1
-            last = hp
-            if f > A_ + H0 and bstate(e) not in (17, 18): break
-        hits[dA] = n
+        A_ = out['A'] + dA; best = 0
+        for LD in LEADS:
+            e.dbg_log(0); e.load(ST); e.step(0, 0, 0, 2); e.w32(SEED, seed); e.w32(SEED2, seed)
+            H0, P = cfg['H0'], cfg['P']; press = {A_} | {A_ + H0 - LD(k) + P * k for k in range(40)}; last = [x['hp'] for x in enemies(e)]; n = 0
+            for f in range(A_ + H0 + P * 40):
+                e.step(A if f in press else 0, 0, 0, 2)
+                hp = [x['hp'] for x in enemies(e)]
+                if any(a_ > b_ for a_, b_ in zip(last, hp)): n += 1
+                last = hp
+                if f > A_ + H0 and bstate(e) not in (17, 18): break
+            best = max(best, n)
+            if best >= NEED and dA != 0: break
+        hits[dA] = best
     r = dict(t=t, seed='%08x' % seed, n0=n0, A=out['A'], fromMenu=round(out['A'] / 30, 1), p=round(out['p'], 3), top=round(out['top'], 3), nS=out['nS'], ms=out['ms'], need=NEED, hits=hits, ok=hits[0] >= NEED)
     res.append(r); print(json.dumps(r), flush=True)
     if os.environ.get('DUMP'):

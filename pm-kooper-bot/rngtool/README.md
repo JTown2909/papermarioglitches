@@ -571,3 +571,33 @@ route's hit frames (47) and damages are the model's, not emulator-checked. **Unt
 on a real capture, the coin's starts in these battles, the menus counted as separate stretches (the status bar hiding between menus;
 General Guy: 8 menus before T5, Crystal King: 2 before T2 - a row click resyncs), the lock carried from menu to menu.
 `charge_live/README.md` v312; test `test_v312_glitchless_pb.js`; tools `charge_live/tools/glpb/`.
+
+## Glitchless: Lava Piranha's Bow route checked, T3 ×7 carried from T2 (ChargeTime v313)
+
+The Bow route (Lava Piranha partner: Bow; Super Boots, Mega Rush at 1 HP, Power Bounce, Ice Power) is now emulator-checked on the
+route's own turns (`run.py`, 45 / 45 chains, `fixtures/glpb_chains.json` lpb1-3): **T1** A + 47, first hit 6 (×5 = 20); **T2** after Outta
+Sight A + 48 (not 47), the kill at the HP T1 left (×5 = 20); **T3** (phase 2, 40 HP) A + 48, **first hit 8** (Ice Power is +2 on the fiery
+phase 2: 2 + 4 + 2; the v312 guess was 7), ×7 = 35, Smack ×5 the rest. v312's Watt route T3 is 8 for the same reason (its Turbo Charge
+is over by then); Fire Shield would make it 6 (not emulator-checked).
+
+**T3 ×7 is carried from T2.** After T2's kill there is no input until T3's menu (no enemy turn, no partner turn, no text): the chain
+goes on one more roll and hit after the kill unless it was already ending, then the phase change draws the same 1346 numbers on the same
+frames every time, and the menu opens 613 frames after the last hit. `GLB.lpCarry` gives T3's menu state exactly from T2's (5 / 5
+emulator runs, `fixtures/glpb_lp_carry.json`). The page carries every state T2's relock kept × the press spread (T2's own beep) into
+T3 and lets T3's coin starts pick among those few hundred (`GLB.carryWeigh`), instead of a 20000-draw window.
+
+Odds for ×7 (blind: 10 % of target-A frames give 7+, 31 % 6+; the runner's "about 2 %" is lower than the cap rule gives):
+
+| T3 coin read | lock | got ×7 (emulator, the plan's frame ±1 by the press spread) | planned p(×7) | p(×6+) |
+|---|---|---|---|---|
+| 8 s | window relock (v312) | 0 / 6 | ~20 % | ~45 % |
+| 20 s | window relock | 8 / 8 | ~59 % | – |
+| 2 s, aim 70 % | carried from T2 | 3 / 5 | 61 % | 72 % |
+| 8 s, aim 90 % | carried from T2 | 7 / 8 | 93 % | 96 % |
+| 20 s, aim 90 % | carried from T2 | 7 / 8 | 85 % | 85 % |
+
+What limits it once locked is the press spread: with T3's state known, the default spread (25 / 50 / 25 %) finds a 70 % frame within
+~2 s but a 90 % frame (7+ on A - 1, A and A + 1) only ~14 s in (and in 55 % of states within 30 s); a tight press (10 / 80 / 10 %) finds
+90 % in ~1.5 s. So the plan's A comes ~10-30 s after T3's menu at aim 90 % (the Bounce aim select: 70 % beeps sooner). The −/+ on the
+panel corrects T1's count (it sets T2's kill). Untested on console: the whole Bow route (the line read, the relocks, the carry's
+frame count on real hardware). `charge_live/README.md` v313; test `test_v313_glitchless_bow.js`.

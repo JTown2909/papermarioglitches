@@ -9762,3 +9762,25 @@ gbBeep, gbPressed, gbRoute, gbGot, gbSetting (category glitchless). Any% (No ACE
 turn's draws after Mario's T3 Jump ×2 and the partner's move, and which roll is the slingshot's; not modelled. The Bow route (H0 47, no
 Turbo Charge) is the model's guess. On console: the four line reads, the coin read in these battles, the stretch counting, the carried
 lock - none tested yet.
+
+## v313: Glitchless - Lava Piranha's Bow route on the emulator; T3 ×7 carried exactly from T2's kill
+
+**The turns** (`tools/glpb/run.py` from `mk.py 1700 lpb0 1 pb,mr,ss,cc,ip 9 1`: Bow, Super rank): T1 Mario first, A + 47, B 6; Bow's Outta
+Sight; T2 A + 48, B 6, the kill at T1's leftover (the state: 19 after 6 hits); no partner turn after the kill; T3 (phase 2, type 180,
+FIREY) A + 48, B 8 with Ice Power; Smack. `ver.py`: 15 / 16 each (the 16th: a missed action command in the harness, the chain ends without
+its roll). End to end (`e2e.py`, the press now the best of three schemes: the action command's window, not the RNG, failed some): T1 ×5
+5 / 5, T2 ×5 5 / 5.
+
+**The carry** (`GLB.lpCarry`): from T2's state and target A, the chain with the phase 1 kill (the kill does not end a chain still going:
+the next roll and one more hit, no damage), then per frame after the chain's last hit: the coin, the phase change's draws (`LPT`, 54 frames
+holding 1346 draws: 0xE0xx0328..0464 lava particles x 160, 0x8012976x / 97d4 / 9988 smoke; after the coin), the step; the menu 613 frames
+after the last hit (seeds 1111.. / 5555.. / 6666.. / 1234abcd / 2222..: menu frame and seed exact; the kill on the last hit and before it).
+No message, no enemy turn: nothing the runner does between moves it. Page: at T2's press (+12 s) every state T2's relock kept (merged, not
+only the 48 planned with) x the press spread -> carried candidates with their menu frame on T2's clock (`gbCarry`); T3's stretch weighs them
+(`GLB.carryWeigh`: coin starts from each one's own menu frame, then all brought to the latest menu frame); a fit worse than -4.6 nats after
+6 starts drops back to the window relock (`gbCarryLost`).
+
+**End to end** (`tools/glpb/e2e_bow.py`: T2 20 s of coin -> relock, plan, the press on plan + e (e by the spread) -> the emulator runs the
+phase change -> T3's coin for 2 / 8 / 20 s -> carried relock, ×7 plan -> the target screen, the press on plan + e): the truth among the
+carried 21 / 22; ×7 got 7 / 8 (8 s), 7 / 8 (20 s), 3 / 5 (2 s at aim 70 %); 3 harness runs never reached the target screen (navigation).
+Without the carry (v312's window relock from T2's press): ×7 0 / 6 after 8 s (p ~0.2). Press-limited once locked (test 1c).

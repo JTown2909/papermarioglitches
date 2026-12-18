@@ -34,8 +34,8 @@ const GBF = {
             { id: 'T2', what: 'T2: Turbo Charge, Power Bounce ×4 (phase 1\'s kill)', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 7, hp: 22 } },
             { id: 'T3', what: 'T3 (phase 2): Power Bounce ×6; Electro Dash (untimed)', need: 6, pre: false, c: { v: 70, H0: 48, P: 39, B: 8, hp: 40 } }],
     bow: [{ id: 'T1', what: 'T1: Power Bounce ×5; Outta Sight', need: 5, pre: false, c: { v: 70, H0: 47, P: 39, B: 6 } },
-          { id: 'T2', what: 'T2: Power Bounce ×5 (phase 1\'s kill)', need: 5, pre: false, c: { v: 70, H0: 47, P: 39, B: 6, hp: 20 } },
-          { id: 'T3', what: 'T3 (phase 2): Power Bounce ×7; Smack ×5', need: 7, pre: false, c: { v: 70, H0: 47, P: 39, B: 7, hp: 40 } }] },
+          { id: 'T2', what: 'T2: Power Bounce ×5 (phase 1\'s kill)', need: 5, pre: false, c: { v: 70, H0: 48, P: 39, B: 6, hp: 20 } },
+          { id: 'T3', what: 'T3 (phase 2): Power Bounce ×7; Smack ×5', need: 7, pre: false, carry: true, c: { v: 70, H0: 48, P: 39, B: 8, hp: 40 } }] },
   ck: { name: 'Crystal King', map: 'pra_32', line: 'ck', en: 'his speech, page 3', kind: 'ck', hp: 70, lead: 2, setup: 'Ultra Boots, Mega Rush (1 HP), Super Charge, P-Up D-Down; Watt (Ultra)',
     info: ['T1: Super Charge; Do Nothing (no plan; block the Crystal Bits)'],
     turns: [{ id: 'T2', what: 'T2: Mega Shock, Power Bounce', pre: true, c: { v: 70, H0: 49, H0b: 46, P: 27, B: 9 } },
@@ -52,10 +52,13 @@ const gbHex = s => (s >>> 0).toString(16).padStart(8, '0');
 function gbOpt(id, key, def) { const el = gbEl(id); return el ? el.value : def; }
 function gbLpBow() { return gbOpt('gb-lp', 'tot-gb-lp', 'watt') === 'bow'; }
 function gbAim() { const v = parseFloat(gbOpt('gb-aim', 'tot-gb-aim', '0.9')); return v > 0 && v < 1 ? v : 0.9; }
-function gbPh2B() { return gbOpt('gb-lp2', 'tot-gb-lp2', 'ice') === 'fire' ? 7 : 8; }
+function gbPh2B() { return gbOpt('gb-lp2', 'tot-gb-lp2', 'ice') === 'fire' ? 6 : 8; }     // v313: Ice Power +2 on phase 2 (emulator: 8 with Bow, no Turbo Charge left on the Watt route's T3 either)
 function gbTurns(k) {
   const F = GBF[k]; if (!F) return [];
-  if (k === 'lp') { const T = (gbLpBow() ? F.bow : F.turns).map(t => Object.assign({}, t, { c: Object.assign({}, t.c) })); const t3 = T[2]; t3.c.B = gbPh2B() - (gbLpBow() ? 1 : 0); return T; }
+  if (k === 'lp') { const T = (gbLpBow() ? F.bow : F.turns).map(t => Object.assign({}, t, { c: Object.assign({}, t.c) })); T[2].c.B = gbPh2B();
+    // v313 (Bow): T2's kill is at the HP T1 left (T1's count as got, else as needed): the need the fewest bounces that reach it
+    if (gbLpBow()) { const G = GB.lp, g1 = G && G.got.T1 != null ? G.got.T1 : T[0].need; T[1].c.hp = 40 - GLB.dmgOf(g1, T[0].c.B); let n = 1; while (GLB.dmgOf(n, T[1].c.B) < T[1].c.hp && n < 20) n++; T[1].need = n; }
+    return T; }
   return F.turns;
 }
 function gbNew(k) {
@@ -136,6 +139,7 @@ function gbFail(G, why, again) { gbLog('gbFallback', { why }); G.st = again ? 'w
 /* 2. the coin's spin starts: a stretch is the run of starts with no gap of STRETCH_GAP ms (the status bar hides between menus) */
 function gbCoin(G, t) {
   if (typeof CPH === 'undefined' || G.st === 'done') return;
+  if (!G.rate) G.rate = gbRate();     // (an anchor set without a line read: a row click after a reload)
   const evs = CPH.ev.filter(e => e.t > G.anchorT && e.draw != null);
   if (evs.length === G.evN) { gbTick(G); return; } G.evN = evs.length;
   const last = evs[evs.length - 1];
@@ -171,6 +175,13 @@ function gbIsBounce(G) { const T = gbTurn(G); return !!T && !(G.lead > 0) && G.s
 function gbKind(G) { const K = GBF[G.k].kind; return K === 'ck' ? (G.bits ? 'bits' : null) : K; }
 /* the relock: from each anchor over [0, W] (the crystal bits: WBITS); the first 3 starts on every candidate, the rest on the survivors */
 function gbRelock(G, E) {
+  const Tc = gbTurn(G);
+  if (Tc && Tc.carry && G.carry && gbIsBounce(G)) {     // v313: the carried states (no window): the stretch's starts pick among them
+    const sh = (G.carry.T0 - G.T0) / G.rate, C = G.carry.cands.map(c => Object.assign({}, c, { at: Math.round(c.at + sh) })), W = GLB.carryWeigh(C, E, GBX.SD);
+    if (W.best > -4.6 || E.length < 6) { G.L = { g0: W.g0, best: W.best, n: C.length, kind: 'carry', states: W.states }; G.S = GLB.merge(W.states.filter(x => x.w > 1e-4)).slice(0, GBX.KEEP);
+      gbLog('gbRelock', { turn: Tc.id, carried: true, starts: E.length, cands: C.length, top: +(G.S[0] ? G.S[0].w : 0).toFixed(3), best: +W.best.toFixed(2) }); return gbPlan(G, 'carry'); }
+    gbLog('gbCarryLost', { best: +W.best.toFixed(2), starts: E.length }); G.carry = null; G.L = null;     // nothing carried fits: the window relock
+  }
   const t1 = performance.now(), kind = gbKind(G), W = kind === 'bits' ? GBX.WBITS : GBX.W;
   if (kind === 'bits' && (!G.L || G.L.kind !== kind)) return gbRelockSliced(G, E, kind, W);
   if (!G.L || G.L.kind !== kind) {
@@ -216,6 +227,12 @@ function gbPlan(G, why) {
 function gbTick(G) {
   const P = G.plan; if (!P || performance.now() < P.tPress + GBX.AFTER) { if (P) gbShow(true); return; }
   const T = gbTurn(G), top = G.S[0], at = GLB.idle(top, Math.max(0, P.A - G.L.g0));
+  // v313: Lava Piranha's phase 1 kill (the Bow route's T2) is carried exactly to T3's menu: every kept state x the press spread
+  // (GLB.lpCarry; all the relock's states, not only the plan's 48: the truth is often outside them), each with its menu's frame on this stretch's clock; T3 weighs them by its own starts (GLB.carryWeigh)
+  const nxt = gbTurns(G.k)[G.turn + 1];
+  if (nxt && nxt.carry) { const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], C = [];
+    for (const o of GLB.merge(G.L.states || G.S)) for (const [e, w] of PD) { if (Math.abs(e) > 2) continue; const r = GLB.lpCarry(o, P.A + e - G.L.g0, Object.assign({}, T.c)); if (r && r.kill) C.push({ s: r.s, nc: r.nc, w: o.w * w, at: G.L.g0 + r.f }); }
+    G.carry = C.length ? { cands: C, T0: G.T0, rate: G.rate } : null; gbLog('gbCarry', { to: nxt.id, cands: C.length }); }
   G.anchors = [at.s]; G.anchorT = P.tPress; G.evN = 0; G.lastEvT = null; G.ev0 = null; G.stretch = 0; G.L = null; G.S = null;
   G.got[T.id] = G.got[T.id] != null ? G.got[T.id] : P.need;
   if (G.k === 'ck') G.hpLeft = Math.max(0, GBF.ck.hp - gbTurns('ck').reduce((a, t) => a + (G.got[t.id] != null ? GLB.dmgOf(G.got[t.id], t.c.B) : 0), 0));
@@ -270,7 +287,7 @@ function gbShow(light) {
     if (k === 'ck') { const left = gbTurns('ck').slice(G.turn).map(T => T.c.B), sp = GLB.ckSplits(G.hpLeft, left.length ? left : [6], 9).slice(0, 4);
       t += '\nHP left ' + G.hpLeft + ' · fewest bounces: ' + (sp.length ? sp.map(r => r[0].join('+') + ' (' + r[1] + ')').join(', ') : '–'); }
     if (G.msg) t += '\n' + G.msg; if (st.textContent !== t) st.textContent = t; }
-  const gr = gbEl('gb-got'); if (gr) { const T = gbTurns(k)[Math.max(0, G.turn - 1)]; gr.hidden = !(k === 'ck' && G.turn > 0 && T); if (!gr.hidden) { const v = gbEl('gb-got-n'); if (v) v.textContent = T.id + ' got ' + G.got[T.id] + ' (' + GLB.dmgOf(G.got[T.id] || 0, T.c.B) + ' damage)'; } }
+  const gr = gbEl('gb-got'); if (gr) { const T = gbTurns(k)[Math.max(0, G.turn - 1)]; gr.hidden = !((k === 'ck' || (k === 'lp' && gbLpBow())) && G.turn > 0 && T); /* v313: Lava Piranha's Bow route too (T1's count sets T2's kill) */ if (!gr.hidden) { const v = gbEl('gb-got-n'); if (v) v.textContent = T.id + ' got ' + G.got[T.id] + ' (' + GLB.dmgOf(G.got[T.id] || 0, T.c.B) + ' damage)'; } }
 }
 function gbClick(key) {
   const [k, what] = String(key).split(':'); if (!GBF[k]) return;
@@ -279,8 +296,9 @@ function gbClick(key) {
   else if (/^\d+$/.test(what)) { G.turn = +what; G.stretch = 0; G.lead = 0; G.ev0 = null; G.lastEvT = null; G.L = null; G.S = null; G.plan = null; if (G.st === 'done') G.st = 'battle'; }
   gbLog('gbRoute', { row: key }); gbShow();
 }
-function gbGot(d) { const G = GB.ck; if (!G || G.turn < 1) return; const T = gbTurns('ck')[G.turn - 1]; G.got[T.id] = Math.max(1, Math.min(20, (G.got[T.id] || 1) + d));
-  G.hpLeft = Math.max(0, GBF.ck.hp - gbTurns('ck').reduce((a, t) => a + (G.got[t.id] != null ? GLB.dmgOf(G.got[t.id], t.c.B) : 0), 0)); gbLog('gbGot', { turn: T.id, got: G.got[T.id], hpLeft: G.hpLeft }); gbShow(); }
+function gbGot(d) { const k = GBR.cur, G = GB[k]; if (!G || G.turn < 1) return; const T = gbTurns(k)[G.turn - 1]; G.got[T.id] = Math.max(1, Math.min(20, (G.got[T.id] || 1) + d));
+  if (k === 'ck') G.hpLeft = Math.max(0, GBF.ck.hp - gbTurns('ck').reduce((a, t) => a + (G.got[t.id] != null ? GLB.dmgOf(G.got[t.id], t.c.B) : 0), 0));
+  gbLog('gbGot', { turn: T.id, got: G.got[T.id], hpLeft: G.hpLeft }); gbShow(); }
 if (typeof window !== 'undefined') {
   window.__glpb = { G: k => GB[k || GBR.cur], R: () => GBR, cfg: GBF, X: GBX, frame: (t, p) => glRouteFrame(t, p), click: k => gbClick(k), show: () => gbShow(), relock: (k, E) => gbRelock(GB[k], E), turns: k => gbTurns(k), got: d => gbGot(d), need: k => gbNeed(GB[k]) };
   try {
