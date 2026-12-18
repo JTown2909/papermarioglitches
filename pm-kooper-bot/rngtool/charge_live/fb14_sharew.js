@@ -23,6 +23,11 @@ function fbsOn() {
     FBS.w = FBS.ws[0]; FBS.ok = true; } catch (e) { FBS.ok = false; return false; } }
   return true;
 }
+// v310: a state's copy for a queued round (a sampled wrapper keeps its own weight and its draw u)
+function fbsSnap(S) { const C = fbClone(S); C.w = S.w; C.lw = S.lw; C.u = fb14U(S.base || S); return C; }
+// v310: the frame a share over a.. needs a state at (fb14ShareSync's first run); a state already past it reads 0 on every frame
+const fbsLead = kind => (kind === 'cn' ? 200 : kind === 'skip' ? FB14_SKIP.ai - 1 : 0);
+function fbsPast(L, a, kind) { let n = 0; for (const S of L) if (S.f > a - S.l + fbsLead(kind)) n++; return n; }
 const fbsBoxP = () => (FB14.box && FB14.box.P != null ? FB14.box.P : null);
 function fbsKey(L, turn, kind) {
   let h = 2166136261 >>> 0; const mix = x => { h = Math.imul(h ^ (x >>> 0), 16777619) >>> 0; };
@@ -70,7 +75,11 @@ function fbsEnd(turn) {
   const hard = W.some(w => !w.soft);
   if (!W.length) return FBS.pend.size > 0 && !FBS.softOnly;
   // v131: one job at a time (the 15:27 log's queue grew answer by answer); the newest round waits for the one being worked out
-  if (FBS.jobs && Object.keys(FBS.jobs).length) { FBS.next = { W, turn, hard, t: performance.now() }; return hard; }
+  // v310 (console 12-17 16:35 T2: a round queued here was sent by fbsDone 0.9 s later on the live states, which had stepped ~27 frames
+  // past the round's first frame meanwhile; fb14ShareSync cannot run a state back, so every frame's AI fell before the state's own
+  // frame and the whole answer came back 0. That answer then stood in (fbsLookup's stale share) for 1.5 s: "No edge" at 0.059 on
+  // every frame, the beeps cancelled, 1.8 s before the press): a queued round keeps copies of the states as they were when asked
+  if (FBS.jobs && Object.keys(FBS.jobs).length) { if (!window.__fbsNoSnap) for (const w of W) w.L = w.L.map(S => fbsSnap(S)); FBS.next = { W, turn, hard, t: performance.now() }; return hard; }
   return fbsSend(W, turn, hard);
 }
 /* v204 (test_v131 on a busy machine: 24000 states, the first plan 3.5 s, all of it one worker's job): a job is split across
@@ -79,6 +88,8 @@ function fbsEnd(turn) {
 // v206: at most 2, and 2 cores left free (v204's up to 4 gained ~nothing on the jobs measured and competes with the capture, the game and the audio thread)
 const FBS_NW = () => Math.max(1, Math.min(2, ((typeof navigator === 'object' && navigator.hardwareConcurrency) || 2) - 2));
 function fbsSend(W, turn, hard) {
+  // v310: a share whose states already ran past its first frame would come back 0 on every frame (and stand in as a stale share): not sent
+  if (!window.__fbsNoSnap) { const bad = W.filter(w => fbsPast(w.L, w.a, w.kind) > 0); if (bad.length) { slog('fbsPastStates', { turn, n: bad.length, a: bad[0].a, past: fbsPast(bad[0].L, bad[0].a, bad[0].kind), of: bad[0].L.length }); W = W.filter(w => !bad.includes(w)); if (!W.length) return hard; hard = W.some(w => !w.soft) || hard; } }
   const id = ++FBS.seq, nw = (FBS.ws && FBS.ws.length) || 1;
   const parts = Array.from({ length: nw }, () => []);
   for (const w of W) {

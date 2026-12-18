@@ -176,6 +176,7 @@ function fbbRead(C) {
     // v165 (console 11-26 11:22, the backup T7: a bolt read 2.3 s after its Do Nothing plan nulled it; makePlan does not remake a T6 / T7 Do
     // Nothing plan, so its beeps played with no strip, no % box and no press read): the Do Nothing step's plan is left alone
     const dnStep = (() => { const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return !!(z && z.turn === 'fb2_k'); })();
+    if (res.flat && !window.__boltFlatReplan) return;     // v310: a flat reading (every state the same factor) leaves the plan as it is
     if (res.states && !dnStep && typeof makePlan === 'function' && (!st.plan || !st.plan.tPress || st.plan.tPress - performance.now() > 1500)) fbbReplan();
   }, FBB_MS);
 }
@@ -234,7 +235,7 @@ function fbbFactor(R, ph, lag, valueAt, out) {
   return R.timing ? FBB_TFLOOR : FBB_FLOOR;      // the state draws no such bolt there, yet one was seen
 }
 function fbbApply(R) {
-  let w0 = 0, w1 = 0, n = 0; const lat = {}, o1 = {}; const note = f => { if (f > 0.5 && o1.back != null) { const k = (o1.back - o1.L0 + 1); lat[k] = (lat[k] || 0) + 1; } o1.back = null; }; const kind = R.kind || 'sky', want = e => kind === 'fr' ? ((e >> 9) & 7) === 5 : ((e >> 9) & 7) !== 5;
+  let w0 = 0, w1 = 0, n = 0, fLo = Infinity, fHi = -Infinity; const lat = {}, o1 = {}; const note = f => { if (f > 0.5 && o1.back != null) { const k = (o1.back - o1.L0 + 1); lat[k] = (lat[k] || 0) + 1; } o1.back = null; }; const kind = R.kind || 'sky', want = e => kind === 'fr' ? ((e >> 9) & 7) === 5 : ((e >> 9) & 7) !== 5;
   if (R.k === 'fb14' && FB14.states && FB14.states.length) {
     for (const S of FB14.states) {
       // v129: a reading from Bowser's turn counts for a state only if all its pictures fall in that state's own window
@@ -246,7 +247,7 @@ function fbbApply(R) {
         let B = S._bb; if (!B || B.sf !== S.f || B.ss !== S.s || B.T.f > g) B = S._bb = { sf: S.f, ss: S.s, T: fbClone(S) };
         fbRun(B.T, g); return fbbDrawAt(B.T.s, g, B.T.ph, kind);
       }, o1); note(f);
-      w0 += S.w; S.w *= f; w1 += S.w; n++;
+      w0 += S.w; S.w *= f; w1 += S.w; n++; if (f < fLo) fLo = f; if (f > fHi) fHi = f;
     }
   } else if (R.k === 'fb2' && typeof FB2 !== 'undefined') {
     const T7 = FB2.t7 && FB2.t7.states;
@@ -275,7 +276,10 @@ function fbbApply(R) {
     if (ph) for (let b = FBB_WIN[0]; b <= FBB_WIN[1]; b++) { const g = R.F1 - b - l, t = (R.kind === 'fr') ? (fbbM1(g, ph) === FBB_FRSLOT ? 5 : 0) : FBB_SLOT[fbbM2(g, ph)] || 0; if (t) sl.push(b + ':' + t); }
     const want = R.best && R.best.type, imp = []; if (want && want <= 4) { const m = +Object.keys(FBB_SLOT).find(k => FBB_SLOT[k] === want); for (let b = 2; b <= 4; b++) imp.push((((m - (R.F1 - b - l)) % 220) + 220) % 220); }
     dx = { ph: ph ? ph.slice() : null, l, slots: sl.join(' '), ph1For: imp.join('/') }; }
-  return { states: n, kept: n ? +(w1 / (w0 || 1)).toFixed(3) : null, lat, top: dx };     // lat: the picture's delay (frames) the well-matched states imply, by count
+  // v310: on the Final Bowser T1-T4 states, a reading that gave every state the same factor (16:35 T2's F1 1230: no state draws a sky
+  // bolt there, all at the floor) tells none of them apart: flat, it moves no plan (fbbRead)
+  const flat = R.k === 'fb14' && n > 0 && fHi <= fLo * (1 + 1e-9);
+  return { states: n, kept: n ? +(w1 / (w0 || 1)).toFixed(3) : null, lat, top: dx, flat: flat || undefined };     // lat: the picture's delay (frames) the well-matched states imply, by count
 }
 
 /* v128: bolts read in the menu before a fresh lock's Charge. A fresh fit's states start after the rays; its seed at the start

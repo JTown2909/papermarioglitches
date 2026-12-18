@@ -9571,3 +9571,69 @@ click, Any% (No ACE) and Glitchless leave it off, the category switch).
 Also run on v307: test_v305_glitchless_console, test_v304_dup_carry, test_v303_entry_roll, test_v302_glitchless_putrid, test_v294_layout,
 test_setup_check, test_high_caps_hc36 / hc35: ok; test_v299_shklib: ok with its own SHK_LIB=0 build of this tree (NOLIB_OUT) and RUNS=6 (with
 4 runs its 10 s task-time check failed once here, 1115 / 910 ms, the one build's own samples spreading 900-1240 ms).
+
+## v310: Final Bowser phase 2 T2 on 12-17 16:35 (v304's open items): the window was right, the press read late; the 0.059 "No edge" was the share worker, not the bolt read
+
+`test_v310_fb14_t2.js` (fixture `console_1217_1635_fb14t2.json.gz`, built by `tools/fixture_1635_fb14t2.py`: the T2 events, the T2 Charge
+capture, the watch's reads with their scores, video frames 40800-42700).
+
+### The true state (the watch, the model, the page's own lock)
+
+`tools/seed_ocr.py` on the whole clip with v304's calibration (14934 reads on the stream, as v304). Only reads scoring 0.88 or more are
+used: the decoder snaps a blurred read to a stream value near the last one, and some under 0.7 sit a few steps off (the rays' reads at
+41030 / 41051 do). A search of the aura split from the lock's seed alone found nothing: it tried 0-3 per residue, and this split has a 4.
+The page found it: the T2 capture replayed through `chgReplay` locks with the same `a` 269dae8b (3209 states), and scoring every state
+on the watch picks one state outright. On the live page's frames (M 930): seed 6e8e941d on 991 (M + 61), aura split
+`01003101021000014020` (f mod 20), lightning phases 37 / 107, coin on 1000. Every confident read from the rays' end to the AI is on its
+stream, across the watch's gap (1511.4-1516.8 s: reads on 1371 and 1373 after it). The coin shines on 1168 / 1216 / 1336, where the
+page read 1167.5 / 1215.4 / 1336.0, so the page's frames are the game's (lag 0).
+
+Per Do Nothing press frame (AI = press + 13; T1's attack was a claw or a slam, not a Fire Breath, `fb14Attack`; both are shown):
+
+| press | 1360 | 1361 | 1362 | 1363 | 1364 | 1365 | 1366 | 1367 | 1368 | 1369 | 1370 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| T1 claw | fire miss | fire miss | slam HIT | fire miss | slam miss | fire miss | fire miss | fire HIT (90) | fire HIT | fire miss | fire miss |
+| T1 slam | fire miss | claw HIT | fire HIT | fire miss | fire miss | fire miss | fire miss | claw HIT | fire HIT | fire miss | fire miss |
+
+On the final plan (1365, window 1364-1366, 3 frames), every frame misses. 1363 works too, and 1367 / 1368 are hits. The 11-frame
+window of the plans before it (1364-1374) held 1367, 1368 and 1371: the narrowing to 3 frames on the last 94 states was right. Bowser
+missed, so the press was on 1366 or earlier, while the read said 1366.79: **the read was late (0.3-1.3 frames). The window was not a frame
+narrow.** The watch cannot pin the AI frame itself: a Fire Breath's two draws and the test's one leave the same stream after them, and the
+test frames (1433-1436) fall in a stretch of 4-picture holds with no read.
+
+**Other logs (a systematic off-by-one?):** every Final Bowser Do Nothing press in the uploads and fixtures, with the plan's window and the
+outcome. Inside the window at the late edge: 3e6ac0f8 (12-13 10:08) T3 1479.21 on 1476-1479, hit; c522a49f T3 1932.36 on 1929-1932, hit;
+16:35 T3 2003.46 on 2000-2003, missed. Past the late edge: 16:35 T2, missed. Before the early edge: 33bb613f T2 882.89 on 884-885, hit. The
+two hits at a late edge point the other way from 16:35, if anything (read early, or the window a frame wide). Where a seed watch gives the
+true press, the reads are off both ways: 12-13 15:27 T2 2.6 and T3 1.1 early (v293), 16:35 T2 0.3-1.3 late, and v246's three were 1.7-3.1
+late before its fix. So there is no off-by-one in the window or the read. The read scatters by about a frame either way. **Fix:**
+`pressShow` on the Final Bowser levers (prof fb14) calls a press within PRESS_EDGE_BAND_FB14 (0.5 frame) of where the table turns "on the
+edge" (the other levers keep 0.25): 1366.79 on 1364-1366 is the edge, not "works: false". `window.__pressBand25`: v309.
+
+### The 0.059 "No edge" (1.8 s before the press)
+
+- **The bolt read** (F1 1230, type 1, 1513.1 s) was right about the bolt and wrong about its frame. The true state draws a type 1 sky bolt
+  on 1231. The read's first picture was stamped 1230 (onset 1229), and a state's bolt is looked for 1-9 frames before the first picture
+  (FBB_WIN). The 1292 read sits at back 1 on the same phases, so this read's pictures were stamped about 2 frames early. No state had
+  a bolt in the window, so every state got the floor (kept 0.25). That is flat: it changes no state's share. The 1155 and 1265 reads
+  match no bolt of the true state (misreads). The page's top states were split between phases 37 / 17 and 37 / 107; the 1230 and 1292
+  reads favour 107, the truth. FBB_WIN is not changed on one log.
+- **The 0.059 was the share worker.** pp 0.0594 = the fresh lock's doubt floor 0.12 x blind 0.495 on every frame, so every share was 0.
+  `fbsEnd` queues a plan's round (FBS.next) while a job runs, keeping the live state objects, and `fbsDone` sends it when that job
+  answers. Here it was sent at 1512.101 s (4 ms after the 1512.097 answer), 0.9 s after it was asked. The states had stepped ~27 frames
+  past the round's first frame by then, and `fb14ShareSync` cannot run a state back. Each frame's AI fell before the state's own frame,
+  and the round came back 0 everywhere (1513.025 s). `fbsLookup` then served it as the stale share for any plan of the lock and turn
+  over those frames. The bolt read's replan (1513.12 s) and every plan after it got zeros: "No edge", beeps cancelled. That
+  lasted until a fresh round asked at 1513.73 s answered at 1514.62 s and the plan came back on 1365 (0.939).
+- **Fix** (`fb14_sharew.js`): a queued round keeps copies of its states as they were when asked (`fbsSnap`). `fbsSend` does not send a
+  share whose states are already past its first frame (`fbsPast`, logged `fbsPastStates`): it would only come back 0 and stand in.
+  `window.__fbsNoSnap`: v309. And (`fbbolt_live.js` `fbbApply` / `fbbRead`) a Final Bowser T1-T4 bolt read that gives every state the
+  same factor is `flat` (logged on `boltRead`). It moves no plan. `window.__boltFlatReplan`: v309.
+
+Tests: `test_v310_fb14_t2.js` (1: the lock's seed on the watch, the true state on every confident read through the gap, its shines, the
+per-frame table, the window against it; 2: the bolt read against the true bolt, the 0.059 as floor x blind from a queued round; 3: the page
+- the replayed T2 lock holds the true state, a queued round's answer is the share as asked (v309: 0 on every frame), a flat read is
+flagged and returns before the replan, the press judge's edge).
+Also run on v310: test_v304_dup_carry, test_v293_fb14_aura, test_v280_fb_t4, test_fb14_ai / chain / model / v86 / v87 / v92 / v100-v105,
+test_v294_layout (with high_caps/build_hc.py in the same TOT_OUT), test_setup_check: ok. test_fb14_plan fails as since v291 (v293); test_fb14_page /
+test_fb14_live need a served build (not run).
