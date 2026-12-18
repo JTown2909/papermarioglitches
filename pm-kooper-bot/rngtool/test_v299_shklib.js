@@ -80,7 +80,11 @@ async function frameRun(br, file) {
   ok(L.lib.every(r => !r.jp.length), 'no JSON.parse of 100 kB+ before the option is chosen (' + JSON.stringify(L.lib.map(r => r.jp)) + ')');
   ok(L.lib.every(r => r.lib === 0 && r.gifs === 0), '#shklib empty and no GIF / WebP clip <img> in the page before the option is chosen');
   ok(L.lib.concat(L.nolib).every(r => !r.errs.length), 'no page errors ' + JSON.stringify(L.lib.concat(L.nolib).map(r => r.errs).flat().slice(0, 3)));
-  ok(Math.abs(S.lib.task - S.nolib.task) <= Math.max(60, 0.1 * S.nolib.task), 'main-thread task time at 10 s: within max(60 ms, 10%) (' + S.lib.task + ' / ' + S.nolib.task + ')');
+  // v308: the library is +9 MB of text now (119 real clips); the browser reading it costs about 18 ms of main-thread time per MB (no script),
+  // so the bound grows with the file: max(60 ms, 10%, 25 ms per MB of library text)
+  const libMB = (size(PAGE) - size(NOLIB)) / 1e6;
+  ok(Math.abs(S.lib.task - S.nolib.task) <= Math.max(60, 0.1 * S.nolib.task, 25 * libMB), 'main-thread task time at 10 s: within max(60 ms, 10%, 25 ms per MB of library text = ' +
+    Math.round(25 * libMB) + ') (' + S.lib.task + ' / ' + S.nolib.task + ', +' + Math.round(S.lib.task - S.nolib.task) + ')');
   ok(Math.abs(S.lib.script - S.nolib.script) <= Math.max(30, 0.1 * S.nolib.script), 'script time: within max(30 ms, 10%) - nothing of the library runs (' + S.lib.script + ' / ' + S.nolib.script + ')');
   ok(S.lib.ltN <= S.nolib.ltN + 1 && S.lib.ltMax <= S.nolib.ltMax + 50, 'long tasks: no new one (' + S.lib.ltN + ' max ' + S.lib.ltMax + ' / ' + S.nolib.ltN + ' max ' + S.nolib.ltMax + ')');
   ok(S.lib.heap - S.nolib.heap < 1.5, 'JS heap after GC: under 1.5 MB more (the unparsed text is in the DOM, not the JS heap) (' + S.lib.heap + ' / ' + S.nolib.heap + ' MB)');
