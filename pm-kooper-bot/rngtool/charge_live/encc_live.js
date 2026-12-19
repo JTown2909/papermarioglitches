@@ -1,29 +1,46 @@
 //@ ChargeTime v307 (Any% English, Crooked Cartridge, US): the page glue for the two kzn_03 Spike Top fights. Included by page_template.html
 //@ after gl_live.js; needs charge_live/encc_model.js (ECM), charge_live/encc_data.js (ECD: the banner's line), shared/shake_core.js (SHK),
-//@ shared/shake_search.js (SHKSEARCH) and the page globals (shkGray / shkSmall / shkChanged / SHK_WASM from shake_live.js, CPH, consoleRate,
+//@ shared/shake_search.js (SHKSEARCH) and the page globals (shkSample / shkChanged / SHK_WASM from shake_live.js; v320: the reads sample through ecBox, not shkBox, CPH, consoleRate,
 //@ psPD, playBeeps, cancelBeeps, beepsInFlight, pressTime, earliestFrame, num, slog).
 /* The category "Any% (English, Crooked Cartridge)" (s-cat any-en-cc) runs only this, on the Glitchless capture path (GL_ON with EC_ON: onFrame0
  * hands every picture here right after the coin detector and returns; Any% and Glitchless never run it). The route column:
  *   1. "Kolorado: Yeowch (kzn_02)": the optional pre-lock. On US the line is "Yaaaah!!!" ([Shake][PrintRising], size 48, 9 glyphs) and with
- *      B held it rises into a box that clips it (2-4 glyphs whole on a picture): not read; the row only says so. Nothing depends on it.
+ *      B held it rises through the bubble's top (whole on one picture at most). v320: read off the glyphs' bottom edges (their y bits, ECM
+ *      kolLook) on its 5 frames -> one seed; fight 1's banner read is then checked against it (a banner seed 0..KOL.WIN draws on), and when
+ *      the banner alone gives no seed or too many, the seeds in that window are tried (ecKolWindow). Nothing else depends on it.
  *   2. "Fight 1: top-left Spike Top: jump First Strike → T1 Fright Jar" and 3. "Fight 2: top-right Spike Top: hammer First Strike → T1
  *      Fright Jar": the First Strike banner "You made the First Strike!!" read off the capture (23 shaking glyphs, 36 frames at rest), the
  *      seed carried from the banner's last frame to the Fright Jar's rolls (ECM), the beep on the target screen's final A for "all flee"
  *      (fight 1: Spike Top < 60 and Lava Bubble < 50; fight 2: both Spike Tops < 60), the battle coin's spin phase (v284) weighing the coin's
  *      tick. README v307. */
 var EC = { st: 'off', step: 1, rows: null, msg: '' };
-const EC_FR = { MINP: 12, DOWN: 3, MAXF: 48, DET: 0.3, HORIZON: 1800, LAT: 5.2, PLAN_LOCK_MS: 1500 };
+const EC_FR = { MINP: 12, DOWN: 3, MAXF: 48, DET: 0.3, HORIZON: 1800, LAT: 5.2, PLAN_LOCK_MS: 1500, GMAX: 16, KOL_GONE: 6, KOL_MINBITS: 27 };
+/* v320 (console 12-18 18:29: the page never saw either banner; the overlay said "watching for the banner" through both fights): the banner's
+ * region (ECD.ban.region) is in CONSOLE capture px (measured on the runner's clips), but the reads sampled it through shkBox, which takes
+ * RENDER px (game picture at x 310, 3 px a game px) and maps them onto the capture with chgMap: the box landed 26 px left, 9 px up and 9 %
+ * too big, and no picture scored over 0.30. ecBox maps console px through the runner's own area adjustment only (chgMap against its default
+ * CHG_MAP0): the identity at the defaults. GMAX (v320, the same clip): fight 2's banner after fight 1's make had 4-11 world draws on every
+ * frame and one frame never seen (58 draws), past verify's span with 3 (1..52): no seed; 16 a frame (1..78) reads it. */
+function ecBox(x, y, w, h) {
+  const M0 = typeof CHG_MAP0 !== 'undefined' ? CHG_MAP0 : [3.2637, 272.82, 3.3221, -31.09], [SX, OX, SY, OY] = typeof chgMap === 'function' ? chgMap() : M0;
+  const fx = X => (X - M0[1]) / M0[0] * SX + OX, fy = Y => (Y - M0[3]) / M0[2] * SY + OY, x0 = fx(x), y0 = fy(y);
+  return { x: x0 / 1280, y: y0 / 720, w: (fx(x + w) - x0) / 1280, h: (fy(y + h) - y0) / 720 };
+}
+function ecGray(L) { const [x, y, w, h] = L.region, P = SHK.PAD; return shkSample(ecBox(x - P, y - P, w + 2 * P, h + 2 * P), L.W, L.H); }
+function ecSmall(L) { const [x, y, w, h] = L.region, P = SHK.PAD; return shkSample(ecBox(x - P, y - P, w + 2 * P, h + 2 * P), Math.floor(L.W / 3), Math.floor(L.H / 3)); }
 let EC_LINE = null;
 function ecLine() { if (!EC_LINE && typeof SHK !== 'undefined' && typeof ECD !== 'undefined') EC_LINE = SHK.lineOf(ECD.ban); return EC_LINE; }
 const ecRate = () => (typeof consoleRate === 'function' ? consoleRate() : FRAME);
 const ecHex = s => (s >>> 0).toString(16).padStart(8, '0');
 const ecFight = () => (EC.step === 2 ? 'f2' : 'f1');
 function ecLog(ev, d) { if (typeof slog === 'function') slog(ev, Object.assign({ cat: 'any-en-cc' }, d || {})); }
-const EC_ROWS0 = () => ({ 0: { cls: 'watch', text: 'optional pre-lock: not read on US (the banners read)' }, 1: { cls: 'watch', text: 'waiting for the First Strike banner' }, 2: { cls: 'watch', text: 'waiting for the First Strike banner' } });
+const EC_KOL_WATCH = 'watching for his "Yaaaah!!!" (optional: the banners read without it)';
+const EC_ROWS0 = () => ({ 0: { cls: 'watch', text: EC_KOL_WATCH }, 1: { cls: 'watch', text: 'waiting for the First Strike banner' }, 2: { cls: 'watch', text: 'waiting for the First Strike banner' } });
 function ecReset(why, keepRows) {
   if (EC.job) { try { EC.job.stop(); } catch (e) {} }
   const step = EC.step || 1, rows = keepRows && EC.rows ? EC.rows : EC_ROWS0();
-  EC = { st: 'watch', step, why: why || null, rows, msg: 'watching for the First Strike banner (' + (step === 2 ? 'fight 2: hammer' : 'fight 1: jump') + ').', fr: [], last: null, lastSmall: null, down: 0,
+  const kol = EC.kol || kolNew();
+  EC = { st: 'watch', step, kol, why: why || null, rows, msg: 'watching for the First Strike banner (' + (step === 2 ? 'fight 2: hammer' : 'fight 1: jump') + ').', fr: [], last: null, lastSmall: null, down: 0,
     states: null, tables: null, plan: null, tL: null, cph: 0, result: null };
   EC.rows[step] = { cls: 'watch', text: 'watching for the banner…' };
   ecShow();
@@ -32,13 +49,14 @@ function ecReset(why, keepRows) {
 function ecFrame(t, present) {
   if (EC.st === 'off') { ecReset('on'); ecLog('ecOn', { fight: ecFight() }); }
   const L = ecLine(); if (!L) return;
+  if (EC.st === 'watch' && (EC.step || 1) === 1) ecKolStep(t);
   if (EC.st === 'watch' || EC.st === 'pressed' || EC.st === 'failed' || EC.st === 'done') return ecWatch(t, L);
   if (EC.st === 'reading') return ecReadStep(t, L);
   if (EC.st === 'planned' || EC.st === 'carried') return ecBattleStep(t);
 }
 function ecLook(L, start) {
-  if (start) { const gs = shkSmall(L); if (!gs) return null; if (!shkChanged(gs, EC.lastSmall)) return { same: true }; EC.lastSmall = gs; if (SHK.detectSmall(L, gs) < EC_FR.DET) return null; }
-  const g = shkGray(L); if (!g) return null;
+  if (start) { const gs = ecSmall(L); if (!gs) return null; if (!shkChanged(gs, EC.lastSmall)) return { same: true }; EC.lastSmall = gs; if (SHK.detectSmall(L, gs) < EC_FR.DET) return null; }
+  const g = ecGray(L); if (!g) return null;
   const det = SHK.detect(L, g); if (det.score < EC_FR.DET) return { g, det, np: 0 };
   const pres = SHK.presence(L, g, det, 6), np = pres.sc.filter(v => v >= 0.6).length;
   return { g, det, pres, np };
@@ -54,7 +72,7 @@ function ecWatch(t, L) {
 }
 function ecAdd(t, r) { EC.fr.push({ t, pres: r.pres, det: r.det }); EC.down = 0; if (EC.fr.length >= EC_FR.MAXF) ecAnalyse('held'); }
 function ecReadStep(t, L) {
-  const g = shkGray(L); if (!g) return;
+  const g = ecGray(L); if (!g) return;
   if (!shkChanged(g, EC.last)) { if (EC.down > 0 && ++EC.down >= EC_FR.DOWN) ecAnalyse('gone'); return; }     // the same picture: a game frame again, or the black after the banner (counted once it is gone)
   EC.last = g;
   const r = ecLook(L, false);
@@ -76,12 +94,13 @@ function ecAnalyse(why) {
 }
 function ecSolve(hits, C, cons) {
   const eq = Array.from({ length: ECM.BAN.NG }, () => [false, false]), sols = [];
-  for (const h of hits) { for (const s of SHK.verify(h, C, cons.A, 0, eq, 1, 3, 4, ECM.BAN.NG + 1, true, 2)) sols.push(s); if (sols.length > 32) break; }
+  for (const h of hits) { for (const s of SHK.verify(h, C, cons.A, 0, eq, 1, EC_FR.GMAX, 4, ECM.BAN.NG + 1, true, 2)) sols.push(s); if (sols.length > 32) break; }
   return sols;
 }
 function ecSolved(hits, C, cons, t1) {
-  const sols = ecSolve(hits, C, cons);
-  ecLog('ecSearch', { fight: ecFight(), hits: hits.length, seeds: sols.length, first: sols.slice(0, 4).map(s => ecHex(s.s[0])), gaps: sols.slice(0, 2).map(s => s.gaps.join('')), ms: Math.round(performance.now() - t1) });
+  let sols = ecSolve(hits, C, cons);
+  ecLog('ecSearch', { fight: ecFight(), hits: hits.length, seeds: sols.length, first: sols.slice(0, 4).map(s => ecHex(s.s[0])), gaps: sols.slice(0, 2).map(s => s.gaps.join(',')), ms: Math.round(performance.now() - t1) });
+  sols = ecKolCarry(sols, C, cons);
   if (!sols.length) return ecFail('no seed fits the frames read');
   if (sols.length > 16) return ecFail(sols.length + ' seeds fit');
   const seeds = []; for (const sol of sols) seeds.push(...ECM.seedsOf([sol], ECM.fixFrames(C, sol)));
@@ -148,6 +167,55 @@ function ecMark(res) {
   else { EC.st = 'done'; EC.msg = 'both fights marked.'; }
   ecShow();
 }
+/* ---------- v320: Kolorado's line (route row 1, the optional pre-lock; ECM.KOL) ---------- */
+function kolNew() { return { st: 'watch', P: [], last: null, miss: 0, seed: null, t: null, job: null, carry: null }; }
+function kolSample() { const R = ECM.KOL.region; return typeof shkSample === 'function' ? shkSample(ecBox(R[0], R[1], R[2], R[3]), ECM.KOL.SW, ECM.KOL.SH) : null; }
+function kolRow(cls, text) { if (EC.rows) EC.rows[0] = { cls, text }; ecShow(); }
+function ecKolStep(t) {
+  const K = EC.kol; if (!K || (K.st !== 'watch' && K.st !== 'reading')) return;
+  const g = kolSample(); if (!g || !shkChanged(g, K.last)) return; K.last = g;
+  let br = 0, n = 0; for (let i = 0; i < g.length; i += 97) { n++; if (g[i] > 200) br++; }     // the bubble fills most of the box: else nothing to look at
+  const r = br >= 0.45 * n ? ECM.kolLook(g) : { ok: false };
+  if (r.ok) { if (K.st === 'watch') { K.st = 'reading'; K.P = []; ecLog('ecKolSeen', { glyphs: r.nb, score: +r.score.toFixed(3) }); kolRow('read', 'reading his line…'); }
+    K.P.push({ t, r }); K.miss = 0; if (K.P.length >= 40) ecKolAnalyse(); return; }     // his line is 5 frames: a bubble that stays this long is read as it is
+  if (K.st === 'reading' && ++K.miss >= EC_FR.KOL_GONE) ecKolAnalyse();
+}
+function kolFail(why, quiet) { const K = EC.kol; K.st = quiet ? 'watch' : 'failed'; K.P = []; ecLog('ecKolFallback', { why, watchAgain: !!quiet });
+  if (quiet) kolRow('watch', EC_KOL_WATCH); else kolRow('watch', 'not read (' + why + '): optional, the banners read without it. Click to watch again'); }
+function ecKolAnalyse() {
+  const K = EC.kol, F = ECM.kolFrames(K.P), cons = ECM.kolCons(F, ecAC);
+  ecLog('ecKolFrames', { frames: F.length, bits: cons.nAbs, bots: F.map(f => f.r.bots), levels: F.filter(f => !f.r.bits).length });
+  if (F.length < 3) return kolFail('a false start (' + F.length + ' frames)', true);
+  if (cons.nAbs < EC_FR.KOL_MINBITS) return kolFail('too few bits (' + cons.nAbs + ')');
+  const J = typeof SHKSEARCH !== 'undefined' ? SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 64 }) : null;
+  if (!J) return kolFail('no worker / kernel for the search');
+  K.st = 'search'; K.job = J; kolRow('read', 'searching his seed…'); const t1 = performance.now();
+  J.done.then(hits => { if (K.job !== J) return; K.job = null; if (hits == null) return; const ok = [];
+    for (const h of hits) { const e = ECM.kolCheck(h, F); if (e != null) ok.push(e); }
+    ecLog('ecKolSearch', { hits: hits.length, seeds: ok.map(ecHex), ms: Math.round(performance.now() - t1) });
+    if (ok.length !== 1) return kolFail(ok.length ? ok.length + ' seeds fit' : 'no seed fits');
+    K.seed = ok[0]; K.t = F[F.length - 1].t; K.st = 'read'; ecLog('ecKolRead', { seed: ecHex(K.seed), frames: F.length, bits: cons.nAbs });
+    kolRow('ok', 'read ✓ (' + ecHex(K.seed) + ') · carries to fight 1\'s banner'); });
+}
+/* fight 1's banner against Kolorado's seed: the banner's seeds within KOL.WIN draws of his are kept (the rest dropped when some are in);
+ * none or too many from the banner alone: every seed in the window is tried at the banner's anchor (verify, as the search's hits are) */
+function ecKolWindow(C, cons) {
+  const K = EC.kol, out = []; if (!K || K.seed == null) return out;
+  const eq = Array.from({ length: ECM.BAN.NG }, () => [false, false]); let s = K.seed >>> 0;
+  for (let d = 0, n = ECM.KOL.WIN + 60 * (cons.A + 1); d <= n && out.length <= 16; d++, s = ECM.adv(s)) for (const x of SHK.verify(s, C, cons.A, 0, eq, 1, EC_FR.GMAX, 4, ECM.BAN.NG + 1, true, 2)) out.push(x);
+  return out;
+}
+function ecKolCarry(sols, C, cons) {
+  const K = EC.kol; if ((EC.step || 1) !== 1 || !K || K.st !== 'read' || K.seed == null) return sols;
+  const dist = sols.map(x => ECM.stepsTo(K.seed, x.s[0], ECM.KOL.WIN)), near = sols.filter((x, i) => dist[i] >= 0);
+  let out = sols, via = 'banner';
+  if (!sols.length || sols.length > 16) { const w = ecKolWindow(C, cons); if (w.length) { out = w; via = 'window'; } }
+  else if (near.length && near.length < sols.length) { out = near; via = 'filtered'; }
+  const d = out.length ? ECM.stepsTo(K.seed, out[0].s[0], ECM.KOL.WIN) : -1;
+  K.carry = { via, draws: d, banner: sols.length, kept: out.length }; ecLog('ecKolCarry', Object.assign({ kol: ecHex(K.seed) }, K.carry));
+  kolRow(d >= 0 ? 'ok' : 'watch', 'read ✓ (' + ecHex(K.seed) + ') · ' + (d >= 0 ? 'fight 1\'s banner ' + d + ' draws on' + (via === 'window' ? ' (found from his seed)' : ' ✓') : 'fight 1\'s banner not within ' + ECM.KOL.WIN + ' draws: not used'));
+  return out;
+}
 /* ---------- the panel and the route column ---------- */
 function ecBadge() {
   if (['reading', 'search'].includes(EC.st)) return { state: 'reading', text: 'READING LINE', why: 'First Strike banner' };
@@ -172,11 +240,12 @@ function ecShow(light) {
 }
 function ecClick(i) {
   i = +i; ecLog('ecRoute', { row: i });
+  if (i === 0) { if (EC.kol && EC.kol.job) { try { EC.kol.job.stop(); } catch (e) {} } EC.kol = kolNew(); if (EC.rows) EC.rows[0] = { cls: 'watch', text: EC_KOL_WATCH }; }
   if (i === 1 || i === 2) { EC.step = i; ecReset('clicked', true); }
   ecShow();
 }
 if (typeof window !== 'undefined') {
-  window.__ec = { E: () => EC, frame: (t, p) => ecFrame(t, p), reset: w => ecReset(w), click: i => ecClick(i), mark: r => ecMark(r), plan: w => ecPlan(w), weigh: () => ecCoinWeigh(), show: () => ecShow(), badge: () => ecBadge(), solve: (h, C, k) => ecSolve(h, C, k) };
+  window.__ec = { kol: () => EC.kol, box: (x, y, w, h) => ecBox(x, y, w, h), kolWindow: (C, k) => ecKolWindow(C, k), E: () => EC, frame: (t, p) => ecFrame(t, p), reset: w => ecReset(w), click: i => ecClick(i), mark: r => ecMark(r), plan: w => ecPlan(w), weigh: () => ecCoinWeigh(), show: () => ecShow(), badge: () => ecBadge(), solve: (h, C, k) => ecSolve(h, C, k) };
   try {
     const R = document.getElementById('ec-route');
     if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-ec]'); if (x) ecClick(x.dataset.ec); });

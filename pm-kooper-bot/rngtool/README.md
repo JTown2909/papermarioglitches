@@ -761,3 +761,11 @@ better first lock than the Hallway carry and the fade give).
 "まだまだ" box on T2 instead of T1 (phase 2 HP 54+: its closing A becomes T2's lever; no beep then), Parakarry's 90-frames-untouched
 rand_int(100) (hold the stick at once). Tests `test_v317_glitchless_fb.js` (and v316's route check updated); tools `charge_live/tools/glpb/`
 `p1_run.py`, `p2_run.py`, `p1_load.py`, `e2e_fb.py`, `fb_cc_check.js`, `gl_fb2_read.js`.
+
+## Any% (English, Crooked Cartridge): the 12-18 18:29 console attempt - the banner was never looked at; Kolorado read (ChargeTime v320)
+
+On the runner's attempt the page never saw either First Strike banner: their region (console capture px) went through the render-px map
+(`shkBox`), 26 px left and 9 % too big. Both fights were blind presses (the make had ~80 % odds, the fail ~45 %). Fixed (`ecBox`); fight 2's
+banner after fight 1's make (world draws on every frame) now reads too (verify's span 16 a frame, the unread frames' own world draws), and
+**Kolorado's "Yaaaah!!!" is read** off the glyphs' bottom edges (one seed, carried to fight 1's banner). Details: charge_live/README.md
+"v320". Test `test_v320_encc_1829.js`.

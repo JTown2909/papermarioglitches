@@ -9853,3 +9853,79 @@ at the confirm + 61, its first coin and its phases among them (`fixtures/glpb_fb
 runner waits on the target screen): see README.md "v317". Bugs it found on the way: a carried anchor's window has to move on by its own
 bolts (T2's truth was 8 draws past the window: T2 ×5 missed in about half the runs before, 17 / 18 after); the phase triples a frame apart (the fade, the clock's
 rounding) are weighed by the unrounded count and, after a bounce, by the count it got.
+
+## v320: Any% (English, Crooked Cartridge) on the runner's console attempt 12-18 18:29 - the banner was never looked at; fight 2's read; Kolorado read
+
+The runner's clip (89 s, 60 fps; the page's panel overlaid top-left; an fp watch of gRandSeed 0x80074410 under the game picture, read with
+`tools/seed_ocr.py --box 925,693,210,26` and 7 `--calib` frames: 5326 / 5351 pictures on the RNG stream). The runner: "one fight was a make
+and one a fail, and Kolorado's tracker doesn't seem to work". No session log (the log buttons came in v319). The clip's four audio tracks
+are one and the same game mix: no page beeps on it (no 880 / 1320 Hz square-wave series anywhere).
+
+**What the page did:** nothing. The overlay reads "NOT LOCKED · watching for the banner", plan "–", from the first picture to the last,
+through both banners. **Why:** `ECD.ban.region` (452, 222, 680 x 52) was measured on the runner's console capture, but the reads sampled it
+through `shkBox`, which takes *render* px (game picture at x 310, 3 px a game px) and maps them onto the capture with `chgMap`: the box
+landed 26 px left, 9 px up and 9 % too big. Sampled there, no picture of either banner scores over 0.30 (the gate is 0.3 with 12 glyphs;
+where the banner is, they score 0.50-0.73 with all 23). test_v307 3a never saw it: it painted the clip through the same `shkBox`, so the
+page read back exactly what was painted. **Fix:** `ecBox` maps console px through the runner's own area adjustment only (chgMap against its
+default CHG_MAP0): the identity at the defaults, and it still follows the Charge area's dx / dy / scale. test_v307 now paints the pictures
+at the capture px the clip has them.
+
+| | fight 1 (top-left, jump): the **make** | fight 2 (top-right, hammer): the **fail** |
+|---|---|---|
+| the banner off the clip (the page's code path, its region where the capture has it) | 37 pictures at rest -> 35 frames (4-38), 1 hit, seed after frame 38 **11cb5053 = the watch**; frame 39 under the load (48 draws: 1 world draw) | 38 pictures -> 34 frames (frame 22 never seen), 1 hit, **no seed fits** with v319's verify; with GMAX 16 **17acfc90 = the watch** |
+| the watch after the banner | the coin 19 ticks after L (then 67, 115, ...), the jump's stars on 28, the rolls on tick **424** | two readings fit every watched seed: coin 23 ticks after L, rolls on tick 317 (frame 39: 10 world draws), or the coin in frame 39 (9), rolls on 318 |
+| the runner's final A (rolls - 122) | tick **302**: rolls **25, 3** (Spike Top < 60, Lava Bubble < 50): all fled ("NICE NICE") | tick **195** / 196: rolls **3, 63**: the second Spike Top stayed ("NICE" once) |
+| beep | none (no read) | none (no read) |
+| what the fixed page plans (no coin read) | Aim 95 %: tick 1263 (37.6 s, p 0.96); Aim 80 %: tick 313 (p 0.83); the true state flees on both. The runner's 302 had p 0.80 on these states: a blind press that came in | Aim 95 %: tick 336 (7.6 s, p 0.97); both readings flee there (50, 34 / 47, 50). The runner's 195 had p 0.45 |
+| tick -> picture offset D (the README v307 convention, (R1 - L) // 2 + 1 - TR) | 3 (v307's clip: 2) | 1 or 0 (v307's clip: 3) |
+
+So the make was a blind press with ~80 % odds and the fail one with ~45 %; neither press had a beep behind it, because the page never got
+a banner. Nothing in the read or the carry was wrong once the page looks where the banner is (the live page on the clip's own frames:
+`ecSeen` 0.64 / 0.55, both seeds, the plans above).
+
+**Fight 2's banner after fight 1's make:** from fight 1's battle on, the room draws 4-11 times a frame on top of the step (the watch:
+5-12 a frame through fight 2's walk and banner; 1 a frame before fight 1). verify()'s span with 3 a frame is 1..52 draws between two
+frames read; fight 2's banner had a frame never seen (58 draws): no seed. `EC_FR.GMAX` 16 (1..78; the chain still reads to one seed on both
+fights, and on v307's clips). The carry follows: `seedsOf` takes the chain's least gap as its floor (a gap is a coin only above it; with a
+floor of 2+ no tick is ruled out), and the frames not read draw the chain's own spread of world draws (`wx`: frame 39 here 4..11, weighted
+by how often the read frames drew each; 384 states) instead of 0-2 (which never held the true state: test 1g).
+
+**Fight 1's coin:** its true battle-coin phase is one the banner's gaps rule out (no coin draw 24 or 48 ticks before it: the gaps there are
+1). A ruled-out tick now keeps `WR` 0.03 instead of nothing, so the true state is on the list; the coin read cannot part phases a tick apart
+(its tolerance is 1.5 pictures), and the rolls of a phase a tick off are the same until a coin's 24 / 48 turns differently.
+
+**D moves:** on this clip D (the tick -> picture offset after the banner's last frame) is 3 after the jump and 1 or 0 after the hammer;
+v307's clips gave 2 and 3. The plan keeps +-1 of doubt on D; a D 2-3 off puts the press 2-3 frames off the planned tick. Not fixed here
+(4 measurements, no pattern); the battle coin's spin starts would be the place to measure it per fight.
+
+### Kolorado (row 1): read now
+MSG 0x1000EF page 1 (US) `[Style right][Size 48,48][Shake][PrintRising]Yaaaah!!!`: 9 shaking glyphs, 18 draws a frame, 5 frames with B held
+(28 19 19 19 19 draws on this clip as on 22:55). PrintRising raises the line through the bubble's top: on this clip all 9 glyphs are whole
+on one picture (v1524) and the rest are clipped (bottoms on v1520 / 1522, tops on v1526 / 1528), but **every glyph's bottom edge is inside
+the bubble on all 5 frames**, two levels 3 capture px apart: the glyph's y bit (45 / 45 right against the watch; the level frame, all 9 the
+same, gives none). x is not read (a clipped glyph's centroid moves with the clip). `ECM.kolLook` (the bubble's rows, dark px inside the 9
+glyph columns 97 %+, 7+ glyphs, two bottom levels 2-4 px apart), `kolFrames`, `kolCons` (frame j's glyph k: draw 19 j + 2 k + 2), the
+2^32 search on the workers, `kolCheck` -> **one seed: a826873d after his line = the watch**. The next page's text ("What's wrong with this
+rock?") and the empty bubble are refused.
+
+It carries to **fight 1's banner** (888 draws on this clip; the window `KOL.WIN` 8000): the banner's seeds within the window are kept (the
+rest dropped), and when the banner alone gives none or too many, every seed in the window is tried at the banner's anchor (17 ms). The row:
+"watching for his "Yaaaah!!!" (optional: the banners read without it)" -> "read ✓ (seed) · carries to fight 1's banner" -> "read ✓ (seed)
+· fight 1's banner N draws on ✓". Click row 1 to watch again. Logs `ecKolSeen`, `ecKolFrames`, `ecKolSearch`, `ecKolRead`, `ecKolCarry`,
+`ecKolFallback`. On v307's 22:55 clip only 2-4 glyphs were whole; whether their bottoms were all in the bubble there is not known (that clip
+is not kept), so a run whose line rises faster may read fewer bits (27 needed; the row then says "not read", which costs nothing).
+
+### Tests
+`test_v320_encc_1829.js` (fixtures `fixtures/encc_ban_c.json.gz` fight 1, `encc_ban_d.json.gz` fight 2: the banner region at console px,
+4-bit, every distinct picture, and the watch's truth; `encc_kol_c.json.gz`: Kolorado's region at the page's sample size; built by
+`charge_live/tools/encc_fixture_1829.py`): 1a-1g the banners (fight 2 none with v319's span, one with 16; the true states; the runner's rolls;
+the plans; the old 0-2 world draws), 2a-2e Kolorado (the bits vs the watch, the seed, 888 draws to the banner, the banner from the window
+alone), 3a-3e the page (ecBox at the default map and with dx; Kolorado's row; fight 1 read and carried; fight 2 read and planned; the log).
+Also run: test_v307_en_cc (3a now paints at capture px), test_v294_layout, test_setup_check, test_v302 / v312 / v316 / v317 Glitchless: ok.
+
+### Not checked on console yet
+1. The page live with `ecBox` (the clip's own frames through the built page read both banners and Kolorado; the runner's capture may differ).
+2. The battle coin's spin read (CPH) in these fights: the clip's frames fed through the page gave no spin starts (a fresh page has no coin
+   box set), so the plans above are without it (fight 1 at Aim 95 % then waits ~38 s; with the true coin ticks fed in as spin starts the plan moves to tick 316, p 0.98, where the true state flees).
+3. D (above), the beep's time base.
+4. Kolorado on other runs (how fast the line rises with B held).

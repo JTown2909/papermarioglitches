@@ -84,31 +84,44 @@
    * be under the load's black), and the coin's next tick after F (F's next frame is tick 1): a gap of 2+ between adjacent frames may be the
    * coin (then its own roll gives the next one, kept if it falls after F), or another world draw; ticks no gap explains keep a small
    * weight (WU) unless the gaps rule them out (a gap of 1 where the coin would be) */
-  const WU = 0.15;
+  /* v320 (console 12-18 18:29, the seed watch): (1) fight 2's banner after fight 1's make had 4-11 world draws on EVERY frame (gaps 5-12, the
+   * fled fight's leftovers in the room): a gap is a coin only above the chain's own floor (the least single-frame gap), and with a floor of 2+
+   * no tick is ruled out; (2) fight 1's true battle-coin phase was one the gaps ruled out (no coin draw 24 / 48 ticks before it in the banner):
+   * a ruled-out tick keeps WR instead of nothing (the coin read cannot part phases a tick apart, so this only keeps the true state on the list) */
+  const WU = 0.15, WR = 0.03;
   function seedsOf(sols, C) {
     const out = [], F = C[C.length - 1].f, f0 = C[0].f;
     for (const sol of sols) {
       const j = C.length - 1, sF = bitsEnd(sol.s[j], 2 * BAN.NG), gapAt = new Map(), cand = new Map();
       for (let i = 0; i < sol.gaps.length; i++) if (C[i + 1].f - C[i].f === 1) gapAt.set(C[i + 1].f, sol.gaps[i]);
-      for (let i = 0; i < sol.gaps.length; i++) if (C[i + 1].f - C[i].f === 1 && sol.gaps[i] >= 2) {
+      const floor = gapAt.size ? Math.min(...gapAt.values()) : 1, cg = Math.max(2, floor + 1);
+      for (let i = 0; i < sol.gaps.length; i++) if (C[i + 1].f - C[i].f === 1 && sol.gaps[i] >= cg) {
         const p = C[i + 1].f, v = rint(bitsEnd(sol.s[i], 2 * BAN.NG), 100)[1], nc = p + (v >= 70 ? 48 : 24) - F;
         if (nc >= 1) cand.set(nc, Math.max(cand.get(nc) || 0, 1));
       }
       for (let nc = 1; nc <= 48; nc++) {
         if (cand.has(nc)) continue;
-        const ok = [24, 48].some(I => { const p = F + nc - I; if (p <= f0) return true; const g = gapAt.get(p); return g == null || g >= 2; });
-        if (ok) cand.set(nc, WU);
+        const ok = floor >= 2 || [24, 48].some(I => { const p = F + nc - I; if (p <= f0) return true; const g = gapAt.get(p); return g == null || g >= 2; });
+        cand.set(nc, ok ? WU : WR);
       }
-      out.push({ base: sol.s[0] >>> 0, s: sF, F, pre: Math.max(0, LAST - F), ncs: [...cand.entries()].map(([nc, w]) => ({ nc, w })) });
+      /* v320: with world draws on every frame (floor 2+), the frames not read draw as many as the read ones did: their gaps' own spread (each
+       * gap - 1 a frame, counted, +0.5), summed over the frames left (pre) */
+      let wx = null; const pre = Math.max(0, LAST - F);
+      if (floor >= 2 && pre) { const h = new Map(); for (const g of gapAt.values()) h.set(g - 1, (h.get(g - 1) || 0) + 1);
+        const lo = floor - 1, hi = Math.max(...gapAt.values()) - 1; let d = new Map([[0, 1]]);
+        for (let f = 0; f < pre; f++) { const n = new Map(); for (const [a, p] of d) for (let e = lo; e <= hi; e++) n.set(a + e, (n.get(a + e) || 0) + p * ((h.get(e) || 0) + 0.5)); d = n; }
+        const z = Math.max(...d.values()); wx = [...d.entries()].sort((x, y) => x[0] - y[0]).map(([e, p]) => [e, p / z]); }
+      out.push({ base: sol.s[0] >>> 0, s: sF, F, pre, floor, wx, ncs: [...cand.entries()].map(([nc, w]) => ({ nc, w })) });
     }
     return out;
   }
   /* the states: one per (seed read, next coin, other world draws in the banner frames not read: 0 / 1 / 2, weights EXW, on console clip
-   * 22:57 the last frame had one), w = the candidate's weight / the seeds read */
+   * 22:57 the last frame had one; v320: or the chain's own spread, wx, when every frame had world draws), w = the candidate's weight / the seeds read */
   const EXW = [1, 0.3, 0.1];
   function statesOf(seeds) {
-    const S = []; for (const x of seeds) for (const c of x.ncs) for (let ex = 0; ex <= (x.pre ? 2 : 0); ex++) { const w = c.w * EXW[ex] / seeds.length;
-      S.push({ s: x.s, nc: c.nc, pre: x.pre, ex, w0: w, w, base: x.base, key: x.s + ':' + c.nc + ':' + x.pre + ':' + ex }); }
+    const S = []; for (const x of seeds) { const exs = !x.pre ? [[0, 1]] : x.wx || EXW.map((w, e) => [e, w]);
+      for (const c of x.ncs) for (const [ex, we] of exs) { const w = c.w * we / seeds.length;
+        S.push({ s: x.s, nc: c.nc, pre: x.pre, ex, w0: w, w, base: x.base, key: x.s + ':' + c.nc + ':' + x.pre + ':' + ex }); } }
     return S;
   }
   /* ticks after L: [stars on tick star] [coin on tick nc] [step]. The outcome table: ok[a - from] = both rolls under the thresholds when the
@@ -174,6 +187,55 @@
     let b = -1; for (let i = i0; i < N; i++) if (b < 0 || s[i] > s[b] + 1e-9 || (Math.abs(s[i] - s[b]) <= 1e-9 && wl(i) > wl(b))) b = i;
     return b < 0 ? null : pick(b, { aimed: false });
   }
-  const API = { EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
+  /* ---------- v320: Kolorado's US line, the optional pre-lock (route row 1) ----------
+   * kzn_02, MSG 0x1000EF page 1 "[Style right][Size 48,48][Shake][PrintRising]Yaaaah!!!": 9 shaking glyphs, 18 draws a frame (x, then y, each
+   * glyph), on 5 frames with B held (the print frame: 9 blips + step + 18 = 28 draws; then 4 x [step][18] = 19: console 12-18 18:29 v1520-1528,
+   * 28 19 19 19 19 as 22:55's). PrintRising raises the line through the bubble's top: whole on one picture only, but every glyph's BOTTOM edge
+   * stays in the bubble on all 5 (the tops go first), and a glyph's bottom row is its y bit: two levels 3 capture px apart, 45 / 45 bits right
+   * on 18:29. x is not read (the clipped glyphs' x centroids move with the clip). A frame whose 9 bottoms are level (all bits the same) gives
+   * no bit but is still a frame. region: console capture px (as the banner's), sampled at half width (SW x SH). */
+  const KOL = { NG: 9, PER: 19, region: [436, 20, 744, 210], SW: 372, SH: 210,
+    cols: [[3, 36], [48, 82], [93, 126], [137, 170], [179, 213], [223, 247], [262, 286], [302, 325], [342, 366]], MINPX: 6, MINB: 7, SCORE: 0.97, WIN: 8000 };
+  // one picture's sample (SW x SH gray) -> { ok, score, nb (glyphs measured), bots, bits (null: level or not two clusters), lv (the level) }
+  function kolLook(g, W, H) {
+    W = W || KOL.SW; H = H || KOL.SH; let y0 = -1, y1 = -1; const row = new Uint8Array(W);
+    for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) row[x] = g[y * W + x]; const m = row.slice().sort()[W >> 1]; if (m > 200) { if (y0 < 0) y0 = y; y1 = y; } }
+    if (y0 < 0 || y1 - y0 < 0.6 * H) return { ok: false, why: 'no bubble' };
+    const C = KOL.cols, inb = new Uint8Array(W); C.forEach(([a, b]) => { for (let x = Math.max(0, a - 4); x <= Math.min(W - 1, b + 4); x++) inb[x] = 1; });
+    const cnt = new Array(C.length).fill(0), bots = new Array(C.length).fill(-1); let inn = 0, out = 0;
+    for (let y = y0 + 2; y < y1 - 1; y++) for (let x = 0; x < W; x++) { if (g[y * W + x] >= 130) continue;
+      if (!inb[x]) { out++; continue; } inn++; for (let k = 0; k < C.length; k++) if (x >= C[k][0] - 4 && x <= C[k][1] + 4) { cnt[k]++; if (y > bots[k]) bots[k] = y; break; } }
+    const score = inn + out ? inn / (inn + out) : 0, have = cnt.map(c => c >= KOL.MINPX), nb = have.filter(Boolean).length;
+    const r = { ok: nb >= KOL.MINB && score >= KOL.SCORE, score, nb, bots: bots.map((b, k) => (have[k] ? b : null)), bits: null };
+    if (!r.ok) return r;
+    const v = r.bots.filter(b => b != null), lo = Math.min(...v), hi = Math.max(...v);
+    if (hi === lo) { r.lv = lo; return r; }
+    if (hi - lo < 2 || hi - lo > 4) { r.ok = false; r.why = 'bottoms ' + lo + '..' + hi; return r; }
+    r.bits = r.bots.map(b => (b == null ? null : b > (lo + hi) / 2 ? 1 : 0)); return r;
+  }
+  // the line's pictures [{ t, r: kolLook }] in order -> its frames: a picture whose bottoms equal the frame before's is that frame again
+  function kolFrames(P) {
+    const F = [];
+    for (const p of P) { if (!p.r || !p.r.ok) continue; const q = F[F.length - 1];
+      if (q && q.r.bots.every((b, k) => b === p.r.bots[k])) continue;
+      F.push({ t: p.t, r: p.r, j: F.length }); }
+    return F;
+  }
+  // the frames' y bits -> kernel constraints on the seed before frame 0's 18 draws (frame j's glyph k: draw 19 j + 2 k + 2)
+  function kolCons(F, AC) {
+    const abs = []; F.forEach(f => { if (!f.r.bits) return; f.r.bits.forEach((b, k) => { if (b == null) return; const [a, c] = AC(KOL.PER * f.j + 2 * k + 2); abs.push({ a, c, b }); }); });
+    return { A: 0, abs, pairs: [], nAbs: abs.length };
+  }
+  // a hit -> true when every frame's y bits come out of the draws (rand_int(10000)'s own redraws counted); the seed after the last frame
+  function kolCheck(base, F) {
+    let s = base >>> 0, j = 0;
+    for (const f of F) { while (j < f.j) { s = step(bitsEnd(s, 2 * KOL.NG)); j++; }
+      const bb = []; let x = s; for (let i = 0; i < 2 * KOL.NG; i++) { let v; do { x = adv(x); v = Math.floor(x / DIV); } while (v > 10000); bb.push(v & 1); }
+      if (f.r.bits && f.r.bits.some((b, k) => b != null && b !== bb[2 * k + 1])) return null; }
+    return bitsEnd(s, 2 * KOL.NG);
+  }
+  // draws from a to b (0..max), or -1
+  function stepsTo(a, b, max) { let s = a >>> 0; b >>>= 0; for (let k = 0; k <= max; k++) { if (s === b) return k; s = adv(s); } return -1; }
+  const API = { KOL, kolLook, kolFrames, kolCons, kolCheck, stepsTo, WR, EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.ECM = API;
 })(typeof window !== 'undefined' ? window : globalThis);
