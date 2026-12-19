@@ -10444,7 +10444,8 @@ Charges with no read at all:
   from the false trigger (`__chgNoFalseRearm`). (No pictures of those two: the change is the window only.)
 
 A read with Mario where the trigger has him, with no bar hide inside its capture and no false trigger before it - every read that locked -
-goes exactly as before (test_v327_nofreeze2 2a / 2b, test_v322, test_v326 and the regression list on v327.1). The High Caps page has the
+goes exactly as before (test_v327_nofreeze2 2a / 2b, test_v322, test_v326 and the regression list on v327.1). v328's hide-triggered
+reads (Huff N. Puff: the capture starts at the hide) take neither the hide restart nor the false-trigger window. The High Caps page has the
 same reader (build_hc.py), and its fb2sc read the same fixes.
 
 Tests on v327.1: `test_v327_1_charge_retrigger.js` (new, on ChargeTime's and High Caps' pages, with the log in the uploads: 1 the late trigger
