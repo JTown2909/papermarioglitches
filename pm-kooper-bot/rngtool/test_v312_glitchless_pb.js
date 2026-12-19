@@ -88,6 +88,7 @@ const E2E = fs.existsSync(path.join(H, 'fixtures', 'glpb_e2e.json')) ? JSON.pars
       const E = tr.q.events.map(e => ({ t: T0 + (e.f + 1 + 5.2) * FR, b: T0 + (e.f + 1) * FR, draw: e.d, shine: null, c: e.c }));
       T.v111.ev('CPH.ev.push(...' + JSON.stringify(E) + '); CPH.nEv += ' + E.length);
       G.frame(performance.now(), true); await new Promise(z => setTimeout(z, 300));
+      for (let j = 0; j < 50 && !g.plan; j++) await new Promise(z => setTimeout(z, 100));     // v326: a wide relock runs in a worker (glpb_relockw.js)
       const P = g.plan, log = T.v106.SLOG.filter(e => /^gb(Relock|Plan|Beep|Stretch)/.test(e.ev));
       return { plan: P && { A: P.A, p: P.p, need: P.need, beeped: P.beeped, g0: P.g0 }, text: document.getElementById('gb-plan').textContent, badge: document.getElementById('gb-badge').textContent, evs: log.map(e => e.ev), relock: (log.find(e => e.ev === 'gbRelock') || {}), g0: g.L && g.L.g0, beeps: T.v106.st().series ? 1 : 0 };
     }, [tr]);

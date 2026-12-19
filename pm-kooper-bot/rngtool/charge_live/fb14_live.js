@@ -1475,7 +1475,7 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   if (!coinWarn && (!Wg.list.length || Wg.doubt >= lim)) { st.msg = 'No edge yet: the coin does not confirm the Final Bowser lock (the beeps come if it does). ' + fb14BlindText(turn)[0].toUpperCase() + fb14BlindText(turn).slice(1) + '.'; FB14.plan = { none: 'doubt', turn, doubt: Wg.doubt }; if (!offNow) slog('fb14NoEdge', { turn, doubt: +Wg.doubt.toFixed(3), states: Wg.list.length, lim }); FB14.noEdge = FB14.noEdge || {}; FB14.noEdge[turn] = true; fb14Show(); if (cAt == null) { cancelBeeps(); render(); } return true; }
   const rate = fbRate(); let W = Math.max(0, Math.round(num('zwwin') * 1000 / rate));
   let from = cAt != null ? Math.ceil(cAt + num('lead') * 1000 / rate + 1) : Math.max(h + 1, Math.ceil(fbPic(now) + 1));
-  if (cAt == null) for (let i = 0; i < 600 && fbPressT(from) < earliestPress(now + FB14_PLAN_MS); i++) from++;     // v106: + the plan's own time (fb1006 T3: the first beep was past when scheduled)
+  if (cAt == null) for (let i = 0; i < 600 && fbPressT(from) < (typeof earliestPressShow === 'function' ? earliestPressShow(now + FB14_PLAN_MS, planShown(now)) : earliestPress(now + FB14_PLAN_MS)); i++) from++;     // v325: a new plan (none on screen) TL_LEAD_MS to its first beep     // v106: + the plan's own time (fb1006 T3: the first beep was past when scheduled)
   // v163 (console 11-26 11:13 T4: a 95% plan on 2199, 1.8 s ahead; a replan's window began past it - a new plan's lead - and moved the beep
   // a second later to 2229): the anchor's frame stays in reach while its beeps can still all play (first beep after the plan's own time)
   { const A0 = FB14.anchor && FB14.anchor[turn]; if (cAt == null && !skp && A0 != null && A0 < from && fbPressT(A0) - (nBeeps() - 1) * Math.min(num('gapms') || 500, 500) > now + FB14_PLAN_MS + 60) { if (FB14.anchorReachLog !== turn + ':' + A0) { FB14.anchorReachLog = turn + ':' + A0; slog('fb14AnchorInReach', { turn, anchor: A0, from }); } from = A0; } }
@@ -2151,7 +2151,7 @@ async function fb14Joint(res, maps, one) {
  * press on time - the input display puts it where T1 / T4 / T6 / T7's were, within a frame - and Bowser's Body Slam hit: Mario died, the Life
  * Shroom. The carried lock's own full read (this Charge's fits and the aura pattern scored over T1's and T2's rays together, fb14Joint: the
  * one check of T1's aura split, v293) was stopped 2.0 s before the press by v205's quiet rule, so the plan stood on T1's splits alone; after
- * the hit T3's re-lock fitted nothing (doubt 0.997) and T4's Charge matched none of the 526 states carried, on the same RNG stream (T2 ->
+ * the hit T3's re-lock fit nothing (doubt 0.997) and T4's Charge matched none of the 526 states carried, on the same RNG stream (T2 ->
  * T4: 3058 steps): the stream was right, the states' other parts were not. Earlier runs pressed T2 13-14 s after its Charge, so the read
  * was in; this one 6.7 s.) Now a T2 / T4 plan waits for that read (FB14.freshPend, set here) up to FB14_FRESH_WAIT_MS after it began:
  * on 08:55 that is about a second more on the Strategies screen. window.__fb14NoFreshWait: v320's. */

@@ -802,6 +802,14 @@ the first menu now relocks in that window (~450 candidates): on 09:24's starts t
 the old window: 0.9 %, elsewhere). Later menus relock as before (or from a carried lock). Huff N. Puff (flo_21) is on the route after General
 Guy, its plan as notes from the route tab (Normal: Parakarry; Risky: Sushie); no lock or beep yet. Test `test_v323_console_reads.js` 1b, 3a-3b.
 
+## Glitchless: Lava Piranha's Triple Close Call (for fun); every beep 1 s after its plan shows (ChargeTime v325)
+
+An opt-in "Triple Close Call (for fun)" on the Lava Piranha fight: T1 Mario bounces first (no Mega Shock / Outta Sight), then the partner's
+Do Nothing on the page's beep; Lava Piranha and both Lava Buds attack Mario, and each Close Call roll (K + 72 / 182 / 326 after the Do
+Nothing A, emulator-measured, Watt and Bow alike) has to dodge: blind 2.6 %, the beeped frame ~42-75 %. On the emulator end to end 15 of 20
+runs got all three (the misses: the press spread). Every planner that beeps now plans a new plan's frame so its first beep comes 1 s after
+the plan shows at least (was 0.5 s: Lead time 1.5 s minus two beep gaps). charge_live/README.md "v325"; test `test_v325_lp3cc_lead.js`.
+
 ## No freezes on the live paths (ChargeTime v326)
 
 The long searches that froze the page during runs now run in Web Workers (Blob URLs of the page's own code) or got cheaper, with the

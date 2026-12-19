@@ -215,7 +215,7 @@ function glPlan(why) {
   const m = glMode(); if (GL.tab.fast !== m.fast || (m.fast && GL.tab.W !== glFastW())) return glTable();     // v306: the mode changed under the table
   const T = GL.tab, S = GL.states; if (!(S.reduce((a, x) => a + x.w, 0) > 0)) return; const { p3, p4, r3 } = GLP.chances(S, T, glQW());
   const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], rate = GL.rate, t0 = GL.t0 - (typeof num === 'function' ? num('vlag') : 0) - rate + GL.frac * rate;     // t0: the clean frame's real time (its picture shows a frame later, then the video lag); v305: + frac, so g-frame A presses at real A + frac
-  const now = performance.now(), eF = typeof earliestFrame === 'function' ? earliestFrame(t0, rate, now) : Math.ceil((now + 2000 - t0) / rate), M0 = GL.Mr0;
+  const now = performance.now(), eF = typeof earliestFrameShow === 'function' ? earliestFrameShow(t0, rate, now, false) : typeof earliestFrame === 'function' ? earliestFrame(t0, rate, now) : Math.ceil((now + 2000 - t0) / rate), M0 = GL.Mr0;     // v325: a new or moved plan's first beep TL_LEAD_MS after it shows
   const last = m.fast ? M0 + GL_FAST.A0 + glFastW() : null, earliest = Math.max(T.from, eF, m.fast ? M0 + GL_FAST.A0 : -Infinity);
   const P = GLP.spookPlan({ from: T.from, to: T.to, p3, p4, r3 }, earliest, PD, m.fast ? { last } : { aim3: m.aim3 });
   if (!P) {     // v306 Fast: no frame of the window is reachable any more: no beep (an old plan is kept)
@@ -224,7 +224,7 @@ function glPlan(why) {
   const Wt = glWeights(), plan = Object.assign(P, { mode: m.quick ? 'quick' : m.fast ? 'fast' : 'consistent', aim3: m.aim3, why, states: S.length, top: +Wt.top.toFixed(3), n50: Wt.n50, cph: GL.cph, M: M0, tPress: typeof pressTime === 'function' ? pressTime(t0, rate, P.A) : t0 + (P.A - 0.5) * rate });
   const old = GL.plan, begun = typeof beepsInFlight === 'function' && beepsInFlight(now);
   if (old && old.A === plan.A) { GL.plan = Object.assign(old, { p3: plan.p3, p4: plan.p4, mode: plan.mode, aim3: plan.aim3, fast: plan.fast, aimed: plan.aimed, top: plan.top, n50: plan.n50, cph: plan.cph }); GL.row2 = { cls: GL.row2.cls, text: glPlanText(GL.plan) }; glShow(); return; }
-  if (old && (begun || old.tPress - now < 1500)) return;     // a series under way (or about to be) is kept (the page's beep guard)
+  if (old && (begun || old.tPress < (typeof earliestPressShow === 'function' ? earliestPressShow(now, false) : now + 1500))) return;     // a series under way (or about to be: inside a new plan's reach, v325) is kept (the page's beep guard)
   GL.plan = plan; GL.st = 'planned'; GL.row2 = { cls: plan.aimed ? 'ok' : 'read', text: glPlanText(plan) };
   const tk = glTopKb(); plan.kb = tk;
   glLog('glPlan', { mode: plan.mode, aim3: plan.aim3, qmin: glQmin(), hold: GL.hold, R: GL.R, pin: !!GL.pin, kb: tk, last, A: plan.A, fromMenu: plan.A - M0, p3: +plan.p3.toFixed(3), p4: +plan.p4.toFixed(3), r3: +plan.r3.toFixed(3), aimed: plan.aimed, later: !!plan.later, first: plan.first, wait: plan.wait, states: S.length, top: plan.top, n50: plan.n50, cph: plan.cph, why, tPress: Math.round(plan.tPress), earliest });

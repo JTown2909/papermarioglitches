@@ -722,7 +722,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // v102 (console log fb0449 T6: planned 1.6 s ahead, its 3 beeps 300 ms apart: "the beeps seemed to glitch by speeding up"): the
   // T6 countdown is the runner's own (Settings: Beeps, Beep spacing, Lead time; playBeeps, earliestPress), never squeezed: the
   // first frame is the first whose press time leaves the whole countdown ahead, as T1-T4 and T7
-  let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < earliestPress(now); i++) kFirst++; }
+  let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); const eP = typeof earliestPressShow === 'function' ? earliestPressShow(now, planShown(now)) : earliestPress(now); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < eP; i++) kFirst++; }     // v325: a new plan (none on screen) TL_LEAD_MS to its first beep
   { const km = kAt == null ? fb2ItemKMin() : null; if (km != null) kFirst = Math.max(kFirst, km); }     // v257: no Do Nothing before Goombario's menu is up
   // v260 (console 12-09 14:45 Ultra Boots T6, 14:52 Normal Boots T5 / T6 / T8: the plan 5 s ahead, its frames from kFirst - 1 only - a beep
   // lead past now - so the strip stayed empty until the window was 1.5 s off): the frames from just before now are worked out too (shown,
@@ -809,7 +809,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // v273 (console 12-12 17:18 / 18:04 Ultra Boots T6: the hold's best frame at the lock, 74% / 77%, passed while it waited - the bolt reads
   // there told nothing apart - and the plan came 5.5 s later at 55% / 64%): a held frame that may be out of reach by the next recheck (the
   // rechecks came 1-1.5 s apart on console) is planned now instead of held
-  const lastCall = !window.__fb2DnHoldOld && pl.tPress != null && pl.tPress < earliestPress(now) + FB2_DN_RECHECK + FB2_DN_LASTMS;
+  const lastCall = !window.__fb2DnHoldOld && pl.tPress != null && pl.tPress < (typeof earliestPressShow === 'function' ? earliestPressShow(now, planShown(now)) : earliestPress(now)) + FB2_DN_RECHECK + FB2_DN_LASTMS;     // v325: the reach a new plan has
   if (lastCall && FB2.tLock != null && now - FB2.tLock < FB2_DN_WAITMS && FB2.dnLastK !== k) { FB2.dnLastK = k; slog('fb2DnHoldLast', { k, p: +pl.p.toFixed(3), pp: +pl.pp.toFixed(3), msToPress: Math.round(pl.tPress - now) }); }
   if (!lastCall && !zN && !window.__noDnWait && !stalled && pl.pp < FB2_DN_SURE && pl.p < FB2_DN_GOOD && FB2.tLock != null && now - FB2.tLock < FB2_DN_WAITMS) {
     const was = st.plan && st.plan.prof === 'fb2'; cancelBeeps(); if (was) st.plan = null;
@@ -1682,7 +1682,7 @@ function fb2PlanT7(cScr) {
   if (!S.length || S.doubt >= 0.5) { st.msg = 'No edge: the FB2 states the page kept do not fit what it saw in Bowser\'s turn (the coin' + (fb2BackupOn() ? ', or not a Body Slam / Claw / guarded Fire Breath or Lightning' : ', or the popup frame') + '). ' + PBN; FB2.t7.plan = { none: 'no state fits' }; { const dq = S.doubt != null ? Math.round(S.doubt * 20) : null; if (FB2.t7.nsLogged !== dq) { FB2.t7.nsLogged = dq; slog('fb2NoEdge', { doubt: S.doubt != null ? +S.doubt.toFixed(3) : null, states: S.length }); } }     /* v123: logged when the doubt moves 5 points (console 09:05: 314 lines in 5 s) */ fb2Show(); render(); return true; }
   const tot = S.reduce((a, o) => a + o.w, 0), W = Math.max(0, Math.round(Math.max(1, fb2Ovr() ? fb2Ovr().win() : num('zwwin')) * 1000 / fb2Rate()));     // an override's own look-ahead
   let from = Math.ceil(cNow + num('lead') * 1000 / fb2Rate() + 1);
-  if (cScr == null) for (let i = 0; i < 300 && fb2PressT(from) - fb2PbD() * fb2Rate() < earliestPress(now); i++) from++;   // every beep still ahead (v264: FB2_UB_PB's sooner beeps)
+  if (cScr == null) { const eP = typeof earliestPressShow === 'function' ? earliestPressShow(now, planShown(now)) : earliestPress(now); for (let i = 0; i < 300 && fb2PressT(from) - fb2PbD() * fb2Rate() < eP; i++) from++; }     // v325: a new plan TL_LEAD_MS to its first beep   // every beep still ahead (v264: FB2_UB_PB's sooner beeps)
   // v245 (console 12-05 10:26 T7: a 1-frame window, 70% with a perfect press, 39% with the press spread, beeped; read 0.93 early, 3 bounces):
   // when no frame of the next zwwin seconds gives FB2_T7_GOOD with the spread, the frames FB2_T7_LATER on are worked out too and a later,
   // better window is taken (ppPick's look-ahead, as T4's 10 s key; the runner waits on the target screen)

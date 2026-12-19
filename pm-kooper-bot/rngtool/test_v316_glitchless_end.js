@@ -89,6 +89,8 @@ const SPEC = { jr: GBF.jr.turns[0].spec, hw: GBF.hw.turns[1].spec };
         ev('CPH.ev.length = 0');
         // the harness's stubs (tools/glpb/e2e_page.js): its press spread, its earliest frame (now + 1.8 s), its press time, its frame time
         const FRH = 1000 / (60000 / 1001 / 2);     // (the page's own scope: window.x = ... does not reach its functions)
+        window.__tlLeadOff = true;     // v325: the harness planned with its own reach (now + 1.8 s), not the page's new-plan lead
+        window.__gbRelockSync = true;     // v326: the relocks on the page's thread (the trace's ticks run in one go)
         ev("psPD = () => [[-1, 0.25], [0, 0.5], [1, 0.25]]; earliestFrame = (t0, rate, now) => Math.ceil((now + 1800 - t0) / rate); pressTime = (t0, rate, A) => t0 + (A + 0.5) * rate; consoleRate = () => " + FRH + "; beepsInFlight = () => false; playBeeps = () => true; cancelBeeps = () => {}; 0");
         g.rate = FRH; const vl = document.getElementById('s-vlag'); if (vl) vl.value = '0';
         const seen = [];
@@ -98,7 +100,7 @@ const SPEC = { jr: GBF.jr.turns[0].spec, hw: GBF.hw.turns[1].spec };
           const P = g.plan, tid = g.turn < W.turns(q.k).length ? W.turns(q.k)[g.turn].id : null;
           if (P && (!seen.length || seen[seen.length - 1].A !== P.A || seen[seen.length - 1].tid !== tid)) seen.push({ A: P.A, tid, cc: !!P.cc });
         }
-        W.setNow(null);
+        W.setNow(null); window.__tlLeadOff = false; window.__gbRelockSync = false;
         return { seen };
       }, tr);
       const want = tr.trace.plans.map(p => p.tid + ':' + p.A), got = res.seen.map(p => p.tid + ':' + p.A), outc = tr.out.turns.filter(t => t.p != null).map(t => t.dodge != null ? (t.dodge ? 'dodged' : 'hit') : t.hits + ' hits');

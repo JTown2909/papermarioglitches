@@ -10126,6 +10126,83 @@ the limit; a carried lock (90 %+) still narrows the next menus.
 **Huff N. Puff** (GB_ORDER after General Guy; flo_21): notes only (infoN: the Parakarry plan; infoR: the Sushie plan, 31.8 %), from the route
 tab. Not built: the T1 Charge read (the rays on Flower Fields' sky / cloud floor: v323 research), the HP / block / Tuff Puff model.
 
+## v325: Glitchless - Lava Piranha's Triple Close Call (for fun); every planner's first beep 1 s after its plan shows; "fit", not "fitted"
+
+### The Triple Close Call (Lava Piranha phase 1, kzn_19; opt-in: "Triple Close Call (for fun)" on the bounce panel, default off)
+
+**The enemy phase** (decomp `battle/area/kzn2/actor/lava_piranha.c`, `lava_bud.c`; `battle/1A5830.c` calc_enemy_test_target): phase 1's
+Lava Piranha always uses Spit Fire on the player (`SetTargetActor(ACTOR_SELF, ACTOR_PLAYER)`), each Lava Bud spits a Petit Piranha at the
+player; no AI draw picks an attack or a target. Each attack's EnemyTestTarget rolls Close Call (rand_int(100) < 30 at HP < 6 with the badge).
+All three reach Mario unless they are paralysed (Watt's Mega Shock: the Normal route's T1) or he is hidden (Bow's Outta Sight: the Risky
+route's T1; `outtaSightActive` misses with no roll). So the option's T1: Mario's Power Bounce first (no Z, no Mega Shock), then the partner's
+**Do Nothing** (Strategies): the lever, no draws and no action command of its own, Watt or Bow alike. (Any non-paralysing move would let
+them attack; Do Nothing is the one with nothing to model.) The runner's TAS setup is not known: this is the setup assumed.
+
+**Measured** (emulator JP, `tools/glpb/lp3cc/`; states `lpi0` = the Watt route's T1 menu - Super Boots, Power Bounce, Mega Rush, Close Call,
+Ice Power, Mario 1 HP, Watt Ultra - and `lpb0` = Bow; `lp3.py PHASE=prep` bounces x4 and parks the partner on Do Nothing, `lp3_k` / `lp3b_k`):
+K = the frame of Do Nothing's A (the bs leaves 14 on K + 3). The rolls on **K + 72, K + 182, K + 326**, each first in its frame, the next only
+after a dodge; between them the coin and the step only, plus the attacks' own draws after the coin: K + 307 rand_int(64) x 2 (0xE00C61BC /
+61D4), K + 325 rand_int(360) + rand_int(64) x 16 (0xE00C6260 / 6308 / 6320). `lp3f.py` (the seed rewritten at the start of each roll's
+frame to one that dodges): 40 Watt + 12 Bow runs, one pattern. `vrf.py` (natural runs, the state at the A): `GLB.ccRoll(GLB.LP3)` gives
+the game's rolls and outcome on 89 / 90 (the 90th: its first roll a frame early once, its replay on time - a savestate-load fluke, as
+v312's). Blind: 2.6 % (0.297^3; rand_int(100) < 30 is 300 of 1010). T1 with Mario first: H0 47 (`h0.py`: 7 / 8 chains as the model, the
+8th a missed action command), the partner's menu on the A + 66 + 39 x hits, only the chain's sparks and rolls between (10 - 60 draws,
+`xnext.py`, 14 runs).
+
+**The page** (`glpb_live.js`: GBF.lp.lp3, gbLp3 / gbLp3Opt / gbLp3Min / gbLp3Aim, gbTurns; `gl_bounce.js`: GLB.LP3, ccRoll's `spec.rolls`
+/ `spec.post`). On, the Lava Piranha turns are T1 (Power Bounce x4 Watt / x5 Bow, pre false, H0 47, xNext [8, 80]), **T1cc** (the cc turn:
+the partner's Do Nothing on the beep), T2, T3 as the route's. The choice is latched when T1 is pressed (`gbLp3`, logged). T1cc's plan:
+GLB.ccPlan over LP3N 900 frames (30 s), the first frame reaching LP3_AIM 60 % (two good frames in a row with the press spread), else the
+best there; no beep under LP3_MIN 30 % while the menu is under CCWAIT (45 s) old (`window.__gbLp3Min` / `__gbLp3Aim`). The text: "T1 Triple
+Close Call: Watt's Do Nothing A at +x s, p% (blind 2.6%)". With the state known the best frame in 30 s is 42-70 % (a lone good frame 42 %
+with the default spread, two in a row ~66 %). T1 -> T1cc: a T1 locked at 90 %+ carries its top states (narrow window: the chain's draws);
+a T1 short of that hands on its relock's anchor and window moved on by the chain (`gbCarryWin`): the first e2e round carried the 400 top
+states of T1's quick (~4 s) plan and missed the truth 5 times in 7 on Watt. After T1cc's press T2 relocks from the planned frame's state as
+the route's T2 did (the window [0, 20000]).
+
+**End to end** (`tools/glpb/lp3cc/e2e_lp3.py` watt / bow, a copy of e2e_end.py: the page module in a vm fed the emulator's coin starts, the
+runner presses T1 and the Do Nothing on the page's frame + e, e from -1 / 0 / 0 / +1): 20 runs (12 Watt, 8 Bow), **15 triples**, the plans
+said 64 % on average; on every run the model on the true state at the A gave the game's rolls (20 / 20) and the planned frame itself was a
+triple on the true state (20 / 20): the 5 misses were the press spread. The Do Nothing wait: 24-65 s from the partner's menu (median
+~36 s): these runs have no line read, so T1 relocks over [0, 20000] and is rarely locked when its x4 plan comes (~4 s); T1cc relocks over
+T1's window + the chain. With a console line read (the v324 line window) T1cc's window is ~100 wide: quicker, not measured. Fixture
+`fixtures/glpb_lp3cc.json` (`lp3cc/fixture.py`: the natural runs, the forced pattern, the T1 -> menu draws, the e2e results, 4 traces).
+
+**Not checked**: on console; the TAS's own setup (partner, badges, the order of T1's actions); a T1 with another partner move; Mario
+dodging the first two and not the third ends the run as before (1 HP).
+
+### The beeps' lead (the runner: "instant presses are fine as long as the timeline is visible before i have to press the buttons")
+
+`earliestPress` (Lead time 1.5 s, 3 beeps 500 ms apart: the press 1.5 s on) let a plan's first beep come 0.5 s after the plan showed (0.15 s
+with Lead time 1 s). v325 (page_template.html): `TL_LEAD_MS` = 1000, `earliestPressShow(now, shown)` / `earliestFrameShow`: a plan that shows
+when none is on screen (`planShown`: st.plan's press ahead) takes a frame whose first beep is TL_LEAD_MS after it at least; a plan already on
+screen keeps v324's reach (its replans, the v163 anchor rule, the series guard: a shown plan is never pushed off its frame).
+`window.__tlLeadMs` sets the lead, `window.__tlLeadOff` gives v324's. Worst case, the first beep after the plan shows (default settings):
+
+| planner | v324 | v325 |
+|---|---|---|
+| Glitchless bounce (gbPlan: Lantern Ghost, General Guy, Lava Piranha, Crystal King, Jr., Hallway, Final Bowser 1) | 0.50 s (page 527 ms) | 1.0 s (1028 ms); a moved plan too, the keep guard the same reach (2.0 s to the press, was 1.5) |
+| Glitchless Close Calls (gbCcPlan: Jr., Hallway, Final Bowser 1, the triple) | 0.50 s | 1.0 s, as above |
+| Glitchless Final Bowser phase 2 (gbKFirst / gbFb2Plan) | 0.50 s | 1.0 s (a shown plan: v324) |
+| Putrid Piranha / the Spook (glPlan) | 0.50 s | 1.0 s; keep guard as gbPlan |
+| English CC (ecPlan) | 1.5 s (FIRST_LEAD_MS; a move 2.5 s, a re-time 1.0 s) | unchanged |
+| Any% Final Bowser T1-T4 (fb14Plan) | 0.75 s from the planning (earliestPress(now + 250)) | 1.25 s |
+| Any% T6 / backup T7 Do Nothing (fb2PlanP, v322's fast plan) | 0.53 s (08:55's capture replayed: 526 ms; the log 0.4-0.5 s) | 1.02 s (1018 ms); still "NOW" under 1.5 s, the GET READY banner and cue as v322 |
+| Any% T7 bounce, phase 1 (fb2 T7, fbp1) | ~0.53 s (Lead time + 1 frame) | 1.0 s |
+| Any% Jr. / Hallway / Time Out / Duplighosts (zwPlan, makePlan, mixPlan) | 0.50 s | 1.0 s |
+| Any% switch to a better window (maybeSwitchPlan) | 1.5 s (SWITCH_LEAD 2.5 s) | unchanged |
+
+The cost: a plan that took the earliest frame now waits up to 0.5 s more (v298's phase 1 replay: 523 instead of 493, p5 0.79 against
+0.81). Tests that replay a harness's or v324's reach run with `__tlLeadOff` (test_v316 2b, test_v317 2a-2c, test_v298).
+
+### "fit", not "fitted"
+
+The Jr. Troopa press correction's settings note said "fitted on the Nov 15 logs": now "fit to". No other user-visible text had it (the
+page's messages say "no seed fits"; test 4 walks every text node, title and message string).
+
+Tests on v325: `test_v325_lp3cc_lead.js` (new: 1a-1e the model and the emulator runs, 2a-2c the page and 4 e2e traces replayed, 3a-3c the
+lead, 4 "fitted").
+
 ## v326: no freezes on the live paths - Final Bowser T3's re-lock, Jr. Troopa's line solve, the Glitchless relocks / plans and the Spook's table off the page's thread
 
 The runner sees the page stop (no beeps, no reads) while a search runs on its thread. The logs' `longTask` lines (page_template.html: 150 ms+
@@ -10133,13 +10210,13 @@ tasks) and the replays below. Every fix gives the same states, seeds and plans a
 no timing rule or beep logic changed. Longest main-thread task, headless Chrome on this machine (the runner's PC is faster: 08:55 had 1883 ms
 where this replay has 950-1080):
 
-| where | log | v324 replay | v326 | how |
+| where | log | v324 / v325 replay | v326 | how |
 |---|---|---|---|---|
-| Any% Final Bowser T3's re-lock (08:55, `fb14NoEdge`) | 1883 ms | 964-1081 ms | 62-107 ms | the 12000-14337 re-locked states stepped to the horizon in workers |
-| Jr. Troopa's shaking-line solve (08:55, `shakeCands`) | 843 ms | 140-170 ms (65k hits) | 0 ms | the kernel's hits verified in workers |
-| Glitchless relock + plan per coin start, a later stretch over [0, 20000] (09:20 / 09:24 `gbRelock` / `gbBeep`) | 150-345 ms (~40) | 287-537 ms | 59 ms | the relock and its rescores in workers; the plan's table 3-5x cheaper |
-| the same on the thread (no workers: `__gbRelockSync`) | | | 60-183 ms | |
-| the Spook's Consistent table (09:14 / 09:17: 3.1-4.2 s to the plan; sliced, no long task) | 3132-4195 ms | 3.4-3.9 s | 1.15-1.22 s | rows 2x cheaper, in 3 workers |
+| Any% Final Bowser T3's re-lock (08:55, `fb14NoEdge`) | 1883 ms | 868-1081 ms | 53-107 ms | the 12000-14337 re-locked states stepped to the horizon in workers |
+| Jr. Troopa's shaking-line solve (08:55, `shakeCands`) | 843 ms | 131-170 ms (65k hits) | 0 ms | the kernel's hits verified in workers |
+| Glitchless relock + plan per coin start, a later stretch over [0, 20000] (09:20 / 09:24 `gbRelock` / `gbBeep`) | 150-345 ms (~40) | 377-537 ms | 58-87 ms | the relock and its rescores in workers; the plan's table 3-5x cheaper |
+| the same on the thread (no workers: `__gbRelockSync`; the first start relocks, the others rescore) | | | 180-232 ms first, 59-101 ms after | |
+| the Spook's Consistent table (09:14 / 09:17: 3.1-4.2 s to the plan; sliced, no long task) | 3132-4195 ms | 3.2-3.9 s | 1.05-1.36 s | rows 2x cheaper, in 3 workers |
 
 **Final Bowser T3 (fb14_live.js, fb14_relockw.js).** 08:55: the re-lock (`fb14Relock3`) put T2's Do Nothing (807) and T3's Jelly (1334) at
 the wide shifts on T2's lock's 1500-state snapshot (2 x `fb14Input`, 41 ms on the log), then `fb14Advance` stepped the 12000 states ~850
@@ -10186,4 +10263,6 @@ lock step on its own; none is near a beep's press but T7's bolt reads (v268 alre
 
 Tests on v326: `test_v326_nofreeze.js` (new: 1 the Glitchless functions against 53cffbd's, Lava Piranha's later stretch, the Spook's rows;
 2 the Jr. solve; 3a the 08:55 T3 re-lock through fb14Plan, also with T3's confirm arriving meanwhile; 3b the Jr. solve on the page; 3c the
-Spook's table; 3e Lava Piranha's stretch through gbRelock; 3d the 08:55 longest task). PAGE0 = a v324/v325 build gives the before column.
+Spook's table; 3e Lava Piranha's stretch through gbRelock; 3d the 08:55 longest task). PAGE0 = a v324 / v325 build gives the before column.
+The trace replays that feed a whole trace's ticks in one go (test_v312 2c waits for the plan, test_v316 2b and test_v325 2c set
+`__gbRelockSync`): the same plans as before.

@@ -4,14 +4,14 @@
  *     rescore + plan per coin start: the same plans, the task's ms; the Spook's rows the same, ms a state.
  *  2. node, the shaking line's solve (shared/shake_core.js against 53cffbd's): a Jr. Troopa line with a 16-bit anchor (65k kernel hits, as
  *     08:55's 65673) solved the same.
- *  3. the page (TOT_OUT build; PAGE0 = a v324 build for the before numbers), with a 'longtask' PerformanceObserver:
+ *  3. the page (TOT_OUT build; PAGE0 = a v324 / v325 build for the before numbers), with a 'longtask' PerformanceObserver:
  *     3a. 08:55's T3 re-lock: the T2 capture of the session log replayed (T2's lock, its 1500-state snapshot), T2's Do Nothing (807) and
  *         T3's Jelly (1334) put in, the carry gone: fb14Plan on T3 re-locks - in workers now: the same states (hash of seed, frame, lag, next
  *         coin, weight, coin weight, key) and log lines as the one-task re-lock (window.__fb14RlSync), the longest task before / after;
  *     3b. Jr. Troopa's line solve: SHKSEARCH.solveW = SHK.solve on the page (the 65k hits), the longest task;
  *     3c. the Spook's table (300 states x 1801 frames): the workers' rows = the sliced rows, the time to the table;
  *     3d. the 08:55 replay as one number: the longest main-thread task over 3a + 3b, before / after.
- * usage: node test_v326_nofreeze.js   (TOT_OUT=... the build; PAGE0=.../timeout_timer_standalone.html a v324 build: the before column) */
+ * usage: node test_v326_nofreeze.js   (TOT_OUT=... the build; PAGE0=.../timeout_timer_standalone.html a v324 / v325 build: the before column) */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), H = __dirname;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -109,10 +109,10 @@ const LOG = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/e1253440
   if (cap) { A1 = await relock(page, true); A2 = await relock(page, false); if (page0) A0 = await relock(page0, true);
     A3 = await relock(page, true, true); A4 = await relock(page, false, true);
     ok(A3.h === A4.h && J(A3.L) === J(A4.L.filter(x => !/^fb14RelockFlushed/.test(x))) && A4.L.some(x => /^fb14RelockFlushed/.test(x)) && A3.h !== A1.h, '3a. T3\'s confirm while the re-lock is pending: the re-lock is finished first (fb14RelockFlushed), then the input - the states as the one-task re-lock and the input (hash ' + A4.h + ')');
-    console.log('     ' + JSON.stringify({ sync: A1, workers: A2, v324: A0 && { tPlan: A0.tPlan, lt: A0.lt, n: A0.n, h: A0.h } }));
+    console.log('     ' + JSON.stringify({ sync: A1, workers: A2, before: A0 && { tPlan: A0.tPlan, lt: A0.lt, n: A0.n, h: A0.h } }));
     ok(A1.st === 'locked' && A1.relock === 3 && A2.workers && A1.h === A2.h && A1.n === A2.n && J(A1.L) === J(A2.L) && (!A0 || (A0.h === A1.h && J(A0.L) === J(A1.L))),
-      '3a. 08:55 T3\'s re-lock (T2\'s capture replayed, 1500 states x the Do Nothing / Jelly shifts, ' + A1.n + ' states after): the workers\' states and log lines = the one-task re-lock\'s' + (A0 ? ' = v324\'s' : '') + ' (hash ' + A2.h + ')');
-    ok(A2.lt < 100 && A2.tPlan < 100, '3a. the longest task: ' + (A0 ? 'v324 ' + A0.lt + ' ms, ' : '') + 'one-task ' + A1.lt + ' ms -> workers ' + A2.lt + ' ms (fb14Plan returned in ' + A2.tPlan + ' ms, the re-lock in ' + A2.tAll + ' ms)');
+      '3a. 08:55 T3\'s re-lock (T2\'s capture replayed, 1500 states x the Do Nothing / Jelly shifts, ' + A1.n + ' states after): the workers\' states and log lines = the one-task re-lock\'s' + (A0 ? ' = the before page\'s' : '') + ' (hash ' + A2.h + ')');
+    ok(A2.lt < 100 && A2.tPlan < 100, '3a. the longest task: ' + (A0 ? 'before ' + A0.lt + ' ms, ' : '') + 'one-task ' + A1.lt + ' ms -> workers ' + A2.lt + ' ms (fb14Plan returned in ' + A2.tPlan + ' ms, the re-lock in ' + A2.tAll + ' ms)');
   } else console.log('     (3a skipped: no session log)');
   // 3b. Jr. Troopa's line solve on the page
   const solve = async (file, useW) => { const p = await open(file); const r = await p.evaluate(async ([P, hits, NG, useW]) => {
@@ -122,7 +122,7 @@ const LOG = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/e1253440
     r.lt = await ltMax(p, r.t0); await p.close(); return r; };
   const B1 = await solve(page, false), B2 = await solve(page, true), B0 = page0 ? await solve(page0, false) : null;
   ok(B1.R === B2.R && B1.chain === B2.chain && JSON.parse(B2.R).sols.length === 1, '3b. Jr. Troopa\'s solve: SHKSEARCH.solveW = SHK.solve (' + JR.hits.length + ' hits, the same seed and labels)');
-  ok(B2.lt < 100, '3b. the longest task: ' + (B0 ? 'v324 ' + B0.lt + ' ms, ' : '') + 'on the thread ' + B1.lt + ' ms -> workers ' + B2.lt + ' ms (the solve ' + B2.ms + ' ms)');
+  ok(B2.lt < 100, '3b. the longest task: ' + (B0 ? 'before ' + B0.lt + ' ms, ' : '') + 'on the thread ' + B1.lt + ' ms -> workers ' + B2.lt + ' ms (the solve ' + B2.ms + ' ms)');
   // 3c. the Spook's table
   const table = async (file, sync) => { const p = await open(file); const r = await p.evaluate(async sync => window.__tot.v111.ev(`(async () => {
       window.__glTableSync = ${sync}; let q = 99; const rnd = () => (q = (Math.imul(q, 1103515245) + 12345) >>> 0); const S = []; for (let i = 0; i < 300; i++) S.push({ s: rnd(), nc: rnd() % 24, M: 250 + (i % 9), sh: i % 3 - 1, w: 1, key: 'k' + i });
@@ -131,8 +131,8 @@ const LOG = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/e1253440
       let h = 0; for (const a of GL.tab.m3.concat(GL.tab.m4)) for (let i = 0; i < a.length; i++) h = (Math.imul(h, 31) + a[i]) >>> 0;
       return JSON.stringify({ t0, ms: Math.round(got - t0), h, rows: GL.tab.m3.length, fast: GL.tab.fast, nw: GL.tab.nw || 0 }); })()`), sync); const o = JSON.parse(r); o.lt = await ltMax(p, o.t0); await p.close(); return o; };
   const C1 = await table(page, true), C2 = await table(page, false), C0 = page0 ? await table(page0, true) : null;
-  ok(C1.h === C2.h && C1.rows === 300 && !C1.fast && C2.nw > 0 && (!C0 || C0.h === C1.h), '3c. the Spook\'s Consistent table (300 states x 1801 frames): the workers\' rows = the sliced rows' + (C0 ? ' = v324\'s' : '') + ' (' + C2.nw + ' workers)');
-  ok(C2.ms < C1.ms && C2.lt < 100, '3c. the table in ' + (C0 ? 'v324 ' + C0.ms + ' ms, ' : '') + 'sliced ' + C1.ms + ' ms -> workers ' + C2.ms + ' ms; the longest task ' + C2.lt + ' ms');
+  ok(C1.h === C2.h && C1.rows === 300 && !C1.fast && C2.nw > 0 && (!C0 || C0.h === C1.h), '3c. the Spook\'s Consistent table (300 states x 1801 frames): the workers\' rows = the sliced rows' + (C0 ? ' = the before page\'s' : '') + ' (' + C2.nw + ' workers)');
+  ok(C2.ms < C1.ms && C2.lt < 100, '3c. the table in ' + (C0 ? 'before ' + C0.ms + ' ms, ' : '') + 'sliced ' + C1.ms + ' ms -> workers ' + C2.ms + ' ms; the longest task ' + C2.lt + ' ms');
   // 3e. Lava Piranha's later stretch through the page's gbRelock (the window [0, 20000]): a coin start a task, the plans and the longest task
   const Z = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'console_v323', 'lp3_starts.json'))), ZA = parseInt(Z.anchor, 16) >>> 0;
   const lpRun = async (file, sync) => { const p = await open(file); const r = JSON.parse(await p.evaluate(([starts, A, sync]) => window.__tot.v111.ev(`(async () => {
@@ -145,11 +145,11 @@ const LOG = '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887/e1253440
       GB_NOW = null; playBeeps = pb; return JSON.stringify({ t0, out, ts }); })()`), [Z.starts.slice(0, 18), ZA, sync]));
     r.lt = await ltMax(p, r.t0); await p.close(); return r; };
   const D1 = await lpRun(page, true), D2 = await lpRun(page, false), D0 = page0 ? await lpRun(page0, true) : null;
-  console.log('     ms a start (page): ' + (D0 ? 'v324 ' + D0.ts.join(' ') + '; ' : '') + 'thread ' + D1.ts.join(' ') + '; workers ' + D2.ts.join(' '));
-  ok(D1.out.length >= 8 && D1.out.every(Boolean) && J(D1.out) === J(D2.out) && (!D0 || J(D0.out) === J(D1.out)), '3e. Lava Piranha, a later stretch on the page (' + D1.out.length + ' coin starts, [0, 20000]): the workers\' plans = the thread\'s' + (D0 ? ' = v324\'s' : '') + ' (last ' + J(D2.out[D2.out.length - 1]).slice(0, 60) + ')');
-  ok(D2.lt < 100, '3e. the longest task: ' + (D0 ? 'v324 ' + D0.lt + ' ms, ' : '') + 'thread ' + D1.lt + ' ms -> workers ' + D2.lt + ' ms');
+  console.log('     ms a start (page): ' + (D0 ? 'before ' + D0.ts.join(' ') + '; ' : '') + 'thread ' + D1.ts.join(' ') + '; workers ' + D2.ts.join(' '));
+  ok(D1.out.length >= 8 && D1.out.every(Boolean) && J(D1.out) === J(D2.out) && (!D0 || J(D0.out) === J(D1.out)), '3e. Lava Piranha, a later stretch on the page (' + D1.out.length + ' coin starts, [0, 20000]): the workers\' plans = the thread\'s' + (D0 ? ' = the before page\'s' : '') + ' (last ' + J(D2.out[D2.out.length - 1]).slice(0, 60) + ')');
+  ok(D2.lt < 100, '3e. the longest task: ' + (D0 ? 'before ' + D0.lt + ' ms, ' : '') + 'thread ' + D1.lt + ' ms -> workers ' + D2.lt + ' ms');
   // 3d. the 08:55 replay's longest task
-  if (A2) ok(Math.max(A2.lt, B2.lt) < 100, '3d. 08:55 (the T3 re-lock + the Jr. Troopa solve): the longest main-thread task ' + (A0 ? Math.max(A0.lt, B0.lt) + ' ms (v324) -> ' : '') + Math.max(A2.lt, B2.lt) + ' ms');
+  if (A2) ok(Math.max(A2.lt, B2.lt) < 100, '3d. 08:55 (the T3 re-lock + the Jr. Troopa solve): the longest main-thread task ' + (A0 ? Math.max(A0.lt, B0.lt) + ' ms (before) -> ' : '') + Math.max(A2.lt, B2.lt) + ' ms');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await br.close(); console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);
 })();
