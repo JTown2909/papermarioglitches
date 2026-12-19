@@ -62,7 +62,7 @@ const ch = { seed: SEED, t0: T0, rate: RATE }, Fink = Math.round((FX.inkAtPage -
   ok(lo1 === true && Math.abs(globalThis.hcPressBias('blooper') - b0) < 1e-9, '3. a 10.8-frame press is an outlier: not learned, Blooper\'s offset unchanged');
   globalThis.hcPressLearn(5.0, 'laki'); globalThis.hcPressLearn(4.6, 'laki'); globalThis.hcPressLearn(5.4, 'laki');
   ok(globalThis.hcPressLastOutlier === 'learned' && globalThis.hcPressBias('laki') > b0 + 0.5, '3. three outliers that agree (5.0, 4.6, 5.4) are a real change: learned (Lakilester ' + globalThis.hcPressBias('laki').toFixed(2) + ')');
-  globalThis.hcPressLearn(0.5, 'blooper'); ok(Math.abs(globalThis.hcPressBias('blooper') - (1.4 + 1.7 + 0.96 + 1.13 + 0.5) / 5) < 1e-9, '3. an ordinary press is learned for its own boss only'); }
+  globalThis.hcPressLearn(0.5, 'blooper'); ok(Math.abs(globalThis.hcPressBias('blooper') - (0.5 + (1.4 + 1.7 + 0.96 + 1.13) / 4) / 2) < 1e-9, '3. an ordinary press is learned for its own boss only (v38: one press this session shares equally with the older entries)'); }
 // ---- 4. the countdown = the beeps
 { const n = +FX.settings.beeps, g = +FX.settings.gapms; let k = 0, same = 0;
   for (const b of FX.beeps) { const tP = b.t + b.inMs, S = { tPress: tP, n, g, t1: tP - (n - 1) * g };     // what __hcPage.playBeeps records (hc_core.js)

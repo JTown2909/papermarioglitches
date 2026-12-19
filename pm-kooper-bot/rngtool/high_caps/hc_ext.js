@@ -47,30 +47,46 @@
   const pbLoad = b => { const id = bossId(b), a = lsGet(kBias(id)); if (a) return a;
     const m = PB_V3[id], o = m ? lsGet(m.from + id) : null; if (o && o.length) return o.map(x => Math.round(Math.max(-3, Math.min(3, x + m.shift)) * 100) / 100);
     if (NO_SEED[id]) return []; const v1 = lsGet(PB_KEY); const s = v1 ? v1.filter(x => Math.abs(x) < 2.999) : null; return s && s.length ? s : PB_SEED.slice(); };
-  const pbBias = b => { if (G.__hcNoPressBias) return 0; const a = pbLoad(b).slice(-8); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; };
+  /* v38 (12-19 Blooper 15:59 / 16:05: the battle presses read err 0 and -1.12 against the beeps - the read right both times, the bounce's
+   * count on frames 333 and 547/548 - while the offset, the mean of the last 8 errors, was +1.41 / +1.19 from earlier sessions (entries of
+   * +2.32 and +1.2 among them): the beeps came 1.2-1.4 frames early and both presses landed 2 frames before the one-frame windows). Each
+   * entry now carries its time (kTime): with 2+ from the last PB_RECENT_MS only those count; with one, it and the older entries' mean
+   * share equally; with none, the last 8 as before */
+  const PB_RECENT_MS = 3 * 3600 * 1000;
+  const kTime = id => kBias(id) + '-t', nowMs = () => (typeof G.__hcNowMs === 'function' ? G.__hcNowMs() : Date.now());
+  const pbTimes = (id, n) => { const t = lsGet(kTime(id)) || []; const o = t.slice(-n); while (o.length < n) o.unshift(0); return o; };
+  const pbSave = (id, a, tm) => { const n = Math.min(8, a.length); lsSet(kBias(id), a.slice(-n)); lsSet(kTime(id), tm.slice(-n)); };
+  const pbBias = b => { if (G.__hcNoPressBias) return 0; const id = bossId(b), a = pbLoad(id).slice(-8); if (!a.length) return 0;
+    const tm = G.__hcPbNoRecency ? a.map(() => 0) : pbTimes(id, a.length), now = nowMs(), rec = a.filter((x, i) => tm[i] > 0 && now - tm[i] < PB_RECENT_MS), old = a.filter((x, i) => !(tm[i] > 0 && now - tm[i] < PB_RECENT_MS));
+    const mean = v => v.reduce((s, x) => s + x, 0) / v.length;
+    if (rec.length >= 2) return mean(rec);
+    if (rec.length === 1) return old.length ? (rec[0] + mean(old.slice(-4))) / 2 : rec[0];
+    return mean(a); };
+  G.hcPressBiasInfo = b => { const id = bossId(b), a = pbLoad(id).slice(-8), tm = pbTimes(id, a.length), now = nowMs();
+    const rec = a.filter((x, i) => tm[i] > 0 && now - tm[i] < PB_RECENT_MS); return { n: a.length, recent: rec.length, errs: a.slice(), recentErrs: rec, bias: pbBias(id) }; };
   const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
   G.hcPressBias = pbBias;
   G.hcPressLat = b => HC_PRESS_LAT_BOSS[bossId(b)] || HC_PRESS_LAT;
   G.hcPressErr = (hideT, tBeep, rate, b) => ((hideT - tBeep) - G.hcPressLat(b)) / (rate || 33.43);
   /* -> the boss's offset after this press; G.hcPressLastOutlier says whether this one was left out */
   G.hcPressLearn = (err, b) => {
-    const id = bossId(b), a = pbLoad(id), out = lsGet(kOut(id)) || [];
+    const id = bossId(b), a = pbLoad(id), tm = pbTimes(id, a.length), out = lsGet(kOut(id)) || [];
     const isOut = Math.abs(err) > 4 || (a.length >= 3 && Math.abs(err - median(a.slice(-8))) > 3);
     G.hcPressLastOutlier = isOut;
-    if (!isOut) { a.push(Math.max(-3, Math.min(3, err))); lsSet(kOut(id), []); }
+    if (!isOut) { a.push(Math.max(-3, Math.min(3, err))); tm.push(nowMs()); lsSet(kOut(id), []); }
     else { out.push(err); const o3 = out.slice(-3);
-      if (o3.length === 3 && o3.every(x => Math.sign(x) === Math.sign(o3[0])) && Math.max(...o3) - Math.min(...o3) <= 2) { o3.forEach(x => a.push(Math.max(-4, Math.min(4, x)))); lsSet(kOut(id), []); G.hcPressLastOutlier = 'learned'; }
+      if (o3.length === 3 && o3.every(x => Math.sign(x) === Math.sign(o3[0])) && Math.max(...o3) - Math.min(...o3) <= 2) { o3.forEach(x => { a.push(Math.max(-4, Math.min(4, x))); tm.push(nowMs()); }); lsSet(kOut(id), []); G.hcPressLastOutlier = 'learned'; }
       else lsSet(kOut(id), out.slice(-3)); }
-    lsSet(kBias(id), a.slice(-8)); return pbBias(id);
+    pbSave(id, a, tm); return pbBias(id);
   };
   /* v36: the bounce's count put the press on another frame than the bar hide read (hc_count.js hcOnBounce): that press is learned as the
    * count says (its entry replaced; an outlier left out is learned now if it is no outlier any more) -> the boss's offset after it */
   G.hcPressRelearn = (b, errOld, errNew, wasOut) => {
-    const id = bossId(b), a = pbLoad(id), cl = x => Math.max(-3, Math.min(3, x)), o = cl(errOld);
+    const id = bossId(b), a = pbLoad(id), tm = pbTimes(id, a.length), cl = x => Math.max(-3, Math.min(3, x)), o = cl(errOld);
     let i = -1; if (!wasOut) for (let j = a.length - 1; j >= 0; j--) if (Math.abs(a[j] - o) < 1e-6) { i = j; break; }
     const isOut = Math.abs(errNew) > 4 || (a.length >= 3 && Math.abs(errNew - median(a.filter((x, j) => j !== i).slice(-8))) > 3);
-    const v = Math.round(cl(errNew) * 100) / 100; if (i >= 0) { if (isOut) a.splice(i, 1); else a[i] = v; } else if (!isOut) a.push(v);
-    lsSet(kBias(id), a.slice(-8)); return +pbBias(id).toFixed(2);
+    const v = Math.round(cl(errNew) * 100) / 100; if (i >= 0) { if (isOut) { a.splice(i, 1); tm.splice(i, 1); } else a[i] = v; } else if (!isOut) { a.push(v); tm.push(nowMs()); }
+    pbSave(id, a, tm); return +pbBias(id).toFixed(2);
   };
   /* v37: the bar's vanish. st (kept by the caller) = { ref, n, tPrev }; px = RGBA w x h of the bar band (the game raster's x 20..300,
    * y 6..38); -> { t, tPrev, diff } on the first picture that differs from the band's last steady picture by VANISH_THR (mean luma) after
@@ -94,7 +110,25 @@
     if (v && v.t <= hideT + 1 && v.t >= hideT - 900 && v.t >= tBeep - 400) return { t: v.t, lat: HC_PRESS_LAT_VANISH, cue: 'vanish', u: VANISH_U, gapMs: v.tPrev != null ? Math.round(v.t - v.tPrev) : null };
     return { t: hideT, lat: LAKI_HIDE_LAT, cue: 'hide', u: LAKI_HIDE_U };
   };
-  const clock = id => ({ frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - pbBias(id)) * HCX[id].rate : 0) });
+  /* v38 (12-19 15:56 / 15:57 console, Lakilester, four true locks - 10-flower and anchored ones confirmed by 6-15 coin shines - and four
+   * presses read from the vanish): on every one the read frame gives a different count than the bounce's (the coin hide), and the frames
+   * that do give it sit 2 frames after the read on all four (d848: 852, d1064: 1066, d1436: 1440, d944: 947; one offset fits all four for
+   * +1.84..+2.43 frames, none fits 0). Blooper's two reads with the same shine clock (-6 frames) and the same 250 ms were on their counts'
+   * frames (-0.6 and within one). So the console is ~2.1 frames ahead of Lakilester's shine-fitted clock when Mario presses: the frame
+   * clock the beeps and the press read use (frameNow / pressT) is moved by LAKI_PRESS_SHIFT; the lock's own frames (flowers, shines)
+   * are not. The runner's learned offsets keep their meaning (errors against the beeps). */
+  const PRESS_SHIFT = { laki: 2.1 };
+  G.HC_PRESS_SHIFT = PRESS_SHIFT;
+  const clock = id => { const sh = () => (G.__hcNoPressShift ? 0 : PRESS_SHIFT[id] || 0);
+    return { frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate + sh() : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - sh() - pbBias(id)) * HCX[id].rate : 0) }; };
+  /* v38 (12-19 15:56 Lakilester: a 6-flower lock whose 90 states all missed the next flowers, kept as "doubtful", was planned and beeped
+   * (d580: the bounce gave 4, which no frame of that state gives); a 7-flower lock whose 3 states missed flowers 208 / 235 / 306 beeped too):
+   * no beeps while a lock is doubtful or not yet confirmed -> { ok, why, msg } */
+  G.hcLockReady = id => { const L = HCX[id]; if (!L || !L.cands || !L.cands.length) return { ok: false, why: 'none', msg: '' };
+    if (id === 'laki') {
+      if (L.doubt > 0) return { ok: false, why: 'doubt', msg: 'Lock lost: the held state missed ' + ((L.cands[0] && L.cands[0].miss) || 'several') + ' flowers in a row - re-reading the flowers. No beeps until a flower or a coin shine fits again.' };
+      if (L.unconf) return { ok: false, why: 'unconfirmed', msg: 'New lock (' + L.cands.length + ' state' + (L.cands.length > 1 ? 's' : '') + '): checking it on the next flowers or a coin shine before any beep.' }; }
+    return { ok: true, why: '', msg: '' }; };
   /* the press after a beeped series: lt = { t: the beep's target time, rate, boss, bias }, hideT = the bar hide (V.hudGone); logs hcPress,
    * learns the offset (unless the read can't be trusted for it) and hands the read to hc_count.js (G.hcOnPress) -> G.__hcLastPress */
   G.hcReadPress = (lt, hideT, plog) => {

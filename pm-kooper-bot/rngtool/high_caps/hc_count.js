@@ -225,8 +225,13 @@
        * engine's T7 plan never came because Lakilester had moved before Mario (its turn model needs the Do Nothing after the Super Charge) */
       const F2 = typeof FB2 !== 'undefined' ? FB2 : null, f2Lock = id === 'fb2' && F2 && F2.on && F2.tLock != null && !F2.t7 ? F2.tLock : null;
       const A = G.__hcAura && G.__hcAura.st; if (A && A.msg && /aura is up/.test(A.msg) && (id === 'fb2' || id === 'fb2c') && performance.now() - A.t < 120000 && !(f2Lock != null && f2Lock > A.t)) { big = 'NO PLAN'; l1 = 'Bowser\'s aura is up: no bounce can be planned now.'; l2 = 'Do not bounce on a guess: the cap is luck. See the status.'; }
+      else if (id === 'fb2' && typeof CHG !== 'undefined' && CHG && (CHG.state === 'notseen' || (CHG.state === 'armed' && CHG.trig && CHG.trig.fal)) && !(F2 && F2.on)) {     // v38 (12-19 16:09: "why no beeps")
+        big = 'NO READ'; l1 = CHG.state === 'notseen' ? 'Charge not read: ' + (CHG.why || 'Mario not found on the captured frames') + '.' : 'Charge not read: the burst looked like a false trigger.';
+        l2 = 'No seed, so no plan and no beeps this turn. Super Charge again with the whole battle in view.'; }
       else if (f2Lock != null) { big = 'WAIT'; l1 = 'Super Charge read: waiting for Lakilester\'s Do Nothing and Bowser\'s turn; the plan comes on the next target screen.';
         l2 = 'Only this order is carried: Mario\'s Super Charge first, then Lakilester\'s Do Nothing. If Lakilester moved first, no plan comes this turn (read ' + Math.round((performance.now() - f2Lock) / 1000) + ' s ago).'; } }
+    else if (typeof G.hcLockReady === 'function' && !G.hcLockReady(id).ok) { const R = G.hcLockReady(id); cls = 'off';     // v38: no beeps on a doubtful / unconfirmed lock
+      big = R.why === 'doubt' ? 'LOCK LOST' : 'CHECKING'; l1 = R.msg; l2 = R.why === 'doubt' ? 'Stay on the menu: the flowers are read again; a coin shine or a fitting flower brings the lock back.' : 'A fresh lock needs two more flowers or one coin shine to fit (about 1-3 s).'; }
     else { const M = G.HCMAX, T = M && M.on ? M.target : null; cls = 'off'; big = 'LOCKED';
       l1 = T ? 'Next: ' + T.K + '+ in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : M && M.on && M.msg ? M.msg : 'Waiting for the plan.';
       const ot = M && M.on && typeof M.optsText === 'function' ? M.optsText().replace(/^ · /, '') : '';     // v31: the waits it knows, however long
