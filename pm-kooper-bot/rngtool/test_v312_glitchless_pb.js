@@ -78,7 +78,7 @@ const E2E = fs.existsSync(path.join(H, 'fixtures', 'glpb_e2e.json')) ? JSON.pars
     const g = G.G('blg'), log = T.v106.SLOG.filter(e => /^gb/.test(e.ev));
     return { st: g.st, anchors: g.anchors, row: g.row.text, evs: log.map(e => e.ev), cats: [...new Set(log.map(e => e.cat))], rows: [...document.querySelectorAll('#gl-route li')].map(e => e.textContent) };
   }, [LX, LINES.blg]);
-  ok(r1.st === 'battle' && r1.anchors && lineSeed && r1.anchors.length === lineSeed.length && r1.anchors.every((a, i) => a === lineSeed[i]) && /read ✓/.test(r1.row), '2b. the page reads the line: ' + r1.row + ' (anchor ' + (r1.anchors || []).map(hex).join() + ' = the node read\'s last-frame seed ' + (lineSeed || []).map(hex).join() + '); log ' + [...new Set(r1.evs)].join(' '));
+  ok(r1.st === 'battle' && r1.anchors && lineSeed && r1.anchors.length === lineSeed.length && r1.anchors.every((a, i) => { let z = lineSeed[i]; for (let d = 0; d <= 3 * 69; d++) { if (z === (a >>> 0)) return true; z = GLB.adv(z); } return false; }) && /read ✓/.test(r1.row), '2b. the page reads the line: ' + r1.row + ' (anchor ' + (r1.anchors || []).map(hex).join() + ' on the node read\'s last-frame seed, 0-3 frames on (v323: the page keeps the last whole pictures) ' + (lineSeed || []).map(hex).join() + '); log ' + [...new Set(r1.evs)].join(' '));
   // the coin: the e2e fixture's first Big Lantern Ghost T1 trial (its anchor set on the page), its starts fed as the coin read gives them
   const tr = E2E.find(t => t.state === 'blg_t1.st');
   if (tr) {
@@ -98,9 +98,9 @@ const E2E = fs.existsSync(path.join(H, 'fixtures', 'glpb_e2e.json')) ? JSON.pars
   }
   // a row click, the settings
   const r3 = await pg.evaluate(() => { document.querySelector('#gl-route [data-gb="ck:line"]').click(); const a = window.__glpb.R().cur, t = document.getElementById('gb-title').textContent, st = document.getElementById('gb-status').textContent;
-    const s = document.getElementById('gb-lp'); s.value = 'bow'; s.dispatchEvent(new Event('change')); const lp = window.__glpb.turns('lp').map(t => t.need).join(',');
-    document.querySelector('#gl-route [data-gl="1"]').click(); return { a, t, st, lp, kept: localStorage.getItem('tot-gb-lp'), b: window.__glpb.R().cur, hidden: document.getElementById('glpb-panel').hidden }; });
-  ok(r3.a === 'ck' && /Crystal King/.test(r3.t) && /fewest bounces: 5\+4\+4 \(71\)/.test(r3.st) && r3.lp === '5,5,7' && r3.kept === 'bow' && r3.b === 'put' && r3.hidden, '2d. a Crystal King row click: ' + r3.t + ' · ' + r3.st.split('\n').find(l => /fewest/.test(l)) + '; Lava Piranha with Bow: the needs ' + r3.lp + ' (kept ' + r3.kept + '); a Putrid row puts the route there (the panel hidden)');
+    document.querySelector('#gb-route [data-route="risky"]').click(); const lp = window.__glpb.turns('lp').map(t => t.need).join(',');
+    document.querySelector('#gl-route [data-gl="1"]').click(); return { a, t, st, lp, kept: localStorage.getItem('tot-gb-route') === 'risky' ? 'bow' : localStorage.getItem('tot-gb-route'), b: window.__glpb.R().cur, hidden: document.getElementById('glpb-panel').hidden && getComputedStyle(document.getElementById('glpb-panel')).display === 'none' && getComputedStyle(document.getElementById('gl-panel')).display !== 'none' }; });
+  ok(r3.a === 'ck' && /Crystal King/.test(r3.t) && /fewest bounces: 5\+4\+4 \(71\)/.test(r3.st) && r3.lp === '5,5,7' && r3.kept === 'bow' && r3.b === 'put' && r3.hidden, '2d. a Crystal King row click: ' + r3.t + ' · ' + r3.st.split('\n').find(l => /fewest/.test(l)) + '; Lava Piranha with Bow: the needs ' + r3.lp + ' (the Risky route tab, kept ' + r3.kept + '); a Putrid row puts the route there (the panel hidden)');
   ok(!errs.length && r1.cats.length === 1 && r1.cats[0] === 'glitchless', '2e. no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : '') + '; every gb event in category glitchless');
   await br.close(); done();
 })();

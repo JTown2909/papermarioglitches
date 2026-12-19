@@ -68,7 +68,7 @@ const SPEC = { jr: GBF.jr.turns[0].spec, hw: GBF.hw.turns[1].spec };
   const page = path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'timeout_timer_standalone.html');
   if (!fs.existsSync(page)) { console.log('skip page checks (no build at ' + page + ')'); return done(); }
   const { chromium } = require('playwright'), br = await chromium.launch(), errs = [], pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e)));
-  await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(1500);
+  await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); localStorage.setItem('tot-gb-route', 'risky'); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(1500);
   // 2a. the route column; the phase 2 notes
   const r = await pg.evaluate(() => { const W = window.__glpb, el = document.getElementById('gl-route'); W.show();
     const heads = [...el.querySelectorAll('.glhead b')].map(b => b.textContent); W.click('fb2:info'); const t2 = document.getElementById('gb-status').textContent; W.click('dup:info'); const b2 = document.getElementById('gb-badge').textContent;     // (v317: phase 2 is planned now; Duplighosts still has none)

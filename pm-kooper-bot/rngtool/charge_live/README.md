@@ -10049,3 +10049,65 @@ null); the hit itself was read (`fb14Hit`).
 Tests on v322: test_v322_fb_0855 (new: 1 the log - one stream, T2's plan / read / hit and the held read, the clip's A offsets, T3 / T4 after the
 hit, T6's timing, T7's wait; 2 the page - T6's trigger cue and banner, a fast plan's NOW, T2's wait for the carried lock's read; 3 T6's capture
 replayed: a plan, the cue only when fast).
+
+## v323: Glitchless - console line reads (B held, mashed, dropped frames), one panel, the Normal / Risky route tabs, the Spook's Quick mode
+
+**The reads** (12-19 clips; truth = the seed the runner's clips show under the game picture at (860,690)-(1140,722), read by template OCR):
+
+| clip | v320 live | why | v323 read | truth |
+|---|---|---|---|---|
+| Lantern Ghost 1 (B held) | pictures 2, no seed fits | whole for 1-2 game frames, then the fade | 'print': ab898608 | no overlay |
+| Lantern Ghost 2 (B held) | pictures 2, no seed fits | same | 'print': 3f44d03 | overlay 24 draws on |
+| General Guy (B held) | pictures 1 | 1.5 game frames shown (9 abs bits) | none (correct: none fits) | 9fb6998a |
+| Lava Piranha 1 | 1 seed (wide) | the dropped frames | 'whole': 68540e10 | no overlay |
+| Lava Piranha 2 | 2 hits, 0 seeds | same | 'whole': 1e508b20 | overlay 395 on |
+| Lava Piranha 3 | 1 seed (wide) | same | 'whole': e7ab5c69 | overlay 372 on |
+| Crystal King (mashed) | never started | best picture 39/42 at 0.62 (the gate 38 at 0.6) | 'print': 6f892063 | no overlay |
+
+The region and the capture mapping were checked (synthetic x 486 -> capture 464, as on the clips): not the cause. The watcher keeps a ring
+of the line's last 1.5 s of pictures with 3+ glyphs (GB_RING). A read starts on 80 % of the glyphs at score 0.5 (was 90 % / 0.6), or when a line
+that printed 70 %+ of its glyphs closes without passing that gate. gbReadPlans orders the reads: 'whole' (8+ whole pictures, all glyphs
+every frame), 'print' (the drawn glyphs 0..k, SHK.plan's own lists), 'print skip', 'whole by time' (v316's). Each read is deduplicated
+(gbDedup: consecutive pictures whose absolute bits agree on 90 %+ of 8+ shared bits are one game frame) and relabelled a frame apart. The
+next read is tried when the solve gives none or more than 4. The page's anchor is on the last picture used, so on the v312 held render it is
+0-3 frames past the old read's (which dropped the last two pictures).
+
+**The panels**: `body.cat-gl main > section.gl-only { display: block !important }` beat the hidden attribute, so the Spook panel always
+showed. Now only the current fight's panel shows, at a fixed 470 px (600 px under 620 px wide); the bounce panel's status is a fixed 9 em box.
+
+**The route tabs** (#gb-route, 'tot-gb-route'; v312's 'tot-gb-lp' = bow opens on Risky): Normal = Lava Piranha with Watt, Jr. Troopa /
+Hallway Bowser / Final Bowser as the runner's safe RTA plan (notes, no beeps); Risky = Lava Piranha with Bow, the v316 / v317 plans. Huff N.
+Puff (Normal = Parakarry, Risky = Sushie) is not on the route yet.
+
+**The Spook's speed** (logs 09:14 / 09:17): laugh -> the search 4.3 s (under the walk); the battle's menu -> the table 3.1-4.2 s; the
+first plan on 2-3 coin starts (top 26-51 %) 23 / 46 s out, moved to 2.4 / 6.4 s once the coin settled; the press 10.7 s after the menu.
+Simulated (glh2/simq.js, 72 seeds, the default press spread, mash 50 %; wait from the menu median / 90th pct, 3 plants / all 4):
+
+| | B held | held laugh |
+|---|---|---|
+| Fast 3 s | 3.5 / 4.1 s, 58 / 29 % | 3.5 / 4.2 s, 65 / 36 % |
+| **Quick 6 s** (new) | 4.8 / 6.8 s, 74 / 39 % | 4.9 / 7.1 s, 77 / 40 % |
+| Quick 8 s | 6.4 / 8.1 s, 79 / 43 % | 4.9 / 7.8 s, 79 / 39 % |
+| 80 % in 8 s, else the best | 6.4 / 7.9 s, 78 / 45 % | 4.9 / 7.6 s, 78 / 45 % |
+| Consistent 80 % | 10 / 27 s, 89 / 49 % | 11 / 27 s, 91 / 54 % |
+
+The limit is the Spook itself: with the meter at 50 % a frame works for all 3 plants 1 in 8, and a +-1 frame press needs a run of such
+frames, which come about 10 s apart. Quick uses Fast's small table (its window only), so the table no longer costs 3-4 s.
+
+**Lava Piranha's relocks** (09:20 / 09:24 logs; the overlay on lp3): the T1 menus sit ~550-1700 draws after the line, inside the relock
+window, but the window is the whole [0, 20000] (no measured line -> menu draws for these fights), 100k candidates with the coin's phases,
+against 3-7 starts a console menu gives (the coin's phase detector emits starts only once locked, ~3 s into a menu). top stays 0.3 %. The
+fix is a measured line -> first menu window (as Jr. Troopa's xs), not yet done.
+
+**Research (not built)**:
+- General Guy's Star Storm (battle/move/star_power/star_storm.c): 20 shooting stars, one every 5 frames, each from 4 gRandSeed draws in a
+  row: x = -50 - rand_int(200), z = rand_int(40), the landing x + rand_int(50) + 200, the speed rand_int(10) + 7 (~22 bits a star). It is
+  readable in principle (two stars over-determine a seed), but it needs the enemies-view camera calibrated on renders, star tracking
+  through ShakeCam's shakes every 7 frames and Skolar's flashes, and the draws between stars counted. Holding General Guy's box open is
+  the cheap fix: the held line reads (v312's renders).
+- Chapter 7's snow: fx_snowfall (effects/snowfall.c, pra_32 and the sam maps) draws only when it is made, and from effect_rand_int, a separate
+  PRNG (effect_prng_seed), never gRandSeed. The Shiver Snowfield battle stages' hanging snowflakes spin after RandInt(30) + 30 frames
+  (gRandSeed, ~5 bits a spin, 4 flakes), but no route fight is on those stages; Crystal King's stage (pra) and pra_32's scene draw none.
+- Huff N. Puff's Charge (emulator render: battle 0x1900 with Super Boots, Power Bounce, Mega Rush, S.Jump Charge; T1 Charge from the Jump
+  list): the battle camera frames Mario as in Any%'s fights. The rays are yellow-white against blue sky above and a yellow-cream cloud
+  floor below, so they read well only on the sky half. No Tuff Puffs at T1. Any%'s reader has not been tried on these renders yet.

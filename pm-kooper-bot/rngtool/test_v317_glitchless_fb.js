@@ -38,7 +38,7 @@ const G = require(path.join(H, 'charge_live', 'gl_bounce.js'));
   if (!fs.existsSync(page)) { console.log('skip page checks (no build at ' + page + ')'); return done(); }
   const RD = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'glpb_fb2_read.json')));
   const { chromium } = require('playwright'), br = await chromium.launch(), errs = [], pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e)));
-  await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(1500);
+  await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); localStorage.setItem('tot-gb-route', 'risky'); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(1500);
   const r = await pg.evaluate(RD => {
     const W = window.__glpb, ev = window.__tot.v111.ev, el = document.getElementById('gl-route'); W.show();
     const heads = [...el.querySelectorAll('.glhead b')].map(b => b.textContent);

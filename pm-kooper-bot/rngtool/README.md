@@ -777,3 +777,19 @@ failed after a late move onto a tick that fails on the true state (the coin weig
 make, and frame 39's world draws mis-modelled). Now: moves keep 2.5 s+ of lead and only when the old frame fell under the Aim (or an earlier
 one reaches it); the coin fits D with its phase (after a make from D 0); frame 39 draws 1 + two frames' world draws; the English panel has a
 frame strip; clicking Kolorado's row restarts the attempt. Details: charge_live/README.md "v321". Test `test_v321_encc_runs.js`.
+
+## Glitchless: console reads fixed (Lantern Ghost, Crystal King, Lava Piranha); one panel; Normal / Risky route; the Spook's Quick mode (ChargeTime v323)
+
+The runner's 12-19 console clips: the Lantern Ghost (twice, B held) and Crystal King (mashed through page 3) lines showed whole for one or two
+game frames, and the page took only whole pictures, so no seed fit (Crystal King's best picture, 39/42 glyphs at 0.62, also missed the start
+gate). Lava Piranha's held line was read, but the game drops frames while a box is up (one game frame on 2-4 captures, read a little
+differently), so the pictures' times miscounted the frames. The seed the runner's clips show under the game confirmed it: each picture's bits
+were right; only the frame count between them was wrong. Now the watcher keeps the line's printing pictures, merges the copies of one game
+frame and tries the reads in order (whole / printing / printing from the first glyph seen / v316's). A line that closes without a whole
+picture is read when it closes. Results: Lantern Ghost 2, Lava Piranha 2 and 3 on the overlay's seed; Lantern Ghost 1, Lava Piranha 1 and
+Crystal King one seed each (no overlay). General Guy with B held (1.5 game frames) cannot be read: hold his box open. The Glitchless page
+shows only the current fight's panel (the Spook panel on the laugh / Putrid rows), both at one fixed height. Tabs at the top of the route:
+Normal (Lava Piranha with Watt; the endgame's safe plan as notes) / Risky (Lava Piranha with Bow; the v316 / v317 endgame plans). The Lava
+Piranha phase 2 and Damage Dodge controls are gone (Ice Power always). The Spook has a Quick mode: the best frame in 6 s (simulated: ~5 s
+from the menu, 3 plants ~76 %, against Consistent 80 %'s ~10 s, 27 s at the 90th percentile, ~91 %). Details: charge_live/README.md "v323".
+Test `test_v323_console_reads.js`.

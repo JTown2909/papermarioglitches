@@ -69,6 +69,14 @@ body.cat-lib .layout { grid-template-columns: minmax(0, 1040px); }
  * note and every Any% panel stay hidden. Fixed heights: nothing in them moves the page (v294 / v297) */
 .gl-only { display: none; }
 body.cat-gl main > section.gl-only, body.cat-gl main > section#auto, body.cat-gl main > section#settings, body.cat-gl #side > .gl-only { display: block !important; }
+/* v323 (the runner: "there should only be one time frame, but there is one for the plant spook that's always there"): the rule above beat the
+ * panels' hidden attribute, so both showed; now only the current fight's panel shows (#gl-panel on the laugh and Putrid rows, #glpb-panel
+ * on the others), both at one fixed height so the page below does not move when the route switches */
+body.cat-gl main > section.gl-only[hidden] { display: none !important; }
+.gl-tabs { gap: 6px; margin: 0 0 8px; } .gl-tabs .b { flex: 1 1 0; } .gl-tabs .b[aria-selected="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--ink); font-weight: 700; }
+#gl-panel, #glpb-panel { box-sizing: border-box; height: var(--gl-panel-h, 470px); overflow: hidden; }
+@media (max-width: 620px) { #gl-panel, #glpb-panel { height: var(--gl-panel-h, 600px); } }
+#glpb-panel #gb-status { height: 9em; min-height: 0 !important; overflow-y: auto; }
 body.cat-gl #cat-none, body.cat-gl #side > .cat-none { display: none !important; }
 #gl-route { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 #gl-route .glhead { cursor: pointer; margin-top: 8px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -262,7 +270,7 @@ details[open] summary { margin-bottom: 10px; }
     <p class="note" id="gl-plan" title="The Spook's beeped frame: press the final A (the target) on the last beep">–</p>
     <p class="note" id="gl-status"></p>
     <div class="row" id="gl-result" hidden><span class="note">Result:</span><button class="b" data-res="all4">All 4 fled</button><button class="b" data-res="plants3">3 plants fled</button><button class="b" data-res="fail">Failed</button></div>
-    <label class="f" style="margin:6px 0 0; max-width:420px">Spook<select id="gl-aim"><option value="0.95">Consistent 95%: 3 plants 95%+ (tight presses; else the best in 60 s)</option><option value="0.9">Consistent 90%: 3 plants 90%+ (held laugh: ~18 s)</option><option value="0.8" selected>Consistent 80%: 3 plants 80%+ (held laugh: ~10 s, ~90%)</option><option value="0.7">Consistent 70%: 3 plants 70%+ (sooner)</option><option value="fast">Fast: the best frame in 3 s (held laugh: ~3.5 s, ~63%)</option></select><small>Consistent: the earliest frame whose chance (your press spread, the mash at the floor below) reaches this; none in 60 s: the best one. Fast: the likeliest 3 plants from 1.3 s after the menu to 3 s later (no beep if the plan comes too late). Waits: median from the menu.</small></label>
+    <label class="f" style="margin:6px 0 0; max-width:420px">Spook<select id="gl-aim"><option value="0.95">Consistent 95%: 3 plants 95%+ (tight presses; else the best in 60 s)</option><option value="0.9">Consistent 90%: 3 plants 90%+ (held laugh: ~18 s)</option><option value="0.8" selected>Consistent 80%: 3 plants 80%+ (held laugh: ~10 s, ~90%)</option><option value="0.7">Consistent 70%: 3 plants 70%+ (sooner)</option><option value="quick6">Quick: the best frame in 6 s (~5 s, ~76%; 7 s at worst)</option><option value="fast">Fast: the best frame in 3 s (held laugh: ~3.5 s, ~63%)</option></select><small>Consistent: the earliest frame whose chance (your press spread, the mash at the floor below) reaches this; none in 60 s: the best one. Fast: the likeliest 3 plants from 1.3 s after the menu to 3 s later (no beep if the plan comes too late). Waits: median from the menu.</small></label>
     <div class="row" id="gl-opts" style="margin:6px 0 0; gap:14px"><label class="note" title="v309: let the laugh print without B and keep the box open; the page beeps the A that closes it ~1.7 s in. Every open frame is read, so the menu coin is pinned before the battle."><input type="checkbox" id="gl-hold" checked> Hold the laugh (A on the beep)</label><label class="note" title="v309: the mash meter is assumed to reach this every time (a target flees when its roll is under it)">Mash at least <select id="gl-q"><option value="45">45%</option><option value="50" selected>50%</option><option value="55">55%</option><option value="60">60%</option></select></label></div>
     <p class="note" style="margin:6px 0 0">Hold B from before the laugh's box. In the battle: Z to Bow, Spook, all targets; mash, and press the final A on the last beep. The odds assume a final mash meter of 50-60% (40-78% possible). JP version only.</p>
   </section>
@@ -273,9 +281,6 @@ details[open] summary { margin-bottom: 10px; }
     <p class="note" id="gb-status" style="white-space:pre-line; min-height:3.9em"></p>
     <div class="row" id="gb-got" hidden><span class="note" id="gb-got-n"></span><button class="b" id="gb-got-m" title="The last bounce turn got one bounce fewer">−</button><button class="b" id="gb-got-p" title="The last bounce turn got one bounce more">+</button></div>
     <div class="row" style="margin:6px 0 0; gap:14px; flex-wrap:wrap"><label class="note">Bounce aim <select id="gb-aim"><option value="0.95">95%</option><option value="0.9" selected>90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
-      <label class="note" title="v312: Lava Piranha with Watt (Mega Shock, Turbo Charge) or Bow (Outta Sight: no Watt upgrade)">Lava Piranha partner <select id="gb-lp"><option value="watt" selected>Watt</option><option value="bow">Bow</option></select></label>
-      <label class="note" title="v312: Lava Piranha's phase 2 is on fire: jumping on it needs Ice Power (+1 damage on it) or Fire Shield">Lava Piranha phase 2 <select id="gb-lp2"><option value="ice" selected>Ice Power</option><option value="fire">Fire Shield</option></select></label>
-      <label class="note" title="v312: Crystal King with Damage Dodge (logged; it changes no bounce)"><input type="checkbox" id="gb-dd"> Crystal King: Damage Dodge</label>
       <label class="note" title="v315: T5 - the beep for the A that closes General Guy's last text box (his roll comes 27 frames later): quick = the best frame within ~1 s of the box's likely end (~65 % bomb), sure = the first frame reaching 85 % (~4 s more holding the box)">General Guy bomb <select id="gb-ggbomb"><option value="off" selected>off (40%)</option><option value="quick">quick (~65%, hold ~4 s)</option><option value="sure">sure (~85%, hold ~9 s)</option></select></label>
       <label class="note" title="v317: Final Bowser phase 2: his HP when phase 2 starts (99 minus phase 1's bounces and Shell Shots; ×5 + ×5 + 8 leave 51), used when phase 1 was not tracked on the page">Phase 2 HP <input type="number" id="gb-fb2hp" min="30" max="99" value="51" style="width:4em"></label>
       <label class="note" title="v317: Bowser's phase 2 T1 attack (the one he cannot use on T2): Fire Breath (guarded: 1 HP) or Body Slam (unguarded: 1 HP)">Phase 2 T1 attack <select id="gb-fb2t1"><option value="fire" selected>Fire Breath</option><option value="slam">Body Slam</option></select></label></div>
@@ -522,7 +527,7 @@ details[open] summary { margin-bottom: 10px; }
     <label class="f" style="margin:0">Final Bowser route<select id="s-fbroute"></select><select id="s-fbnbroute" hidden><option value="cap">Normal Boots Power Bounce cap</option><option value="goomba">Normal Boots Goombario (untested)</option></select></label>
     <label class="f" style="margin:0" id="nbgwave-row" hidden>Bowser's wave (Normal Boots Goombario phase 2)<select id="s-nbgwave"><option value="6" selected>on T6 (the plan: no wave possible on T8)</option><option value="5">on T5</option><option value="0">not yet</option></select><small>sets his counters for the T7 / T8 beeps</small></label>
     <p class="note cat-none" style="margin:0"><b class="cat-name">This category</b>: no route yet.</p>
-    <div class="gl-only" id="gl-side"><ol id="gl-route" class="note" aria-label="Glitchless route"></ol><p class="note" style="margin:8px 0 0">Click a step: the laugh row watches for the laugh again.</p></div>
+    <div class="gl-only" id="gl-side"><div class="row gl-tabs" id="gb-route" role="tablist" aria-label="Glitchless route plan" title="v323: Normal - Lava Piranha with Watt, the endgame's safe plan (notes, no beeps), Huff N. Puff with Parakarry. Risky - Lava Piranha with Bow, the endgame's ChargeTime plans (Jr. Troopa, Hallway Bowser, Final Bowser), Huff N. Puff with Sushie."><button class="b" role="tab" data-route="normal" aria-selected="true">Normal route</button><button class="b" role="tab" data-route="risky" aria-selected="false">Risky route</button></div><ol id="gl-route" class="note" aria-label="Glitchless route"></ol><p class="note" style="margin:8px 0 0">Click a step: the laugh row watches for the laugh again.</p></div>
     <div class="ec-only" id="ec-side"><ol id="ec-route" class="note" aria-label="Any% English CC route"></ol><p class="note" style="margin:8px 0 0">Click a fight: it watches for its banner again.</p></div>
 </aside>
 </div>
@@ -2347,7 +2352,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v322';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v323';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

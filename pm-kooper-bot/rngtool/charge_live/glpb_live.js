@@ -89,16 +89,42 @@ function gbLog(ev, d) { if (typeof slog === 'function') slog(ev, Object.assign({
 const gbRate = () => (typeof consoleRate === 'function' ? consoleRate() : FRAME);
 const gbHex = s => (s >>> 0).toString(16).padStart(8, '0');
 function gbOpt(id, key, def) { const el = gbEl(id); return el ? el.value : def; }
-function gbLpBow() { return gbOpt('gb-lp', 'tot-gb-lp', 'watt') === 'bow'; }
+/* v323 (the runner: "a tab that says normal route and risky route at the top"): one switch for the route, remembered per browser.
+ * Normal: Lava Piranha with Watt; the endgame's safe RTA plan (block, Watt's Electro Dash: no RNG, the page shows its notes, no beep).
+ * Risky: Lava Piranha with Bow; the endgame's ChargeTime plans (v316 Jr. Troopa / Hallway Bowser, v317 Final Bowser). Huff N. Puff: the
+ * Parakarry plan / the Sushie plan (the runner: "always Sushie"; the Watt variant only in tools). It replaces v312's Lava Piranha partner. */
+var GB_ROUTE = 'normal';
+function gbRoute() { return GB_ROUTE; }
+function gbLpBow() { return GB_ROUTE === 'risky'; }
+const GB_SAFE = {
+  jr: { setup: 'the safe RTA plan (no RNG: the page does not beep); Block (2/2)',
+    info: ['T1: Charge [Up 1]; Switch to Watt [Down 1]', 'T2: Charge; Electro Dash', 'T3: Bounce ×6 [Up 2]; Electro Dash if 5 capped / Power Shock if 4 or 3 capped',
+      'T4: Bounce ×3 if 4 capped / Bounce ×4, Electro Dash if 3 capped', 'Caps: 3 = Power Shock, Bounce ×4; Electro Dash · 4 = Power Shock, Bounce ×3 · 5 = Electro Dash'] },
+  hw: { setup: 'the safe RTA plan (no RNG: the page does not beep); 50 HP',
+    info: ['T1: Bounce ×5 [Up 2]; Outta Sight', 'T2: Bounce ×5', 'T3: Power Jump [Down 1]; Outta Sight', 'T4: Jump ×2 if double 3 capped / Jump ×1 if 3+4 capped'] },
+  fb1: { setup: 'the safe RTA plan (no RNG: the page does not beep); Bow',
+    info: ['T1: Bounce; Outta Sight', 'T2: Bounce', 'T3: Switch to Watt [Down 1]; Star Beam'] },
+  fb2: { setup: 'the safe RTA plan (no RNG: the page does not beep); Watt',
+    info: ['T1: Charge; Turbo Charge - Life Shroom', 'T2: Peach Beam; Electro Dash - get peril (4)', 'T3: Repel Gel [Mash A]; Electro Dash (3)', 'T4: Bounce; Electro Dash (2)', 'T5: Bounce; Electro Dash (1)'] } };
+const GBF_RISKY = {};
+function gbApplyRoute(r, why) {
+  GB_ROUTE = r === 'risky' ? 'risky' : 'normal';
+  for (const k of Object.keys(GB_SAFE)) { if (!GBF_RISKY[k]) GBF_RISKY[k] = GBF[k]; const R = GBF_RISKY[k];
+    GBF[k] = GB_ROUTE === 'risky' ? R : { name: R.name, map: R.map, en: 'no line (Normal route: the safe plan)', setup: GB_SAFE[k].setup, info: GB_SAFE[k].info, turns: [] };
+    if (GB[k]) GB[k] = gbNew(k); }
+  for (const k of ['lp', 'huff']) { const G = GB[k]; if (G && G.S && G.S.length && !(typeof beepsInFlight === 'function' && beepsInFlight())) { G.plan = null; gbPlan(G, 'route'); } }
+  if (typeof document !== 'undefined') for (const b of document.querySelectorAll('#gb-route [data-route]')) b.setAttribute('aria-selected', String(b.dataset.route === GB_ROUTE));
+  if (why) gbLog('gbSetting', { id: 'gb-route', v: GB_ROUTE, why });
+}
 function gbAim() { const v = parseFloat(gbOpt('gb-aim', 'tot-gb-aim', '0.9')); return v > 0 && v < 1 ? v : 0.9; }
-function gbPh2B() { return gbOpt('gb-lp2', 'tot-gb-lp2', 'ice') === 'fire' ? 6 : 8; }     // v313: Ice Power +2 on phase 2 (emulator: 8 with Bow, no Turbo Charge left on the Watt route's T3 either)
+function gbPh2B() { return 8; }     // v313: Ice Power +2 on phase 2 (emulator: 8 with Bow, no Turbo Charge left on the Watt route's T3 either); v323: Ice Power always (the selector is gone)
 function gbTurns(k) {
   const F = GBF[k]; if (!F) return [];
   if (k === 'lp') { const T = (gbLpBow() ? F.bow : F.turns).map(t => Object.assign({}, t, { c: Object.assign({}, t.c) })); T[2].c.B = gbPh2B();
     // v313 (Bow): T2's kill is at the HP T1 left (T1's count as got, else as needed): the need the fewest bounces that reach it
     if (gbLpBow()) { const G = GB.lp, g1 = G && G.got.T1 != null ? G.got.T1 : T[0].need; T[1].c.hp = 40 - GLB.dmgOf(g1, T[0].c.B); let n = 1; while (GLB.dmgOf(n, T[1].c.B) < T[1].c.hp && n < 20) n++; T[1].need = n; }
     return T; }
-  if (k === 'hw') { const T = F.turns.map(t => Object.assign({}, t, { c: t.c && Object.assign({}, t.c) })), G = GB.hw, g1 = G && G.got.T1 != null ? G.got.T1 : T[0].need;
+  if (k === 'hw' && F.turns.length) { const T = F.turns.map(t => Object.assign({}, t, { c: t.c && Object.assign({}, t.c) })), G = GB.hw, g1 = G && G.got.T1 != null ? G.got.T1 : T[0].need;
     T[2].c.hp = 50 - GLB.dmgOf(g1, T[0].c.B); let n = 1; while (GLB.dmgOf(n, T[2].c.B) < T[2].c.hp && n < 20) n++; T[2].need = n; return T; }     // v316: T2 kills at what T1 left
   return F.turns;
 }
@@ -259,33 +285,77 @@ function gbFade(G, t) {
 /* 1. the line: the watcher starts on a picture of the line (its template, most glyphs present), reads every changed picture while the
  * line shows, and searches once it is gone 3 pictures (or 240 read) */
 function gbLook(L, g) { const det = SHK.detect(L, g); if (det.score < 0.3) return { det }; const pres = SHK.presence(L, g, det, 6), np = pres.sc.filter(v => v >= 0.6).length; return { det, pres, np }; }
+/* v323 (console 12-19, Big Lantern Ghost twice, General Guy: the runner held B, so the box printed in a few frames, showed whole for one or
+ * two game frames and closed: the read took the 1-2 whole pictures only and no seed fit; emulator renders held the box open): the watcher
+ * keeps a ring of the line's recent pictures (any with 3+ glyphs: the printing ones), a read starts as before on a whole picture and takes
+ * the ring's last 1.5 s with it, then every picture with 3+ glyphs (the closing ones too) until 3 without. A held box (8+ whole pictures)
+ * is read as v312-v316 (every glyph drawn every picture); else as a B-held print (SHK.plan's own glyph lists: the drawn glyphs 0..k, as
+ * Any%'s B-held lines; 'skip' - from the first glyph seen - if 'draw' fits no seed). */
+const GB_RING = { N: 40, MS: 1500, MINP: 3, START: 0.8, SCORE: 0.5 };
+/* v323 (Crystal King 12-19, mashed through page 3: the best picture 39/42 glyphs at 0.62 - the v312 gate 38/42 at 0.6 missed it live):
+ * a read starts on 80 % of the glyphs at 0.5, and a line that printed (70 %+ of its glyphs in the ring) and closed without passing the
+ * gate is read from the ring when it closes. */
 function gbLineStep(G, t, L) {
   if (G.st === 'watch') {
-    const gs = typeof shkSmall === 'function' ? shkSmall(L) : null; if (!gs) return; if (!shkChanged(gs, G.lastSmall)) return; G.lastSmall = gs; if (SHK.detectSmall(L, gs) < 0.4) return;
-    const g = shkGray(L); if (!g) return; const r = gbLook(L, g); if (!r.pres || r.np < Math.max(3, Math.ceil(0.9 * L.n)) || r.det.score < 0.6) return;
-    G.st = 'reading'; G.fr = []; G.t0 = t; G.rate = gbRate(); G.down = 0; G.last = g; G.fr.push({ f: 0, t, g, off: r.det, pres: r.pres });
-    G.row = { cls: 'read', text: 'reading…' }; gbLog('gbSeen', { score: +r.det.score.toFixed(3), glyphs: r.np, of: L.n }); gbShow(); return;
+    const gs = typeof shkSmall === 'function' ? shkSmall(L) : null; if (!gs) return; if (!shkChanged(gs, G.lastSmall)) return; G.lastSmall = gs;
+    const closed = () => { const R = (G.ring || []).filter(x => t - x.t <= GB_RING.MS); if (R.length < 3 || t - R[R.length - 1].t > 400 || Math.max(...R.map(x => x.np)) < Math.ceil(0.7 * L.n)) return false;
+      G.st = 'reading'; G.t0 = R[R.length - 1].t; G.rate = gbRate(); G.fr = R.map(x => ({ t: x.t, g: x.g, off: x.off, pres: x.pres })); G.ring = [];
+      gbLog('gbSeen', { closed: true, glyphs: Math.max(...R.map(x => x.np)), of: L.n, ring: G.fr.length }); gbAnalyse(G, L, 'gone'); return true; };
+    if (SHK.detectSmall(L, gs) < 0.25) { closed(); return; }
+    const g = shkGray(L); if (!g) return; const r = gbLook(L, g);
+    if (r.pres && r.np >= GB_RING.MINP) { G.ring = (G.ring || []).filter(x => t - x.t <= GB_RING.MS); G.ring.push({ t, g, off: r.det, pres: r.pres, np: r.np }); if (G.ring.length > GB_RING.N) G.ring.shift(); }
+    else { closed(); return; }
+    if (r.np < Math.max(3, Math.ceil(GB_RING.START * L.n)) || r.det.score < GB_RING.SCORE) return;
+    G.st = 'reading'; G.t0 = t; G.rate = gbRate(); G.down = 0; G.last = g; G.fr = (G.ring || []).filter(x => t - x.t <= GB_RING.MS).map(x => ({ t: x.t, g: x.g, off: x.off, pres: x.pres })); G.ring = [];
+    G.row = { cls: 'read', text: 'reading…' }; gbLog('gbSeen', { score: +r.det.score.toFixed(3), glyphs: r.np, of: L.n, ring: G.fr.length - 1 }); gbShow(); return;
   }
   const g = shkGray(L); if (!g) return;
   if (!shkChanged(g, G.last)) { if (G.miss && ++G.down >= 3) gbAnalyse(G, L, 'gone'); return; }     // the same picture again: a gone line stays gone
   G.last = g;
   const r = gbLook(L, g);
-  if (r.pres && r.np >= Math.ceil(0.9 * L.n)) { G.fr.push({ f: Math.round((t - G.t0) / G.rate), t, g, off: r.det, pres: r.pres }); G.down = 0; G.miss = false; G.lastT = t; G.row = { cls: 'read', text: 'box open: ' + G.fr.length + ' pictures read' }; if (G.fr.length >= 240) gbAnalyse(G, L, 'held'); else gbShow(true); return; }
+  if (r.pres && r.np >= GB_RING.MINP && r.det.score >= 0.3) { G.fr.push({ t, g, off: r.det, pres: r.pres }); G.down = 0; G.miss = false; G.lastT = t; G.row = { cls: 'read', text: 'box open: ' + G.fr.length + ' pictures read' }; if (G.fr.length >= 240) gbAnalyse(G, L, 'held'); else gbShow(true); return; }
   G.miss = true; if (++G.down >= 3) gbAnalyse(G, L, 'gone');
 }
+/* v323 (console 12-19: the game drops frames while a text box is up - one game frame shows on 2-4 captures, read a little differently, so
+ * the pictures' times mislabel the frames and the duplicates slip through SHK.plan's exact test; emulator renders had one picture a frame):
+ * consecutive pictures whose absolute shake bits agree (90 %+ of the bits both read) are one game frame (the one with more bits read is
+ * kept), the rest are one game frame apart (the solve's wide pass still takes a label off by one). The overlay seed on the runner's
+ * clips (a debug readout under the game) confirmed it: every picture's bits were right, only the frame count between them was wrong. */
+function gbDedup(P) {
+  const ref = P.chain[P.ref], out = [], bits = z => z.abs.reduce((s, q) => s + (q ? (q[0] != null) + (q[1] != null) : 0), 0);
+  for (const c of P.chain) {
+    const p = out[out.length - 1];
+    if (p) { let n = 0, d = 0; const m = Math.min(p.abs.length, c.abs.length);
+      for (let k = 0; k < m; k++) for (let a = 0; a < 2; a++) { const x = p.abs[k] && p.abs[k][a], y = c.abs[k] && c.abs[k][a]; if (x != null && y != null) { n++; if (x !== y) d++; } }
+      if (n >= 8 && d <= Math.floor(0.1 * n)) { if (bits(c) > bits(p) || c === ref) out[out.length - 1] = c; continue; } }
+    out.push(c);
+  }
+  out.forEach((c, i) => { c.f = i; }); P.chain = out; const r = out.indexOf(ref); P.ref = r >= 0 ? r : 0;
+  const cs = SHK.anchorCons(out); P.cons = cs; P.A = cs.A; P.nAbs = cs.nAbs; return P;
+}
+/* the reads a line's pictures get, in order, until one gives 1-4 seeds: whole pictures as one held box (every glyph drawn), the printing
+ * pictures too (B held: the drawn glyphs 0..k, then from the first one seen), each with the frames merged (gbDedup); last v316's own
+ * read (the pictures' times as the frame labels) -> [{ name, P, fr }] */
+function gbReadPlans(L, all, rate) {
+  const np = x => x.pres.sc.filter(v => v >= 0.6).length, whole = all.filter(x => x.pres && np(x) === L.n), part = all.filter(x => x.pres && np(x) >= GB_RING.MINP), out = [];
+  const lab = fr => { const t0 = fr.length ? fr[0].t : 0; return fr.map(x => Object.assign({}, x, { f: Math.round((x.t - t0) / rate) })); };
+  const mk = (name, fr0, clip, held, dedup) => { const fr = lab(fr0), P = SHK.plan(L, fr, { clip, rate });
+    if (P.chain && held) P.chain.forEach(c => { c.list = Array.from({ length: L.n }, (_, k) => k); });
+    if (P.chain && dedup) gbDedup(P); else if (P.chain) { const c = SHK.anchorCons(P.chain); P.cons = c; P.A = c.A; P.nAbs = c.nAbs; }
+    out.push({ name, P, fr, held }); };
+  if (whole.length >= 3) mk('whole', whole, 'draw', true, true);
+  if (part.length > whole.length) { mk('print', part, 'draw', false, true); mk('print skip', part, 'skip', false, true); }
+  if (whole.length >= 2) mk('whole by time', whole, 'draw', true, false);
+  return out;
+}
 function gbAnalyse(G, L, why) {
-  G.st = 'search';
-  // the box's own closing pictures (fewer glyphs) are not read: every picture kept shows 90 %+ of the glyphs; the last 2 dropped (a closing bubble's first frames)
-  let fr = G.fr.length > 6 ? G.fr.slice(0, -2) : G.fr;
-  // v316 (Jr. Troopa's line, held render: its first picture, one glyph still printing, read one bit wrong and no seed fit): with 8+ pictures
-  // showing every glyph, only those are read
-  { const full = fr.filter(x => x.pres && x.pres.sc.filter(v => v >= 0.6).length === L.n); if (full.length >= 8) fr = full; }
-  const P = SHK.plan(L, fr, { clip: 'draw', rate: G.rate });
-  if (P.chain) { P.chain.forEach(c => { c.list = Array.from({ length: L.n }, (_, k) => k); }); const c = SHK.anchorCons(P.chain); P.cons = c; P.A = c.A; P.nAbs = c.nAbs; }     // held: every glyph drawn every frame
-  gbLog('gbFrames', { why, pictures: G.fr.length, used: fr.length, chain: P.chain ? P.chain.length : 0, nAbs: P.nAbs || 0, fail: P.fail || null });
-  if (P.fail || !P.chain || P.chain.length < 2) return gbFail(G, P.fail || 'too few pictures', true);
+  G.st = 'search'; if (why !== 'next') { G.plans = gbReadPlans(L, G.fr, G.rate); G.pi = 0; }
+  while (G.pi < G.plans.length && !(G.plans[G.pi].P.chain && G.plans[G.pi].P.chain.length >= 2)) G.pi++;
+  const R = G.plans[G.pi]; if (!R) { gbLog('gbFrames', { why, pictures: G.fr.length, reads: G.plans.map(x => x.name + ' ' + (x.P.chain ? x.P.chain.length : 0)) }); return gbFail(G, 'too few pictures', true); }
+  const P = R.P; G.held = R.held; G.frUsed = R.fr;
+  gbLog('gbFrames', { why, read: R.name, pictures: G.fr.length, used: R.fr.length, chain: P.chain.length, nAbs: P.nAbs || 0 });
   G.P = P; G.pairs = P.nAbs < 24 ? gbPairs(P.chain) : null; G.try = 0;
-  if (G.pairs && !G.pairs.length) return gbFail(G, 'too few shake bits (' + P.nAbs + ')', true);
+  if (G.pairs && !G.pairs.length) { G.pi++; return gbAnalyse(G, L, 'next'); }
   gbSearch(G, L);
 }
 function gbPairs(C) { return GLB.linePairs(SHK, C); }     // a short line: a two-frame anchor (gl_bounce.js linePairs)
@@ -301,15 +371,16 @@ function gbSolved(G, L, P, hits, t1) {
   const R = SHK.solve(hits, P, 1, 2, 4, L.n), sols = R.sols;
   gbLog('gbSearch', { hits: hits.length, seeds: sols.length, pass: R.pass, pair: G.pairs ? G.try : null, first: sols.slice(0, 4).map(s => gbHex(s.s[0])), ms: Math.round(gbNow() - t1) });
   if (!sols.length && G.pairs && ++G.try < G.pairs.length) return gbSearch(G, L);
+  if ((!sols.length || sols.length > 4) && G.plans && G.pi + 1 < G.plans.length) { G.pi++; return gbAnalyse(G, L, 'next'); }     // v323: the next read
   if (!sols.length) return gbFail(G, 'no seed fits the pictures read');
   if (sols.length > 4) return gbFail(G, sols.length + ' seeds fit (too few pictures)');
   // the anchor: each seed's block start on the last chain frame (the stream's position at that picture); the time: that picture's
-  const C = P.chain, j = C.length - 1, tj = G.fr[C[j].j] ? G.fr[C[j].j].t : G.lastT;
+  const C = P.chain, j = C.length - 1, FU = G.frUsed || G.fr, tj = FU[C[j].j] ? FU[C[j].j].t : G.lastT;
   G.anchors = sols.map(s => s.s[j] >>> 0); G.anchorT = tj; G.anchorF = null; G.anchorW = null; G.ax = null; G.seg = 0; G.st = 'battle'; G.turn = 0; G.stretch = 0; G.lead = GBF[G.k].lead || 0; G.ev0 = null; G.lastEvT = null; G.L = null;
   G.row = { cls: 'ok', text: 'read ✓ (' + G.anchors.map(gbHex).join(', ') + ')' };
   G.msg = 'line read: waiting for the battle\'s menus (the coin)'; gbShow();
 }
-function gbFail(G, why, again) { gbLog('gbFallback', { why }); G.st = again ? 'watch' : 'failed'; G.row = { cls: again ? 'watch' : 'bad', text: again ? 'watching… (' + why + ')' : 'not read (' + why + ')' }; G.fr = []; G.lastSmall = null; gbShow(); }
+function gbFail(G, why, again) { gbLog('gbFallback', { why }); G.plans = null; G.ring = []; G.st = again ? 'watch' : 'failed'; G.row = { cls: again ? 'watch' : 'bad', text: again ? 'watching… (' + why + ')' : 'not read (' + why + ')' }; G.fr = []; G.lastSmall = null; gbShow(); }
 /* 2. the coin's spin starts: a stretch is the run of starts with no gap of STRETCH_GAP ms (the status bar hides between menus) */
 function gbCoin(G, t) {
   if (typeof CPH === 'undefined' || G.st === 'done') return;
@@ -579,7 +650,7 @@ function gbShow(light) {
   if (!light && typeof glShow === 'function') { if (typeof GL !== 'undefined') GL._shown = false; glShow(); }
   const pan = gbEl('glpb-panel'); if (!pan) return;
   const k = GBR.cur, G = GB[k] || gbNew(k), F = GBF[k];
-  pan.hidden = k === 'put';
+  pan.hidden = k === 'put'; const gp = gbEl('gl-panel'); if (gp) gp.hidden = k !== 'put';     // v323: one panel at a time
   if (!F) return;
   const ti = gbEl('gb-title'); if (ti && ti.textContent !== 'Glitchless: ' + F.name + ' (JP)') ti.textContent = 'Glitchless: ' + F.name + ' (JP)';
   if (!(F.turns || []).length) {     // v316: a fight with no plan: its route notes (phase 2: the HP and the bounces that kill on T4)
@@ -617,16 +688,19 @@ function gbGot(d) { const k = GBR.cur, G = GB[k]; if (!G || G.turn < 1) return; 
   if (k === 'ck') G.hpLeft = Math.max(0, GBF.ck.hp - gbTurns('ck').reduce((a, t) => a + (G.got[t.id] != null ? GLB.dmgOf(G.got[t.id], t.c.B) : 0), 0));
   gbLog('gbGot', { turn: T.id, got: G.got[T.id], hpLeft: G.hpLeft }); gbShow(); }
 if (typeof window !== 'undefined') {
-  window.__glpb = { G: k => GB[k || GBR.cur], R: () => GBR, cfg: GBF, X: GBX, frame: (t, p) => glRouteFrame(t, p), click: k => gbClick(k), show: () => gbShow(), relock: (k, E) => gbRelock(GB[k], E), turns: k => gbTurns(k), got: d => gbGot(d), need: k => gbNeed(GB[k]), setNow: v => { GB_NOW = v; } };
+  window.__glpb = { G: k => GB[k || GBR.cur], R: () => GBR, route: r => { if (r) { gbApplyRoute(r, 'api'); gbShow(); } return GB_ROUTE; }, cfg: GBF, X: GBX, frame: (t, p) => glRouteFrame(t, p), click: k => gbClick(k), show: () => gbShow(), relock: (k, E) => gbRelock(GB[k], E), turns: k => gbTurns(k), got: d => gbGot(d), need: k => gbNeed(GB[k]), setNow: v => { GB_NOW = v; } };
   try {
     const R = document.getElementById('gl-route');
     if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-gb]'); if (x) gbClick(x.dataset.gb); else if (e.target.closest('[data-gl]')) { GBR.cur = 'put'; gbShow(); } });
       R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest('[data-gb]'); if (x) { e.preventDefault(); gbClick(x.dataset.gb); } }); }
-    for (const [id, key] of [['gb-lp', 'tot-gb-lp'], ['gb-aim', 'tot-gb-aim'], ['gb-lp2', 'tot-gb-lp2'], ['gb-dd', 'tot-gb-dd'], ['gb-ggbomb', 'tot-gb-ggbomb'], ['gb-fb2hp', 'tot-gb-fb2hp'], ['gb-fb2t1', 'tot-gb-fb2t1']]) {
+    for (const [id, key] of [['gb-aim', 'tot-gb-aim'], ['gb-ggbomb', 'tot-gb-ggbomb'], ['gb-fb2hp', 'tot-gb-fb2hp'], ['gb-fb2t1', 'tot-gb-fb2t1']]) {
       const el = document.getElementById(id); if (!el) continue;
       try { const v = localStorage.getItem(key); if (v != null) { if (el.type === 'checkbox') el.checked = v === '1'; else if (el.type === 'number') el.value = v; else if ([...el.options].some(o => o.value === v)) el.value = v; } } catch (e) {}
       el.addEventListener('change', () => { try { localStorage.setItem(key, el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value); } catch (e) {} gbLog('gbSetting', { id, v: el.type === 'checkbox' ? el.checked : el.value }); const G = GB[GBR.cur]; if (G && G.S && G.S.length && !(typeof beepsInFlight === 'function' && beepsInFlight())) { G.plan = null; gbPlan(G, 'setting'); } gbShow(); });
     }
+    { let r = null; try { r = localStorage.getItem('tot-gb-route'); if (r == null && localStorage.getItem('tot-gb-lp') === 'bow') r = 'risky'; } catch (e) {}     // v323: v312's Bow setting -> Risky
+      gbApplyRoute(r || 'normal'); const rb = document.getElementById('gb-route');
+      if (rb) rb.addEventListener('click', e => { const b = e.target.closest('[data-route]'); if (!b || b.dataset.route === GB_ROUTE) return; try { localStorage.setItem('tot-gb-route', b.dataset.route); } catch (e2) {} gbApplyRoute(b.dataset.route, 'tab'); gbShow(); }); }
     const gm = document.getElementById('gb-got-m'), gp = document.getElementById('gb-got-p'); if (gm) gm.addEventListener('click', () => gbGot(-1)); if (gp) gp.addEventListener('click', () => gbGot(1));
   } catch (e) {}
 }

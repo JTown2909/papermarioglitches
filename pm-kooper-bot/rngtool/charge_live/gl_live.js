@@ -164,7 +164,7 @@ function glFail2(why) { GL.st = 'failed'; glLog('glFallback', { why }); GL.row2 
 /* the outcome table: for each state and each A from its menu + MENU_MIN on, the 3 plants' and all 4's max roll (sliced: SLICE ms a slice) */
 function glTable() {
   const fast = glMode().fast, from = GL.Mr0 + (fast ? GL_FAST.A0 : GL_FR.MENU_MIN), to = fast ? GL.Mr0 + GL_FAST.A0 + glFastW() + 8 : from + GL_FR.HORIZON;     // v306: Fast's table holds only its window
-  const S = GL.states, N = to - from + 1, T = { from, to, m3: [], m4: [], fast };     // (v305: the page's clock g, the menu at Mr0)
+  const S = GL.states, N = to - from + 1, T = { from, to, m3: [], m4: [], fast, W: fast ? glFastW() : null };     // (v305: the page's clock g, the menu at Mr0)
   if (GL.tabT) clearTimeout(GL.tabT);
   let i = 0, t1 = performance.now(); GL.tabDone = false; GL.tab = T;
   const slice = () => {
@@ -195,7 +195,7 @@ function glWeights() { const T = GLP.trajectories(GL.states); let c = 0, k = 0; 
  * beep path: playBeeps, the beep offset, the video lag); a better frame before the first beep replans */
 function glPlan(why) {
   if (!GL.tabDone || !GL.states) return;
-  const m = glMode(); if (GL.tab.fast !== m.fast) return glTable();     // v306: the mode changed under the table
+  const m = glMode(); if (GL.tab.fast !== m.fast || (m.fast && GL.tab.W !== glFastW())) return glTable();     // v306: the mode changed under the table
   const T = GL.tab, S = GL.states; if (!(S.reduce((a, x) => a + x.w, 0) > 0)) return; const { p3, p4, r3 } = GLP.chances(S, T, glQW());
   const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], rate = GL.rate, t0 = GL.t0 - (typeof num === 'function' ? num('vlag') : 0) - rate + GL.frac * rate;     // t0: the clean frame's real time (its picture shows a frame later, then the video lag); v305: + frac, so g-frame A presses at real A + frac
   const now = performance.now(), eF = typeof earliestFrame === 'function' ? earliestFrame(t0, rate, now) : Math.ceil((now + 2000 - t0) / rate), M0 = GL.Mr0;
@@ -204,7 +204,7 @@ function glPlan(why) {
   if (!P) {     // v306 Fast: no frame of the window is reachable any more: no beep (an old plan is kept)
     if (!GL.plan && !GL.fastLate) { GL.fastLate = true; glLog('glPlan', { mode: 'fast', late: true, earliest, last, fromMenu: last - M0, why }); glShow(); }
     return; }
-  const Wt = glWeights(), plan = Object.assign(P, { mode: m.fast ? 'fast' : 'consistent', aim3: m.aim3, why, states: S.length, top: +Wt.top.toFixed(3), n50: Wt.n50, cph: GL.cph, M: M0, tPress: typeof pressTime === 'function' ? pressTime(t0, rate, P.A) : t0 + (P.A - 0.5) * rate });
+  const Wt = glWeights(), plan = Object.assign(P, { mode: m.quick ? 'quick' : m.fast ? 'fast' : 'consistent', aim3: m.aim3, why, states: S.length, top: +Wt.top.toFixed(3), n50: Wt.n50, cph: GL.cph, M: M0, tPress: typeof pressTime === 'function' ? pressTime(t0, rate, P.A) : t0 + (P.A - 0.5) * rate });
   const old = GL.plan, begun = typeof beepsInFlight === 'function' && beepsInFlight(now);
   if (old && old.A === plan.A) { GL.plan = Object.assign(old, { p3: plan.p3, p4: plan.p4, mode: plan.mode, aim3: plan.aim3, fast: plan.fast, aimed: plan.aimed, top: plan.top, n50: plan.n50, cph: plan.cph }); GL.row2 = { cls: GL.row2.cls, text: glPlanText(GL.plan) }; glShow(); return; }
   if (old && (begun || old.tPress - now < 1500)) return;     // a series under way (or about to be) is kept (the page's beep guard)
@@ -217,11 +217,17 @@ function glPlan(why) {
   glShow();
 }
 // v306: the mode: { fast } or { fast: false, aim3 } (the select's value: 'fast', or Consistent's aim 0.9 / 0.8 / 0.7)
-function glMode() { const el = typeof document !== 'undefined' && document.getElementById('gl-aim'), raw = el ? el.value : '0.9'; if (raw === 'fast') return { fast: true, aim3: null };
+function glMode() { const el = typeof document !== 'undefined' && document.getElementById('gl-aim'), raw = el ? el.value : '0.9'; if (raw === 'fast') return { fast: true, aim3: null, S: GL_FAST.S }; if (raw === 'quick6') return { fast: true, quick: true, aim3: null, S: 6 };
   const v = parseFloat(raw); return { fast: false, aim3: v > 0 && v < 1 ? v : 0.9 }; }
 function glAim() { const m = glMode(); return m.fast ? null : m.aim3; }
-const glFastW = () => Math.round(GL_FAST.S * 1000 / (GL.rate || glRate()));
-const glModeName = P => P.fast || P.mode === 'fast' ? 'Fast' : 'Consistent' + (P.aim3 && Math.abs(P.aim3 - 0.9) > 1e-9 ? ' ' + Math.round(100 * P.aim3) + '%' : '');
+const glFastW = () => Math.round((glMode().S || GL_FAST.S) * 1000 / (GL.rate || glRate()));
+/* v323 (the runner on 12-19 09:14 / 09:16: "this has to be almost instant for it to be viable for runs"; laugh to press took 20-30 s): Quick
+ * ('quick6'): Fast's planner (the likeliest 3 plants, its small table) over a 6 s window from the menu + 1.3 s, replanned on every coin start
+ * (a moved plan keeps the full beep lead). Simulated (scratchpad glh2/simq.js, 72 seeds, the default press spread, the mash at 50 %; wait
+ * from the menu, median / 90th pct; 3 plants): Fast 3 s 3.5 / 4.2 s 58-65 %; Quick 6 s 4.8 / 7 s 74-77 %; Quick 8 s 5-6 / 8 s 79 %;
+ * Consistent 80 % 10-11 / 27 s 89-91 %. The limit is the Spook's: with the meter at 50 % a frame works for the 3 plants 1 in 8, so a press
+ * spread of +-1 frame needs a run of good frames, which comes on average ~10 s out. */
+const glModeName = P => P.mode === 'quick' ? 'Quick' : P.fast || P.mode === 'fast' ? 'Fast' : 'Consistent' + (P.aim3 && Math.abs(P.aim3 - 0.9) > 1e-9 ? ' ' + Math.round(100 * P.aim3) + '%' : '');
 function glPlanText(P) {
   if (!P) return ''; const s = ((P.A - P.M) * GL.rate / 1000).toFixed(1);
   return glModeName(P) + ': A at +' + s + ' s: 3 plants ~' + Math.round(100 * P.p3) + '%, all 4 ~' + Math.round(100 * P.p4) + '%' + (P.aimed ? '' : ' (no frame reaches ' + Math.round(100 * (P.aim3 || 0.9)) + '%: the best in 60 s)');
@@ -230,11 +236,11 @@ function glPlanText(P) {
 function glWaitText() {
   if (!glMode().fast) return null; const rate = GL.rate || glRate(), endF = GL_FAST.A0 + glFastW(), end = (endF * rate / 1000).toFixed(1);
   const late = GL.fastLate || (GL.menuT != null && performance.now() > GL.menuT + endF * rate);
-  if (['search', 'carried', 'battle', 'menu', 'planned'].includes(GL.st) && late) return 'Fast: plan too late for the window (A by +' + end + ' s): no beep, press as usual';
+  if (['search', 'carried', 'battle', 'menu', 'planned'].includes(GL.st) && late) return (glMode().quick ? 'Quick' : 'Fast') + ': plan too late for the window (A by +' + end + ' s): no beep, press as usual';
   const stage = ({ reading: 'reading the laugh', search: 'searching the seed', carried: 'waiting for the battle', battle: 'reading Mario\'s entry', menu: 'working out the odds' })[GL.st];
-  if (stage) return 'Fast: no plan yet (' + stage + '): beeps if ready by +' + end + ' s';
-  if (GL.st === 'failed') return 'Fast: no plan: press as usual';
-  return 'Fast: waiting for the laugh';
+  if (stage) return (glMode().quick ? 'Quick' : 'Fast') + ': no plan yet (' + stage + '): beeps if ready by +' + end + ' s';
+  if (GL.st === 'failed') return (glMode().quick ? 'Quick' : 'Fast') + ': no plan: press as usual';
+  return (glMode().quick ? 'Quick' : 'Fast') + ': waiting for the laugh';
 }
 function glMenuStep(t) {
   const n = glCoinWeigh();
@@ -291,7 +297,7 @@ if (typeof window !== 'undefined') {
       R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest('[data-gl]'); if (x) { e.preventDefault(); glClick(x.dataset.gl); } }); }
     document.querySelectorAll('#gl-result [data-res]').forEach(b => b.addEventListener('click', () => glMark(b.dataset.res)));
     const A = document.getElementById('gl-aim'); if (A) { try { const v = localStorage.getItem('tot-gl-aim'); if (v && [...A.options].some(o => o.value === v)) A.value = v; } catch (e) {}
-      A.addEventListener('change', () => { try { localStorage.setItem('tot-gl-aim', A.value); } catch (e) {} const m = glMode(); glLog('glAim', { mode: m.fast ? 'fast' : 'consistent', aim3: m.aim3 });
+      A.addEventListener('change', () => { try { localStorage.setItem('tot-gl-aim', A.value); } catch (e) {} const m = glMode(); glLog('glAim', { mode: m.quick ? 'quick' : m.fast ? 'fast' : 'consistent', aim3: m.aim3 });
         // v306: a new mode replans (a beep series under way is kept); Fast <-> Consistent rebuilds the table (Fast's holds only its window)
         if (['menu', 'planned'].includes(GL.st) && GL.states && GL.tab && !(typeof beepsInFlight === 'function' && beepsInFlight())) {
           if (GL.plan) { GL.plan = null; GL.st = 'menu'; if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'glitchless mode' }); }
