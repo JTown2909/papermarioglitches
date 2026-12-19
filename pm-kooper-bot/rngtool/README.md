@@ -816,3 +816,15 @@ The long searches that froze the page during runs now run in Web Workers (Blob U
 same states, seeds and plans: Final Bowser T3's re-lock (08:55: 1883 ms -> under 110 ms of main-thread work), Jr. Troopa's shaking-line
 solve (843 ms -> 0), the Glitchless relock + plan per coin start on a later stretch (150-345 ms -> ~60 ms), the Spook's Consistent table
 (3-4 s -> ~1.2 s, no long task). charge_live/README.md "v326"; test `test_v326_nofreeze.js`.
+
+## Glitchless: Huff N. Puff - every Charge read, the bounce menu relocked, ×5 / ×7 beeped (ChargeTime v328)
+
+Huff N. Puff now plays: the reader reads every Charge of the fight (Normal: T1-T3, Risky: T1-T2) and the bounce turn (Normal T4 ×5, Risky
+T3 ×7) gets a plan, beeps and the timeline. The runner's console clip (12-19 16:15) was unreadable with Any%'s reader (the cream cloud floor,
+the camera's zoom at the hide, a third of the rays' frames dropped by the console): the Huff profile reads each pixel's darkest channel,
+triggers on the bar's hide (frame 3 is 13 frames after it) and keeps a 4x bigger stage 1; both of the clip's Charges lock (404e32d2,
+2916e6a0: 458 draws apart, each confirms the other). Huff's own moves and the bounce were measured on the emulator: no AI draws (a fixed
+rotation), his attacks' draws, and the Tuff Puffs every hit summons (in the bounce model: 20 chains frame-exact); Mega Rush's +4 checked.
+The coin stays on screen through his turns, so the bounce menu (found by the battle menu's wheel) relocks from the last lock in the draws his
+turn makes. Simulated: Risky ×7 ~90 % after 8 s of the bounce menu's coin (blind 10 %), Normal ×5 ~100 % (blind 67 %). Not checked on
+console beyond the two Charges' locks. charge_live/README.md "v328"; test `test_v328_huff.js`.

@@ -10266,3 +10266,81 @@ Tests on v326: `test_v326_nofreeze.js` (new: 1 the Glitchless functions against 
 Spook's table; 3e Lava Piranha's stretch through gbRelock; 3d the 08:55 longest task). PAGE0 = a v324 / v325 build gives the before column.
 The trace replays that feed a whole trace's ticks in one go (test_v312 2c waits for the plan, test_v316 2b and test_v325 2c set
 `__gbRelockSync`): the same plans as before.
+
+## v328: Glitchless - Huff N. Puff: every Charge's rays read (the min channel, the hide trigger), the bounce menu relocked, ×5 / ×7 beeped
+
+**The runner's plans** (GBF.huff, the route tabs): Normal - T1 Charge; Do Nothing (block), T2 Charge; Do Nothing (block for 3), T3 Charge;
+switch to Parakarry, **T4 Power Bounce ×5** (Shell Shot if 4 capped); Risky - T1 Charge; Do Nothing (no block), T2 Charge; switch to Sushie
+(block for 4), **T3 Power Bounce ×7** (Belly Flop if 6 capped). The Watt variant is gone. Super Boots, Mega Rush (Mario at 1 HP for the
+bounce), S.Jump Charge, Power Bounce.
+
+**The emulator** (JP; `tools/glpb/huff/`: `mk_huff.py` - battle 0x1900 from nok_13 with the route's badges and the chapter-6 party, Mario
+10 / 10, Lakilester out; `huff_run.py` - run.py with the enemy turns played: ENEMY=guard:N / mash / mashg:N per enemy phase; `ver_huff.js`;
+`huff_fixture.py` -> `fixtures/glpb_huff.json`; DIAGNOSTIC writes: the seed at the state's load, the HP 99 / 1 swap of run.py):
+- Huff's moves are a fixed rotation (battle/area/flo2/actor/huff_n_puff.c EVS_TakeTurn): T1 Body Slam (HealOrSlam with no Tuff Puffs out),
+  T2 Hurricane Breath, T3 Body Slam - no AI draw anywhere. Their own draws (menu to menu, 20 runs): Body Slam 26 unguarded (10 sparks +
+  16 stars on Mario), 8 guarded (8 sparks); Hurricane Breath 135-139 (25 clouds x RandInt 150 / 100 / 4 / 40 / 5, 4 for the effect, 6 / 8
+  / 10 sparks by the damage the mash leaves); the partner's Do Nothing and switch none; a Charge's rays 109-116 (69-74 respawns).
+- The bounce: the target A + 49 the first hit, 39 frames a hit, v 70 (his powerBounceChance), damage 2 (Super Boots) + 3 a S.Jump Charge +
+  4 (Mega Rush at 1 HP: verified, B 12 with two Charges, 15 with three) minus 1 a bounce: Risky 12 + 11 + ... + 6 = 63 (×7 kills, ×6 =
+  57), Normal 15 + 14 + 13 + 12 + 11 = 65 (×5 kills, ×4 = 54). **Every hit that does not kill summons Tuff Puffs** (EVS_TrySpawningRuffPuff:
+  min(d, 8) with the Nice flag - 4 summons for d 7+), one a frame on the hit + 3, + 4, ...; each picks a slot with rand_int(7 - placed)
+  while under 8 are placed, rand_int(9 - placed) for the last two, then RandInt(200) (no slot); rand_int(0) draws nothing. GLB.bounces
+  (c.tuff) on 20 chains (8 Normal, 12 Risky, 3-5 hits): every frame's seed from the target A to the last hit + 10 the same; the hits the
+  same but two Risky runs whose 6th action command the harness missed (no roll drawn). The menus before the target A draw nothing but the
+  coin and the step (Huff's charged jitter only runs during his charge moves: none on the route's turns).
+- Blind (an A on any frame, 4000 states): Risky ×7 10.5 %, ×6+ 32.4 % (the runner's 31.8 %); Normal ×5 67 %, ×4+ 98 %.
+- Huff's Charge on the emulator: the battle camera bit-identical to `charge_cams_mario_route.json` on all 48 frames; no nuisance draws in
+  the rays; the creation on the confirm + 13 / + 16 as everywhere; GLB.chgAfter (the kernel's ray model in JS) gives the seed and the next
+  coin on frame 60 of 51 Charges exactly.
+
+**The console clip** (the runner's 12-19 16:15 practice, 54 s, 1280x720 60 fps, the usual OBS layout; no seed overlay; Lakilester, no Mega
+Rush, 10 HP - the Risky turns otherwise: T1 Charge, T2 Charge + switch to Sushie, T3 Power Bounce): Any%'s Hallway reader as it was reads
+nothing (best ~650, 1.08x). Why, and what v328 does (profile `huff`, charge_live.js):
+- **The trigger.** The camera zooms in at the bar's hide (+17 levels over the cream: the Hallway trigger fires there, 12 frames early); the
+  burst adds only +17 on the zoomed plateau. The clip's Charges have frame 3 13 game frames after the hide (both; as the Hallway's rule):
+  `hideTrig` 13 - frame 3 by the hide's time, the placement starts on the first new picture from then (the trigger's own picture is a repeat
+  of frame 2 on both), its first frame weighed by its time; the burst curve (`CHG_BRIGHT_HUFF`) is the clip's own over the plateau; a
+  capture with no burst by frames 10-16 or no zoom-out (-20) by 35-45 is no Charge (the enemy's turn hides the bar too).
+- **Dropped pictures.** The console shows only two of every three game frames of the rays (4-vblank gaps; the effect's overdraw over the
+  clouds): the true seeds rank past stage 1's 16384 heap. `k` 65536, `m2` 5000 (the truth's joint rank 397-1406; ~5.9 s in headless
+  Chrome here). A repeated picture differs by up to 1.3 in the min channel, a new one by 2.4+: `freshMin` 1.8.
+- **The cream clouds.** The rays are yellow-white: in luma they barely lift the cream floor. The read takes each pixel's darkest channel
+  (`chan` 'min'; capture.js's worker too): white rays lift it over the cream (low blue) and the sky (low red). The true seeds score 2719 /
+  2382 against ~1000 for the best wrong ones (luma: 1653 / 1889 against ~750). No Mario patch (luma only): the camera table's centre is his
+  place (the clip's Mario at the Hallway's: dx 0).
+- **The result** (`tools/glpb/huff/huff_clip_feed.js`: the clip's pictures into the built page at 60 fps, Glitchless, the coin box on the
+  status bar): T1's Charge locks **404e32d2**, q 11 (2286, 2.37x the next), T2's **2916e6a0** q 19-22 (2.5x). No overlay to check them
+  against, but they check each other: stepping back from T2's seed, T1's maps score 2719 at exactly 458 draws earlier and nothing else
+  within 6000 draws comes near (the next best 932). The kept read of T1 replays to the same lock: `fixtures/glpb_huff_t1.json.gz` (the
+  page's own WebP copy, 55 pictures, 342 KB). Off-line (`gameframes`-style rasters through `tools/jsmaps.js` + `harness.c`) the same.
+
+**The coin through Huff's turns.** The status bar stays up during his attacks (the clip's spin starts run on through the partner's menus and
+his turns; the only gaps are the Charges'), so no stretch ends where his turn starts and his draws land at frames the page cannot see. The
+bounce menu is found by the battle menu's wheel (its dark blue in the bottom-left corner, 320-space x 12..46, y 199..220: luma ~73, B - R
++32 on the clip; the cloud floor there 157-240, B - R -70 .. -158): after the last Charge the partner's menu shows it, Huff's turn hides it
+(2.5 s+), Mario's menu shows it again (`gbHuffWheel`, logged `gbHuffMenu`). The bounce stretch (the starts from then on, through the target
+screen) relocks in gbWin's window from the latest lock's frame 60 (`gbHuffLock`: GLB.chgAfter of the read's seed for each of its q, the
+q's weighed by the menu coin when chgQBack had one): D frames, the coin's D/48..D/24, and the turns' draws since (`gbHuffX`: Huff's turn
+after each Charge from the locked one on, plus 108-117 for every later Charge that did not lock). Then gbPlan as the other bounce fights
+(the table with the Tuff Puffs, P(×7) / P(×5) with the press spread, the aim, the beeps and the timeline), `minP` 0.6 (no beep under 60 %
+while the menu is under 45 s old), the fallback's odds (×6+ / ×4+) in the text. After the press the route moves on to the Putrid Piranhas.
+The reader reads (profile huff) while the fight is on and its route's Charges are not all seen (`gbChgProf`); a finished read waits for
+the next Charge once the coin has shown 1 s (`gbHuffRearm`).
+
+**Not carried exactly.** Huff's turns between the last Charge and the bounce menu are not modelled frame by frame (the partner's confirm,
+the guard, the mash and the Breath's cloud waits move his draws); the bounce menu relocks instead (as Lava Piranha's). Simulated
+(`tools/glpb/huff/huff_sim.js`: the verified model, an exact lock, D 400-700 frames to the menu, Huff's draws on a random frame, the
+menu's coin starts, the page's window, the plan at aim 90 %, the press spread): Risky ×7 58 % / 90 % / 97 % with 4 / 8 / 15 s of the
+menu's coin before the plan may press (blind 10 %), ×6+ 68 / 92 / 97 % (blind 32 %); Normal ×5 95 / 100 / 100 % (blind 67 %).
+
+**Not checked.** The page's whole Huff flow on console (the runner's clip's bounce menu had ~1 s of coin: no plan; the breath's window
+135-139 is the emulator's); the wheel's colour on other captures; the min channel's read on other Charges (Any%'s profiles keep luma);
+Mario not at 1 HP (B 4 less; the page assumes Mega Rush); the Tuff Puffs' Nice rule below 7 damage (never reached before the kill on the
+route). The lock comes ~7.6 s after the rays in headless Chrome here (T2's Charge comes ~9 s after T1's on the clip).
+
+Files: charge_live.js (CHG_PROF.huff, CHG_BRIGHT_HUFF, the min channel, the hide trigger and its checks, the placement's first picture,
+the lock / no-lock to glpb_live.js), charge_reads.js (t3 kept and replayed), shared/capture.js (the worker's min channel), gl_bounce.js
+(tuffN / tuffMax in bounces, chgAfter, bounces' trace), glpb_live.js (GB_HUFF, gbHuffTurn, gbHuffTrig / Lock / NoLock / Wheel / X / Coin /
+Frame, gbChgProf, gbIsBounce's chgN, the panel). Logged: gbHuffCharge, gbHuffLock, gbHuffNoLock, gbHuffRearm, gbHuffMenu, and the
+reader's chargeTrigger (byHide) / chargeFalseTrigger (prof huff). Test `test_v328_huff.js`.

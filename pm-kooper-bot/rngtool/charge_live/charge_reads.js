@@ -27,7 +27,7 @@ const CHG_CAP_FMT = { codec: 'webp', q: 0.1, scale: 1, x0: 22, y0: 38, w: 596, h
 const CHG_CAP_RAW = { codec: 'png', scale: 1, x0: 0, y0: 0, w: 640, h: 480 };     // lossless (tests: window.__chgCapRaw)
 function chgRecStart() {
   const F = CHG.F0, T = CHG.trig0 || CHG.trig, s = isRoute() && RT()[routeStep];
-  CHG.rec = { F, fresh: chgFreshFlags(F), trig: { tRaw: T.tRaw != null ? T.tRaw : F[T.i].t, n: T.n, i: T.i, base: T.base, d0: T.d0, cut: T.cut }, prof: chgP().id,
+  CHG.rec = { F, fresh: chgFreshFlags(F), trig: { tRaw: T.tRaw != null ? T.tRaw : F[T.i].t, n: T.n, i: T.i, base: T.base, d0: T.d0, cut: T.cut, t3: T.t3 },     /* (v328 t3: Huff's frame 3 by the bar's hide) */ prof: chgP().id,
     arena: CHG.arenaSeen || null, step: routeStep, stepT: s ? s.t || s.turn || null : null, wall: Date.now(), hideT: CHG.hideT, tEnd: CHG.tEnd,
     menu: CHG.menu ? { from: CHG.menu.from, to: CHG.menu.to, taps: CHG.menu.taps.slice() } : null, attempts: [] };
 }
@@ -77,7 +77,7 @@ async function chgCapEncode(R, fmt0) {
   }
   const r1 = x => Math.round(x * 10) / 10, rel = t => (t == null ? null : r1(t - T.tRaw));
   const cap = { v: 2, id: String(R.wall).padStart(15, '0') + '-' + Math.random().toString(36).slice(2, 8), wall: new Date(R.wall).toISOString(), page: VERSION,
-    prof: R.prof, arena: R.arena, step: R.step, stepT: R.stepT, trig: { n: T.n, i: ti, base: T.base != null ? r1(T.base) : null, d0: T.d0 != null ? r1(T.d0) : null, cut: T.cut || null },
+    prof: R.prof, arena: R.arena, step: R.step, stepT: R.stepT, trig: { n: T.n, i: ti, base: T.base != null ? r1(T.base) : null, d0: T.d0 != null ? r1(T.d0) : null, cut: T.cut || null, t3: T.t3 != null ? rel(T.t3) : undefined },
     hideMs: rel(R.hideT), tEndMs: rel(R.tEnd), menu: R.menu ? { from: rel(R.menu.from), to: rel(R.menu.to), taps: R.menu.taps.map(rel) } : null,
     fmt, F: F.map((f, i) => { const p = keep.has(i) && f.Y && picOf.has(f.Y) ? picOf.get(f.Y) : -1, e = [rel(f.t), r1(f.m), R.fresh[i] ? 1 : 0, p]; if (R.nOf) e.push(R.nOf.get(f)); return e; }),
     pics, attempts: R.attempts, result: R.result || null, info: R.info || null };
@@ -233,7 +233,7 @@ async function chgReplay(cap, opts) {
     F = cap.F.map(e => ({ t: T0 + e[0], m: e[1], fresh: e[2], Y: e[3] >= 0 ? Ys[e[3]] : null }));
     if (opts.drop && opts.drop.length) { const D = new Set(opts.drop), T = cap.trig; let ti = T.i; F = F.filter((f, i) => { if (D.has(i) && i !== T.i) { if (i < T.i) ti--; return false; } return true; }); cap = Object.assign({}, cap, { trig: Object.assign({}, T, { i: ti }) }); }
     if (cap.fixed) { Gfix = new Array(CHG_N + 4).fill(null); cap.F.forEach((e, i) => { const n = e[4]; if (n != null) Gfix[n >= 0 ? n : CHG_N + 4 + n] = F[i]; }); }
-    const T = cap.trig; trig = { t: T0 - (T.n - 3) * FRAME, tRaw: T0, n: T.n, base: T.base, i: T.i, d0: T.d0, cut: T.cut };
+    const T = cap.trig; trig = { t: T0 - (T.n - 3) * FRAME, tRaw: T0, n: T.n, base: T.base, i: T.i, d0: T.d0, cut: T.cut, t3: T.t3 != null ? T0 + T.t3 : undefined };
   }
   const cands = cap.cands ? Array.from(new Uint32Array(chgUnB64(cap.cands).buffer)) : null;
   return new Promise(resolve => {
