@@ -200,7 +200,13 @@ function shkAnalyse(why) {
     SHKL.job = J;
     J.done.then(hits => {
       if (SHKL.job === J) SHKL.job = null; if (hits == null || SHKL.st !== 'search' || SHKL.fight !== id) return;
-      const R = SHK.solve(hits, P, FX.gmin, FX.gmax, 4, L.n), sols = R.sols;
+      // v326 (console 12-19 08:55: Jr. Troopa's 65673 hits, an 843 ms task here): the hits verified in workers (SHKSEARCH.solveW), the same result
+      const W = typeof SHKSEARCH !== 'undefined' && SHKSEARCH.solveW && !window.__shkSolveSync ? SHKSEARCH.solveW(SHK, hits, P, FX.gmin, FX.gmax, 4, L.n) : null;
+      if (!W) return solved(hits, SHK.solve(hits, P, FX.gmin, FX.gmax, 4, L.n));
+      W.then(R => { if (SHKL.st === 'search' && SHKL.fight === id) solved(hits, R); }, () => { if (SHKL.st === 'search' && SHKL.fight === id) solved(hits, SHK.solve(hits, P, FX.gmin, FX.gmax, 4, L.n)); });
+    });
+    const solved = (hits, R) => {
+      const sols = R.sols;
       slog('shakeSearch', { fight: id, hits: hits.length, hit0: hits.slice(0, 6).map(shkHex), seeds: sols.length, pass: R.pass, relabel: R.relabel, ms: Math.round(performance.now() - t1), first: sols.slice(0, 4).map(s => shkHex(s.s[0])), gaps: sols.slice(0, 2).map(s => s.gaps), chain: P.chain.map(c => [c.f, c.list.length, c.nvis]) });
       if (!sols.length) return shkFail('no seed fits the frames read', { hits: hits.length, chain: P.chain.map(c => [c.f, c.list.length, c.nvis]), dups: P.dups });
       if (sols.length > 32) return shkFail(sols.length + ' seeds fit (too few frames)');
@@ -210,7 +216,7 @@ function shkAnalyse(why) {
       if (id === 'fb1') { SHKL.st = 'carrying'; shkSay(FX.name + ': seed read (' + ss + '); waiting for the text to end…'); shkFb1Carry(); }
       else if (id === 'jr') shkJrCarry();
       else { SHKL.st = 'carrying'; shkDupR(); shkSay(FX.name + ': seed read (' + ss + '); carried at the battle\'s status bar…'); if (SHKL.bar != null) shkDupCarry(); }
-    });
+    };
   };
   go();
 }

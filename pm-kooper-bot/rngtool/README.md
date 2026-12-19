@@ -801,3 +801,10 @@ a quick console menu gives. The seed overlay on the runner's clips put the first
 the first menu now relocks in that window (~450 candidates): on 09:24's starts the top state lands on the overlay's (44 % after 14 starts;
 the old window: 0.9 %, elsewhere). Later menus relock as before (or from a carried lock). Huff N. Puff (flo_21) is on the route after General
 Guy, its plan as notes from the route tab (Normal: Parakarry; Risky: Sushie); no lock or beep yet. Test `test_v323_console_reads.js` 1b, 3a-3b.
+
+## No freezes on the live paths (ChargeTime v326)
+
+The long searches that froze the page during runs now run in Web Workers (Blob URLs of the page's own code) or got cheaper, with the
+same states, seeds and plans: Final Bowser T3's re-lock (08:55: 1883 ms -> under 110 ms of main-thread work), Jr. Troopa's shaking-line
+solve (843 ms -> 0), the Glitchless relock + plan per coin start on a later stretch (150-345 ms -> ~60 ms), the Spook's Consistent table
+(3-4 s -> ~1.2 s, no long task). charge_live/README.md "v326"; test `test_v326_nofreeze.js`.

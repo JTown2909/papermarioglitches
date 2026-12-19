@@ -10,7 +10,7 @@
  *  4. the search: the anchor frame's absolute bits (the frame with the most) -> kernel constraints over all 2^32 seeds (the Blooper reader's
  *     WebAssembly kernel, shared/shake_kernel), each hit followed frame to frame over the unknown draws between frames (gaps) by
  *     verify(): every frame's absolute bits and pairs must hold. -> { s: seed before each chain frame's first shake draw, gaps } */
-(function (G) {
+(function SHKCORE(G) {
   'use strict';
   const MUL = 0x5D588B65, MSK = 0xFFFFFFFF;
   const adv = s => (Math.imul(s, MUL) + 1) >>> 0;
@@ -222,10 +222,15 @@
   function solve(hits, P, gmin, gmax, cap, NG, opt) {
     opt = opt || {}; const max = opt.max || 32; let sols = [], pass = null;
     // strict on the labels' spans, then a partial (printing / closing) frame allowed opt.tol (2) misread bits, then the wide spans
-    for (const [wide, tol] of [[false, 0], [false, opt.tol == null ? 2 : opt.tol], [true, 0], [true, opt.tol == null ? 2 : opt.tol]]) {
+    for (const [wide, tol] of solvePasses(opt)) {
       sols = []; for (const h of hits) { for (const s of verify(h, P.chain, P.A, P.ref, P.eq, gmin, gmax, cap, NG, wide, tol)) sols.push(s); if (sols.length > max) break; }
       if (sols.length) { pass = (wide ? 'wide' : 'narrow') + (tol ? '+tol' + tol : ''); break; }
     }
+    return solveEnd(sols, pass, P, gmin, gmax);
+  }
+  const solvePasses = opt => [[false, 0], [false, opt.tol == null ? 2 : opt.tol], [true, 0], [true, opt.tol == null ? 2 : opt.tol]];
+  // (v326: solve's end, shared with the workers' solve, shared/shake_search.js solveW)
+  function solveEnd(sols, pass, P, gmin, gmax) {
     let relabel = null;
     if (sols.length) {
       const g = sols[0].gaps, C = P.chain, f = [C[0].f], mid = (gmin + gmax) / 2;
@@ -247,6 +252,7 @@
     if (med < (opt.med || 0.8)) return Object.assign(r, { ok: false, why: 'weak glyphs (median ' + med.toFixed(2) + ')' });
     return r;
   }
-  const API = { adv, back, rint, bitsN, AC, fwdN, backN, toGray, ncc, lineOf, detect, presence, measure, bits, anchorCons, verify, scanJS, plan, solve, gate, detectSmall, PAD, DIV };
+  const API = { adv, back, rint, bitsN, AC, fwdN, backN, toGray, ncc, lineOf, detect, presence, measure, bits, anchorCons, verify, scanJS, plan, solve, solvePasses, solveEnd, gate, detectSmall, PAD, DIV,
+    src: () => '(' + SHKCORE.toString() + ')(self);' };     // v326: this module's text for a worker (shared/shake_search.js solveW)
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.SHK = API;
 })(typeof window !== 'undefined' ? window : globalThis);

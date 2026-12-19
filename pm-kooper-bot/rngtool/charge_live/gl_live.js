@@ -167,13 +167,30 @@ function glTable() {
   const S = GL.states, N = to - from + 1, T = { from, to, m3: [], m4: [], fast, W: fast ? glFastW() : null };     // (v305: the page's clock g, the menu at Mr0)
   if (GL.tabT) clearTimeout(GL.tabT);
   let i = 0, t1 = performance.now(); GL.tabDone = false; GL.tab = T;
+  const done = () => { GL.tabDone = true; glLog('glTable', { states: S.length, frames: N, fast, ms: Math.round(performance.now() - t1), workers: T.nw || undefined }); glPlan('table'); };
+  if (glTableW(T, S, from, N, done)) return;     // v326: in workers (the same rows)
   const slice = () => {
     if (GL.tab !== T) return; const te = performance.now() + GL_FR.SLICE;
     while (i < S.length && performance.now() < te) { const [m3, m4] = GLP.outcomes(S[i], from, N); T.m3.push(m3); T.m4.push(m4); i++; }
     if (i < S.length) { GL.tabT = setTimeout(slice, typeof shkBusy === 'function' && shkBusy() ? 50 : 0); return; }
-    GL.tabDone = true; glLog('glTable', { states: S.length, frames: N, fast, ms: Math.round(performance.now() - t1) }); glPlan('table');
+    done();
   };
   slice();
+}
+/* v326 (logs 12-19 09:14 / 09:17: Consistent's table 3.1-4.2 s after the menu, 262-344 states x 1801 frames, sliced on the page's thread):
+ * the rows in GLW_N workers (gl_putrid.js's own text), each a contiguous part of the states, put back in order. window.__glTableSync: sliced */
+const GLW = { ws: null, ok: null, id: 0, jobs: {} };
+function glTableW(T, S, from, N, done) {
+  if (window.__glTableSync || typeof Worker === 'undefined' || typeof Blob === 'undefined' || !GLP.src || GLW.ok === false || !S.length) return false;
+  if (!GLW.ws) { try { const url = URL.createObjectURL(new Blob([GLP.src() + '\nself.onmessage = e => { const d = e.data, m3 = [], m4 = []; for (const x of d.S) { const r = self.GLP.outcomes(x, d.from, d.N); m3.push(r[0]); m4.push(r[1]); } self.postMessage({ id: d.id, part: d.part, m3, m4 }, m3.concat(m4).map(a => a.buffer)); };'], { type: 'text/javascript' }));
+      GLW.ws = []; const n = Math.max(1, Math.min(4, ((typeof navigator === 'object' && navigator.hardwareConcurrency) || 2) - 1));
+      for (let k = 0; k < n; k++) { const w = new Worker(url); w.onmessage = e => { const J = GLW.jobs[e.data.id]; if (J) J(e.data); }; w.onerror = e => { GLW.ok = false; glLog('glTableWorkerError', { msg: String((e && e.message) || e).slice(0, 160) }); const ids = Object.keys(GLW.jobs); GLW.jobs = {}; if (ids.length && GL.tab && !GL.tabDone) glTable(); /* (sliced from then on) */ }; GLW.ws.push(w); } GLW.ok = true; }
+    catch (e) { GLW.ok = false; GLW.ws = null; return false; } }
+  const n = Math.min(GLW.ws.length, S.length), per = Math.ceil(S.length / n), id = ++GLW.id, P3 = new Array(n), P4 = new Array(n); let left = n; T.nw = n;
+  GLW.jobs[id] = d => { P3[d.part] = d.m3; P4[d.part] = d.m4; if (--left > 0) return; delete GLW.jobs[id]; if (GL.tab !== T) return;
+    for (let k = 0; k < n; k++) { T.m3.push(...P3[k]); T.m4.push(...P4[k]); } done(); };
+  for (let k = 0; k < n; k++) GLW.ws[k].postMessage({ id, part: k, from, N, S: S.slice(k * per, (k + 1) * per).map(x => ({ s: x.s, nc: x.nc, M: x.M, sh: x.sh })) });
+  return true;
 }
 /* the coin's spin phase (CPH events, every spin start the phase read: drew / did not / unknown) against each state's coin draws (from G on,
  * the carry's; from its menu on, coin + step a frame): a start that drew with no draw of the state near it, a start that did not draw with

@@ -635,6 +635,7 @@ function fbBackShines(sR0, F0, q, c, ph, fromF) {
 /* a Charge's trigger with the tracker on (T2, T4): the carried states get that Charge's rays (their creations), so the
  * new lock can be checked against them; T3's Jelly and the partner confirms come in the same way */
 function fb14Input(kind, Fc, turn, shifts, tRef, off) {
+  if (FB14.rlJob && !FB14.rlJob.busy && typeof fb14RlFlush === 'function') fb14RlFlush();     // v326: a re-lock in the workers is finished here first (as the one-task re-lock was over before any input)
   if (kind !== 'chg') { FB14.inputs = (FB14.inputs || []).filter(x => !(x.kind === kind && x.turn === turn)).concat([{ kind, F: Fc, turn, shifts, t: tRef, off }]); }   // (replayed onto a lock that lands later)
   if (!FB14.on) return;
   const out = [];
@@ -1426,6 +1427,7 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   // v131 (log 15:27 T4: a 330 ms page stall every 500 ms while the plan waited on the worker: each plan-loop try weighed all 24000
   // states, sampled and copied them again): a plan this turn already waits on is left to the worker's answer (fbsDone plans again)
   if (cAt == null && typeof fbsWaiting === 'function' && fbsWaiting(turn)) return true;
+  if (cAt == null && FB14.rlJob) return true;     // v326: T3's re-lock is in the workers (fbrlDone plans again)
   // v93 (log a87486a0 attempt 2 T1, 259.67 s: a second plan, target 273, 0.34 s after the bar hid on Cloud Nine's confirm and
   // 0.03 s before that hide was taken as the confirm): the plan's beeps had played, the page's own plan loop asked again. The
   // bar gone on a lever step is a confirm being read: no plan until the hide watch has decided (FB14_C9WAIT)
@@ -1456,7 +1458,9 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   // v76: every state ruled out = the carried seed is gone (an off-route turn: an item instead of Charge / Cloud Nine, an
   // unblocked attack, a Life Shroom; or a carry from an earlier attempt). Say so once and let the next Charge lock afresh
   // (log 1794071163309, attempt A: no edge at doubt 1 for the rest of the fight).
-  if (turn === 3 && cAt == null && (!Wg.list.length || Wg.doubt >= FB14_EDGE_ON) && fb14Relock3(h)) { const W2 = fb14Weigh(h); Wg.list = W2.list; Wg.doubt = W2.doubt; Wg.sum = W2.sum; FB14.doubt = W2.doubt; }
+  if (turn === 3 && cAt == null && (!Wg.list.length || Wg.doubt >= FB14_EDGE_ON)) { const rl = typeof fb14RlBegin === 'function' ? fb14RlBegin(h) : fb14Relock3(h);     // v326: 'pending' = in the workers (fb14_relockw.js: the plan again when it is in)
+    if (rl === 'pending') { st.msg = 'WAIT on T3\'s Do Nothing: the carry did not fit, the page is re-locking T3 from T2\'s lock (under a second).'; FB14.plan = { none: 'relock', turn }; fb14Show(); render(); return true; }
+    if (rl) { const W2 = fb14Weigh(h); Wg.list = W2.list; Wg.doubt = W2.doubt; Wg.sum = W2.sum; FB14.doubt = W2.doubt; } }
   if (!Wg.list.length && FB14.gone) { fb14CarryGone(); st.msg = 'The carried seed is gone: what the page saw since the last lock does not fit the route (an item or Life Shroom instead of Charge / Cloud Nine, an unblocked attack, or a lock from an earlier attempt). The next Super Charge locks again. ' + fb14BlindText(turn)[0].toUpperCase() + fb14BlindText(turn).slice(1) + '.'; FB14.plan = { none: 'gone', turn }; fb14Show(); if (cAt == null) render(); return true; }
   // v91 (log 28b4ae32 T2: 13 s at doubt 0.47-0.78, three plans and three cancels, "No edge" every 0.5 s): hysteresis. After
   // "No edge" a plan needs the doubt under FB14_EDGE_ON; a running plan (a replan) holds to FB14_EDGE_OFF
@@ -1582,19 +1586,31 @@ function fb14DoubtFloor(turn, d) { if (fb14FreshOpen() || (turn > 1 && FB14.how 
  * (FB14.snap2: on the stream from that lock) are taken again with T2's Do Nothing confirm and T3's Jelly at wider shifts and
  * the coin matched in a wider window (FB14_WIDE): a coin-based re-lock on the stream, planned under FB14_T3_RELOCK, or the
  * carry is dropped as before. Once per attempt's T2 lock. */
-function fb14Relock3(h) {
-  const S2 = FB14.snap2; if (!S2 || FB14.relockTried || !S2.states.length) return false;
+function fb14Relock3(h) { const J = fb14Relock3Prep(h); if (!J) return false; fb14Relock3Run(J); return fb14Relock3Fin(J); }
+// v326 (console 12-19 08:55: a 1.9 s task here, 1.64 s of it stepping the re-locked 12000 states ~850 frames): the re-lock in three parts,
+// the middle one (fb14Relock3Run: the states to the horizon, then the slam guard's copies) also in workers (fb14_relockw.js fb14RlBegin)
+function fb14Relock3Prep(h) { const J = fb14Relock3Start(h); if (!J) return null; for (let i = 0; i < J.xs.length; i++) fb14Relock3Input(J, i); return J; }
+// the stream from T2's lock: its states (weights summed to 1), then each input at the wide shifts (fb14Relock3Input), on J.L
+function fb14Relock3Start(h) {
+  const S2 = FB14.snap2; if (!S2 || FB14.relockTried || !S2.states.length) return null;
   FB14.relockTried = true;
   const xs = (FB14.inputs || []).filter(x => (x.turn === 2 && x.kind === 'nothing') || (x.turn === 3 && x.kind === 'jelly')).map(x => Object.assign({}, x, { F: x.t != null && FB14.t0 != null ? Math.round(fbPic(x.t) - (x.off || 0)) : x.F })).sort((a, b) => a.F - b.F);
-  if (!xs.some(x => x.turn === 2)) { slog('fb14RelockNone', { turn: 3, why: 'no T2 confirm' }); return false; }
-  const keepSt = FB14.states, wasOn = FB14.on, sum0 = S2.states.reduce((a, S) => a + S.w, 0) || 1;
-  FB14.on = true; FB14.states = S2.states.map(S => { const T = fbClone(S); T.w = S.w / sum0; T.lw = 1; T.err = 0; return T; });
-  for (const x of xs) { const sh = x.kind === 'nothing' ? FB14_RL_N : FB14_RL_J; const before = FB14.inputs; fb14Input(x.kind, x.F, x.turn, sh, x.t, x.off); FB14.inputs = before; }
-  fb14Advance(h); FB14.wide = true; FB14.gone = false; FB14.allOutLogged = false;
+  if (!xs.some(x => x.turn === 2)) { slog('fb14RelockNone', { turn: 3, why: 'no T2 confirm' }); return null; }
+  const sum0 = S2.states.reduce((a, S) => a + S.w, 0) || 1, L = S2.states.map(S => { const T = fbClone(S); T.w = S.w / sum0; T.lw = 1; T.err = 0; return T; });
+  return { h, hh: FB14.pendChg ? Math.min(h, FB14.pendChg.M + 10) : h, L, keepSt: FB14.states, wasOn: FB14.on, S2, xs, nIn: 0 };     // (hh: fb14Advance's horizon)
+}
+function fb14Relock3Input(J, i) {
+  const x = J.xs[i], sh = x.kind === 'nothing' ? FB14_RL_N : FB14_RL_J, sv = FB14.states, on = FB14.on, before = FB14.inputs;
+  FB14.states = J.L; FB14.on = true; fb14Input(x.kind, x.F, x.turn, sh, x.t, x.off); FB14.inputs = before; J.L = FB14.states; FB14.states = sv; FB14.on = on; J.nIn = i + 1;
+}
+function fb14Relock3Run(J) { const sv = FB14.states; FB14.states = J.L; for (const S of J.L) fbRun(S, J.hh - S.l); fb14Adopt(J.hh); FB14.states = sv; }
+function fb14Relock3Fin(J) {
+  const h = J.h, keepSt = J.keepSt; FB14.on = true; FB14.states = J.L;
+  FB14.wide = true; FB14.gone = false; FB14.allOutLogged = false;
   const W = fb14Weigh(h);
-  if (!W.list.length) { slog('fb14RelockNone', { turn: 3, states: FB14.states.length, why: 'the coin' }); FB14.wide = false; FB14.states = keepSt; FB14.on = wasOn; FB14.gone = !keepSt.length || FB14.gone; return false; }
+  if (!W.list.length) { slog('fb14RelockNone', { turn: 3, states: FB14.states.length, why: 'the coin' }); FB14.wide = false; FB14.states = keepSt; FB14.on = J.wasOn; FB14.gone = !keepSt.length || FB14.gone; return false; }
   FB14.states = W.list; FB14.relock = 3; FB14.bg = FB14_T3_RELOCK / (1 - FB14_T3_RELOCK); FB14.bgFrom = h; FB14.anchor = {};
-  slog('fb14Relock', { turn: 3, from: S2.M, states: W.list.length, doubt: +W.doubt.toFixed(3), inputs: xs.map(x => x.kind + x.F) });
+  slog('fb14Relock', { turn: 3, from: J.S2.M, states: W.list.length, doubt: +W.doubt.toFixed(3), inputs: J.xs.map(x => x.kind + x.F) });
   return true;
 }
 /* v104 (e2e v103: 3 of 25 plans at 96-100% kept no true state; README v104): the coin's soft weighting (a matched shine x15, a

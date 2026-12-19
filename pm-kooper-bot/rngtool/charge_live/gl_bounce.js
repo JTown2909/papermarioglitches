@@ -10,7 +10,7 @@
  *   Damage: hit k = max(1, B - k), B = the first hit's damage after defense (boots + Mega Rush 4 + P-Up D-Down 1 + Turbo Charge 1 +
  *   the jump charge, minus the defense; dmg_player.c). The A presses (the action command) are the runner's: a missed press ends the
  *   chain too (not modelled). */
-(function (G) {
+(function GLBCORE(G) {
   'use strict';
   const MUL = 0x5D588B65, MSK = 0xFFFFFFFF;
   const adv = s => (Math.imul(s, MUL) + 1) >>> 0;
@@ -20,7 +20,18 @@
     do { s = adv(s); v = Math.floor(s / d); } while (v > m);
     return [s, mx === 1 ? (v >= 501 ? 1 : 0) : mx === 100 ? Math.floor(v / 10) : v];
   }
-  const step = s => rint(s, 1)[0];
+  /* v326 (the plans' tables and the relocks on the page's thread: 150-340 ms tasks on the 12-19 Lava Piranha logs): rint without the
+   * [s, v] array (ri: the value in RV), the step on its own, the table's rows from the first hit's frame (bounces before it is idle) and
+   * the rescore's coin draws carried on from the last rescore (cdUpTo); the same draws and numbers */
+  let RV = 0;
+  function ri(s, mx) {
+    if (!mx) { RV = 0; return s; }
+    const m = mx === 1 ? 1000 : mx === 100 ? 1009 : mx, d = Math.floor(MSK / (m + 1)) || 1; let v;
+    do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / d); } while (v > m);
+    RV = mx === 1 ? (v >= 501 ? 1 : 0) : mx === 100 ? Math.floor(v / 10) : v; return s;
+  }
+  const D1 = Math.floor(MSK / 1001);
+  const step = s => { let v; do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / D1); } while (v > 1000); return s; };
   /* the boss's own draws, after the bounce's and before the coin (emulator: the menu, the target screen and the bounce alike):
    *   o.lantern: Big Lantern Ghost's lantern flicker, rand_int(16384) every frame (0x802182EC);
    *   o.bits [p...]: Crystal King's Crystal Bits, each its sparkle rand_int(24) x 2 + rand_int(10) x 2 (0xE00E4478..4584) on the frames
@@ -28,8 +39,8 @@
    *   three on one frame and on three frames in a row) */
   const mod6 = v => ((v % 6) + 6) % 6;
   function extra(s, o, f) {
-    if (o.lantern) s = rint(s, 16384)[0];
-    if (o.bits) for (let i = 0; i < o.bits.length; i++) if (mod6(f - o.bits[i]) === 0) { s = rint(s, 24)[0]; s = rint(s, 24)[0]; s = rint(s, 10)[0]; s = rint(s, 10)[0]; }
+    if (o.lantern) s = ri(s, 16384);
+    if (o.bits) for (let i = 0; i < o.bits.length; i++) if (mod6(f - o.bits[i]) === 0) { s = ri(s, 24); s = ri(s, 24); s = ri(s, 10); s = ri(s, 10); }
     return s;
   }
   /* v317: Final Bowser's stage lightning, rand_int(359) per bolt first in its frame (before everything else): o.ph = [p130, p220] the
@@ -37,7 +48,7 @@
    * fb2_live.js fb2nb, tools/gl_end/cc_model.py bolts) */
   const P130 = [78, 83, 113, 118], P220 = [18, 78, 88, 178];
   const nbolts = (o, f) => (o.ph ? (P130.includes((f + o.ph[0]) % 130) ? 1 : 0) + (P220.includes((f + o.ph[1]) % 220) ? 1 : 0) : 0);
-  function bolt(s, o, f) { for (let i = nbolts(o, f); i > 0; i--) s = rint(s, 359)[0]; return s; }
+  function bolt(s, o, f) { for (let i = nbolts(o, f); i > 0; i--) s = ri(s, 359); return s; }
   const shift = (o, t, s, nc) => ({ s, nc, lantern: o.lantern, bits: o.bits ? o.bits.map(p => mod6(p - t)) : undefined, ph: o.ph ? [(o.ph[0] + t) % 130, (o.ph[1] + t) % 220] : undefined });
   // every Crystal Bit set the relock tries: none, or 3 bits (phases as a multiset: the draws do not tell the bits apart)
   const BITSETS = (() => { const o = [null]; for (let a = 0; a < 6; a++) for (let b = a; b < 6; b++) for (let c = b; c < 6; c++) o.push([a, b, c]); return o; })();
@@ -48,40 +59,84 @@
   function bounces(o, A, c) {
     const th = thresholds(c.v), H0 = c.H0, P = c.P, B = c.B, hp = c.hp == null ? Infinity : c.hp;
     let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0;
-    const end = A + H0 + P * 64;
+    const end = A + H0 + P * 64, ph = !!o.ph, ex = !!(o.lantern || o.bits);
+    let fh = A + H0;     // v326: hit n's frame (A + H0 + P n), its roll the frame before (n >= 1)
     for (let f = 0; f < end; f++) {
-      if (o.ph) s = bolt(s, o, f);
-      if (n >= 1 && !last && f === A + H0 + P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
-      if (f === A + H0 + P * n) {
-        const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0];
-        dealt += d; n++; if (last || dealt >= hp) return n;
+      if (ph) s = bolt(s, o, f);
+      if (n >= 1 && !last && f === fh - 1) { s = ri(s, 100); if (RV > th[n - 1]) last = true; }
+      if (f === fh) {
+        const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359);
+        dealt += d; n++; if (last || dealt >= hp) return n; fh = A + H0 + P * n;
       }
-      s = extra(s, o, f);
-      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
-      s = step(s);
+      if (ex) s = extra(s, o, f);
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
+      let v; do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / D1); } while (v > 1000);
     }
     return n;
   }
   /* idle (a menu, the target screen): t frames of [extra] [coin] [step] -> the state t frames on */
   function idle(o, t) {
     let s = o.s >>> 0, nc = o.nc;
-    for (let f = 0; f < t; f++) { if (o.ph) s = bolt(s, o, f); s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+    for (let f = 0; f < t; f++) { if (o.ph) s = bolt(s, o, f); s = extra(s, o, f); if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); } s = step(s); }
     return shift(o, t, s, nc - t);
   }
   // the coin draws a state makes over the next n frames (frame offsets)
   function coinDraws(o, n) {
     const out = []; let s = o.s >>> 0, nc = o.nc;
-    for (let f = 0; f < n; f++) { if (o.ph) s = bolt(s, o, f); s = extra(s, o, f); if (f === nc) { const r = rint(s, 100); s = r[0]; out.push(f); nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+    for (let f = 0; f < n; f++) { if (o.ph) s = bolt(s, o, f); s = extra(s, o, f); if (f === nc) { s = ri(s, 100); out.push(f); nc = f + (RV >= 70 ? 48 : 24); } s = step(s); }
     return out;
+  }
+  // v326: coinDraws(o, n) for a pool candidate the rescores weigh again on every start (n grows): the stream carried on from the last call
+  const CDC = new WeakMap();
+  function cdUpTo(o, n) {
+    let c = CDC.get(o); if (!c) { c = { f: 0, s: o.s >>> 0, nc: o.nc, out: [] }; CDC.set(o, c); }
+    if (c.f < n) { let s = c.s, nc = c.nc; const out = c.out;
+      for (let f = c.f; f < n; f++) { if (o.ph) s = bolt(s, o, f); s = extra(s, o, f); if (f === nc) { s = ri(s, 100); out.push(f); nc = f + (RV >= 70 ? 48 : 24); } s = step(s); }
+      c.f = n; c.s = s; c.nc = nc; }
+    if (!c.out.length || c.out[c.out.length - 1] < n) return c.out;
+    let k = c.out.length; while (k > 0 && c.out[k - 1] >= n) k--; return c.out.slice(0, k);
   }
   /* the coin's spin starts against a state's draws (as gl_putrid.js coinFactor, v309 timing weight): log weight */
   function coinLog(D, E, tol, sd) {
-    if (!E.length) return 0; let w = 0; const lo = E[0].f, hi = E[E.length - 1].f;
+    if (!E.length) return 0;
+    const nE = E.length, nD = D.length; let srt = true; for (let i = 1; i < nE && srt; i++) if (E[i].f < E[i - 1].f) srt = false; for (let i = 1; i < nD && srt; i++) if (D[i] < D[i - 1]) srt = false;
+    if (srt) {     // v326: both in order (always, from coinDraws and the page's starts): the nearest by two pointers, the same sums
+      let w = 0, j = 0; const lo = E[0].f, hi = E[nE - 1].f;
+      for (let i = 0; i < nE; i++) { const e = E[i], x = e.f; while (j + 1 < nD && D[j + 1] <= x) j++;
+        let dn = 1e9; if (nD) { dn = Math.abs(D[j] - x); if (j + 1 < nD) { const a = Math.abs(D[j + 1] - x); if (a < dn) dn = a; } }
+        const near = dn <= tol;
+        if ((e.d === true && !near) || (e.d === false && near)) w += Math.log(Math.max(0.1, 1 - e.c));
+        else if (sd && e.d === true) w += Math.log(Math.max(0.1, Math.exp(-dn * dn / (2 * sd * sd)))); }
+      let i = 0;
+      for (let k = 0; k < nD; k++) { const f = D[k]; if (!(f >= lo - 1 && f <= hi + 1)) continue; while (i + 1 < nE && E[i + 1].f <= f) i++;
+        if (!(Math.abs(f - E[i].f) <= tol || (i + 1 < nE && Math.abs(f - E[i + 1].f) <= tol))) w += Math.log(Math.max(0.1, 1 - (E[0].c || 0.5))); }
+      return w;
+    }
+    let w = 0; const lo = E[0].f, hi = E[E.length - 1].f;
     for (const e of E) { let dn = 1e9; for (const f of D) { const a = Math.abs(f - e.f); if (a < dn) dn = a; }
       const near = dn <= tol;
       if ((e.d === true && !near) || (e.d === false && near)) w += Math.log(Math.max(0.1, 1 - e.c));
       else if (sd && e.d === true) w += Math.log(Math.max(0.1, Math.exp(-dn * dn / (2 * sd * sd)))); }
     for (const f of D) if (f >= lo - 1 && f <= hi + 1 && !E.some(e => Math.abs(f - e.f) <= tol)) w += Math.log(Math.max(0.1, 1 - (E[0].c || 0.5)));
+    return w;
+  }
+  // v326: coinLog's sorted path with E's terms made once (a rescore weighs 10^4-10^5 candidates on one E): the same terms, the same sums
+  function coinPrep(E, tol, sd) {
+    const nE = E.length; for (let i = 1; i < nE; i++) if (E[i].f < E[i - 1].f) return null;
+    return { E, nE, tol, sd, lo: nE ? E[0].f : 0, hi: nE ? E[nE - 1].f : 0, lm: E.map(e => Math.log(Math.max(0.1, 1 - e.c))), tm: E.map(() => new Map()), lf: nE ? Math.log(Math.max(0.1, 1 - (E[0].c || 0.5))) : 0 };
+  }
+  function coinLogP(D, Q) {
+    const E = Q.E, nE = Q.nE, nD = D.length, tol = Q.tol, sd = Q.sd; if (!nE) return 0;
+    for (let i = 1; i < nD; i++) if (D[i] < D[i - 1]) return coinLog(D, E, tol, sd);
+    let w = 0, j = 0; const lo = Q.lo, hi = Q.hi;
+    for (let i = 0; i < nE; i++) { const e = E[i], x = e.f; while (j + 1 < nD && D[j + 1] <= x) j++;
+      let dn = 1e9, Dn = null; if (nD) { dn = Math.abs(D[j] - x); Dn = D[j]; if (j + 1 < nD) { const a = Math.abs(D[j + 1] - x); if (a < dn) { dn = a; Dn = D[j + 1]; } } }
+      const near = dn <= tol;
+      if ((e.d === true && !near) || (e.d === false && near)) w += Q.lm[i];
+      else if (sd && e.d === true) { const M = Q.tm[i]; let v = M.get(Dn); if (v === undefined) { v = Math.log(Math.max(0.1, Math.exp(-dn * dn / (2 * sd * sd)))); M.set(Dn, v); } w += v; } }
+    let i = 0;
+    for (let k = 0; k < nD; k++) { const f = D[k]; if (!(f >= lo - 1 && f <= hi + 1)) continue; while (i + 1 < nE && E[i + 1].f <= f) i++;
+      if (!(Math.abs(f - E[i].f) <= tol || (i + 1 < nE && Math.abs(f - E[i + 1].f) <= tol))) w += Q.lf; }
     return w;
   }
   /* the relock: the stream from an anchor seed, n in [lo, hi] draws on, is the state at the start of page frame g0 (2 frames before the
@@ -98,12 +153,13 @@
     const span = Math.ceil(E0[E0.length - 1].f) + 4, span3 = Math.ceil(E3[E3.length - 1].f) + 4;
     const kinds = kind === 'lantern' ? [{ lantern: true }] : kind === 'bits' ? BITSETS.map(b => (b ? { bits: b } : {})) : kind === 'bolts' ? (opt.phs || []).map(ph => (Array.isArray(ph) ? { ph } : ph)) : [{}];
     let s = anchor >>> 0; for (let i = 0; i < lo; i++) s = adv(s);
-    const pass1 = []; let best1 = -Infinity, n = 0;
+    const pass1 = []; let best1 = -Infinity, n = 0; const scr = kinds.map(kd => Object.assign({ s: 0, nc: 0 }, kd)), Q3 = coinPrep(E3, 1.5, sd);
     for (let k = lo; k <= hi; k++, s = adv(s)) {
       const pr = opt.prior ? opt.prior(k) : 0; if (pr === -Infinity) continue;
-      for (const nc of ncs) for (const kd of kinds) {
-        n++; const p0 = pr + (kd.ppr || 0), o = Object.assign({ s, nc, n: k }, kd, { pr: p0 }), lw = p0 + coinLog(coinDraws(o, span3), E3, 1.5, sd);     // v317: kd.ppr, a kind's own prior (the lightning's phase)
-        if (lw < best1 - 4) continue; if (lw > best1) best1 = lw; o.lw = lw; pass1.push(o);
+      for (const nc of ncs) for (let q = 0; q < kinds.length; q++) {
+        const kd = kinds[q], z = scr[q]; z.s = s; z.nc = nc;     // (v326: the candidate's copy made only when it is kept)
+        n++; const p0 = pr + (kd.ppr || 0), D3 = coinDraws(z, span3), lw = p0 + (Q3 ? coinLogP(D3, Q3) : coinLog(D3, E3, 1.5, sd));     // v317: kd.ppr, a kind's own prior (the lightning's phase)
+        if (lw < best1 - 4) continue; if (lw > best1) best1 = lw; const o = Object.assign({ s, nc, n: k }, kd, { pr: p0 }); o.lw = lw; pass1.push(o);
       }
     }
     const pool = pass1.filter(o => o.lw >= best1 - 4);
@@ -113,9 +169,14 @@
   function rescore(R, E, opt) {
     opt = opt || {}; const sd = opt.sd != null ? opt.sd : 0.5, drop = opt.drop || 9, g0 = R.g0;
     const E0 = E.filter(e => e.d != null).map(e => ({ f: e.f - g0, d: e.d, c: e.c })), span = Math.ceil(E0[E0.length - 1].f) + 4;
-    let best = -Infinity; const out = [];
-    for (const o of R.pool) { const lw = o.pr + coinLog(coinDraws(o, span), E0, 1.5, sd); if (lw > best) best = lw; out.push(Object.assign({}, o, { lw })); }
-    const keep = out.filter(c => c.lw >= best - drop).sort((a, b) => b.lw - a.lw).slice(0, opt.keep || 400);
+    let best = -Infinity; const pool = R.pool, LW = new Float64Array(pool.length);
+    const Q = coinPrep(E0, 1.5, sd);
+    for (let i = 0; i < pool.length; i++) { const o = pool[i], D = cdUpTo(o, span), lw = o.pr + (Q ? coinLogP(D, Q) : coinLog(D, E0, 1.5, sd)); LW[i] = lw; if (lw > best) best = lw; }
+    // (v326: the kept ones' copies only, in the stable sort's order: the K best by lw, ties in the pool's order)
+    const K = opt.keep || 400; let ix = []; for (let i = 0; i < pool.length; i++) if (LW[i] >= best - drop) ix.push(i);
+    if (ix.length > K) { const v = Float64Array.from(ix, i => LW[i]).sort(), cut = v[v.length - K]; let nEq = 0; for (let k = v.length - K; k < v.length && v[k] === cut; k++) nEq++;
+      const top = []; for (const i of ix) { if (LW[i] > cut) top.push(i); else if (LW[i] === cut && nEq > 0) { top.push(i); nEq--; } } ix = top; }
+    ix.sort((a, b) => LW[b] - LW[a]); const keep = ix.slice(0, K).map(i => Object.assign({}, pool[i], { lw: LW[i] }));
     let z = 0; keep.forEach(c => { c.w = Math.exp(c.lw - best); z += c.w; }); keep.forEach(c => { c.w /= z; });
     return { states: keep, g0, n: R.n, best, top: keep[0] ? keep[0].w : 0, pool: R.pool, nE: E0.length };
   }
@@ -127,8 +188,9 @@
   /* the hits table: per state (at page frame g0), the hits for the target A on each page frame from - 1 .. from + N (row[i]: frame
    * from - 1 + i); c the turn: { v, H0, P, B, hp } (an H0 list: every H0 weighed alike, the row its mean is not taken: the lowest) */
   function table(S, g0, from, N, c) {
-    return S.map(o => { let q = idle(o, Math.max(0, from - 1 - g0)); const row = new Uint8Array(N + 2);
-      for (let i = 0; i < N + 2; i++) { row[i] = bounces(q, 0, c); q = idle(q, 1); }
+    const H0 = c.H0, k0 = typeof H0 === 'number' && H0 > 0 ? H0 : 0;     // v326: the frames before the first hit are idle (bounces from there on: A = -H0)
+    return S.map(o => { let q = idle(o, Math.max(0, from - 1 - g0) + k0); const row = new Uint8Array(N + 2);
+      for (let i = 0; i < N + 2; i++) { row[i] = bounces(q, -k0, c); q = idle(q, 1); }
       return row; });
   }
   /* P(hits >= need) for the A on each frame, with the press spread PD [[e, q]] (e in -1..+1 read off the row's neighbours) */
@@ -184,9 +246,9 @@
     for (let f = 0; f < A + H0 + P * 64 + 700; f++) {
       if (end != null && f === end + 613) return { s, nc: nc - f, f, kill: dealt >= hp };
       if (end == null && n >= 1 && !last && f === A + H0 + P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1] || killed) last = true; }
-      if (end == null && f === A + H0 + P * n) { const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; dealt += d; n++; if (last) end = f; else if (dealt >= hp) killed = true; }
-      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
-      if (end != null) { const m = LPT.get(f - end); if (m) for (let i = 0; i < m.length; i++) s = rint(s, m[i])[0]; }
+      if (end == null && f === A + H0 + P * n) { const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359); dealt += d; n++; if (last) end = f; else if (dealt >= hp) killed = true; }
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
+      if (end != null) { const m = LPT.get(f - end); if (m) for (let i = 0; i < m.length; i++) s = ri(s, m[i]); }
       s = step(s);
     }
     return null;
@@ -227,9 +289,9 @@
     for (let f = 0; f < F0 + N; f++) {
       if (f >= F0) v[f - F0] = rint(s, 100)[1];
       if (end == null && n >= 1 && !last && f === A + H0 + P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
-      if (end == null && f === A + H0 + P * n) { const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; n++; if (last || f === sc.end) end = f; }     // (sc.end: a chain ended by a missed press, tests)
-      const k = bl.get(f); if (k) for (let i = 0; i < k; i++) s = rint(s, 15)[0];
-      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
+      if (end == null && f === A + H0 + P * n) { const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359); n++; if (last || f === sc.end) end = f; }     // (sc.end: a chain ended by a missed press, tests)
+      const k = bl.get(f); if (k) for (let i = 0; i < k; i++) s = ri(s, 15);
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
       s = step(s);
     }
     return { v, F0, end3, chainEnd: end };
@@ -243,8 +305,8 @@
   function ggChainEnd(o, A, c) { const th = thresholds(c.v); let s = o.s >>> 0, nc = o.nc, n = 0, last = false;
     for (let f = 0; f < A + c.H0 + c.P * 64; f++) {
       if (n >= 1 && !last && f === A + c.H0 + c.P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
-      if (f === A + c.H0 + c.P * n) { const d = Math.max(1, c.B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; n++; if (last) return f; }
-      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); }
+      if (f === A + c.H0 + c.P * n) { const d = Math.max(1, c.B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359); n++; if (last) return f; }
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); } s = step(s); }
     return null; }
   /* a pace: a reader (an A after reading each box, page 1 / 2 hurried or not) or a masher (A every k frames through the text) -> the
    * presses and page 2's end (end3: the first frame the closing A works) */
@@ -284,19 +346,19 @@
     for (let f = 0; f < K + 800; f++) {
       if (tm != null && f === tm) return { atk, v: vcc, hits: n, f: tm, s, nc: nc - tm, ph: o.ph ? [(o.ph[0] + tm) % 130, (o.ph[1] + tm) % 220] : undefined };
       if (o.ph) s = bolt(s, o, f);
-      { const m = EV.get(f); if (m) for (const x of m) s = rint(s, x)[0]; }
+      { const m = EV.get(f); if (m) for (const x of m) s = ri(s, x); }
       if (!done && n >= 1 && !last && f === A + c.H0 + c.P * n - 1) { const r = rint(s, 100); s = r[0]; if (r[1] > th[n - 1]) last = true; }
-      if (!done && f === A + c.H0 + c.P * n) { const d = Math.max(1, c.B - n); for (let i = nsparks(d); i > 0; i--) s = rint(s, 359)[0]; dealt += d; n++; if (last || dealt >= hp) done = true; }
+      if (!done && f === A + c.H0 + c.P * n) { const d = Math.max(1, c.B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359); dealt += d; n++; if (last || dealt >= hp) done = true; }
       if (spec.T0 != null && f === K + spec.T0) return { atk: 'leap', v: rint(s, 100)[1], hits: n };
       if (spec.T0 == null && f === K + spec.AI) {
-        if (spec.recover) { let r = rint(s, 100); s = r[0]; if (r[1] < 75) s = rint(s, 100)[0]; }
+        if (spec.recover) { let r = rint(s, 100); s = r[0]; if (r[1] < 75) s = ri(s, 100); }
         if (spec.starrod) { const r = rint(s, 100); s = r[0]; if (r[1] < (spec.srChance || 0)) return { atk: 'starrod', v: null, hits: n }; }
         let r = rint(s, 80); s = r[0];
         if (r[1] < 20 && spec.slamOk !== false) atk = 'slam'; else { r = rint(s, 60); s = r[0]; atk = r[1] < 20 && spec.clawOk !== false ? 'claw' : 'fire'; }
         tcc = f + spec.T[atk];
       }
       if (tcc != null && f === tcc && tm == null) { const r = rint(s, 100); if (!spec.menu || r[1] >= 30) return { atk, v: r[1], hits: n }; s = r[0]; vcc = r[1]; tm = f + spec.menu[atk]; }
-      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
       s = step(s);
     }
     return null;
@@ -327,5 +389,6 @@
     return { A: from + b, p: p[b], aimed: p[b] >= aim, wait: b, P: p };
   }
   const API = { nbolts, P130, P220, ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
+  API.src = () => '(' + GLBCORE.toString() + ')(self);';     // v326: this module's text for the relocks' workers (glpb_relockw.js)
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLB = API;
 })(typeof window !== 'undefined' ? window : globalThis);

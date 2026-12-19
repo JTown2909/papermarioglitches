@@ -10125,3 +10125,65 @@ the limit; a carried lock (90 %+) still narrows the next menus.
 
 **Huff N. Puff** (GB_ORDER after General Guy; flo_21): notes only (infoN: the Parakarry plan; infoR: the Sushie plan, 31.8 %), from the route
 tab. Not built: the T1 Charge read (the rays on Flower Fields' sky / cloud floor: v323 research), the HP / block / Tuff Puff model.
+
+## v326: no freezes on the live paths - Final Bowser T3's re-lock, Jr. Troopa's line solve, the Glitchless relocks / plans and the Spook's table off the page's thread
+
+The runner sees the page stop (no beeps, no reads) while a search runs on its thread. The logs' `longTask` lines (page_template.html: 150 ms+
+tasks) and the replays below. Every fix gives the same states, seeds and plans as v324/v325 (compared field by field, `test_v326_nofreeze.js`);
+no timing rule or beep logic changed. Longest main-thread task, headless Chrome on this machine (the runner's PC is faster: 08:55 had 1883 ms
+where this replay has 950-1080):
+
+| where | log | v324 replay | v326 | how |
+|---|---|---|---|---|
+| Any% Final Bowser T3's re-lock (08:55, `fb14NoEdge`) | 1883 ms | 964-1081 ms | 62-107 ms | the 12000-14337 re-locked states stepped to the horizon in workers |
+| Jr. Troopa's shaking-line solve (08:55, `shakeCands`) | 843 ms | 140-170 ms (65k hits) | 0 ms | the kernel's hits verified in workers |
+| Glitchless relock + plan per coin start, a later stretch over [0, 20000] (09:20 / 09:24 `gbRelock` / `gbBeep`) | 150-345 ms (~40) | 287-537 ms | 59 ms | the relock and its rescores in workers; the plan's table 3-5x cheaper |
+| the same on the thread (no workers: `__gbRelockSync`) | | | 60-183 ms | |
+| the Spook's Consistent table (09:14 / 09:17: 3.1-4.2 s to the plan; sliced, no long task) | 3132-4195 ms | 3.4-3.9 s | 1.15-1.22 s | rows 2x cheaper, in 3 workers |
+
+**Final Bowser T3 (fb14_live.js, fb14_relockw.js).** 08:55: the re-lock (`fb14Relock3`) put T2's Do Nothing (807) and T3's Jelly (1334) at
+the wide shifts on T2's lock's 1500-state snapshot (2 x `fb14Input`, 41 ms on the log), then `fb14Advance` stepped the 12000 states ~850
+frames (1.64 s: `fb14SlamGuardSplit` came 1639 ms after the Jelly's input), then weighed them. Now `fb14Relock3` is three parts (Start /
+Input / Run / Fin, the sync path unchanged for the tests and node), and `fb14Plan` on T3 calls `fb14RlBegin`: one input a task, then the
+states in up to 4 parts (a part a task) to workers built from the model's own text (`fbsSrc`, as v129's share worker); each worker steps its
+part to the horizon and then the slam guard's copies to their parents' frames, and `fbrlDone` puts them back in fb14Adopt's order (all the
+parts' states, then all the parts' copies), logs `fb14SlamGuardSplit` as before, weighs (`fb14Relock3Fin`) and plans again in its own task.
+Meanwhile T3's line says WAIT ("re-locking T3 from T2's lock"); an input that comes meanwhile (T3's confirm) finishes the re-lock on the
+page's thread first (`fb14RlFlush`: as the one-task re-lock was over before any input; test 3a), a new lock (FB14.states replaced) drops it
+(`fb14RelockStale`). The weigh is at the re-lock's own horizon, as before (a shine read in the ~0.7 s it now takes counts at the next plan).
+New log lines: `fb14RelockBegin`, `fb14RelockDone` (ms, mainMs), `fb14RelockFlushed`, `fb14RelockStale`, `fb14RelockWorkerError`.
+`window.__fb14RlSync`: v325's one task.
+
+**Jr. Troopa's line (shared/shake_core.js, shake_search.js, shake_live.js).** 08:55's line had a 16-bit anchor: 65673 kernel hits, each
+followed over the frames by `SHK.verify` on the page's thread (843 ms). `SHKSEARCH.solveW` runs `SHK.solve`'s passes in workers (the module's
+own text: `SHK.src()`, the IIFE is named), each pass over all the hits in slices; the solutions are then taken in the hits' order up to
+`max` exactly as `solve` does and `SHK.solveEnd` relabels. `__shkSolveSync`: on the thread. (The Duplighost / Final Bowser phase 1 lines go
+through the same call.)
+
+**Glitchless (gl_bounce.js, glpb_relockw.js; glpb_live.js two hooks).** v324's line window covers only the first menu after the line; a later
+stretch that did not lock 90 % relocks over [0, 20000] (100005 candidates; on lp3's starts the pool is 80004 after the first 3 starts) and
+then rescores that pool on every start. gl_bounce.js: `rint` without its [s, v] array (`ri`, the value in `RV`), the step and `bounces`'
+event frames inline, the table's rows from the first hit's frame (the frames before it are idle: `bounces(idle(q, H0), -H0)`), `coinLog`'s
+nearest draw by two pointers and its per-start terms made once (`coinPrep` / `coinLogP`), the rescore's coin draws carried on from the last
+rescore (`cdUpTo`, a WeakMap on the pool's candidates), and only the kept candidates copied (the stable sort's first 400, ties in the pool's
+order). Then `gbRelock`'s wide window (2000+ draws, no carried prior, kind null / lantern) goes to `gbrwRelock` (one anchor a worker; the best
+anchor as the page picks it) and its rescores to `gbrwRescore` (the pool stays in that worker); the answer is put on G.L (states, g0, n, best,
+top, nE, wk) and `gbRelock` runs again for its merge, log and plan. A start that comes while a job runs is taken when it is in (the latest);
+a new stretch drops the old job. `__gbRelockSync`: on the thread (v326's cheaper code). The bits (Crystal King) and the lightning (Final
+Bowser 1) relocks were already sliced; their code is the cheaper one now too.
+
+**The Spook (gl_putrid.js, gl_live.js glTable).** `GLP.outcomes`: the frames before the Spook's effect (SP = 144) draw only the coin and the
+step, so one stream runs SP frames ahead (`rollsSP`) instead of re-running them for every A; `ri` as above: 10 -> 5 ms a state. `glTable` hands
+the states to up to 4 workers (`GLP.src()`), contiguous parts back in order (`__glTableSync`: the v306 slices). Quick / Fast were already
+quick (their table is their window only).
+
+### Still on the thread (08:55, 150-250 ms each, not changed here)
+
+`fb14CatchUp` 253 (T1's fresh lock: its build 238 ms), `fb14ReaderRearmed` 243 (T2's carried check 210 ms), `boltReadDrop` 210 /
+`boltOnset` 154-160 (the bolt reads' scoring), `fb14CarryFreshHeld` 194 (the carried lock's own read), `entryWindow` 175 (phase 1's entry
+read), `fb14T6Cands` 168, `fb14ChgCands` 167, `fbStreamHistFirst` 166, `chargeMaps` 165, `coinPhaseDraws` 160. Each is one Charge / bolt /
+lock step on its own; none is near a beep's press but T7's bolt reads (v268 already holds those over a press).
+
+Tests on v326: `test_v326_nofreeze.js` (new: 1 the Glitchless functions against 53cffbd's, Lava Piranha's later stretch, the Spook's rows;
+2 the Jr. solve; 3a the 08:55 T3 re-lock through fb14Plan, also with T3's confirm arriving meanwhile; 3b the Jr. solve on the page; 3c the
+Spook's table; 3e Lava Piranha's stretch through gbRelock; 3d the 08:55 longest task). PAGE0 = a v324/v325 build gives the before column.

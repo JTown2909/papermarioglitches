@@ -457,10 +457,11 @@ function gbRelock(G, E) {
       { let m = -Infinity; for (const o of pool) if (o.lw > m) m = o.lw; pool = pool.filter(o => o.lw >= m - 8); }     // the anchors' own bests differ: the pool within 8 nats of the best
       G.L = Object.assign(GLB.rescore({ pool, g0, n }, E, { keep: 400, sd: GBX.SD }), { anchor: G.anchors[0], kind, win: [lo, hi] });
     } else {
+      if (typeof gbrwRelock === 'function' && gbrwRelock(G, E, lo, hi, kind)) return;     // v326: a wide window in workers (glpb_relockw.js: gbRelock again when it is in)
       let best = null; for (const a of G.anchors) { const R = GLB.relock(a, lo, hi, E, kind, { keep: 400, sd: GBX.SD }); if (R && (!best || R.best > best.best)) best = Object.assign(R, { anchor: a }); }
       if (!best) return; G.L = Object.assign(best, { kind, win: [lo, hi] });
     }
-  } else if (E.length !== G.L.nE) G.L = Object.assign(GLB.rescore(G.L, E, { keep: 400, sd: GBX.SD }), { anchor: G.L.anchor, kind, win: G.L.win });
+  } else if (E.length !== G.L.nE) { if (G.L.wk && typeof gbrwRescore === 'function' && gbrwRescore(G, E)) return; G.L = Object.assign(GLB.rescore(G.L, E, { keep: 400, sd: GBX.SD }), { anchor: G.L.anchor, kind, win: G.L.win }); }
   const S = GLB.merge(G.L.states).slice(0, GBX.KEEP); G.S = S;
   // Crystal King: a poor fit (3+ starts off) with no bits tried: the bits are out (a summon's 3 sparkles): relock with them
   if (GBF[G.k].kind === 'ck' && !G.bits && E.length >= 8 && G.L.best < -6) { gbLog('gbBits', { best: +G.L.best.toFixed(2) }); G.bits = true; G.L = null; return gbRelock(G, E); }

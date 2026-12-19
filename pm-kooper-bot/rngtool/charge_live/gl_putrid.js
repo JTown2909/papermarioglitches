@@ -13,7 +13,7 @@
  * A on frame A (clean-relative): rand_int(99) < q for actors 0-3 on A + 159 + 5 i; two EFFECT_ENERGY_IN_OUT spawn on A + 144 (rint 360, then
  * per part rint(10) speed, rint(10) phase), each part rint(359) every 10 frames from A + 154 + phase through A + 188. From the menu to A
  * only the coin and the step draw. q = the mash meter's final % (the runner: 50-60, at most 78). */
-(function (G) {
+(function GLPCORE(G) {
   'use strict';
   const MUL = 0x5D588B65, MSK = 0xFFFFFFFF;
   const adv = s => (Math.imul(s, MUL) + 1) >>> 0;
@@ -23,7 +23,16 @@
     do { s = adv(s); v = Math.floor(s / d); } while (v > m);
     return [s, mx === 1 ? (v >= 501 ? 1 : 0) : mx === 100 ? Math.floor(v / 10) : v];
   }
-  const step = s => rint(s, 1)[0];
+  /* v326 (the Spook's table, 3-4 s): rint without the [s, v] array (ri: the value in RV) and the step on its own; the same draws */
+  let RV = 0;
+  function ri(s, mx) {
+    if (!mx) { RV = 0; return s; }
+    const m = mx === 1 ? 1000 : mx === 100 ? 1009 : mx, d = Math.floor(MSK / (m + 1)) || 1; let v;
+    do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / d); } while (v > m);
+    RV = mx === 1 ? (v >= 501 ? 1 : 0) : mx === 100 ? Math.floor(v / 10) : v; return s;
+  }
+  const D1 = Math.floor(MSK / 1001);
+  const step = s => { let v; do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / D1); } while (v > 1000); return s; };
   const PUT = { NG: 9, SHK: [9, 9, 9, 8, 7, 6], CLOSED: 6, CH0: 9, CHT: 15, AG: 168, EM: 43, GE: 5, K: [1, 2, 3], BND: [0, 1, 2, 3], M_MIN: 200, M_MAX: 800,
     L0: 159, LI: 5, SP: 144, FXEND: 188, NLOOK: 190 };
   /* v309 (the laugh held: no B, the box stays open until A): R = the last open frame (clean-relative; 0 with B held, whose close starts on
@@ -55,19 +64,25 @@
     return { s, nc: nc - T, e, e2, cd };
   }
   // after the menu: the coin and the step each frame. s, nc (frames to the next coin draw) -> after t frames
-  function advFrames(s, nc, t) { for (let f = 0; f < t; f++) { if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); } return [s, nc - t]; }
+  function advFrames(s, nc, t) { for (let f = 0; f < t; f++) { if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); } s = step(s); } return [s, nc - t]; }
   function advOne(s, nc) { if (nc === 0) { const r = rint(s, 100); s = r[0]; nc = r[1] >= 70 ? 48 : 24; } return [step(s), nc - 1]; }
   // the coin draws a state makes over the next n frames (frame offsets)
   function coinDraws(s, nc, n) { const o = []; for (let f = 0; f < n; f++) { if (f === nc) { const r = rint(s, 100); s = r[0]; o.push(f); nc = f + (r[1] >= 70 ? 48 : 24); } s = step(s); } return o; }
   /* the Spook's four rolls from the seed before the A frame's draws and the next coin (frames from A) */
   const _ph = new Int32Array(20);
   function rolls(s, nc) {
+    for (let f = 0; f < PUT.SP; f++) { if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); } s = step(s); }
+    return rollsSP(s, nc);
+  }
+  // v326: rolls() from frame SP on (s: the seed before frame SP's draws, nc: the next coin's frame, rolls()' numbering): the frames before SP
+  // draw only the coin and the step, so outcomes() keeps one stream SP frames ahead instead of running them again for every A
+  function rollsSP(s, nc) {
     let np = 0; const out = [];
-    for (let f = 0; f < PUT.NLOOK; f++) {
-      if (f === PUT.SP) for (let eff = 0; eff < 2; eff++) { s = rint(s, 360)[0]; for (let p = 0; p < 10; p++) { s = rint(s, 10)[0]; const r = rint(s, 10); s = r[0]; _ph[np++] = -r[1]; } }
-      if (f >= PUT.L0 && (f - PUT.L0) % PUT.LI === 0) { const r = rint(s, 99); s = r[0]; out.push(r[1]); if (out.length === 4) return out; }
-      if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
-      if (f >= PUT.SP && f <= PUT.FXEND) for (let i = 0; i < np; i++) { if (++_ph[i] >= 10) { _ph[i] = 0; s = rint(s, 359)[0]; } }
+    for (let f = PUT.SP; f < PUT.NLOOK; f++) {
+      if (f === PUT.SP) for (let eff = 0; eff < 2; eff++) { s = ri(s, 360); for (let p = 0; p < 10; p++) { s = ri(s, 10); s = ri(s, 10); _ph[np++] = -RV; } }
+      if (f >= PUT.L0 && (f - PUT.L0) % PUT.LI === 0) { s = ri(s, 99); out.push(RV); if (out.length === 4) return out; }
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
+      if (f >= PUT.SP && f <= PUT.FXEND) for (let i = 0; i < np; i++) { if (++_ph[i] >= 10) { _ph[i] = 0; s = ri(s, 359); } }
       s = step(s);
     }
     return out;
@@ -199,8 +214,9 @@
   /* the outcome table of S over A in [from, to]: per state Uint8Arrays m3 / m4 (the max roll; 100 before its menu) */
   function outcomes(x, from, N) {
     from -= x.sh || 0;     // v305: from on the page's clock g (a state's frames are g - sh)
-    const m3 = new Uint8Array(N), m4 = new Uint8Array(N); let [s, nc] = advFrames(x.s, x.nc, Math.max(0, from - x.M));
-    for (let a = 0; a < N; a++) { if (from + a < x.M) { m3[a] = m4[a] = 100; continue; } const r = rolls(s, nc); m3[a] = Math.max(r[0], r[1], r[2]); m4[a] = Math.max(m3[a], r[3]); [s, nc] = advOne(s, nc); }
+    const m3 = new Uint8Array(N), m4 = new Uint8Array(N); let [s, nc] = advFrames(x.s, x.nc, Math.max(0, from - x.M) + PUT.SP);     // v326: the stream SP frames on (rollsSP)
+    for (let a = 0; a < N; a++) { if (from + a < x.M) { m3[a] = m4[a] = 100; continue; } const r = rollsSP(s, nc + PUT.SP); m3[a] = Math.max(r[0], r[1], r[2]); m4[a] = Math.max(m3[a], r[3]);
+      if (nc === 0) { s = ri(s, 100); nc = RV >= 70 ? 48 : 24; } s = step(s); nc--; }
     return [m3, m4];
   }
   // the weighted chances per frame from the outcome rows: { from, to, p3, p4, r3 }
@@ -211,5 +227,6 @@
     return { from: T.from, to: T.to, p3, p4, r3 };
   }
   const API = { chainOf, seedsOf, carryAll, weigh, trajectories, outcomes, chances, bitsEnd, coinFactor, adv, rint, PUT, drawList, nShk, carry, advFrames, advOne, coinDraws, rolls, qWeights, qFloor, qTail, band, absBits, spread, spookPlan };
+  API.src = () => '(' + GLPCORE.toString() + ')(self);';     // v326: this module's text for the table's workers (gl_live.js glTable)
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLP = API;
 })(typeof window !== 'undefined' ? window : globalThis);
