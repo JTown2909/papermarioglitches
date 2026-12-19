@@ -263,7 +263,7 @@
     if (Pl && !Pl.none && !Pl.stale && Pl.A > now - 30) { beep(t); return; }     // (a passed release: no new plan for 1 s - the closing box comes)
     const ch = pk.hit || (done ? pk.best : null);
     if (ch && ch.K > 2) { X.plan = { A: ch.A, K: ch.K, d: ch.d, hi: ch.hi, made: now, from: R.made, target: T, hit: !!pk.hit, over, dmg0: dmg0Now(), boots: bootsNow() };
-      slog('blMsgPlan', { A: ch.A, K: ch.K, hi: ch.hi, rowNow: now, target: T, hit: !!pk.hit, over, holdS: +((ch.A - now) * rate / 1000).toFixed(1), scanned: R.n, cpuMs: Math.round(R.cpu) });
+      slog('blMsgPlan', { A: ch.A, K: ch.K, hi: ch.hi, rowNow: now, target: T, hit: !!pk.hit, over, holdS: +((ch.A - now) * rate / 1000).toFixed(1), scanned: R.n, cpuMs: Math.round(R.cpu), sliceMaxMs: Math.round(R.maxSlice || 0) });     // v38: cpuMs is the scan's total over the hold, in <= 10 ms slices; sliceMaxMs the longest
       show(); beep(performance.now()); }
     else X.plan = done ? { none: true, made: now } : null;
   }

@@ -75,7 +75,7 @@ let rs = 12345; const rnd = () => (rs = (Math.imul(rs, 1103515245) + 12345) >>> 
   const br = await chromium.launch(); const pg = await br.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
   await pg.goto('file://' + page); await pg.waitForTimeout(1500);
   const r = await pg.evaluate(async () => {
-    const $ = id => document.getElementById(id);
+    const $ = id => document.getElementById(id); window.__hcPdOld = true;     // (v38: the soonest-frame machinery on v37's spread; hc38 tests the real one)
     $('hc-boss').value = 'blooper'; $('hc-boss').dispatchEvent(new Event('change')); $('hc-hp').value = 30; $('hc-hp').dispatchEvent(new Event('change')); $('hc-dmg0').value = 1; $('hc-dmg0').dispatchEvent(new Event('change'));
     $('hc-max-min').value = 2; $('hc-max-min').dispatchEvent(new Event('change')); $('hc-mode').value = 'max'; $('hc-mode').dispatchEvent(new Event('change'));
     const calls = []; const pb = window.__hcPage.playBeeps; window.__hcPage.playBeeps = (t, n, g) => { calls.push(t - performance.now()); return true; };

@@ -65,7 +65,8 @@
     if (id === 'laki' && G.LAKIR && G.LAKIR.on && typeof document !== 'undefined') { const gi = document.getElementById('hc-lr-got'); if (gi) { const top = S.reduce((a, o, i) => ((o.w || 1) > (S[a].w || 1) ? i : a), 0); gi.value = B.bounces(S[top], pk.d); } }
     const tPress = B.pressT(pk.d - 0.5 + (num('off') || 0));
     p.cancelBeeps({ force: true });
-    const ok = p.playBeeps(tPress);
+    const rdy = typeof G.hcLockReady === 'function' ? G.hcLockReady(id) : { ok: true };     // v38: no beeps on a doubtful or unconfirmed lock
+    const ok = rdy.ok ? p.playBeeps(tPress) : false; if (!rdy.ok) slog('hcxPlanNotReady', { id, why: rdy.why });
     X.plan = Object.assign({ id, tPress, beeped: ok, made: now, why, states: S.length }, pk);
     slog('hcxPlan', { id, why, goal: pk.goal, how: pk.how, wait: pk.wait != null ? +pk.wait.toFixed(2) : undefined, mean: pk.mean, d: pk.d, g: pk.g, p: +pk.p.toFixed(3), pp: +pk.pp.toFixed(3), hi: pk.hi, states: S.length, firstIn: Math.round(tPress - now), beeped: ok });
     h.hcShow(); return X.plan;
@@ -116,8 +117,10 @@
       if (!C.length) { X.lakiMsg = doubt ? 'The held state missed several flowers; the new flowers fit nothing else, so it is kept (doubtful).' : 'The flowers fit no seed (a misread flower?): reading on.'; if (X.tracker.done.length > 7) X.tracker.done.shift(); if (!doubt) setTimeout(maybeSearch, 0); return; }
       if (C.length > 128) { X.lakiMsg = C.length + ' seeds still fit: waiting for another flower.'; setTimeout(maybeSearch, 0); return; }
       if (doubt) slog('hcxLakiReplace', { from: G.HCX.laki.cands.length, to: C.length });
-      G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: X.rate, rate0: X.rate, anch: [], canch: [], cands: C.map(o => Object.assign({ w: 1 }, o)) });
-      for (const fc of X.coins) lakiCoinAnchor(fc);
+      // v38: every new lock starts unconfirmed (no beeps) until a flower after the search's own (two in a row on one state) or a coin
+      // shine seen after the lock (within 1.5 frames) fits it; one that misses its next flowers before that is dropped, not kept doubtful
+      G.hcxSetLock('laki', { t0: X.T0 - (num('vlag') || 0), rate: X.rate, rate0: X.rate, anch: [], canch: [], cands: C.map(o => Object.assign({ w: 1, run: 0 }, o)), unconf: true, obsLast: obs[obs.length - 1].f, obsN: obs.length, at: performance.now() });
+      for (const fc of X.coins) lakiCoinAnchor(fc, false);
       lakiKeepAnchor(G.HCX.laki);
       X.lakiMsg = 'Locked from ' + obs.length + ' flowers (' + C.length + ' state' + (C.length > 1 ? 's' : '') + ').';
       const h = HC(); if (h) h.hcShow();
@@ -131,7 +134,13 @@
   const LAKI_ANCHOR_EXTRA = 900, LAKI_ANCHOR_MAXF = 4500, LAKI_ANCHOR_NEED = 4;
   function lakiKeepAnchor(L) { if (!L || !L.cands || !L.cands.length) return; const c = L.cands.reduce((a, o) => ((o.miss || 0) < (a.miss || 0) ? o : a), L.cands[0]);
     if (L.cands.length > 4 || (c.miss || 0) > 0) return; X.anch = { s: c.s >>> 0, nf: c.nf, nc: c.nc, f: c.f0, t: L.t0 + c.f0 * L.rate, rate: L.rate, at: performance.now() }; }
-  function lakiAnchorSearch(obs, coins) {
+  /* v38 (12-19 15:56: after the first bounce the anchored re-find found nothing on 4 tries and the cold search then locked 90 false states;
+   * the head flower of every window, f 132 x 91 seen 35 frames, was misread - without it 171 / 193 / 231 / 268 fit the anchor's stream at
+   * 1433 draws, inside the window): a window that fits nothing is tried again without its first flower(s), down to LAKI_ANCHOR_NEED */
+  function lakiAnchorSearch(obs, coins) { let r = null;
+    for (let i = 0; obs && obs.length - i >= LAKI_ANCHOR_NEED; i++) { const q = lakiAnchorSearch1(obs.slice(i), coins); if (q) r = q; if (q && q.cands.length) { if (i) slog('hcxLakiAnchorDrop', { drop: i, obs: obs.length - i }); return q; } }
+    return r; }
+  function lakiAnchorSearch1(obs, coins) {
     const A = X.anch; if (!A || obs.length < LAKI_ANCHOR_NEED || !G.__lkCharge || !G.LAKI_MODEL) return null;
     const tObs = X.T0 + obs[0].f * X.rate - (num('vlag') || 0), Fd = Math.round((tObs - A.t) / A.rate); if (Fd < 30 || Fd > LAKI_ANCHOR_MAXF) return null;
     const M = G.LAKI_MODEL, S = { s: A.s, nf: A.nf, nc: A.nc }; for (let f = A.f; f < A.f + Fd; f++) M.idle(S, f);
@@ -149,7 +158,9 @@
    * once coin shines confirm the lock); the lock is never thrown away while a state is left */
   /* v17.1 (12:53 console video, the true seed 920ddf3b found from the video's own flowers and checked on 31 of its 33 flowers): the
    * tracker's spawn frames sit -2..+4 frames from the true ones around the fit (x within +-5), so +-3.5 missed the +4s: +-4.5 */
-  const LAKI_MISS = 3, LAKI_SEEN = 30, LAKI_MISS_LAST = 7, LAKI_FTOL = 4.5;
+  const LAKI_MISS = 3, LAKI_SEEN = 30, LAKI_MISS_LAST = 7, LAKI_FTOL = 4.5, LAKI_CONFIRM_RUN = 2;
+  /* v38: a lock turning doubtful (or dropped as false) cancels a beep series still to come for it (Max re-checks every 250 ms too) */
+  function cancelLakiBeeps(why) { const p = P(), S = G.__hcBeepSeries; if (!p || !S || S.hold || !(S.tPress > performance.now() - 50)) return; p.cancelBeeps({ force: true }); slog('hcxLakiBeepsCancelled', { why }); }
   function prune() {
     const L = G.HCX.laki, fl = X.tracker.flowers(); if (!L || !fl.length) return;
     L.done = L.done || new Set(); const fresh = fl.filter(o => !L.done.has(o.f + ':' + o.x)); if (!fresh.length) return;
@@ -161,7 +172,10 @@
     const tObs = X.T0 + last.f * X.rate - (num('vlag') || 0), fm = (tObs - L.t0) / L.rate; let fmHit = null;
     if (fm < Math.min(...L.cands.map(o => o.f0 || 0)) - 2) return;     // a flower from before the lock's first frame says nothing
     const hit = o => { const S = { s: o.s, nf: o.nf, nc: o.nc }; for (let f = o.f0; f <= fm + 5; f++) { const x = G.LAKI_MODEL.idle(S, f); if (x && Math.abs(x.f - fm) <= LAKI_FTOL) { const ok = Math.abs(x.x - last.x) <= 10; if (ok && fmHit == null) fmHit = x.f; return ok; } } return false; };
-    for (const o of L.cands) { if (hit(o)) o.miss = 0; else o.miss = (o.miss || 0) + 1; }
+    // v38: a flower the search did not use, and not the same flower read twice (12-17 16:58: 91 / 93, x 204 / 202)
+    const post = L.unconf && L.obsLast != null && last.f > L.obsLast + 3 && last.f > (L.runF != null ? L.runF : -1e9) + 10; if (post) L.runF = last.f;
+    for (const o of L.cands) { const h = hit(o); if (h) o.miss = 0; else o.miss = (o.miss || 0) + 1; if (post) o.run = h ? (o.run || 0) + 1 : 0; }
+    if (post && L.cands.some(o => o.run >= LAKI_CONFIRM_RUN)) { L.unconf = false; slog('hcxLakiConfirm', { by: 'flowers', f: last.f, states: L.cands.length, ms: L.at ? Math.round(performance.now() - L.at) : null }); }
     if (fmHit != null && L.anch && !(L.canch && L.canch.length)) { L.anch.push({ fm: fmHit, t: tObs }); if (L.anch.length > 200) L.anch.shift(); const k = hcxFitClock(L.anch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; } }
     const lim = LAKI_MISS + ((L.canch && L.canch.length >= 3) ? 1 : 0), keep = L.cands.filter(o => (o.miss || 0) < lim);
     slog('hcxLakiFlowerCheck', { f: last.f, x: last.x, seen: last.lifeSeen, misses: L.cands.map(o => o.miss || 0), lim });
@@ -169,9 +183,12 @@
     /* v17 (12-12 console 12:50 and 12:53: the one held state was dropped on flower misses, and the next search found the same stream
      * again - 257 at F 243 and 318 at F 294, 444 at F 405 and 944 at F 831 - so the misses were the reads, not the state): the last
      * state is kept (doubtful) and the new flowers are searched again; it goes only after LAKI_MISS_LAST misses in a row */
+    if (!keep.length && L.unconf) {     // v38: never confirmed and every state missed: a false lock (12-19 15:56: 90 states, then 3) - dropped, the read goes on
+      slog('hcxLakiFalseLock', { states: L.cands.length, obs: L.obsN || null, f: last.f, ms: L.at ? Math.round(performance.now() - L.at) : null });
+      G.hcxSetLock('laki', null); X.lakiMsg = 'The new lock missed its next flowers (a misread flower in the search): dropped before any beep; reading on.'; cancelLakiBeeps('falseLock'); maybeSearch(); return; }
     if (!keep.length) { const b = L.cands.reduce((a, o) => ((o.miss || 0) < (a.miss || 0) ? o : a), L.cands[0]);
       if ((b.miss || 0) >= LAKI_MISS_LAST) { resetLaki('Several new flowers in a row fit none of the locked states: reading again.'); return; }
-      L.cands = [b]; L.doubt = (L.doubt || 0) + 1; slog('hcxLakiKeepLast', { misses: b.miss, doubt: L.doubt }); X.lakiMsg = 'The held state missed ' + b.miss + ' flowers in a row: kept (doubtful) while the new flowers are searched again.'; maybeSearch(); return; }
+      L.cands = [b]; L.doubt = (L.doubt || 0) + 1; slog('hcxLakiKeepLast', { misses: b.miss, doubt: L.doubt }); cancelLakiBeeps('doubt'); X.lakiMsg = 'The held state missed ' + b.miss + ' flowers in a row: kept (doubtful) while the new flowers are searched again.'; maybeSearch(); return; }
     if (fmHit != null && L.doubt) L.doubt = 0;
     L.cands = keep; lakiKeepAnchor(L);
   }
@@ -182,7 +199,7 @@
     for (let f = c.f0; f <= f1; f++) { const s = S.s, nc = S.nc, fl = M.idle(S, f);
       if (f === nc) { let t = s; if (fl) { let r = M.rint(t, 250); r = M.rint(r[0], 40); r = M.rint(r[0], 30); r = M.rint(r[0], 20); t = r[0]; } if (M.rint(t, 100)[1] >= 70) out.push(f); } }
     return out; }
-  function lakiCoinAnchor(fc) {
+  function lakiCoinAnchor(fc, live) {
     const L = G.HCX.laki; if (!L || X.T0 == null) return;
     const t = X.T0 + fc * X.rate - (num('vlag') || 0), fm = (t - L.t0) / L.rate;
     const c = L.cands.reduce((a, o) => ((o.w || 1) > (a.w || 1) ? o : a), L.cands[0]); if (!c) return;
@@ -190,7 +207,7 @@
     if (p == null || Math.abs(p - fm) > 4) return;
     L.canch = L.canch || []; L.canch.push({ fm: p, t }); if (L.canch.length > 200) L.canch.shift();
     const k = hcxFitClock(L.canch, L.rate0 || L.rate); if (k) { L.t0 = k.t0; L.rate = k.rate; }
-    if (Math.abs(p - fm) <= 1.5) { c.miss = 0; if (L.doubt) { L.doubt = 0; slog('hcxLakiConfirm', { by: 'coin', fm: +fm.toFixed(1) }); } lakiKeepAnchor(L); }     // v17: a shine on its predicted frame confirms the state
+    if (Math.abs(p - fm) <= 1.5 && live !== false) { c.miss = 0; if (L.doubt || L.unconf) { L.doubt = 0; L.unconf = false; slog('hcxLakiConfirm', { by: 'coin', fm: +fm.toFixed(1), ms: L.at ? Math.round(performance.now() - L.at) : null }); } lakiKeepAnchor(L); }     // v17: a shine on its predicted frame confirms the state (v38: a shine after the lock only - the search used the earlier ones)
     slog('hcxLakiCoin', { fm: +fm.toFixed(1), p, n: L.canch.length });
   }
   function stopWorkers() { X.workers.forEach(w => { try { w.terminate(); } catch (e) {} }); X.workers = []; }
@@ -273,7 +290,7 @@
   G.hcxShine = function (t) {
     const id = boss();
     if (id === 'blooper') blShine(t);
-    else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / (X.rate || FRAME())) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); if (G.HCX.laki) lakiCoinAnchor(f); }
+    else if (id === 'laki' && X.T0 != null) { const f = Math.round((t - X.T0) / (X.rate || FRAME())) - 6; X.coins.push(f); if (X.coins.length > 12) X.coins.shift(); if (G.HCX.laki) lakiCoinAnchor(f, true); }
   };
   // 12-08 console (Lakilester, 15:30): opening the partner's menu hid the coin for 2.7 s and reset the flower read mid-stretch; the
   // flowers keep spawning through menus (no draws but theirs, the coin's and the step), so only a long hide (an action) restarts it
@@ -286,7 +303,10 @@
   G.__hcLakiHideCount = lakiHideCount;
   G.hcxCoinBack = function (ms) { if (ms != null && ms < 800) return; G.__hcCoinBackAt = performance.now(); slog('hcxCoinBack', { ms: ms == null ? null : Math.round(ms) });
     if (ms != null && boss() === 'laki' && (typeof G.hcBoots !== 'function' || G.hcBoots() === 'normal') && typeof G.hcOnBounce === 'function') { try { const lb = lakiHideCount(ms, (G.HCX.laki || {}).rate);
-      if (lb) { slog('hcLakiBounce', { ms: Math.round(ms), c: lb.c, res: lb.res }); G.hcOnBounce(lb.c, { ms, src: 'lakiHide' }); } } catch (e) {} } if (ms == null || ms > LAKI_ACTION_MS) resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
+      if (lb) { slog('hcLakiBounce', { ms: Math.round(ms), c: lb.c, res: lb.res }); G.hcOnBounce(lb.c, { ms, src: 'lakiHide' });
+        /* v38 (12-19 15:56: a 4-bounce Power Bounce hides the coin 2.6-2.7 s, under the 3 s action line, so the held state ran on through the
+         * bounce): a hide that counts as a bounce right after a press read is an action too */
+        const LP = G.__hcLastPress; if (ms <= LAKI_ACTION_MS && LP && LP.at != null && performance.now() - LP.at < ms + 4000) { slog('hcxLakiBounceReset', { ms: Math.round(ms), c: lb.c }); ms = LAKI_ACTION_MS + 1; } } } catch (e) {} } if (ms == null || ms > LAKI_ACTION_MS) resetLaki('The coin was hidden (an action): reading the flowers again.'); resetBlooper('The coin was hidden (an action): reading the shines again.'); X.plan = null; };
   G.hcxStatus = function () {
     const id = boss(), h = HC(), L = G.HCX[id], pc = x => Math.round(100 * x) + '%';
     const mode = h && h.hcMode ? h.hcMode() : 'route', nd = mode === 'route' && h && h.hcTarget() !== 'auto' && typeof G.hcRouteNeed === 'function' ? G.hcRouteNeed(id) : null;
@@ -295,7 +315,7 @@
     if (id === 'laki') {
       const n = X.tracker ? X.tracker.done.length : 0;
       s += !L ? 'Open Mario\'s battle menu and stay on it (or on the Power Bounce target screen) with the whole battle in view: the page reads the pink flowers rising in the background. Flowers read: ' + n + ' (needs ' + cfg().n + '; one every 1-2 s).' + (X.searching ? ' Searching…' : '') + (X.lakiMsg ? ' ' + X.lakiMsg : '')
-        : X.lakiMsg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep.';
+        : (() => { const r = typeof G.hcLockReady === 'function' ? G.hcLockReady('laki') : { ok: true }; return r.ok ? X.lakiMsg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep.' : '<b>' + r.msg + '</b> ' + X.lakiMsg; })();
     } else {
       s += !L ? 'Stay on Mario\'s battle menu or the Power Bounce target screen with the coin in view: the page reads the coin\'s shines (about 30-60 s).' + (X.blMsg ? ' ' + X.blMsg : '') + (X.searching ? ' Searching…' : '')
         : X.blMsg + ' Go to the Power Bounce target screen and press Plan &amp; beep (or Space); press A on the last beep.';
@@ -321,6 +341,6 @@
     // Enemy HP stays as set (0 = no limit: High Caps is about the pure caps); the first-hit damage default follows the boss (hc_caps.js)
     const bs = $('hc-boss'); if (bs) bs.addEventListener('change', () => { X.anch = null; resetLaki(''); resetBlooper(''); if (G.HCFB2X && G.HCFB2X.reset) G.HCFB2X.reset(''); X.plan = null; });
   }, 0);
-  const API = { lakiAnchorSearch: (A, obs, coins, T0, rate, vlag) => { X.anch = A; X.T0 = T0; X.rate = rate; return lakiAnchorSearch(obs, coins); }, hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock, lakiShines, hcxLakiPrune1: (L, o, T0, rate) => { X.T0 = T0; X.rate = rate; prune1(L, o); return L; } };
+  const API = { lakiAnchorSearch: (A, obs, coins, T0, rate, vlag) => { X.anch = A; X.T0 = T0; X.rate = rate; return lakiAnchorSearch(obs, coins); }, hcxPlanRows, hcxPlanPick, hcxBlooperLock, hcxLakiObs, hcxPlan, hcxFitClock, lakiShines, hcxLakiPrune1: (L, o, T0, rate) => { X.T0 = T0; X.rate = rate; prune1(L, o); return L; }, hcxLakiCoinAnchor: (fc, live, T0, rate) => { X.T0 = T0; X.rate = rate; lakiCoinAnchor(fc, live); return G.HCX.laki; }, LAKI_CONFIRM_RUN };
   if (typeof module !== 'undefined') module.exports = API; else Object.assign(G, API);
 })(typeof window !== 'undefined' ? window : globalThis);

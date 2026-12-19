@@ -423,7 +423,7 @@ inserts High Caps' own pieces at fixed anchors (each must occur once, or the bui
 The engine's route list, category row and "no fights" panel are hidden: High Caps has no route.
 
 ### Version (High Caps' own, not ChargeTime's)
-High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v37'`; v36, v35, v34 ... v31, v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
+High Caps has its own version, `HC_VERSION` in `hc_storage.js` (`'v38'`; v37, v36, v35, v34 ... v31, v30, v29, v28 ... v16 before it, hc14 and hc15 before it, the published page before those
 was 13). The header shows it (`#ver`: "v16", the runner: "it should say v15 or whatever version, not 'hc'") and the session log's
 `"page"` says `"High Caps v16"`: `build_hc.py` makes the engine's `VERSION` read `'High Caps ' + HC_VERSION` in the High Caps
 build only (ChargeTime keeps its own `VERSION` in `page_template.html`, v260 now). **Bump `HC_VERSION` with each High Caps release.**
@@ -1736,3 +1736,72 @@ the picture's bottom edge over the bright flowers and could not be read, so the 
 
 Tests: `test_high_caps_hc37.js` (the vanish on the five presses' crops, the reads against the bounces, the bar-hide fallback, the learning,
 the page); `test_high_caps_hc36.js`'s header check is now v36+.
+
+## v38 (12-19 console, HighCaps v37: Lakilester 15:56 / 15:57, Blooper 15:59 / 16:02 / 16:05, Final Bowser phase 2 Super Charge 16:09 / 16:11)
+Fixture `fixtures/hc38_console_1219.json` (the six logs' events; the 15:57 Lakilester log holds all of 15:56; the Charge captures without
+their pictures), test `test_high_caps_hc38.js`.
+
+**What the Lakilester attempts were** (the lock gate replayed on the log's own flower checks, coin shines and beeps):
+
+| lock | flowers / states | what it was | v37 | v38 |
+|---|---|---|---|---|
+| 206226 | 7 / 4 -> 1 | true (coin within 1.3, d848's counts on the re-found state) | K9 d848, read 850 (+2.07): 5 | confirmed +18 ms (flowers) |
+| 241867 | 6 / 90 -> 0 | false: f 132 x 91 (seen 35) misread; 90 states fit the misread, all missed 384 / 408 / 439 | kept "doubtful", beeped d580: 4, a count no frame of it gives | dropped +1.5 s, before the beep; the anchored re-find without the misread head finds the true stream at 238.7 s |
+| 262491 | 7 / 3 -> 0 | false: all three missed 208 / 235 / 306 | kept doubtful, beeped d410 (not pressed) | dropped +0.33 s |
+| 281373 | 10 / 1 | true (6 coins, every flower) | K11 d1064 (one frame), read 1064, the bounce 4 | confirmed +30 ms |
+| 319264 | 4 anchored / 6 -> 1 | true (15 coins) | K11 d1436, read 1438, 6 | confirmed +2.6 s |
+| 383219 | 10 anchored / 1 | true | K10 d944, read 945, 6 | confirmed +0.7 s (coin) |
+
+**1. No beeps on a lock that is not sure** (`hc_ext.js` `hcLockReady`, `hc_live.js`, `hc_max.js`, `hc_count.js`). A new Lakilester lock starts
+*unconfirmed*: it is confirmed by two later flowers in a row on one state (flowers after the search's own, not the same flower read twice:
+12-17 16:58's 91 / 93) or by a coin shine seen after the lock within 1.5 frames (the shines the search used do not count). One whose states
+all miss before that is a false lock: dropped (`hcxLakiFalseLock`), not kept doubtful. A confirmed lock that misses 3 flowers is kept
+doubtful as before, but now **never beeps**: a pending series is cancelled (`hcxLakiBeepsCancelled`, `hcMaxNotReady`), the countdown shows
+LOCK LOST / CHECKING with the reason, Max's line says NO BEEPS and why; a fitting flower or coin shine brings it back. The 12-17 true locks
+confirm in +28 ms .. +1.8 s (the d233 11 by its coin at +1.4 s: its countdown ~1.1 s shorter, still before the press); 12-17 16:56's 56-state
+relock (d802, the bounce 6) is dropped as false too.
+**A 4-bounce Power Bounce is an action** (`hcxLakiBounceReset`): its coin hide (2.6-2.7 s) is under the 3 s line, so the held state ran on
+through the bounce; a hide that counts as a bounce right after a press read resets the read now.
+**The anchored re-find drops a misread head flower** (`hcxLakiAnchorDrop`): a window that fits nothing is tried without its first flower(s)
+down to 4. The repeated `hcxLakiAnchor n 0` after the resets were not "too few flowers": one misread flower in the window (all must fit).
+
+**2. Lakilester's press clock is 2.1 frames behind the console** (`hc_ext.js` `HC_PRESS_SHIFT.laki`). On the four true locks the read frame
+never gives the bounce's count (850 / 1064 / 1438 / 945 against 5 / 4 / 6 / 6), and the frames that do sit 2 after the read on all four:
+one shift of **+1.85 .. +2.43 frames** puts every read on a frame with its count (852, 1066, 1440, 947); 0 fits none. Lock 4 re-found from its
+10 flowers in node (one state; its counts are the page's to a frame), lock 1 from its 7. Blooper's two reads this session, same shine clock
+(-6 frames) and same 250 ms, sit on their counts' frames (333.58 -> 333, 547.69 -> 547 / 548): no shift there. So either Lakilester's shine
+latency or the vanish latency differs from Blooper's by ~70 ms; which one is not known without the emulator, and it does not matter for the
+beeps: the shift moves the clock the beeps and the press read share (frameNow / pressT), so the reads land on the counts' frames and the
+learned offsets keep their meaning (errors against the beeps: the runner's +1.2 here, like Blooper's). The v36 / v37 fits used a page clock
+fitted to the video (+137 ms), which absorbs this, so they do not contradict it. The runner did press late (+1.5 against the beeps on 3 of 4),
+and the clock added 2 frames on top: 3.5 frames past one-frame windows.
+
+**3. Blooper's offset was stale** (`hc_ext.js` `pbBias`). The bounce reads were right (the counts put them on 333 and 547 / 548, within a
+frame of the read); the offset, the mean of the last 8 errors, was +1.41 / +1.19 from earlier sessions (entries of +2.32 and +1.2 left it),
+while this session's presses were err 0 and -1.12 against the beeps: the beeps came 1.2-1.4 frames early and the presses landed 2 frames
+before the target. Each learned entry now has its time: with 2+ from the last 3 h only those count, with one it shares equally with the older
+entries' last 4, else the last 8 (as before). This session: +1.41 -> +0.65 -> -0.56. The sign and units are right (+ = late, the beeps move
+earlier). The message release is its own offset (`blrel`, -0.37, on time). The 16:02 press 13.7 s before its beep was never read (outside the
+read's window), learned or checked: nothing to undo.
+
+**4. Max plans with the real spread** (`hc_core.js` `hcRealSd` / `hcPD`; `hc_max.js` `chanceWords`, `winAt`). v37's "45%" on a one-frame
+window was the press spread alone (sd ~0.9 about a perfectly known offset), renormalised onto +-2. The spread now is sqrt(sd^2 + u^2), u =
+sd / sqrt(n) with n presses this session (2+), 0.9 with one, 1.3 with none (the runner's mean moved 1.4-1.6 frames between sessions); the tails
+go on +-2, never back onto the middle. With 0 / 1 / 2 / 8 presses this session (sd 1.62 / 1.32 / 1.18 / 1.02): **one-frame window 25 / 30 / 34 /
+39%**, two frames 45 / 53 / 58 / 63%, three 66 / 76 / 81 / 88%. Seen: 0 of 6 one-frame windows on 12-19 (2 of 11 since 12-17). So with Best
+chance at 40% Max's "with spread" aim no longer picks one-frame windows: a picked K goes to its soonest frame with a 40%+ window (or the best
+there, said so); "exact frame" mode still aims at single frames. The line says the chance in words ("34% (about 1 in 3) with your timing (+-1.2
+frames) · 1-frame window"); `hcMaxBeep` logs `win`, `sd`, `nRecent`. Recommendation: keep Best chance at 40% or more; the one-frame 20+ Blooper
+caps are a 1-in-3 shot at best.
+- 16:02's four kill-aim beeps (pick 20, Blooper at 15 HP: the 15th bounce kills) were the rules working (the kill is the highest the fight
+  allows), each a one-frame window, none pressed (the page was hidden for most of them).
+- `blMsgPlan cpuMs` 6272 / 2035 is the rolling hold scan's total over 76 / 29 s of hold (2.4 ms a row), run in <= 10 ms slices: not a freeze.
+  It now logs `sliceMaxMs`. The frame gap (24-28 ms) stayed up 45+ s after that scan had finished (16:02), so it was not the scan.
+
+**5. Final Bowser phase 2 Super Charge: why no beeps** (`hc_max.js` `noPlanWhy`, `hc_count.js`). 16:09: no lock - two Charges not seen (Mario
+NCC 0.10 / 0.59: the read's Mario scan peaked at -250 ms, the edge of its range, on the second; the first capture's window was placed on the
+menu) and two false triggers with no read after them. 16:11: the Charge locked (35 states), then the engine waits for Lakilester's Do Nothing
+and Bowser's turn (no beep for them under High Caps' override) before the T7 plan; the log ends 0.8 s after Bowser's turn, so no plan was due
+yet. Max and the countdown now say which: "No beeps: the Super Charge was not read - …", "Charge locked. No beep until Mario's next target
+screen: …", or a doubtful turn's doubt. Not changed here: the Charge read itself (`charge_live/charge_live.js`, ChargeTime's: the Mario scan's
+range and the refeed after a false trigger) - see the report.
