@@ -64,6 +64,25 @@
   function tuffMax(p) { return p < 8 ? 7 - p : p < 10 ? 9 - p : 200; }
   /* the hits with the target A on frame A (from frame 0 of o); c: { v, H0, P, B, hp (null: no kill), x (X key), tuff (Huff: the puffs out) } */
   function bounces(o, A, c, tr) {
+    if (tr || c.tuff != null) return bouncesH(o, A, c, tr);     // v328: Huff's Tuff Puffs / a trace (the other fights keep v326's loop)
+    const th = thresholds(c.v), H0 = c.H0, P = c.P, B = c.B, hp = c.hp == null ? Infinity : c.hp;
+    let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0;
+    const end = A + H0 + P * 64, ph = !!o.ph, ex = !!(o.lantern || o.bits);
+    let fh = A + H0;     // v326: hit n's frame (A + H0 + P n), its roll the frame before (n >= 1)
+    for (let f = 0; f < end; f++) {
+      if (ph) s = bolt(s, o, f);
+      if (n >= 1 && !last && f === fh - 1) { s = ri(s, 100); if (RV > th[n - 1]) last = true; }
+      if (f === fh) {
+        const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359);
+        dealt += d; n++; if (last || dealt >= hp) return n; fh = A + H0 + P * n;
+      }
+      if (ex) s = extra(s, o, f);
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
+      let v; do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / D1); } while (v > 1000);
+    }
+    return n;
+  }
+  function bouncesH(o, A, c, tr) {
     const th = thresholds(c.v), H0 = c.H0, P = c.P, B = c.B, hp = c.hp == null ? Infinity : c.hp;
     let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0;
     const end = A + H0 + P * 64, ph = !!o.ph, ex = !!(o.lantern || o.bits), tf = c.tuff != null;
