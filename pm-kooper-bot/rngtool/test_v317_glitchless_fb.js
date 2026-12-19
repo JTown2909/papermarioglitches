@@ -43,6 +43,7 @@ const G = require(path.join(H, 'charge_live', 'gl_bounce.js'));
     const W = window.__glpb, ev = window.__tot.v111.ev, el = document.getElementById('gl-route'); W.show();
     const heads = [...el.querySelectorAll('.glhead b')].map(b => b.textContent);
     W.click('fb2:line'); const prof = ev("typeof gbChgProf === 'function' && gbChgProf() ? gbChgProf().id : null");
+    window.__tlLeadOff = true;     // v325: the node twin (2c) has no new-plan lead: the page's v324 reach
     ev('psPD = () => [[-1, 0.25], [0, 0.5], [1, 0.25]]; earliestPress = now => now + 1800; playBeeps = () => true; cancelBeeps = () => {}; 0');
     const g = W.G('fb2'); g.c0 = performance.now() - 60 * 33.367; g.rate = 33.367;
     ev('window.__rd = ' + JSON.stringify(RD)); const locked = ev('gbChgLock({ fb2: { hyps: { pairs: window.__rd.pairs } } })');

@@ -283,7 +283,8 @@ details[open] summary { margin-bottom: 10px; }
     <div class="row" style="margin:6px 0 0; gap:14px; flex-wrap:wrap"><label class="note">Bounce aim <select id="gb-aim"><option value="0.95">95%</option><option value="0.9" selected>90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
       <label class="note" title="v315: T5 - the beep for the A that closes General Guy's last text box (his roll comes 27 frames later): quick = the best frame within ~1 s of the box's likely end (~65 % bomb), sure = the first frame reaching 85 % (~4 s more holding the box)">General Guy bomb <select id="gb-ggbomb"><option value="off" selected>off (40%)</option><option value="quick">quick (~65%, hold ~4 s)</option><option value="sure">sure (~85%, hold ~9 s)</option></select></label>
       <label class="note" title="v317: Final Bowser phase 2: his HP when phase 2 starts (99 minus phase 1's bounces and Shell Shots; ×5 + ×5 + 8 leave 51), used when phase 1 was not tracked on the page">Phase 2 HP <input type="number" id="gb-fb2hp" min="30" max="99" value="51" style="width:4em"></label>
-      <label class="note" title="v317: Bowser's phase 2 T1 attack (the one he cannot use on T2): Fire Breath (guarded: 1 HP) or Body Slam (unguarded: 1 HP)">Phase 2 T1 attack <select id="gb-fb2t1"><option value="fire" selected>Fire Breath</option><option value="slam">Body Slam</option></select></label></div>
+      <label class="note" title="v317: Bowser's phase 2 T1 attack (the one he cannot use on T2): Fire Breath (guarded: 1 HP) or Body Slam (unguarded: 1 HP)">Phase 2 T1 attack <select id="gb-fb2t1"><option value="fire" selected>Fire Breath</option><option value="slam">Body Slam</option></select></label>
+      <label class="note" title="v325, for fun: Lava Piranha T1 - Mario bounces first (no Mega Shock, no Outta Sight), then the partner's Do Nothing (Strategies) A on the beep: Lava Piranha and both Lava Buds attack Mario and each one's Close Call has to dodge (blind 2.6%). Off: the route's T1 as before."><input type="checkbox" id="gb-lp3"> Triple Close Call (for fun)</label></div>
     <p class="note" style="margin:6px 0 0">Let the fight's shaking line print, keep the box open about a second, then close it (or hold B). On each bounce turn wait in Mario's menu while the coin is read, go to the Power Bounce target screen and press A on the last beep. JP version only.</p>
   </section>
   <section class="panel ec-only" id="ec-panel" aria-label="Any% (English, Crooked Cartridge)"><!-- v307: Any% English CC, US (charge_live/encc_live.js) -->
@@ -392,7 +393,7 @@ details[open] summary { margin-bottom: 10px; }
         <label class="f">Shortest window to use (frames)<input id="s-min" type="number" min="1" max="8" value="3"><small>Best chance, outside Hallway T2: the narrowest run it plans on.</small></label>
         <label class="f">Video lag, camera mode (ms)<input id="s-vlag" type="number" step="5" value="50"><small>Capture delay; moves beeps and strip together.</small></label>
         <label class="f">Press check correction (frames)<input id="s-pfix" type="number" step="0.5" value="0"><small>Raise it if presses that worked read as late. Applies everywhere, Final Bowser's Cloud Nine box included: leave it at 0 unless every fight reads off.</small></label>
-        <label class="f">Jr. Troopa press correction (frames)<input id="s-jrfix" type="number" step="0.5" value="0"><small>v110: a fine-tune on top of the page's built-in Jr. Troopa correction (-0.5 frames, fitted on the Nov 15 logs); leave it at 0. Jr. Troopa only (its press reads and the frames it carries).</small></label>
+        <label class="f">Jr. Troopa press correction (frames)<input id="s-jrfix" type="number" step="0.5" value="0"><small>v110: a fine-tune on top of the page's built-in Jr. Troopa correction (-0.5 frames, fit to the Nov 15 logs); leave it at 0. Jr. Troopa only (its press reads and the frames it carries).</small></label>
         <label class="f">Console frame time (ms; 0 = measure from the shines)<input id="s-crate" type="number" step="0.001" value="0"><small>A real N64 frame is ~33.43 ms (an emulator 33.37); the tracker drifts if it is wrong.</small></label>
         <label class="f">Resync range after a gap (extra draws)<input id="s-range" type="number" step="250" value="1000"><small>How far the shine search looks after a gap.</small></label>
         <label class="f">Flash threshold (0 = automatic)<input id="s-wthr" type="number" step="0.005" value="0"><small>White level that counts as a coin shine.</small></label>
@@ -625,6 +626,18 @@ function pressUncertain() { return !!(V.closeUnc && performance.now() - V.closeU
 function leverAdd(k, e) { if (!LEVER_STORE[k]) return []; if (pressUncertain()) { slog('pressBiasSkipped', { lever: k, err: +e.toFixed(2), gapMs: V.closeUnc.gap, src: V.closeUnc.src }); return leverList(k); } const L = leverList(k).concat([+e.toFixed(2)]).slice(-8); try { localStorage.setItem(LEVER_STORE[k], JSON.stringify(L)); } catch (x) {} if (typeof psAdd === 'function') psAdd(k, e); return L; }
 // the earliest confirm frame (on a clock with frame 0 at tLast) whose press and every beep before it are still ahead
 function earliestFrame(tLast, rate, now) { return Math.ceil((earliestPress(now) - tLast) / rate + 0.5 - num('off') - 1e-9); }
+/* v325 (the runner: "instant presses are fine as long as the timeline is visible before i have to press the buttons"): a plan that shows
+ * when no plan is on screen (st.plan's press still ahead; the Glitchless and English planners pass their own) takes a frame whose first
+ * beep is TL_LEAD_MS after it shows at least (earliestPress alone let it come 0.5 s after: Lead time 1.5 s - 2 beep gaps of 0.5 s; the
+ * 12-19 08:55 T6 plan beeped 0.4-0.5 s after it showed). A plan already on screen keeps the old reach (its replans, the v163 anchor rule,
+ * the series guard), so a shown plan is not pushed off its frame. window.__tlLeadMs sets the lead, window.__tlLeadOff restores v324. */
+const TL_LEAD_MS = 1000;
+function tlLeadMs() { if (window.__tlLeadOff) return 0; const v = window.__tlLeadMs; return v != null && isFinite(+v) ? +v : TL_LEAD_MS; }
+function planShown(now) { const P = st.plan; return !!(P && !P.stopped && P.tPress != null && P.tPress > (now != null ? now : performance.now())); }
+function earliestPressShow(now, shown) { const e = earliestPress(now); if (shown == null) shown = planShown(now); return shown ? e : Math.max(e, now + tlLeadMs() + (nBeeps() - 1) * num('gapms')); }
+function earliestFrameShow(tLast, rate, now, shown) {     // (on earliestFrame, so a test's stand-in for it still holds)
+  const f = earliestFrame(tLast, rate, now); if (shown == null) shown = planShown(now); const tl = shown ? 0 : tlLeadMs(); if (!tl) return f;
+  return Math.max(f, Math.ceil((now + tl + (nBeeps() - 1) * num('gapms') - tLast) / rate + 0.5 - num('off') - 1e-9)); }
 /* v106 (console logs Nov 14: fb1006 T3 two beeps then a new series; fb0715 a Time Out series cut 0.16 s before the press): a
  * series always plays all its beeps. playBeeps starts one only when every beep is still ahead and no begun series would
  * overlap it (false otherwise: the caller keeps its old plan or none); cancelBeeps (shared/beeps.js, BEEP_GUARD) keeps a
@@ -1398,7 +1411,7 @@ function pressDist() {
 function mixPlan(C) {
   const g = st.groupCache && st.groupCache.g; if (!g || g.length < 2) return false;
   const rt = C.rate, F0 = g[0].F, tLast = C.t0 + F0 * rt, now = performance.now(), nowF = (now - tLast) / rt;
-  const from = Math.max(2, earliestFrame(tLast, rt, now)), W = Math.max(0, Math.round(num('zwwin') * 1000 / rt)), X = 10;
+  const from = Math.max(2, earliestFrameShow(tLast, rt, now)), W = Math.max(0, Math.round(num('zwwin') * 1000 / rt)), X = 10;     // v325: a new plan's first beep TL_LEAD_MS after it shows
   if (g.some(x => from - 1 + F0 - x.F < 1)) return false;
   const n = g.reduce((a, x) => a + x.imps.length, 0), a = from - 1, b = from + W + X + 1, share = new Float64Array(b - a + 1);
   g.forEach(x => { const tab = R.timeOutTable(x.seed, a + F0 - x.F, b + F0 - x.F, PROF()); tab.forEach((v, i) => { if (v) share[i] += x.imps.length / n; }); });
@@ -1905,7 +1918,7 @@ function zwPlan(why, win) {     // win (v85, nbCancelPlan): { lo, hi, h }: the f
     slog('zwDoubt', { doubt: +S.doubt.toFixed(3), parts: S.list.length }); render(); if (typeof chgShow === 'function') chgShow(); return true;
   }
   const rate = zw.rate; let W = Math.max(0, Math.round(num('zwwin') * 1000 / rate));
-  let from = Math.max(S.h + 1, earliestFrame(zw.t0, rate, now));
+  let from = Math.max(S.h + 1, earliestFrameShow(zw.t0, rate, now));     // v325: a new plan's first beep TL_LEAD_MS after it shows
   if (win) {
     from = Math.max(from, win.lo); W = win.hi - from;
     if (W < 0) { st.msg = 'No edge: the plan came too late for Goombario\'s box (it closes by itself ' + R.NB_K.none + ' frames after his Charge confirm; the beeps need ' + num('lead') + ' s of lead). ' + F.normal + '.'; slog('zwNoEdge', { why: 'box over', from, hi: win.hi }); cancelBeeps(); render(); return true; }
@@ -2141,7 +2154,7 @@ function makePlan() {
   if (um) { st.msg = 'Since the last shines the page saw an input it cannot simulate (' + um.id + '), so the seed has moved by an unknown amount. Show a few shines (C-up / the battle menu) and it plans again.'; render(); return; }
   const seedBL = B.seedBL;                                         // frame 0 of the plan = the last tapped shine's draw (or after the carried turns)
   const rt = C.rate, tLast = B.tLast, now0 = performance.now(), nowF = (now0 - tLast) / rt;
-  const from = Math.max(1, earliestFrame(tLast, rt, now0)), to = from + 1800;   // never before the plan's known state (frame 0), never too soon for every beep
+  const from = Math.max(1, earliestFrameShow(tLast, rt, now0)), to = from + 1800;   // v325: a new plan's first beep TL_LEAD_MS after it shows; never before the plan's known state (frame 0), never too soon for every beep
   let w = null, minRun = Math.max(1, Math.round(Math.min(num('min'), PROF().minRun))), typed = null;
   if (wtype() !== 'best') {     // the first window of the chosen kind within the max extra wait
     const Wt = Math.max(0, Math.round(num('zwwin') * 1000 / rt)), tab = fastTable(seedBL, 0, 0, from, from + Wt + 10, PROF());
@@ -2352,7 +2365,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v324';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v325';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

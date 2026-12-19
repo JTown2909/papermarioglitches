@@ -277,9 +277,13 @@
    * spec.T0 (no AI draw: Jr. Troopa's Leap): the Close Call roll rand_int(100) on K + T0; else the AI on K + spec.AI: [recover: RandInt(100),
    * a 2nd if < 75] [starrod: RandInt(100) < srChance: he recasts, no attack] RandInt(80) < 20 Body Slam (if slamOk) else RandInt(60) < 20
    * Claw (if clawOk) else Fire Breath; the roll on AI + spec.T[attack]. Each draw first in its frame. -> { atk, v (the roll; < 30 dodges) } */
+  /* v325 spec.rolls (Lava Piranha's triple Close Call, emulator tools/glpb/lp3cc): one Close Call roll per attack on K + rolls[i], each first
+   * in its frame, the next only after a dodge -> { atk: 'lp3', v, k: the roll that ended it } (v < 30: all dodged); spec.post [[rel, mx...]]:
+   * the attacks' own draws on K + rel after the coin (before the step) */
   function ccRoll(o, A, c, K, spec) {
     const th = c ? thresholds(c.v) : null, hp = c && c.hp != null ? c.hp : Infinity; let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0, done = !c, atk = null, tcc = null;
     const EV = new Map(); for (const [rel, mx, cnt] of spec.ev || []) { const k = K + rel; EV.set(k, (EV.get(k) || []).concat(Array(cnt || 1).fill(mx))); }     // v317: the turn's own draws on lever + rel (bolts first)
+    const R3 = spec.rolls || null, POST = spec.post ? new Map(spec.post.map(([rel, ...m]) => [K + rel, m])) : null; let ri = 0;
     let tm = null, vcc = null;     // v317 spec.menu: a dodge carried on to the next menu (tm = the roll + menu[attack]): the state at its start
     for (let f = 0; f < K + 800; f++) {
       if (tm != null && f === tm) return { atk, v: vcc, hits: n, f: tm, s, nc: nc - tm, ph: o.ph ? [(o.ph[0] + tm) % 130, (o.ph[1] + tm) % 220] : undefined };
@@ -295,8 +299,10 @@
         if (r[1] < 20 && spec.slamOk !== false) atk = 'slam'; else { r = rint(s, 60); s = r[0]; atk = r[1] < 20 && spec.clawOk !== false ? 'claw' : 'fire'; }
         tcc = f + spec.T[atk];
       }
+      if (R3 && f === K + R3[ri]) { const r = rint(s, 100); if (r[1] >= 30 || ri === R3.length - 1) return { atk: 'lp3', v: r[1], k: ri, hits: n }; s = r[0]; ri++; }
       if (tcc != null && f === tcc && tm == null) { const r = rint(s, 100); if (!spec.menu || r[1] >= 30) return { atk, v: r[1], hits: n }; s = r[0]; vcc = r[1]; tm = f + spec.menu[atk]; }
       if (f === nc) { const r = rint(s, 100); s = r[0]; nc = f + (r[1] >= 70 ? 48 : 24); }
+      if (POST) { const m = POST.get(f); if (m) for (let i = 0; i < m.length; i++) s = rint(s, m[i])[0]; }
       s = step(s);
     }
     return null;
@@ -326,6 +332,9 @@
     let b = 0; for (let i = 0; i < N; i++) { if (p[i] >= aim) { b = i; break; } if (p[i] > p[b]) b = i; }
     return { A: from + b, p: p[b], aimed: p[b] >= aim, wait: b, P: p };
   }
-  const API = { nbolts, P130, P220, ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
+    // v325: Lava Piranha phase 1's enemy phase after Mario's T1 (Lava Piranha's Spit Fire, then each Lava Bud's Petit Piranha: all three on
+  // Mario, no AI draw) from the partner's Do Nothing A on K (Watt or Bow alike; tools/glpb/lp3cc: 40 + 12 forced-dodge runs, 7 natural triples)
+  const LP3 = { rolls: [72, 182, 326], post: [[307, 64, 64], [325, 360].concat(Array(16).fill(64))] };
+  const API = { LP3, nbolts, P130, P220, ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLB = API;
 })(typeof window !== 'undefined' ? window : globalThis);

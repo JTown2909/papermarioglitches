@@ -476,7 +476,7 @@ function fbp1Plan(cScr) {
   if (!L.length || dz >= 0.5) { why1('coin'); FBP1.plan = { none: 'no state fits' }; st.msg = 'No edge: the coin does not fit the Phase 1 states the page kept. Power Bounce normally (aim for 4+).'; if (cScr == null) { if (st.plan && st.plan.prof === 'fbp1') st.plan = null; cancelBeeps(); render(); } return true; }
   const G = FBP1_GOAL; let W = Math.max(0, Math.round(Math.max(1, num('zwwin')) * 1000 / rate));
   let from = Math.ceil(cNow + num('lead') * 1000 / rate + 1);
-  if (cScr == null) for (let i = 0; i < 300 && fbp1PressT(from) < earliestPress(now); i++) from++;
+  if (cScr == null) { const eP = typeof earliestPressShow === 'function' ? earliestPressShow(now, planShown(now)) : earliestPress(now); for (let i = 0; i < 300 && fbp1PressT(from) < eP; i++) from++; }     // v325: a new plan TL_LEAD_MS to its first beep
   const SP = L.length > FBP1_PLANS ? fbp1TopN(L, FBP1_PLANS) : L, tot = SP.reduce((a, S) => a + S.w * S.lw, 0);
   let pre = null; if (cScr == null && fbp1wOn() && FBP1W.pre && FBP1W.pre.gen === fbp1wGen() && !window.__fbp1NoPre) {     // v298: the rows made ahead (fbp1Pre), no compute allowance
     const R = FBP1W.pre, f2 = Math.max(from, R.a + 1), Wn = Math.min(W, R.b - 1 - f2), WL = Math.max(Wn, Math.min(W + Math.round(FBP1_KEY_S * 1000 / rate), R.b - 1 - f2));     // (WL: the later look, fbp1Later)

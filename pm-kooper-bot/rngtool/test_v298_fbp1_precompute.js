@@ -21,7 +21,7 @@ async function run(b, o) {
   const p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(s => { try { localStorage.clear(); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} }, FX.settings);
   await p.goto('file://' + PAGE); const E = src => p.evaluate(s => window.__tot.v111.ev(s), src);
-  await E(`window.__psSd = 0.8; window.__fbp1NoPre = ${!!o.noPre}; window.__fbp1OldTick = ${!!o.old}; 1`);
+  await E(`window.__psSd = 0.8; window.__fbp1NoPre = ${!!o.noPre}; window.__fbp1OldTick = ${!!o.old}; window.__tlLeadOff = true; 1`);     // v325: the frames here are v298's reach (a new plan's 1 s lead: test_v325_lp3cc_lead.js)
   await p.evaluate(async cap => { await window.__tot.chgReplay(cap, { maxAlts: 0, fbp1: true }); }, Object.assign({}, FX.cap, { prof: 'fbp1' }));
   // the page's clock set so that now is the log's 797089 (fbP1Spiny); the Spiny Flip's bar hide 795116 read as c 113.41 (live)
   await E(`(() => { const L = ${JSON.stringify(FX.events)}, HIDE = 795116, T0 = 797089;
