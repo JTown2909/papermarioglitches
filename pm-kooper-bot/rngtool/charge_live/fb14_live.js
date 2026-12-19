@@ -69,7 +69,7 @@ const FB14_NEXTCHG = 8000, FB14_NEWATTEMPT = 120000, FB14_HIT_N = 10, FB14_REVIV
 const FB14_MISSW = 0.01;     // v86: a state whose Bowser hit Mario on a turn the bar showed a miss (the HP read can be wrong: not 0)
 const FB14_HIDE = { jelly: 2, peach: 2 }, FB14_JSHIFTS = [[-1, 0.25], [0, 0.5], [1, 0.25]];
 var FB14 = { on: false };
-function fb14Reset(why) { Object.assign(FB14, { fireIv: [], earlyT2: null, on: false, why: why || null, states: [], t0: null, rate: null, taps: [], vis: [], visFrom: null, turn: 0, M: {}, P: {}, plan: null, lockN: 0, log: [], pb: null, t6: null, hideWatch: null, doubt: 0, bg: 0, p4t: null, pend: [], pT: {}, charges: [], inputs: [], lastBurst: null, gone: false, allOutLogged: false, prevPlan: null, hit: null, hitT: null, hp: null, hpw: null, missed: null, hits: null, prior: null, earlyMsg: null, stream: why === 'boots' ? null : FB14.stream || null, trigStep: null, noEdge: {}, anchor: {}, hitLogged: null, routeOff: null, plans: [], decide: null, afterConf: null, pre: null, snap2: null, relock: null, relockTried: false, wide: false, atk: {}, atkW: {}, bolts: [], boltW: null, evLog: {}, sk: null, box: null, boxW: null, skTry: null, fresh: null, weak: null, cu: null, cuPlan: false }); }
+function fb14Reset(why) { if (typeof FB14 !== 'undefined' && FB14.lockTail) fb14Sync(); Object.assign(FB14, { lockTail: null, lockPrep: null, prepBusy: null, fireIv: [], earlyT2: null, on: false, why: why || null, states: [], t0: null, rate: null, taps: [], vis: [], visFrom: null, turn: 0, M: {}, P: {}, plan: null, lockN: 0, log: [], pb: null, t6: null, hideWatch: null, doubt: 0, bg: 0, p4t: null, pend: [], pT: {}, charges: [], inputs: [], lastBurst: null, gone: false, allOutLogged: false, prevPlan: null, hit: null, hitT: null, hp: null, hpw: null, missed: null, hits: null, prior: null, earlyMsg: null, stream: why === 'boots' ? null : FB14.stream || null, trigStep: null, noEdge: {}, anchor: {}, hitLogged: null, routeOff: null, plans: [], decide: null, afterConf: null, pre: null, snap2: null, relock: null, relockTried: false, wide: false, atk: {}, atkW: {}, bolts: [], boltW: null, evLog: {}, sk: null, box: null, boxW: null, skTry: null, fresh: null, weak: null, cu: null, cuPlan: false }); }
 fb14Reset();
 /* ---- the random numbers (fast, no arrays) ---- */
 let FBV = 0;
@@ -109,13 +109,13 @@ function fb14FadeWatch(t) {
 }
 // the battle start the fade gives (battle frame = logic frame + D), for a state of lag l; null when no fade fits this T1
 // (Phase 1 too: its battle's first picture is battle frame 15 and its bolts come 2 frames later, so from the fade-in they match)
-function fb14FadeD(l, p1) {
+function fb14FadeD(l, p1, t0x) {     // t0x (v327): phase 2's clock as it will be (fb14LockPrep: before the lock sets it)
   const F = p1 ? window.__fbp1fadeF : window.__fb14fadeF; if (F != null) return FB14_FADE_E - F + l;      // (tests: the e2e's true fade, as a clock frame)
-  const T = FBFADE.t, t0 = p1 ? FBP1.t0 : FB14.t0; if (T == null || t0 == null || !(t0 - T > 0 && t0 - T < FB14_FADE_AGE)) return null;
-  return FB14_FADE_E - (p1 ? fbp1Pic(T) : fbPic(T)) + l;
+  const T = FBFADE.t, t0 = p1 ? FBP1.t0 : t0x != null ? t0x : FB14.t0; if (T == null || t0 == null || !(t0 - T > 0 && t0 - T < FB14_FADE_AGE)) return null;
+  return FB14_FADE_E - (p1 ? fbp1Pic(T) : t0x != null ? (T - t0x) / fbRate() : fbPic(T)) + l;
 }
-function fb14FadeW(pa, l, p1) {
-  const D0 = fb14FadeD(l, p1); if (D0 == null) return 1;
+function fb14FadeW(pa, l, p1, t0x) {
+  const D0 = fb14FadeD(l, p1, t0x); if (D0 == null) return 1;
   const a = ((pa[0] - 71) % 130 + 130) % 130, b = ((pa[1] - 11) % 220 + 220) % 220;
   for (let k = 0; k < 22; k++) { const D = a + 130 * k; if (D % 220 === b) { let d = ((D - D0) % 2860 + 2860) % 2860; if (d > 1430) d -= 2860; return Math.abs(d) <= FB14_FADE_TOL ? 1 : FB14_FADE_OUT; } }
   return FB14_FADE_OUT;
@@ -295,7 +295,157 @@ function fb14Prior(res, contra) {
   let d = ZW_BG0; if (ratio < 3.5) d = Math.max(d, Math.min(0.42, 0.05 + (3.5 - ratio) * 0.3)); if (close) d = Math.min(0.49, d + 0.1); if (contra) d = Math.max(d, 0.5);
   return { d: +d.toFixed(3), ratio: +(+ratio).toFixed(2), close: !!close, contra: !!contra };
 }
+/* v327: the lock's tail in a task of its own (fb14Lock); fb14Sync finishes it now, fb14AfterTail runs a callback once it is done */
+function fb14TailDefer(tail) { const J = FB14.lockTail = { tail, busy: false, cbs: [], t: performance.now() }; chgYield(() => fb14TailRun(J)); }
+function fb14TailRun(J) {
+  if (FB14.lockTail !== J || J.busy) return; J.busy = true; let ok = false;
+  try { J.tail(); ok = true; } catch (e) { slog('chargeError', { msg: 'lock tail: ' + String(e && e.message || e).slice(0, 160) }); } finally { if (FB14.lockTail === J) FB14.lockTail = null; }
+  if (ok) for (const cb of J.cbs) cb();
+}
+function fb14Sync() { const J = FB14.lockTail; if (J && !J.busy) fb14TailRun(J); }
+function fb14AfterTail(cb) { const J = FB14.lockTail; if (J && !J.busy) J.cbs.push(cb); else cb(); }
+/* v327: the carried states a narrowed T2 / T4 read holds for its Charge (fb14Lock's mkHeld): copies with the Charge's input, at the shifts
+ * whose stream drew these rays (filt: the burst's precompute) */
+function fb14MkHeld(pc, a, dsel, filt, noLog) { let h = [];
+  FB14.states.forEach((S, i) => { for (const [d, wd] of dsel) { const F = pc.M + d - S.l; if (S.f > F + 13) continue;
+    if (filt) { const k = filt.ds.indexOf(d), j = i * filt.ds.length + k; if (!filt.ok[j] || (fbAdv(filt.xs[j]) >>> 0) !== a) continue; }
+    const T = fbClone(S); T.w = S.w * wd; T.mk = pc.M + d; fbInputEv(T, 'chg', F, pc.turn); h.push(T); } });
+  if (pc.turn === 4) h = fb14WaveSplit(h);
+  const lg = { turn: pc.turn, M: pc.M, d: dsel.map(x => x[0]), states: h.length, pre: !!filt }; if (!noLog) slog('fb14Held', lg); return { h, lg }; }
+/* v327 (console 12-19 08:55: T1's fresh lock 253 ms, its build 238; T2's carried check 210 ms, a 243 ms task - one task each, the page frozen):
+ * the lock's long parts run before it, in slices (FB14_PREP_MS, chgYield between), on what the lock will see: the held states run through
+ * the rays as matchAll runs them (a narrowed read), the fresh states built (fb14FreshCore). The lock uses them when nothing they depend on
+ * changed meanwhile (the carried states field by field, fb14StSig; the clock, the menu, the turn, the fits, the joint patterns, the bolt
+ * reads, the fade, the settings), else does that part itself as before: the same lock either way. Meanwhile the read counts as still
+ * refining (FB14.prepBusy: no plan on the held Charge, the reader not re-armed). window.__fb14PrepOff: the lock as v326 */
+const FB14_PREP_MS = 12, FB14_SIGF = new Float64Array(1), FB14_SIGU = new Uint32Array(FB14_SIGF.buffer);
+function fb14StSig(L) {
+  let a = 2166136261, b = 0x9747b28c; const mix = x => { x |= 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; };
+  const mixF = v => { FB14_SIGF[0] = v == null ? -1.5e300 : v; mix(FB14_SIGU[0]); mix(FB14_SIGU[1]); }, mixN = (v, z) => mix(v == null ? z : typeof v === 'number' ? v : String(v).length * 7919 + z);
+  mix(L.length);
+  for (const S of L) { mix(S.s); mix(S.f); mix(S.nc); mix(S.l); mixN(S.mk, -1); mixF(S.w); mixF(S.lw); mixF(S.err); mixN(S.p1, -3); mixN(S.wb, -5); mixN(S.gd2, -7); mixN(S.id, -11); mixN(S.rv, -13); mixN(S.shroom, -17);
+    mix(S.kids ? S.kids.length : -1); mix(S.sh.length); mix(S.sh.length ? S.sh[S.sh.length - 1] : -19); const E = S.ev; let ef = E.length; for (let i = 0; i < E.length; i++) ef = (Math.imul(ef, 31) + E[i].f * 8 + E[i].k.length) | 0; mix(ef);
+    mix(S.ca ? (S.ca.s61 == null ? 1 : S.ca.s61) : 0); }
+  return (a >>> 0) + ':' + (b >>> 0);
+}
+function fb14PrepCtx(res, H, first) {
+  const stp = fb14Step(), userMoved = stp && FB14.trigStep != null && routeStep !== FB14.trigStep && st.userStepT != null && FB14.tTrig != null && st.userStepT >= FB14.tTrig;
+  const turn = userMoved ? stp.fb14 : FB14.trigTurn || (stp ? stp.fb14 : 1), trigT = res.trigT != null ? res.trigT : CHG.trig && CHG.trig.t; if (trigT == null) return null;
+  const rateX = first ? chgRate() : fbRate(), M = first ? 0 : Math.round((trigT - FB14.t0) / fbRate() - 16) + (res.joint && res.joint.dM ? res.joint.dM : 0);
+  const t0x = trigT - (M + 16) * rateX, pic = t => (t - t0x) / rateX, menuT = CHG.menuSince || null;
+  let menuF = menuT != null ? Math.min(M, Math.max(M - 450, Math.ceil(pic(menuT) + 30))) : M;
+  const hitF = FB14.hitT != null && FB14.hitT < trigT ? Math.ceil(pic(FB14.hitT) + FB14_REVIVE_F) : null; if (hitF != null && hitF > menuF && menuF < M) menuF = M;
+  const J = res.joint && res.joint.keep && res.joint.keep.size ? res.joint : null;
+  return { H, M, P: fb2Patterns(), J, first, turn, menuF, seen: new Set(), t0f: t0x, rg: fb14RgList(), logs: [], rate: rateX };
+}
+// what the fresh states depend on besides the context's own objects
+function fb14FreshKey(X) { const R = typeof FBB !== 'undefined' && FBB.reads ? FBB.reads : [];
+  return [X.M, X.menuF, X.turn, X.first, X.t0f, X.rate, JSON.stringify(X.rg), typeof FBFADE !== 'undefined' ? FBFADE.t : null, window.__fb14fadeF, !!window.__fb14NoAvs, !!window.__fbAvSlow, !!window.__fb14ComboSort, window.__fb14SigAlt, R.length].join('|'); }
+function fb14FreshObjs(X) { const R = typeof FBB !== 'undefined' && FBB.reads ? FBB.reads : []; return [X.H, X.J, X.P, window.__fb14cfg, R, R[0], R[R.length - 1]]; }
+function fb14PrepFresh(X) {
+  const R = FB14.lockPrep && FB14.lockPrep.fresh; if (!R || R.used || window.__fb14PrepOff) return null;
+  const Y = Object.assign({}, X, { rate: fbRate() }), o = fb14FreshObjs(Y);
+  if (R.key !== fb14FreshKey(Y) || o.length !== R.objs.length || o.some((x, i) => x !== R.objs[i])) { slog('fb14PrepMiss', { part: 'fresh' }); return null; }
+  R.used = true; return R;
+}
+function fb14PrepHeldGet(pc, N14, a, dsel, Pp) {
+  const R = FB14.lockPrep && FB14.lockPrep.held; if (!R || !R.done || R.used || window.__fb14PrepOff || window.__fb14seeds || window.__fb14verifyHeld) return null;
+  if (R.pc !== pc || R.N14 !== N14 || R.a !== a || R.Pp !== Pp || R.dk !== dsel.map(x => x[0]).join() || R.ref !== FB14.states || R.n !== FB14.states.length || R.sig !== fb14StSig(FB14.states)) { slog('fb14PrepMiss', { part: 'held' }); return null; }
+  R.used = true; return R;
+}
+async function fb14LockPrep(res) {
+  if (window.__fb14PrepOff || window.__fb14seeds || window.__fb14verifyHeld || typeof chgYieldP !== 'function') return res;
+  const H = res && res.fb1 && res.fb1.hyps; if (!H || !H.hy || !H.hy.length) return res;
+  const R = FB14.lockPrep = { t0: performance.now() }; FB14.prepBusy = R; let ms = 0, slices = 0;
+  const slice = async () => { slices++; await chgYieldP(); return FB14.lockPrep === R; };
+  try {
+    const first = !FB14.on || FB14.t0 == null, N14 = typeof CHG !== 'undefined' ? CHG.narrow14 : null;
+    if (!first && FB14.pendChg && N14 && N14.M === FB14.pendChg.M) {     // the held states, as fb14Lock's held block and matchAll
+      const pc = FB14.pendChg, a = H.a >>> 0, ds = new Set(); for (const [x, set] of N14.dmap) if ((fbAdv(x) >>> 0) === a) for (const d of set) ds.add(d);
+      const dsel = ds.size ? FB14_CHGD.filter(([d]) => ds.has(d)) : FB14_CHGD;
+      const Pp = N14.pre && N14.pre.ref === FB14.states && N14.pre.n === FB14.states.length && N14.pre.i >= N14.pre.n ? N14.pre : null;
+      let t = performance.now(); const ref = FB14.states, sig = fb14StSig(ref), { h, lg } = fb14MkHeld(pc, a, dsel, Pp, true), map = new Map();
+      const HP = { ref, n: ref.length, sig, pc, N14, a, Pp, dk: dsel.map(x => x[0]).join(), h, lg, map, done: false, used: false };
+      for (let i = 0; i < h.length; i++) { const S = h[i], m = (S.mk != null ? S.mk : 0) - S.l;
+        if (S.f <= m + 13) { fbRun(S, m + 13); let x = S.s; for (let j = fbBolts(m + 13, S.ph); j; j--) x = fbRi(x, 359); if ((fbAdv(x) >>> 0) !== a) map.set(S, false); else { fbRun(S, m + 61); map.set(S, true); } }
+        if ((i & 15) === 15 && performance.now() - t > FB14_PREP_MS) { ms += performance.now() - t; if (!(await slice())) return res; t = performance.now(); } }
+      ms += performance.now() - t; HP.done = true; R.held = HP;
+    }
+    if (!H.light) {     // the fresh states (a fresh lock; a carried one adds them too)
+      const X = fb14PrepCtx(res, H, first);
+      if (X) { const g = fb14FreshCore(X); let r;
+        for (;;) { const t = performance.now(); do { r = g.next(); } while (!r.done && performance.now() - t < FB14_PREP_MS); ms += performance.now() - t; if (r.done) break; if (!(await slice())) return res; }
+        R.fresh = { key: fb14FreshKey(X), objs: fb14FreshObjs(X), fresh: r.value, seen: X.seen, logs: X.logs, combos: X.combos, used: false }; }
+    }
+    if (R.held || R.fresh) slog('fb14LockPrep', { held: R.held ? R.held.h.length : null, fresh: R.fresh ? R.fresh.fresh.length : null, ms: Math.round(ms), slices, wall: Math.round(performance.now() - R.t0) });
+  } catch (e) { slog('fb14PrepError', { msg: String(e && e.message || e).slice(0, 160) }); if (FB14.lockPrep === R) FB14.lockPrep = null; }
+  finally { if (FB14.prepBusy === R) FB14.prepBusy = null; }
+  return res;
+}
+/* v327 (the 08:55 replay: T1's fresh lock 180-236 ms in one task, 140 of it here): the fits x their aura splits -> the fresh states, as a
+ * generator. fb14LockPrep runs it in slices before the lock (the refine's end, the narrowed read's) on the inputs the lock will have; the
+ * lock takes those states when every input is still the same (fb14PrepFresh), else runs it here in one go. The same states either way. */
+function* fb14FreshCore(X) {
+  const { H, M, P, J, first, turn, menuF, seen, t0f } = X, RG = X.rg, logs = X.logs, fresh = [];
+  const back0 = (x0, F0, q, c, pa) => fbBackShinesAll(x0, F0, q, c, pa, menuF).map(r => ({ ok: r.ok, sh: r.sh.slice().sort((a, b) => a - b), from: Math.min(menuF, F0), cf: r.cf, end: r.end, w: r.w }));     // v140: every history
+  // the fits x their aura splits, the likeliest FB14_COMBOS by weight (0.8% of the best keeps thousands of fits)
+  const combos = [];
+  // with the joint patterns: every kept pattern on its share of this Charge's best fits (a pattern the coin may still
+  // prefer must not be crowded out by the joint score's favourite)
+  // (v105: four times the fits, cut to the first jLim that have a split whose coins run as the fit says, below)
+  const jLim = J ? Math.max(4, Math.ceil(fb14K('combos', FB14_COMBOS) / J.keep.size)) : 0, hyJ = J ? H.hy.slice().sort((x, y) => y.sc - x.sc).slice(0, 4 * jLim) : null;
+  if (J) for (const h of hyJ) { const sig = Math.max(1, FB14_SIG * H.best), wf = Math.exp((h.sc - H.best) / sig);
+    for (const [k, d] of J.keep) { const aura = new Array(20); for (let j = 0; j < 20; j++) aura[j] = +k[mod20(M + 13 + j)]; combos.push([h, { aura, w: wf * Math.exp(d / Math.max(1, FB14_JSIG * J.tot)) }]); } }
+  { let n = 0; for (const h of (J ? [] : H.hy)) { for (const AV of fbAuraVariants(h, H.best)) combos.push([h, AV]); if ((++n & 255) === 0) yield; } }
+  yield;
+  // v105: the seed and the next coin after the rays are each split's own (fbEnd48): the kernel's s48 / nc48 are its best split's,
+  // and a split that moves a count between the window's once- and twice-seen residues (or across a coin) ends elsewhere
+  // (e2e 1234abcd T1: the true split tied the best, its seed after the rays differed: no state of the lock followed the game).
+  // A split whose coins do not run as its fit assumes (q, the second coin) is out (the kernel's esc check, per split now).
+  const x0a = Math.imul(((H.a >>> 0) - 1) >>> 0, 0x6A76AE6D) >>> 0, endC = new Map();
+  const endOf = (h, c) => { const k = h.p + ':' + h.q + ':' + h.br + ':' + c.join(''); let E = endC.get(k); if (E) return E; const pa = (() => { const ph = P.list[h.p].ph[0]; return [(((ph[0] - M) % 130) + 130) % 130, (((ph[1] - M) % 220) + 220) % 220]; })();
+    let x0 = x0a; for (let i = fbBolts(M + 13, pa); i; i--) x0 = Math.imul((x0 - 1) >>> 0, 0x6A76AE6D) >>> 0;   // before frame M + 13's bolts
+    E = fbEnd48(x0, M, h.q, c, pa); E.ok = h.br ? !E.shq : (h.q + 24 >= 48 || E.shq); endC.set(k, E); return E; };
+  // v327 (the 08:55 replay: 25 ms sorting T1's 91000 combos for the first ~2000): the stable sort's first part only - the combos at or above
+  // the FB14_COMBO_PRE-th weight, in their order, sorted the same way; the whole list sorted when the scan runs past that part (as before)
+  const scan = function* (Lc) { const ok = []; let no = 0, all = true, n = 0; for (const cb of Lc) { if (!J && ok.length >= fb14K('combos', FB14_COMBOS)) { all = false; break; } const [h, AV] = cb, c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = AV.aura[j]; AV.E = endOf(h, c); if (AV.E.ok) ok.push(cb); else no++; if ((++n & 255) === 0) yield; } return { ok, no, all }; };
+  let okC, nOut, part = null;
+  if (!J && !window.__fb14seeds && !window.__fb14ComboSort && combos.length > FB14_COMBO_PRE) { const Z = Float64Array.from(combos, x => x[1].w).sort(), thr = Z[combos.length - FB14_COMBO_PRE];
+    if (Number.isFinite(Z[0]) && Number.isFinite(Z[combos.length - 1])) { part = combos.filter(x => x[1].w >= thr); part.sort((x, y) => y[1].w - x[1].w); } }
+  yield; { let r = part ? yield* scan(part) : null; if (!r || r.all) { combos.sort((x, y) => y[1].w - x[1].w); yield; r = yield* scan(combos); } okC = r.ok; nOut = r.no; }
+  // v293: the first lock also takes its FB14_AVS_FITS best fits' FB14_AVS best splits by score (fb1alts) that the prior cut (fbAuraVariants)
+  if (!J && first && !window.__fb14NoAvs) { const have = new Set(okC.map(([h, AV]) => h.p + ':' + h.q + ':' + h.br + ':' + AV.aura.join(''))), wRef = okC.length ? okC[Math.min(okC.length - 1, FB14_AVS_REF)][1].w : 1; let nA = 0;
+    for (const h of H.hy.slice().sort((x, y) => y.sc - x.sc).slice(0, FB14_AVS_FITS)) { if (!h.alts || !h.alts.length) continue; const L = h.alts.map((a, i) => [a, h.altSc[i]]).sort((x, y) => y[1] - x[1]).slice(0, FB14_AVS);
+      for (const [a] of L) { const aura = Array.from(a), k = h.p + ':' + h.q + ':' + h.br + ':' + aura.join(''); if (have.has(k)) continue; have.add(k); const AV = { aura, w: wRef }, c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = aura[j]; AV.E = endOf(h, c); if (AV.E.ok) { okC.push([h, AV]); nA++; } } }
+    if (nA) logs.push(['fb14ScoreSplits', { turn, added: nA, combos: okC.length }]); }
+  if (J) { const hs = []; for (const h of hyJ) if (okC.some(cb => cb[0] === h)) { hs.push(h); if (hs.length >= jLim) break; } const hk = new Set(hs); for (let i = okC.length - 1; i >= 0; i--) if (!hk.has(okC[i][0])) okC.splice(i, 1); }
+  if (nOut) logs.push(['fb14SplitCoinOut', { turn, out: nOut, kept: okC.length, of: combos.length }]);
+  yield; let nb = 0;
+  const wTop = okC.length ? okC[0][1].w : 1;
+  for (const [h, AV0] of okC) {
+    { const AV = { aura: AV0.aura, w: AV0.w / wTop }, E = AV0.E, s48 = E.s, nc48 = E.nc - (M + 13);
+    const c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = AV.aura[j];
+    for (const ph of P.list[h.p].ph) {
+      const pa = [(((ph[0] - M) % 130) + 130) % 130, (((ph[1] - M) % 220) + 220) % 220];
+      for (const [l, wl] of FB14_LAGS) {
+        const key = s48 + ':' + nc48 + ':' + c.join('') + ':' + pa[0] + ':' + pa[1] + ':' + l; if (seen.has(key)) continue; seen.add(key);
+        const F0 = M + 13; let x0 = Math.imul(((H.a >>> 0) - 1) >>> 0, 0x6A76AE6D) >>> 0;   // the seed before A's base-angle draw
+        for (let i = fbBolts(F0, pa); i; i--) x0 = Math.imul((x0 - 1) >>> 0, 0x6A76AE6D) >>> 0;   // before frame 0's bolts
+        const Bs = back0(x0, F0, F0 + h.q, c, pa);
+        const fw = turn === 1 ? fb14FadeW(pa, l, false, t0f) : 1;     // v144: Phase 2's fade-in
+        Bs.forEach((B, bi) => { const bw = typeof fbbPreLock === 'function' ? fbbPreLock(x0, F0, B, c, pa, l, menuF) : 1;     // v128: bolts read in the menu before this Charge
+          for (const [rg, wr] of RG) fresh.push(fbNew({ s: s48 >>> 0, nc: M + 13 + nc48, f: M + 61, c, ph: pa, l, rg, w: wr * wl * AV.w * B.w * (B.ok ? 1 : 1e-3) * bw * fw, from: B.from, sh: B.sh.concat(E.sh), key: key + ':' + rg + (bi ? ':h' + bi : ''), tag: turn })); });
+      }
+    }
+    }
+    if ((++nb & 63) === 0) yield;
+  }
+  X.combos = combos;
+  return fresh;
+}
+const fbGenRun = g => { let r; do { r = g.next(); } while (!r.done); return r.value; };
 function fb14Lock(res) {
+  fb14Sync();     // v327: a pending lock tail first
   const tL0 = performance.now(), H = res.fb1 && res.fb1.hyps, stp = fb14Step(), trig0 = [FB14.trigTurn, FB14.trigStep];
   // v91 (A 153.4 s): the runner moved the route while the rays were read: the turn is theirs
   // v92 (e2e 5eed0fb2: the route moved by a screen during T1's read, and the T1 lock was taken as T2's): only a move of the
@@ -325,52 +475,11 @@ function fb14Lock(res) {
   const back0 = (x0, F0, q, c, pa) => fbBackShinesAll(x0, F0, q, c, pa, menuF).map(r => ({ ok: r.ok, sh: r.sh.slice().sort((a, b) => a - b), from: Math.min(menuF, F0), cf: r.cf, end: r.end, w: r.w }));     // v140: every history
   // v87: the fresh fits are built only when no carried state drew these rays (about 1 s on the page's thread)
   const buildFresh = () => {
-  let fresh = [];
-  // the fits x their aura splits, the likeliest FB14_COMBOS by weight (0.8% of the best keeps thousands of fits)
-  const combos = [];
-  // with the joint patterns: every kept pattern on its share of this Charge's best fits (a pattern the coin may still
-  // prefer must not be crowded out by the joint score's favourite)
-  // (v105: four times the fits, cut to the first jLim that have a split whose coins run as the fit says, below)
-  const jLim = J ? Math.max(4, Math.ceil(fb14K('combos', FB14_COMBOS) / J.keep.size)) : 0, hyJ = J ? H.hy.slice().sort((x, y) => y.sc - x.sc).slice(0, 4 * jLim) : null;
-  if (J) for (const h of hyJ) { const sig = Math.max(1, FB14_SIG * H.best), wf = Math.exp((h.sc - H.best) / sig);
-    for (const [k, d] of J.keep) { const aura = new Array(20); for (let j = 0; j < 20; j++) aura[j] = +k[mod20(M + 13 + j)]; combos.push([h, { aura, w: wf * Math.exp(d / Math.max(1, FB14_JSIG * J.tot)) }]); } }
-  for (const h of (J ? [] : H.hy)) for (const AV of fbAuraVariants(h, H.best)) combos.push([h, AV]);
-  // v105: the seed and the next coin after the rays are each split's own (fbEnd48): the kernel's s48 / nc48 are its best split's,
-  // and a split that moves a count between the window's once- and twice-seen residues (or across a coin) ends elsewhere
-  // (e2e 1234abcd T1: the true split tied the best, its seed after the rays differed: no state of the lock followed the game).
-  // A split whose coins do not run as its fit assumes (q, the second coin) is out (the kernel's esc check, per split now).
-  const x0a = Math.imul(((H.a >>> 0) - 1) >>> 0, 0x6A76AE6D) >>> 0, endC = new Map();
-  const endOf = (h, c) => { const k = h.p + ':' + h.q + ':' + h.br + ':' + c.join(''); let E = endC.get(k); if (E) return E; const pa = (() => { const ph = P.list[h.p].ph[0]; return [(((ph[0] - M) % 130) + 130) % 130, (((ph[1] - M) % 220) + 220) % 220]; })();
-    let x0 = x0a; for (let i = fbBolts(M + 13, pa); i; i--) x0 = Math.imul((x0 - 1) >>> 0, 0x6A76AE6D) >>> 0;   // before frame M + 13's bolts
-    E = fbEnd48(x0, M, h.q, c, pa); E.ok = h.br ? !E.shq : (h.q + 24 >= 48 || E.shq); endC.set(k, E); return E; };
-  combos.sort((x, y) => y[1].w - x[1].w);
-  const okC = []; let nOut = 0;
-  for (const cb of combos) { if (!J && okC.length >= fb14K('combos', FB14_COMBOS)) break; const [h, AV] = cb, c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = AV.aura[j]; AV.E = endOf(h, c); if (AV.E.ok) okC.push(cb); else nOut++; }
-  // v293: the first lock also takes its FB14_AVS_FITS best fits' FB14_AVS best splits by score (fb1alts) that the prior cut (fbAuraVariants)
-  if (!J && first && !window.__fb14NoAvs) { const have = new Set(okC.map(([h, AV]) => h.p + ':' + h.q + ':' + h.br + ':' + AV.aura.join(''))), wRef = okC.length ? okC[Math.min(okC.length - 1, FB14_AVS_REF)][1].w : 1; let nA = 0;
-    for (const h of H.hy.slice().sort((x, y) => y.sc - x.sc).slice(0, FB14_AVS_FITS)) { if (!h.alts || !h.alts.length) continue; const L = h.alts.map((a, i) => [a, h.altSc[i]]).sort((x, y) => y[1] - x[1]).slice(0, FB14_AVS);
-      for (const [a] of L) { const aura = Array.from(a), k = h.p + ':' + h.q + ':' + h.br + ':' + aura.join(''); if (have.has(k)) continue; have.add(k); const AV = { aura, w: wRef }, c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = aura[j]; AV.E = endOf(h, c); if (AV.E.ok) { okC.push([h, AV]); nA++; } } }
-    if (nA) slog('fb14ScoreSplits', { turn, added: nA, combos: okC.length }); }
-  if (J) { const hs = []; for (const h of hyJ) if (okC.some(cb => cb[0] === h)) { hs.push(h); if (hs.length >= jLim) break; } const hk = new Set(hs); for (let i = okC.length - 1; i >= 0; i--) if (!hk.has(okC[i][0])) okC.splice(i, 1); }
-  if (nOut) slog('fb14SplitCoinOut', { turn, out: nOut, kept: okC.length, of: combos.length });
-  const wTop = okC.length ? okC[0][1].w : 1;
-  for (const [h, AV0] of okC) {
-    { const AV = { aura: AV0.aura, w: AV0.w / wTop }, E = AV0.E, s48 = E.s, nc48 = E.nc - (M + 13);
-    const c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = AV.aura[j];
-    for (const ph of P.list[h.p].ph) {
-      const pa = [(((ph[0] - M) % 130) + 130) % 130, (((ph[1] - M) % 220) + 220) % 220];
-      for (const [l, wl] of FB14_LAGS) {
-        const key = s48 + ':' + nc48 + ':' + c.join('') + ':' + pa[0] + ':' + pa[1] + ':' + l; if (seen.has(key)) continue; seen.add(key);
-        const F0 = M + 13; let x0 = Math.imul(((H.a >>> 0) - 1) >>> 0, 0x6A76AE6D) >>> 0;   // the seed before A's base-angle draw
-        for (let i = fbBolts(F0, pa); i; i--) x0 = Math.imul((x0 - 1) >>> 0, 0x6A76AE6D) >>> 0;   // before frame 0's bolts
-        const Bs = back0(x0, F0, F0 + h.q, c, pa);
-        const fw = turn === 1 ? fb14FadeW(pa, l) : 1;     // v144: Phase 2's fade-in
-        Bs.forEach((B, bi) => { const bw = typeof fbbPreLock === 'function' ? fbbPreLock(x0, F0, B, c, pa, l, menuF) : 1;     // v128: bolts read in the menu before this Charge
-          for (const [rg, wr] of fb14RgList()) fresh.push(fbNew({ s: s48 >>> 0, nc: M + 13 + nc48, f: M + 61, c, ph: pa, l, rg, w: wr * wl * AV.w * B.w * (B.ok ? 1 : 1e-3) * bw * fw, from: B.from, sh: B.sh.concat(E.sh), key: key + ':' + rg + (bi ? ':h' + bi : ''), tag: turn })); });
-      }
-    }
-    }
-  }
+  const X = { H, M, P, J, first, turn, menuF, seen, t0f: FB14.t0, rg: fb14RgList(), logs: [] }; let fresh;
+  const Pr = seen.size === 0 ? fb14PrepFresh(X) : null;
+  if (Pr) { fresh = Pr.fresh; for (const k of Pr.seen) seen.add(k); X.logs = Pr.logs; X.combos = Pr.combos; FB14.prepUsed = (FB14.prepUsed || 0) + 1; } else fresh = fbGenRun(fb14FreshCore(X));
+  for (const [e, o] of X.logs) slog(e, o);
+  const combos = X.combos;
   // the aura pattern is the fight's: a fresh fit after an earlier lock keeps only the patterns the carried states still
   // hold (when any is among them)
   if (!J && !first && FB14.states.length) { const cs = new Set(FB14.states.map(S => S.c.join(''))), f2 = fresh.filter(S => cs.has(S.c.join(''))); if (f2.length) fresh = f2; slog('fb14AuraKeep', { turn, fits: fresh.length, of: seen.size }); }
@@ -411,7 +520,7 @@ function fb14Lock(res) {
   let streamHit = false, streamSrc = null;
   // v87: a T2 / T4 Charge held for the narrowed search (fb14ChgCands): the carried states get it now, at the shifts whose
   // stream drew these very rays (all of FB14_CHGD when none did)
-  let held = null, mkHeld = null, heldPre = false; const N14 = typeof CHG !== 'undefined' ? CHG.narrow14 : null;
+  let held = null, mkHeld = null, heldPre = false, prepMap = null; const N14 = typeof CHG !== 'undefined' ? CHG.narrow14 : null;
   if (!first && FB14.pendChg && N14 && N14.M === FB14.pendChg.M) {
     const pc = FB14.pendChg, a = H.a >>> 0; N14.used = true; FB14.pendChg = null;
     const ds = new Set(); for (const [x, set] of N14.dmap) if ((fbAdv(x) >>> 0) === a) for (const d of set) ds.add(d);
@@ -419,14 +528,11 @@ function fb14Lock(res) {
     // v92: with the burst's precompute only the states whose stream drew these rays at that shift are held (the rest
     // cannot match: 60000 held states took 1.6 s to check on D T2); every one again if none of those matches
     const Pp = N14.pre && N14.pre.ref === FB14.states && N14.pre.n === FB14.states.length && N14.pre.i >= N14.pre.n ? N14.pre : null;
-    mkHeld = filt => { let h = [];
-      FB14.states.forEach((S, i) => { for (const [d, wd] of dsel) { const F = pc.M + d - S.l; if (S.f > F + 13) continue;
-        if (filt) { const k = filt.ds.indexOf(d), j = i * filt.ds.length + k; if (!filt.ok[j] || (fbAdv(filt.xs[j]) >>> 0) !== a) continue; }
-        const T = fbClone(S); T.w = S.w * wd; T.mk = pc.M + d; fbInputEv(T, 'chg', F, pc.turn); h.push(T); } });
-      if (pc.turn === 4) h = fb14WaveSplit(h);
-      slog('fb14Held', { turn: pc.turn, M: pc.M, d: dsel.map(x => x[0]), states: h.length, pre: !!filt }); return h; };
+    mkHeld = filt => fb14MkHeld(pc, a, dsel, filt).h;
     if (window.__fb14seeds) fb14Truth('preheld' + pc.turn);     // (diagnostic: v105)
-    held = mkHeld(Pp); heldPre = !!Pp;
+    const HP = fb14PrepHeldGet(pc, N14, a, dsel, Pp);     // v327: held and run through the rays before the lock (fb14LockPrep), when nothing changed since
+    if (HP) { held = HP.h; slog('fb14Held', HP.lg); prepMap = HP.map; FB14.prepUsed = (FB14.prepUsed || 0) + 1; } else held = mkHeld(Pp);
+    heldPre = !!Pp;
   }
   let keep = null, how = 'fresh', fresh = [];
   let carriedL = held || FB14.states;
@@ -439,6 +545,8 @@ function fb14Lock(res) {
     const ends = new Set(H.hy.map(h => String(h.s48 >>> 0)));
     for (const S of carriedL) {
       const m = (S.mk != null ? S.mk : M) - S.l;      // (v91: a held state is already its own copy: not cloned again)
+      const pp = prepMap ? prepMap.get(S) : undefined;     // v327: run to M + 13 (and on to M + 61 when it drew these rays) before the lock
+      if (pp !== undefined) { if (!pp) continue; if (!ends.has(String(S.s >>> 0))) { if (window.__fb14seeds) { FB14.tEnds = (FB14.tEnds || 0) + 1; if (fb14IsTrueS(S)) FB14.tEndsTrue = (FB14.tEndsTrue || 0) + 1; } continue; } match.push(S); continue; }
       if (S.f > m + 13) {       // v87: a lock that landed after the state ran past the rays: the seeds it kept then
         const ca = S.ca; if (!ca || ca.mk !== S.mk || ca.a !== a) continue;
         if (ca.s61 != null) { if (ends.has(String(ca.s61))) match.push(S); continue; }
@@ -527,8 +635,14 @@ function fb14Lock(res) {
   // confirms the page saw before this lock landed (a slow lock): their frames from the clock the lock has just fixed
   // the inputs of this turn the page saw before this lock landed (a slow lock: the partner's confirm, T3's Jelly), onto
   // fresh states (carried ones have them already)
-  if (how === 'fresh') for (const x of (FB14.inputs || []).map(x => Object.assign({}, x, { F: x.t != null ? Math.round(fbPic(x.t) - x.off) : x.F })).filter(x => x.F > M + 13 && x.turn >= turn).sort((a, b) => a.F - b.F)) { fb14Input(x.kind, x.F, x.turn, x.shifts, x.t, x.off); slog('fb14Replay', { kind: x.kind, F: x.F, turn: x.turn }); }
+  // v327 (console 12-19 08:55 T1: the late lock replayed Cloud Nine's confirm onto its 12000 fresh states in the lock's own task, 253 ms):
+  // the confirms seen before the lock go on in the next task (fb14TailDefer), the lock's tail with them; until then every Final Bowser
+  // call that reads or moves the states (fb14Sync: a picture, an input, a plan, a bolt read, another lock...) finishes it first, and the
+  // lock's callers go on after it (fb14AfterTail): the same order as one task. window.__fb14TailSync: one task (v326)
+  const ins = how === 'fresh' ? (FB14.inputs || []).map(x => Object.assign({}, x, { F: x.t != null ? Math.round(fbPic(x.t) - x.off) : x.F })).filter(x => x.F > M + 13 && x.turn >= turn).sort((a, b) => a.F - b.F) : [];
   const pend = (FB14.pend || []).filter(x => x.turn >= turn); FB14.pend = [];
+  const tail = () => {
+  for (const x of ins) { fb14Input(x.kind, x.F, x.turn, x.shifts, x.t, x.off); slog('fb14Replay', { kind: x.kind, F: x.F, turn: x.turn }); }
   // v110 (hh, log v109b T4: a T3 close taken as T4's Do Nothing before the lock, replayed at F -507 on the new clock, dropped every
   // state: "fresh, fits 6134, states 0"): a confirm from before this lock's Charge is not this turn's; and a lock never ends empty
   const kept0 = FB14.states.slice();
@@ -549,13 +663,17 @@ function fb14Lock(res) {
   FB14.decide = { t: performance.now(), turn };      // v91 (logs B, E, F): every lock ends in a plan or a logged "No edge" (fb14Frame's watchdog)
   { const s1 = fb14Step(); if (s1 && s1.fb14 === 1 && s1.fb14role === 'charge') { const c1l = RT().findIndex(x => x.fb14 === 1 && x.fb14role === 'lever'); if (c1l >= 0) { slog('fb14StepByLock', { from: routeStep, to: c1l }); setStep(c1l); } } }
   if (window.__fb14seeds) { fb14Truth('lock' + turn); if (how === 'fresh' && FB14.tLockCtx) fb14TruthLock(turn, fresh); FB14.tLockCtx = null; }
-  fb14Show(); return how;
+  fb14Show(); };
+  FB14.lockPrep = null;
+  if ((ins.length || pend.length) && !window.__fb14TailSync && typeof chgYield === 'function') fb14TailDefer(tail); else tail();
+  return how;
 }
 /* The aura's split the rays cannot see: where a residue's frames have only faded or offscreen respawns (or none), the
  * counts of neighbouring residues trade with no change in the score, and the fit returns just one split (the end-to-end
  * render 1234abcd: '10110101201010201040' for the true '01110101021010201310'). The kernel lists every split of a fit
  * within the lock's tolerance (fb1alts); they are weighed by a star's chance to restart on a given frame (16 stars, 1/20
  * each: binomial) and the likeliest FB14_AV kept, each with its prior share. */
+const FB14_COMBO_PRE = 9600;     // v327: buildFresh's combos sorted in part first (8 x FB14_COMBOS)
 const FB14_AV = 48, FB14_BIN = [0.440, 0.371, 0.146, 0.036, 0.0061];
 // each split weighed by its prior and by its score: exp((score - best) / (FB14_SIG x best)). The true fit scores within a
 // few tenths of a percent of the best but not always inside 0.2% (render e2e 1234abcd: 7316 against 7354, the noise of
@@ -577,10 +695,26 @@ const FB14_SIG_ALT = 4;
  * then picks. window.__fb14NoAvs: v292. */
 const FB14_AVS_FITS = 4, FB14_AVS = 160, FB14_AVS_REF = 47;
 function fbAuraVariants(h, best) {
+  if (!window.__fbAvSlow) return fbAuraVariantsF(h, best);
   const sig = Math.max(1, FB14_SIG * best), sa = sig * (window.__fb14SigAlt != null ? window.__fb14SigAlt : FB14_SIG_ALT),
     L0 = (h.alts && h.alts.length ? h.alts.map((aura, i) => [aura, h.altSc[i]]) : [[h.aura, h.sc]]), top = Math.max(...L0.map(x => x[1])),
     L = L0.map(([aura, sc]) => ({ aura, w: aura.reduce((x, c) => x * (FB14_BIN[c] || 1e-4), 1) * Math.exp((top - best) / sig + (sc - top) / sa) }));     // (__fb14SigAlt: tests; 1 = v257)
   L.sort((x, y) => y.w - x.w); return L.slice(0, fb14K('av', FB14_AV));
+}
+/* v327 (the 08:55 replay: fbAuraVariants 70 ms of T1's 236 ms lock build, 231 ms of a 443 ms joint task - 600 splits a fit, each an object
+ * and a reduce, all sorted for the best 48): the same weights (the same products in the same order, the same exp), then the best K of
+ * the stable sort taken from the splits at or above the K-th weight, those in their order, sorted the same way: the same list.
+ * window.__fbAvSlow: the v326 code */
+function fbAuraVariantsF(h, best) {
+  const sig = Math.max(1, FB14_SIG * best), sa = sig * (window.__fb14SigAlt != null ? window.__fb14SigAlt : FB14_SIG_ALT), K = fb14K('av', FB14_AV);
+  const many = !!(h.alts && h.alts.length), A = many ? h.alts : [h.aura], n = A.length; let top = -Infinity;
+  if (many) { for (let i = 0; i < n; i++) { const v = h.altSc[i]; top = Math.max(top, v); } } else top = Math.max(top, h.sc);     // (Math.max of every score, as before: NaN stays NaN)
+  const W = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const aura = A[i], sc = many ? h.altSc[i] : h.sc; let p = 1; for (let j = 0; j < aura.length; j++) p = p * (FB14_BIN[aura[j]] || 1e-4); W[i] = p * Math.exp((top - best) / sig + (sc - top) / sa); }
+  let thr = -Infinity;
+  if (n > K) { const Z = W.slice().sort(); if (!Number.isFinite(Z[0]) || !Number.isFinite(Z[n - 1])) thr = null; else thr = Z[n - K]; }     // (a NaN / infinite weight: every split sorted, as before)
+  const L = []; for (let i = 0; i < n; i++) if (thr === null || W[i] >= thr) L.push({ aura: A[i], w: W[i] });
+  L.sort((x, y) => y.w - x.w); return L.length > K ? L.slice(0, K) : L;
 }
 /* The coin before the Charge (Mario's menu): from a hypothesis' seed at the rays' frame 0 the earlier coin draws follow
  * backwards, as chgQBack does on the Hallway, now with the aura's and the lightning's draws of each frame known from the
@@ -635,6 +769,7 @@ function fbBackShines(sR0, F0, q, c, ph, fromF) {
 /* a Charge's trigger with the tracker on (T2, T4): the carried states get that Charge's rays (their creations), so the
  * new lock can be checked against them; T3's Jelly and the partner confirms come in the same way */
 function fb14Input(kind, Fc, turn, shifts, tRef, off) {
+  fb14Sync();     // v327: a pending lock tail first
   if (FB14.rlJob && !FB14.rlJob.busy && typeof fb14RlFlush === 'function') fb14RlFlush();     // v326: a re-lock in the workers is finished here first (as the one-task re-lock was over before any input)
   if (kind !== 'chg') { FB14.inputs = (FB14.inputs || []).filter(x => !(x.kind === kind && x.turn === turn)).concat([{ kind, F: Fc, turn, shifts, t: tRef, off }]); }   // (replayed onto a lock that lands later)
   if (!FB14.on) return;
@@ -648,26 +783,38 @@ function fb14Input(kind, Fc, turn, shifts, tRef, off) {
   const skRel = kind === 'skip' && FB14_SKIP_REL && FB14.box && FB14.box.P != null ? Fc - FB14.box.P : null;
   if (skRel != null) shifts = FB14_SKSHIFTS_REL;
   const SH = shifts || [[0, 1]], MX = fb14K('maxc', FB14_MAXH); let vMin = 0, vs = null, K = MX;
-  if (shifts && FB14.states.length * SH.length > MX) { vs = new Float64Array(FB14.states.length * SH.length); let i = 0; for (const S of FB14.states) { const v = S.w * (S.lw == null ? 1 : S.lw); for (const [, wd] of SH) vs[i++] = v * wd; } vs.sort(); vMin = vs[vs.length - MX]; }
+  if (shifts && FB14.states.length * SH.length > MX) { vs = new Float64Array(FB14.states.length * SH.length); let i = 0; for (const S of FB14.states) { const v = S.w * (S.lw == null ? 1 : S.lw); for (const [, wd] of SH) vs[i++] = v * wd; } vs = fbKth(vs, vs.length - MX); vMin = vs[vs.length - MX]; }
   // v203 (console 11-30 18:57: a 500 ms stall after T3's Do Nothing): a round that left the cap short (copies the cap merges) widened the
   // threshold and cloned everything again (up to 3 rounds of 12000-84000 clones); now each round adds only the pairs the last one did not
   // take, and the keys are computed once (fb14CapK merges without touching the states until the last round)
-  let vPrev = Infinity; const kc = new Map();
+  let vPrev = Infinity; const kc = new Map(), kp = new Map();
   for (;;) { if (!shifts) out.length = 0;
   for (const S of FB14.states) for (const [d, wd] of SH) {
     const vv = S.w * (S.lw == null ? 1 : S.lw) * wd; if (vMin > 0 && vv < vMin) continue; if (shifts && vv >= vPrev) continue;
     const F = (skRel != null && S.p1 != null ? S.p1 + skRel : Fc - S.l) + d; if (S.f > F + (kind === 'chg' ? 13 : kind === 'jelly' ? FB14_JELLY : kind === 'skip' ? FB14_SKIP.ai : 13)) continue;   // too late for this state (should not happen: the horizon trails the inputs)
     const T = shifts ? fbClone(S) : S; T.w = S.w * wd; if (kind === 'chg') T.mk = Fc + d;
     fbInputEv(T, kind, F, turn);
+    if (shifts && !window.__fb14KeyWhole && !(kind === 'chg' && turn === 4)) { let P = kp.get(S); if (!P) kp.set(S, P = fb14KeyPre(S)); kc.set(T, fb14KeyFin(P, T.ev)); }     // v327: the copy's key from its state's (fb14KeyPre once a state)
     out.push(T);
   }
   if (window.__fb14seeds && kind === 'skip') { const v = T => T.w * (T.lw == null ? 1 : T.lw), tr = out.filter(T => fb14IsTrue(T)), trS = tr.filter(fb14IsTrueS), srt = out.map(v).sort((a, b) => b - a), rk = T => srt.findIndex(x => x <= v(T));     // (diagnostic: v178)
     slog('fb14TruthSkipIn', { out: out.length, skRel, tr: tr.length, trS: trS.length, rkS: trS.slice(0, 5).map(rk), p1S: trS.slice(0, 5).map(T => T.p1), p1T: [...new Set(tr.map(T => T.p1))].slice(0, 8), rkT: tr.slice(0, 200).map(rk).sort((a, b) => a - b).slice(0, 5) }); }
   if (!shifts) break; const capd = kind === 'chg' && turn === 4 ? fb14Cap(fb14WaveSplit(out)) : fb14CapK(out, kc);
-  if (vMin > 0 && capd.length < MX && K < vs.length) { vPrev = vMin; K = Math.min(vs.length, 2 * K); vMin = K >= vs.length ? 0 : vs[vs.length - K]; if (kind === 'chg' && turn === 4) { out.length = 0; vPrev = Infinity; } continue; }
+  if (vMin > 0 && capd.length < MX && K < vs.length) { vPrev = vMin; K = Math.min(vs.length, 2 * K); if (K < vs.length) vs = fbKth(vs, vs.length - K); vMin = K >= vs.length ? 0 : vs[vs.length - K]; if (kind === 'chg' && turn === 4) { out.length = 0; vPrev = Infinity; } continue; }
   FB14.states = kind === 'chg' && turn === 4 ? capd : capd.map(([S, w]) => { S.w = w; return S; }); break; }
   slog('fb14Input', { kind, F: Fc, turn, states: FB14.states.length });
   if (window.__fb14seeds) fb14Truth('input-' + kind + turn);     // (diagnostic: v105)
+}
+/* v327 (fb14Input: 8 ms sorting 84000 weights for the one at the cap): the k-th smallest put at index k (quickselect, the array reordered),
+ * the same value vs.sort() puts there; with a NaN in it (sorted last) the whole array is sorted, as before. Returns the array. */
+function fbKth(A, k) {
+  if (window.__fbKthSort || !(k >= 0 && k < A.length)) { A.sort(); return A; }
+  for (let i = 0; i < A.length; i++) if (A[i] !== A[i]) { A.sort(); return A; }
+  let lo = 0, hi = A.length - 1;
+  while (hi > lo) { const m = (lo + hi) >> 1, a = A[lo], b = A[m], c = A[hi], p = a < b ? (b < c ? b : a < c ? c : a) : (a < c ? a : b < c ? c : b);
+    let i = lo, j = hi; while (i <= j) { while (A[i] < p) i++; while (A[j] > p) j--; if (i <= j) { const t = A[i]; A[i] = A[j]; A[j] = t; i++; j--; } }
+    if (k <= j) hi = j; else if (k >= i) lo = i; else break; }
+  return A;
 }
 function fbInputEv(T, kind, F, turn) {
   if (kind === 'chg') { fbEv(T, { k: 'chg', f: F + 13 }); fbEv(T, { k: 'chg', f: F + 16 }); }
@@ -692,12 +839,18 @@ function fbSkipEv(T, F, turn) {
  * prior and coin together (w x lw), FB14_MAXH 12000 */
 /* v110 (fb0718 T2 / T3: fb14Input 230-330 ms on 12000 states, most of it this key as a long string): the same fields hashed
  * into one 53-bit number (two 32-bit FNV-1a lanes) */
-function fb14Key(S) {
+function fb14Key(S) { return fb14KeyFin(fb14KeyPre(S), S.ev); }
+// v327: the key in two parts - everything but the events (the same for a state's copies an input makes: fb14Input keeps it a state), then
+// the events - the same mixes in the same order
+function fb14KeyPre(S) {
   let a = 2166136261, b = 0x9747b28c; const mix = x => { x |= 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; };
   mix(S.s); mix(S.nc); mix(S.f); mix(S.l); mix(S.ph[0]); mix(S.ph[1]); for (let i = 0; i < 20; i++) mix(S.c[i] || 0);
   mix(S.wv); mix(S.lv); mix(S.rg); mix(S.wb ? 1 : 0); mix(S.gd2 ? 7 : 0); for (const k in S.out) { mix(+k + 1000); const t = S.out[k].atk || ''; mix(t.length * 131 + (t.charCodeAt(0) || 0)); }
   mix(-7); const R = S.resp; for (let i = 0; i < 64; i++) if (R[i]) mix(i * 256 + R[i]);
-  mix(-9); for (const e of S.ev) mix(e.f * 64 + e.k.length * 4 + (e.k.charCodeAt(0) & 3));
+  mix(-9); return [a, b];
+}
+function fb14KeyFin(P, ev) {
+  let a = P[0], b = P[1]; for (const e of ev) { const x = (e.f * 64 + e.k.length * 4 + (e.k.charCodeAt(0) & 3)) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; }
   return (a >>> 0) * 2097152 + (b >>> 11);
 }
 function fb14Cap(L) {
@@ -726,6 +879,7 @@ function fb14WaveSplit(L) {
 const FB14_HIT_NARROW = 4000;     // v280: the most carried candidates narrowed on after a hit (T2 / T6 reads: 55-1775 in 0.4-1.5 s)
 const fb14AfterHitFull = () => typeof FB14 !== 'undefined' && ((FB14.hitT != null && FB14.hitT > (FB14.freshT || 0)) || (FB14.lostT != null && FB14.lostT > (FB14.freshT || 0)));
 function fb14ChgCands() {
+  fb14Sync();     // v327: a pending lock tail first
   const pc = FB14.pendChg; if (!pc || !FB14.on || !FB14.states.length || typeof CHG === 'undefined') return null;
   // v148 (the runner: "we can't afford to wait 15-20 seconds"): after a hit with no fresh lock since, the carry is not narrowed on (the
   // narrowed read only matches the carry, which v147 then holds for the whole fit list anyway): the full search starts at once
@@ -844,7 +998,7 @@ function fb14Held() {
   const N = CHG.narrow14;
   if (!N || N.M !== pc.M) return CHG.state === 'maps';
   if (!N.done) return CHG.state === 'maps' || CHG.state === 'search';
-  return !!(N.ok && !N.used && (CHG.state === 'search' || FB14.refining));
+  return !!(N.ok && !N.used && (CHG.state === 'search' || FB14.refining || FB14.prepBusy));
 }
 /* v87 (tests only: window.__fb14seeds = { off, s: [true seeds], ... }): whether the game's state is among the states */
 function fb14IsTrue(S) { const T = window.__fb14seeds; if (!T) return false; const i = S.f + S.l - T.off; return i >= 0 && i < T.s.length && (S.s >>> 0) === (T.s[i] >>> 0); }
@@ -937,15 +1091,16 @@ function fb14T5Watch(t, present) {
   if (W.hidden) { W.back = present ? W.back + 1 : 0; if (W.back >= FB14_T5_BACK) { const i6 = RT().findIndex(x => x.turn === 'fb2_k'); slog('fb14T5Done', { to: i6, afterMs: Math.round(t - W.t0) }); FB14.t5w = null; if (i6 > routeStep) setStep(i6); } }
 }
 function fb14Frame(t, present) {
+  fb14Sync();     // v327: a pending lock tail first
   fb14FadeWatch(t);     // v144
   fb14T5Watch(t, present); fb14T3Hides(t, present);
   if (FB14.lastT !== t) { FB14.picPrev = FB14.lastT; } FB14.lastT = t; fb14GapCheck(t, present);
   if (FB14.pendChg && !['armed', 'capture'].includes(CHG.state) && !fb14Held()) { const { M, turn } = FB14.pendChg; FB14.pendChg = null; fb14Advance(Math.min(fb14Horizon(performance.now()), M + 10)); fb14Input('chg', M, turn, FB14_CHGD); if (window.__fb14seeds) fb14Truth('chg' + turn); }
-  if (FB14.rearm && !FB14.refining && ['locked', 'nolock', 'failed'].includes(CHG.state)) { const n = fb14Step(); if (n && n.fb14 === FB14.rearm && n.chg === 'fb1') { slog('fb14ReaderRearmed', { turn: n.fb14 }); chgReset(); } FB14.rearm = null; }
+  if (FB14.rearm && !FB14.refining && !FB14.prepBusy && ['locked', 'nolock', 'failed'].includes(CHG.state)) { const n = fb14Step(); if (n && n.fb14 === FB14.rearm && n.chg === 'fb1') { slog('fb14ReaderRearmed', { turn: n.fb14 }); chgReset(); } FB14.rearm = null; }
   // v90 (log 8cc2055f): a T1 Charge that read no lock left the reader 'nolock' on the Cloud Nine step, so T2's Charge (its bar
   // hide 25 s later) was never captured and the route stayed on T1 until the runner clicked. Once a read has given up (no
   // re-read pending), the reader arms again for the next turn's Charge, as after a lock (fb14AfterLock).
-  if (fb14Step() && ['nolock', 'failed'].includes(CHG.state) && !CHG.F0 && !CHG.replay && !FB14.refining) { slog('fb14ReaderRearmed', { turn: fb14Step().fb14, why: 'after a no-lock' }); chgReset('the last Charge read gave no clear seed'); }
+  if (fb14Step() && ['nolock', 'failed'].includes(CHG.state) && !CHG.F0 && !CHG.replay && !FB14.refining && !FB14.prepBusy) { slog('fb14ReaderRearmed', { turn: fb14Step().fb14, why: 'after a no-lock' }); chgReset('the last Charge read gave no clear seed'); }
   if (!FB14.on && !fb14Step()) { if (FB14.p4t != null && !FB14.pb) fb14HideWatch(t, present); return; }     // v99: the T5 mark (the Peach Beam's hide) on T6's step with no carry
   fbAtkFrame(t, present); if (FB14_BOLT_D != null) fbBoltFrame(t, present);     // v100; v129 (lag): the coarse bolt onsets only feed fb14BoltLik, which needs FB14_BOLT_D (never set): not sampled (fbbolt_live.js reads the bolts)
   fb14BoxFrame(t); fb14SkipTick();     // v101: Cloud Nine's message on screen, the skip plan
@@ -1234,6 +1389,7 @@ function fbCoinCount(sh, l, from, Ts, h, vis, skip, m0, m1, nlo, nhi) {
 const FB14_EARLY = 2.5;
 const fb14Early = () => (window.__fb14Early92 ? 1.5 : FB14_EARLY);
 function fb14Weigh(h, noV) {     // noV (v100): without the picture's evidence (the before / after log)
+  fb14Sync();     // v327: a pending lock tail first
   // a stretch counts from 1 s after the bar came up to 4 frames before it went (a shine drawn later never showed)
   const vis = FB14.vis.concat(FB14.visFrom != null ? [[FB14.visFrom, null]] : []).map(([a, b]) => [fbPic(a) + 30, Math.min(b == null ? h - 4 : fbPic(b) - 4, h - 4)]).filter(([a, b]) => b > a);
   const fireF = (FB14.fireIv || []).map(([a, b]) => [fbPic(a) - FB14_FIRE_PAD, fbPic(b) + FB14_FIRE_PAD]), inFire = x => fireF.some(([a, b]) => x >= a && x <= b);     // v187
@@ -1276,13 +1432,14 @@ function fb14Horizon(now) { return Math.floor(fbPic(Math.min(now, FB14.lastT || 
  * M + 10), at most FB14_PF_MS a picture, from where the last picture stopped */
 const FB14_PF_MS = 4, FB14_CARRY_LATE = 24;     // (v141: a carry checked again at the newest frame once it is this far past M + 61)
 function fb14Prefetch(ms) {
+  fb14Sync();     // v327: a pending lock tail first
   const L = FB14.states; if (!FB14.on || !L.length || FB14.t0 == null) return;
   let h = fb14Horizon(performance.now()); if (FB14.pendChg) h = Math.min(h, FB14.pendChg.M + 10);
   if (!(h > 0)) return; const t0 = performance.now(); let i = FB14.pfRef === L ? FB14.pfI || 0 : 0; FB14.pfRef = L;
   for (let n = 0; n < L.length; n++) { const S = L[i]; i = i + 1 < L.length ? i + 1 : 0; if (S.f < h - S.l) fbRun(S, h - S.l); if ((n & 31) === 31 && performance.now() - t0 > (ms || FB14_PF_MS)) break; }
   FB14.pfI = i; fb14Adopt(h);
 }
-function fb14Advance(h) { if (FB14.pendChg) h = Math.min(h, FB14.pendChg.M + 10); for (const S of FB14.states) fbRun(S, h - S.l); fb14Adopt(h); }
+function fb14Advance(h) { fb14Sync(); if (FB14.pendChg) h = Math.min(h, FB14.pendChg.M + 10); for (const S of FB14.states) fbRun(S, h - S.l); fb14Adopt(h); }
 // v134: the guarded copies a slam hit split off (fbStep S.kids) join the states, stepped to where their parent got
 function fb14Adopt(h) { let n = 0; const L = FB14.states, n0 = L.length; for (let i = 0; i < n0; i++) { const S = L[i]; if (!S.kids) continue; for (const G of S.kids) { fbRun(G, S.f); L.push(G); n++; } S.kids = null; } if (n) slog('fb14SlamGuardSplit', { n, states: L.length }); return n; }
 /* v134 (console 20:36 T1-T2: 300-630 ms page stalls after the lock and the T2 Charge's input: the plan / tick stepped every
@@ -1410,6 +1567,7 @@ function fb14PD(PD, turn, skp) {
   return out.map(([d, w]) => [d, w / s]);
 }
 function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on clock frame cAt, no beeps
+  fb14Sync();     // v327: a pending lock tail first
   // v101: in T1's skip phase the plan is T1's skip whatever step the route shows (Cloud Nine's screen closing moves it to T2's Charge)
   const skp = fb14SkipPhase(), stp0 = fb14Step(), stp = skp ? (RT().find(x => x.fb14 === 1 && x.fb14role === 'lever') || stp0) : stp0, turn = stp && stp.fb14;
   if (!turn || stp.fb14role !== 'lever') return false;
@@ -1434,7 +1592,7 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   if (cAt == null && FB14.hideWatch && FB14.hideWatch.gone && performance.now() - FB14.hideWatch.gone < FB14_C9WAIT) { if (FB14.heldLogged !== FB14.hideWatch.gone) { FB14.heldLogged = FB14.hideWatch.gone; slog('fb14PlanHeld', { turn, goneMs: Math.round(performance.now() - FB14.hideWatch.gone) }); } return true; }
   if (turn === 1 && fb14SkipMode() && !(FB14.pT && FB14.pT[1] != null) && cAt == null) { if (FB14.c9Msg !== FB14.lockN) { FB14.c9Msg = FB14.lockN; slog('fb14SkipFirst', { on: FB14.on }); }
     st.msg = 'T1: Cloud Nine now, no beep for it (hand on Mario, A). Then keep your thumb on A: ' + (FB14.on ? 'the beep says when to press A to skip its message (that A is the lever).' : 'once the seed is read (3-5 s after the Charge) the beep says when to press A to skip its message.'); FB14.plan = { none: 'Cloud Nine first', turn }; cancelBeeps(); fb14Show(); render(); return true; }
-  if (!FB14.on && cAt == null && (['capture', 'maps', 'search'].includes(CHG.state) || FB14.refining)) { st.msg = 'WAIT, searching… The Charge rays are being read (about 3-5 s after the Charge; console Cloud Nine confirms came 4 s after it). Wait on ' + (turn === 1 ? 'Cloud Nine\'s target (hand on Mario)' : 'Lakilester\'s Do Nothing') + ': the beeps, or "No edge", come as soon as the seed is read.'; FB14.plan = { none: 'reading', turn }; fb14Show(); render(); return true; }
+  if (!FB14.on && cAt == null && (['capture', 'maps', 'search'].includes(CHG.state) || FB14.refining || FB14.prepBusy)) { st.msg = 'WAIT, searching… The Charge rays are being read (about 3-5 s after the Charge; console Cloud Nine confirms came 4 s after it). Wait on ' + (turn === 1 ? 'Cloud Nine\'s target (hand on Mario)' : 'Lakilester\'s Do Nothing') + ': the beeps, or "No edge", come as soon as the seed is read.'; FB14.plan = { none: 'reading', turn }; fb14Show(); render(); return true; }
   // v147 (e2e FORCE_HIT=1.1, 4 seeds: after T1's hit T2's narrowed read matched the carry, went for the whole fit list (v146), and the
   // page beeped meanwhile on the carry: the true seed was in none of the 4 carries, doubt 0, 8-9 s before the full read's lock): after a
   // hit the carry is not planned on until this Charge's full read has locked (FB14_HOLD_MS at most)
@@ -1592,6 +1750,7 @@ function fb14Relock3(h) { const J = fb14Relock3Prep(h); if (!J) return false; fb
 function fb14Relock3Prep(h) { const J = fb14Relock3Start(h); if (!J) return null; for (let i = 0; i < J.xs.length; i++) fb14Relock3Input(J, i); return J; }
 // the stream from T2's lock: its states (weights summed to 1), then each input at the wide shifts (fb14Relock3Input), on J.L
 function fb14Relock3Start(h) {
+  fb14Sync();     // v327: a pending lock tail first
   const S2 = FB14.snap2; if (!S2 || FB14.relockTried || !S2.states.length) return null;
   FB14.relockTried = true;
   const xs = (FB14.inputs || []).filter(x => (x.turn === 2 && x.kind === 'nothing') || (x.turn === 3 && x.kind === 'jelly')).map(x => Object.assign({}, x, { F: x.t != null && FB14.t0 != null ? Math.round(fbPic(x.t) - (x.off || 0)) : x.F })).sort((a, b) => a.F - b.F);
@@ -1703,6 +1862,7 @@ function fb14KeepIfOrphan(P, why) {
   st.plan = P; slog('fb14PlanKept', { why, target: P.target, msToPress: Math.round(P.tPress - performance.now()) });
 }
 function fb14Tick(t) {
+  fb14Sync();     // v327: a pending lock tail first
   const P = st.plan; if (!P || !P.fb14 || P.stopped || P.tPress < performance.now() - 300) return;
   if (FB14.pendChg) return;
   { const HW = FB14.hideWatch; if (HW && HW.gone && performance.now() - HW.gone < 600) return; }     // v91 (log E 1510.8 s): the bar just hid: maybe the confirm, no replan
@@ -1855,6 +2015,7 @@ function fb14BlockBeeps(tObs, stp, src) {
   }, 0);
 }
 function fb14Confirm(tObs, stp, shifts, src) {
+  fb14Sync();     // v327: a pending lock tail first
   if (!stp || !stp.fb14) return;
   const turn = stp.fb14;
   if (stp.fb14role !== 'lever') return;
@@ -1958,6 +2119,7 @@ function fb14Peach() {
  * bases are merged where their stretches overlap (they are points on the same LCG stream a few steps apart). Returns
  * the seeds before A's base-angle draw, or null (no carry). */
 function fb14T6Cands() {
+  fb14Sync();     // v327: a pending lock tail first
   const T6 = FB14.t6; if (!T6 || !CHG.trig || T6.doubt >= 0.5) return null;
   // v156 (e2e b2000002: Bowser KO'd Mario on T5, the Life Shroom revived him; the carry knows no T5 revive, so its T6 candidates were
   // all off the game and the narrowed read locked one of them at 3.2x - a wrong T6 lock, a 94% plan, a hit): after a T5 KO the full search
@@ -1979,6 +2141,7 @@ function fb14T6Cands() {
 /* a T2 / T4 Charge's burst: its Mario confirm on the fight's clock, and its rays' creations into the carried states */
 const t0Trig = () => (typeof CHG !== 'undefined' && CHG.trig ? CHG.trig.t : performance.now());
 function fb14Trigger() {
+  fb14Sync();     // v327: a pending lock tail first
   // v76 (console 2026-11-07 11:55, log 1794070564756): the route waited on T1's Charge step for the Mario target screen to
   // close, and that screen was never saved, so the step never moved: no Cloud Nine step, and the reader stayed 'locked'
   // through T2's Charge (no T2 lock, no Do Nothing plan). A Charge burst is proof enough of where the fight is: on T1's
@@ -2029,6 +2192,7 @@ function fb14Trigger() {
  * the locked rays). Used by fb14ChgCands when the states have not changed since. */
 const FB14_PRESLICE = 400;
 function fb14PreCands() {
+  fb14Sync();     // v327: a pending lock tail first
   const pc = FB14.pendChg; FB14.pre = null; if (!pc || !FB14.on || !FB14.states.length) return;
   const L = FB14.states, ds = FB14_CHGD.map(x => x[0]).sort((a, b) => a - b), nd = ds.length, xs = new Uint32Array(L.length * nd), ok = new Uint8Array(L.length * nd);
   const P = FB14.pre = { M: pc.M, turn: pc.turn, ref: L, n: L.length, ds, xs, ok, i: 0, done: false, t0: performance.now(), ms: 0 };
@@ -2052,6 +2216,7 @@ function fb14ArmOk(P, t) {
 /* v76: the carry is gone (every state ruled out): the tracker off and its clock dropped, so the next Charge's lock is a
  * fresh one (the reader is armed again if a lock left it 'locked') */
 function fb14CarryGone() {
+  fb14Sync();     // v327: a pending lock tail first
   if (!FB14.on && FB14.t0 == null) return;
   slog('fb14CarryGone', { turn: (fb14Step() || {}).fb14 || null });
   FB14.lostT = performance.now();     // v156: the next Charge searches in full (fb14AfterHitFull)
@@ -2061,7 +2226,7 @@ function fb14CarryGone() {
 /* v76: after a T1-T4 lock the reader arms again at once, so the next turn's Charge is read even when no target screen moved
  * the route (the burst then moves it, fb14Trigger). Only real bar hides arm it (bar up 0.6 s+), so Bowser's turn does not. */
 function fb14AfterLock() {
-  const s = fb14Step(); if (!s || FB14.refining || typeof CHG === 'undefined' || CHG.state !== 'locked') return;
+  const s = fb14Step(); if (!s || FB14.refining || FB14.prepBusy || typeof CHG === 'undefined' || CHG.state !== 'locked') return;
   slog('fb14ReaderRearmed', { turn: s.fb14, why: 'after the lock' }); chgReset();
 }
 /* a step change: the next turn's Charge needs the Charge reader armed again (it stays 'locked' after T1's) */
@@ -2110,6 +2275,7 @@ function fbShiftG(G, d) {
  * (kernel fb1cscore); returned: the patterns within FB14_JTOL of the best sum, with their joint score. */
 const FB14_JTOL = 0.025, FB14_JSIG = 0.01, FB14_JC = 600, FB14_JH = 20;
 async function fb14Joint(res, maps, one) {
+  fb14Sync();     // v327: a pending lock tail first
   const H = res.fb1 && res.fb1.hyps; if (!H || !H.hy.length || res.trigT == null) return null;
   const M = FB14.t0 == null ? 0 : Math.round((res.trigT - FB14.t0) / fbRate() - 16);
   const cur = { maps, a: H.a >>> 0, M, hyps: H.hy.slice().sort((x, y) => y.sc - x.sc).slice(0, FB14_JH).map(h => [h.p, h.q, h.br]), best: H.best };
@@ -2121,7 +2287,9 @@ async function fb14Joint(res, maps, one) {
   const cand = new Map(), add = (k, w) => { if (!cand.has(k) || cand.get(k) < w) cand.set(k, w); };
   for (const S of FB14.states.slice().sort((x, y) => y.w * y.lw - x.w * x.lw).slice(0, FB14_JC)) add(S.c.join(''), S.w * S.lw);
   // (this Charge's fits at each of the three frames its confirm may be on: M - 1, M, M + 1)
-  for (const dM of [0, -1, 1]) for (const h of H.hy.slice(0, 200)) for (const AV of fbAuraVariants(h, H.best)) { const c = new Array(20); for (let j = 0; j < 20; j++) c[mod20(M + dM + 13 + j)] = AV.aura[j]; add(c.join(''), AV.w); }
+  const AVs = H.hy.slice(0, 200).map(h => fbAuraVariants(h, H.best));     // v327: once a fit (the same list for each dM; it was made three times)
+  if (!window.__fb14JointNoYield && typeof chgYieldP === 'function') await chgYieldP();
+  for (const dM of [0, -1, 1]) for (const AVh of AVs) for (const AV of AVh) { const c = new Array(20); for (let j = 0; j < 20; j++) c[mod20(M + dM + 13 + j)] = AV.aura[j]; add(c.join(''), AV.w); }
   // and their neighbours: one count moved to a residue 1-2 frames away (all), two moves (the likeliest few): the true pattern
   // sat 2-3 such moves from every T1 fit in the end-to-end run
   const base = [...cand.entries()].sort((x, y) => y[1] - x[1]).map(([k]) => k);
@@ -2157,6 +2325,7 @@ async function fb14Joint(res, maps, one) {
  * on 08:55 that is about a second more on the Strategies screen. window.__fb14NoFreshWait: v320's. */
 const FB14_FRESH_WAIT_MS = 4000;
 async function fb14Refine(res, G, o) {
+  fb14Sync();     // v327: a pending lock tail first
   FB14.refining = true; let pend = null;
   if (o && o.carryFresh) { const s = typeof fb14Step === 'function' ? fb14Step() : null; pend = FB14.freshPend = { turn: s && s.fb14, t: performance.now() }; }
   try { return await fb14Refine1(res, G, o); } finally { FB14.refining = false; if (pend && FB14.freshPend === pend) { FB14.freshPend = null; slog('fb14FreshPendEnd', { turn: pend.turn, ms: Math.round(performance.now() - pend.t) }); } }
@@ -2172,7 +2341,7 @@ async function fb14Refine1(res, G, o) {
       const next = () => { k++; if (k >= msgs.length) { w.terminate(); resolve(out); return; } w.postMessage(msgs[k]); };
       w.onmessage = e => { if (e.data.type === 'error') { w.terminate(); reject(new Error(e.data.msg)); return; } if (e.data.type !== 'ready') out.push(fb1hViews(e.data)); next(); };
       w.onerror = e => { w.terminate(); reject(new Error(e.message || 'worker')); };
-      w.postMessage({ type: 'init', mod: chgSearch.mod, S: maps.S, C: maps.C, N: CHG_N, ND: CHG_ND, K: 16, pat: fb2Patterns().bytes });
+      if (typeof chgPostSpaced === 'function') chgPostSpaced(w, { type: 'init', mod: chgSearch.mod, S: maps.S, C: maps.C, N: CHG_N, ND: CHG_ND, K: 16, pat: fb2Patterns().bytes }); else w.postMessage({ type: 'init', mod: chgSearch.mod, S: maps.S, C: maps.C, N: CHG_N, ND: CHG_ND, K: 16, pat: fb2Patterns().bytes });     // v327: one a task
     });
     // v265 (console 12-12 12:39 T2: the carried lock's background fresh read - FB14_CARRY_FRESH - ran its 20000-fit list on one worker, ~12 s
     // under the plans' load, and came in 1.4 s before the press, held; T4's fresh locks 1.7-2.3 s of placement / fit / joint after the search):
@@ -2251,7 +2420,12 @@ async function fb1Stage2(W, call, top, times, t3, narrow, noHy) {     // noHy (v
 function fb1hViews(r) {     // v264: a fit message's flat alternatives (charge_live.js worker 'fb1h') as each fit's alts / altSc, as before
   if (!r || r.type !== 'fb1h' || !r.hy) return r;
   const U = r.altU, S = r.altS;
-  for (const h of r.hy) { if (h.a0 == null) continue; const L = new Array(h.na); for (let i = 0; i < h.na; i++) L[i] = U.subarray((h.a0 + i) * 20, (h.a0 + i + 1) * 20); h.alts = L; h.altSc = S.subarray(h.a0, h.a0 + h.na); delete h.a0; delete h.na; }
+  // v327 (the 08:55 replay: 20-36 ms of each fit message's task, 6000 fits x ~60 views): each fit's alts made the first time they are read
+  // (fbAuraVariants: the lock's slices; the joint: its 200 best), the same views. window.__fb1hEager: all at once
+  for (const h of r.hy) { if (h.a0 == null) continue; const a0 = h.a0, na = h.na, mk = () => { const L = new Array(na); for (let i = 0; i < na; i++) L[i] = U.subarray((a0 + i) * 20, (a0 + i + 1) * 20); return L; };
+    if (window.__fb1hEager) h.alts = mk();
+    else Object.defineProperty(h, 'alts', { configurable: true, enumerable: true, get() { const L = mk(); Object.defineProperty(h, 'alts', { value: L, writable: true, configurable: true, enumerable: true }); return L; }, set(v) { Object.defineProperty(h, 'alts', { value: v, writable: true, configurable: true, enumerable: true }); } });
+    h.altSc = S.subarray(a0, a0 + na); delete h.a0; delete h.na; }
   delete r.altU; delete r.altS; return r;
 }
 function fb1hMerge(rs, K) {     // v265: the K parts' fits back in their order (fb1hSplit, fb14Refine1's oneFit)
@@ -2277,7 +2451,7 @@ async function fb1Hyps(W, call, best, times, narrow) {
   times.hyps = Math.round(performance.now() - t4);
   return hy;
 }
-window.__fb14 = { v103: { boltLik: (S, h, b, c) => fb14BoltLik(S, h, b, c), SIG: FB14_BOLT_SIG, FLOOR: FB14_BOLT_FLOOR, Q: FB14_BOLT_Q, BOLT: FB14_BOLT }, v100: { atkFrame: (t, p) => fbAtkFrame(t, p), atkDecide: k => fbAtkDecide(k), boltFrame: (t, p) => fbBoltFrame(t, p), V: (S, h, b, c) => fb14V100(S, h, b, c), setBoltD: d => { FB14_BOLT_D = d; }, boltD: () => FB14_BOLT_D, FIRE: FB14_FIRE, CLS: FB14_CLS, ATKW: FB14_ATKW, CLSW: FB14_CLSW, BOLT: FB14_BOLT, BOLT_W: FB14_BOLT_W, UP: FB14_UP, hasV: () => fb14HasV(), weigh0: h => fb14Weigh(h, true) }, FB14_READX, armOk: (P, t) => fb14ArmOk(P, t), shareRaw: (L, a, b, turn) => fb14ShareU(L, a, b, turn), stSample: (L, n) => fb14Sample(L, n), resample: (Ls, l) => fb14Resample(Ls, l), doubtFloor: (t, d) => fb14DoubtFloor(t, d), relock3: h => fb14Relock3(h), T3: { FLOOR: FB14_T3_FLOOR, RELOCK: FB14_T3_RELOCK, WIDE: FB14_WIDE, NSAMPLE: FB14_NSAMPLE }, readX: (c, s) => fb14ReadX(c, s), van: (c, s) => fb14Van(c, s), phaseFit: pts => fb14PhaseFit(pts), trigPhase: () => fb14TrigPhase(), trigT: () => fb14TrigT(), SHIFTS_S: FB14_SHIFTS_S, FB14, FB14_DELTA, FB14_JELLY, FB14_MAXH, FB14_CHGD, cap: L => fb14Cap(L), held: () => fb14Held(), chgCands: () => fb14ChgCands(), preCands: () => fb14PreCands(), ownClose: (t, s) => fb14OwnClose(t, s), streamCands: S => fbStreamCands(S), streamSteps: (x, S) => fbStreamSteps(x, S), streamNote: (x, h) => fbStreamNote(x, h), slogTail: n => SLOG.slice(-n), frame: (t, pr) => fb14Frame(t, pr), chgState: v => { if (v != null) CHG.state = v; return CHG.state; }, msg: () => st.msg, FBS: () => ({ FBS_LO, FBS_HI, FBS_RATIO, FBS_MIN, FBS_HIMAX }), streamHi: (S, now) => fbStreamHi(S, now), streamWin: now => fbStreamWin(now), gapShifts: (b, g) => fb14GapShifts(b, g), gapCheck: (t, p) => fb14GapCheck(t, p), waveSplit: L => fb14WaveSplit(L), fbVars, trigger: () => fb14Trigger(), advance: h => fb14Advance(h), turnOver: k => fb14TurnOver(k), hpWatch: (t, pr) => fb14HpWatch(t, pr), fbStep, fbRun, fbClone, fbRi, fbAdv, plan: c => fb14Plan(c), weigh: h => fb14Weigh(h), input: (k, F, turn, sh) => fb14Input(k, F, turn, sh), lock: r => fb14Lock(r), reset: () => fb14Reset(), confirm: (t, s) => fb14Confirm(t, s), pic: t => fbPic(t), pressT: F => fbPressT(F), bias: () => fb14Bias(), pressAdd: e => fb14PressAdd(e), t6cands: () => fb14T6Cands(), peach: () => fb14Peach(), fbNew: o => fbNew(o),
+window.__fb14 = { v103: { boltLik: (S, h, b, c) => fb14BoltLik(S, h, b, c), SIG: FB14_BOLT_SIG, FLOOR: FB14_BOLT_FLOOR, Q: FB14_BOLT_Q, BOLT: FB14_BOLT }, v100: { atkFrame: (t, p) => fbAtkFrame(t, p), atkDecide: k => fbAtkDecide(k), boltFrame: (t, p) => fbBoltFrame(t, p), V: (S, h, b, c) => fb14V100(S, h, b, c), setBoltD: d => { FB14_BOLT_D = d; }, boltD: () => FB14_BOLT_D, FIRE: FB14_FIRE, CLS: FB14_CLS, ATKW: FB14_ATKW, CLSW: FB14_CLSW, BOLT: FB14_BOLT, BOLT_W: FB14_BOLT_W, UP: FB14_UP, hasV: () => fb14HasV(), weigh0: h => fb14Weigh(h, true) }, FB14_READX, armOk: (P, t) => fb14ArmOk(P, t), shareRaw: (L, a, b, turn) => fb14ShareU(L, a, b, turn), stSample: (L, n) => fb14Sample(L, n), resample: (Ls, l) => fb14Resample(Ls, l), doubtFloor: (t, d) => fb14DoubtFloor(t, d), relock3: h => fb14Relock3(h), T3: { FLOOR: FB14_T3_FLOOR, RELOCK: FB14_T3_RELOCK, WIDE: FB14_WIDE, NSAMPLE: FB14_NSAMPLE }, readX: (c, s) => fb14ReadX(c, s), van: (c, s) => fb14Van(c, s), phaseFit: pts => fb14PhaseFit(pts), trigPhase: () => fb14TrigPhase(), trigT: () => fb14TrigT(), SHIFTS_S: FB14_SHIFTS_S, FB14, FB14_DELTA, FB14_JELLY, FB14_MAXH, FB14_CHGD, cap: L => fb14Cap(L), held: () => fb14Held(), chgCands: () => fb14ChgCands(), preCands: () => fb14PreCands(), ownClose: (t, s) => fb14OwnClose(t, s), streamCands: S => fbStreamCands(S), streamSteps: (x, S) => fbStreamSteps(x, S), streamNote: (x, h) => fbStreamNote(x, h), slogTail: n => SLOG.slice(-n), frame: (t, pr) => fb14Frame(t, pr), chgState: v => { if (v != null) CHG.state = v; return CHG.state; }, msg: () => st.msg, FBS: () => ({ FBS_LO, FBS_HI, FBS_RATIO, FBS_MIN, FBS_HIMAX }), streamHi: (S, now) => fbStreamHi(S, now), streamWin: now => fbStreamWin(now), gapShifts: (b, g) => fb14GapShifts(b, g), gapCheck: (t, p) => fb14GapCheck(t, p), waveSplit: L => fb14WaveSplit(L), fbVars, trigger: () => fb14Trigger(), advance: h => fb14Advance(h), turnOver: k => fb14TurnOver(k), hpWatch: (t, pr) => fb14HpWatch(t, pr), fbStep, fbRun, fbClone, fbRi, fbAdv, plan: c => fb14Plan(c), weigh: h => fb14Weigh(h), input: (k, F, turn, sh) => fb14Input(k, F, turn, sh), lock: r => { const h = fb14Lock(r); fb14Sync(); return h; }, reset: () => fb14Reset(), confirm: (t, s) => fb14Confirm(t, s), pic: t => fbPic(t), pressT: F => fbPressT(F), bias: () => fb14Bias(), pressAdd: e => fb14PressAdd(e), t6cands: () => fb14T6Cands(), peach: () => fb14Peach(), fbNew: o => fbNew(o),
   v101: { SKIP: FB14_SKIP, BOX: FB14_BOX, VAN: FB14_VAN, win: () => fb14SkipWin(), LATE: FB14_SKIP_LATE, M: FB14_SKIP_M, SKSHIFTS: FB14_SKSHIFTS, SKUNC: FB14_SKUNC, skipMode: () => fb14SkipMode(), skipPhase: () => fb14SkipPhase(), skipBase: () => fb14SkipBase(), boxShare: g => fb14BoxShare(g), boxFrame: t => fb14BoxFrame(t), skipConfirm: t => fb14SkipConfirm(t), skipEv: (T, F, turn) => fbSkipEv(T, F, turn), leverId: () => fb14CurLever(), bias: id => fb14Bias(id), pressT: (F, id) => fbPressT(F, id) },
   shareU: (h, a, b, turn) => { fb14Advance(h); const W = fb14Weigh(h); return Array.from(fb14ShareU(fb14Sample(W.list, 300), a, b, turn)); }, C9UNC: FB14_C9UNC, C9SHIFTS: FB14_C9SHIFTS, anchor: (C, from, W, turn, PD, n) => fb14Anchor(C, from, W, turn, PD, n), ANCHOR_RTOL: FB14_ANCHOR_RTOL, TICK_DROP: FB14_TICK_DROP, ANCHOR_TOL: FB14_ANCHOR_TOL,
   share: (h, a, b, turn) => { fb14Advance(h); const W = fb14Weigh(h); return { doubt: W.doubt, n: W.list.length, share: Array.from(fb14Share(fb14Sample(W.list, 300), a, b, turn, fb14Kind(turn))) }; },

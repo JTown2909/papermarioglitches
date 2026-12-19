@@ -816,3 +816,13 @@ The long searches that froze the page during runs now run in Web Workers (Blob U
 same states, seeds and plans: Final Bowser T3's re-lock (08:55: 1883 ms -> under 110 ms of main-thread work), Jr. Troopa's shaking-line
 solve (843 ms -> 0), the Glitchless relock + plan per coin start on a later stretch (150-345 ms -> ~60 ms), the Spook's Consistent table
 (3-4 s -> ~1.2 s, no long task). charge_live/README.md "v326"; test `test_v326_nofreeze.js`.
+
+## No freezes in Final Bowser (ChargeTime v327)
+
+The rest of Final Bowser's long main-thread tasks on the 08:55 log (150-253 ms: `fb14CatchUp`, `fb14ReaderRearmed`, `boltReadDrop`,
+`boltOnset`, `fb14CarryFreshHeld`, `entryWindow`, `fb14T6Cands`, `fb14ChgCands`, `fbStreamHistFirst`, `chargeMaps`, `coinPhaseDraws`) are
+gone, with the same states, seeds and plans: every search worker got the Charge's maps (13.4 MB) in one task - now one worker a task, moved
+as copies; Mario's match a picture a task; T1's fresh lock and T2's carried check run in slices before the lock, which takes them when
+nothing changed, and the confirms seen before a late lock go on in the next task; T6's first plan is a job on the lock's own time; the T6
+confirm's T7 states take Bowser's turns made ahead while the beeps count down; the T6 / T7 model 2-4x cheaper; a bolt read's pictures a
+task each. The 08:55 phase 2 replay's longest task: 650-930 ms -> under 100. charge_live/README.md "v327"; test `test_v327_nofreeze2.js`.

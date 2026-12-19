@@ -499,11 +499,13 @@ function chgMarioShift(Ys) {     // Ys: luma rasters of frames around 0; the bes
 function chgMarioShift1(M, Y0) {
   const ref = M.ref || (M.ref = Uint8Array.from(atob(M.b64), c => c.charCodeAt(0))), W = M.w, H = M.h;
   const hp = (src, x0, y0) => { const P = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) P[y * W + x] = src(x0 + x, y0 + y); const B = chgBlur(P, W, H, 4); for (let i = 0; i < P.length; i++) P[i] -= B[i]; return P; };
-  const R0 = hp((x, y) => ref[(y - M.y0) * W + (x - M.x0)], M.x0, M.y0);
-  // the template: raster rows 248..343, cols 196..267 (inside the stored patch)
-  const tw = 72, th = 96, tx = 196, ty = 248; const T = new Float32Array(tw * th); let m = 0;
-  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { T[y * tw + x] = R0[(ty - M.y0 + y) * W + (tx - M.x0 + x)]; m += T[y * tw + x]; }
-  m /= T.length; let sd = 0; for (let i = 0; i < T.length; i++) { T[i] -= m; sd += T[i] * T[i]; } sd = Math.sqrt(sd / T.length);
+  // the template: raster rows 248..343, cols 196..267 (inside the stored patch). v327: made once per reference (it was made again on
+  // every picture: 4-9 a Charge read)
+  const tw = 72, th = 96, tx = 196, ty = 248;
+  const TP = M.tpl || (M.tpl = (() => { const R0 = hp((x, y) => ref[(y - M.y0) * W + (x - M.x0)], M.x0, M.y0); const T = new Float32Array(tw * th); let m = 0;
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { T[y * tw + x] = R0[(ty - M.y0 + y) * W + (tx - M.x0 + x)]; m += T[y * tw + x]; }
+    m /= T.length; let sd = 0; for (let i = 0; i < T.length; i++) { T[i] -= m; sd += T[i] * T[i]; } sd = Math.sqrt(sd / T.length); return { T, sd }; })());
+  const T = TP.T, sd = TP.sd;
   const L = hp((x, y) => Y0[Math.min(479, Math.max(0, y)) * 640 + Math.min(639, Math.max(0, x))], 140, 236);   // live: x 140..299, y 236..355
   const LW = W; let best = { c: -2, dx: 0, dy: 0 }; const cs = new Map();
   for (let dy = -4; dy <= 4; dy++) for (let dx = -36; dx <= 36; dx++) {
@@ -680,6 +682,21 @@ onmessage = async e => {
 const chgYield = (() => { let ch = null; const q = []; return f => { if (!ch) { try { ch = new MessageChannel(); ch.port1.onmessage = () => { const g = q.shift(); if (g) g(); }; } catch (e) { ch = false; } }
   if (!ch) { setTimeout(f, 0); return; } q.push(f); ch.port2.postMessage(0); }; })();
 const chgYieldP = () => new Promise(r => chgYield(r));
+/* v327 (console 12-19 08:55: 165-175 ms tasks right after every Final Bowser Charge's maps - chargeMaps, fb14ChgCands, fbStreamHistFirst,
+ * fb14T6Cands, phase 1's entryWindow): each search worker got the maps (S and C, 48 x 360 x 97 floats each: 13.4 MB) in one task, one
+ * structured clone per worker (hardwareConcurrency - 1 of them: ~12-15 ms each here, 11-15 workers on a desktop). Now those messages go
+ * one a task (chgYield between): the same messages to the same workers in the same order. window.__chgPostSync: all in one task (v326) */
+const CHGPQ = { q: [], on: false };
+function chgPostSpaced(w, msg) {
+  if (window.__chgPostSync) { w.postMessage(msg); return; }
+  CHGPQ.q.push([w, msg]); if (CHGPQ.on) return; CHGPQ.on = true;
+  const next = () => { const x = CHGPQ.q.shift(); if (!x) { CHGPQ.on = false; return; }
+    try { let m = x[1]; const tr = [];     // the big maps as copies moved to the worker (a copy here, none in the clone: the same arrays there)
+      if (!window.__chgPostClone) for (const k of ['S', 'C', 'S2', 'C2']) { const a = m[k]; if (a && ArrayBuffer.isView(a) && a.length > 65536) { if (m === x[1]) m = Object.assign({}, m); m[k] = a.slice(); tr.push(m[k].buffer); } }
+      x[0].postMessage(m, tr); } catch (e) { if (x[0].onerror) try { x[0].onerror(e); } catch (e2) {} }
+    if (CHGPQ.q.length) chgYield(next); else CHGPQ.on = false; };
+  next();
+}
 function chgWorkerCount() { const n = num('chgcpu'); return Math.max(1, Math.min(16, n > 0 ? n : Math.max(1, (navigator.hardwareConcurrency || 4) - 1))); }
 /* Mario before the Charge (the reference is frame -1, standing): frames -2..1 by time; when he is not there, every new
  * picture from 9 frames before the trigger picture to 1 after it (v80: console 2026-11-08 Jr. Troopa T5, clip 11-08-04:
@@ -694,6 +711,22 @@ function chgMarioWide(G) {
 function chgCentre(G) {
   let sh = chgMarioShift([G[CHG_N + 2], G[CHG_N + 3], G[0], G[1]].map(f => f && f.Y));
   if (!(sh.ncc >= CHG_NCC_MIN) && chgP().trigMin) { const w = chgMarioShift(chgMarioWide(G)); if (w.ncc > sh.ncc) sh = Object.assign(w, { wide: true }); }
+  return chgCentreOf(sh);
+}
+/* v327 (the 08:55 replay: chgCentre 57-100 ms in one task, 10-15 ms a picture): the same, a picture a task (chgYield between); the
+ * same pictures in the same order, the same best. window.__chgCentreSync: chgCentre */
+async function chgMarioShiftA(Ys) {
+  const M = chgP().mario(), L = (Ys || []).filter(Boolean); if (!M || !L.length) return { dx: 0, ncc: 0 };
+  const R = []; for (let i = 0; i < L.length; i++) { if (i) await chgYieldP(); R.push(chgMarioShift1(M, L[i])); }
+  return R.reduce((a, b) => (b.ncc > a.ncc ? b : a));
+}
+async function chgCentreA(G) {
+  if (window.__chgCentreSync) return chgCentre(G);
+  let sh = await chgMarioShiftA([G[CHG_N + 2], G[CHG_N + 3], G[0], G[1]].map(f => f && f.Y));
+  if (!(sh.ncc >= CHG_NCC_MIN) && chgP().trigMin) { await chgYieldP(); const w = await chgMarioShiftA(chgMarioWide(G)); if (w.ncc > sh.ncc) sh = Object.assign(w, { wide: true }); }
+  return chgCentreOf(sh);
+}
+function chgCentreOf(sh) {
   const dxw = window.__chgDxw != null ? window.__chgDxw : Math.abs(sh.dx) >= 3 && sh.ncc > 0.6 ? sh.dx * (chgP().dxK || 0.37) : 0;     // __chgDxw: tests / offline checks only
   const c = chgP().cams().centre; return { sh, dxw, cen: [c[0] + dxw, c[1], c[2]] };
 }
@@ -713,10 +746,11 @@ function chgEarly() {
     let G; try { G = CHG.Gfix || chgGameFrames(); } finally { CHG.frames = F0; }
     // v236 (console logs: a ~190 ms stall at every chargeEarly, while the rays still play): the early maps are made in slices
     // (chgMapsA) as the full ones are; chgSolve waits for them (E0.pending) before it reads CHG.early
-    const E0 = CHG.early, t0 = performance.now(), c = chgCentre(G);
-    if (chgFb2NoMario(c.sh)) { E0.noMario = true; return; }     // v236: not Mario's Super Charge (chgSolve calls it not seen)
+    const E0 = CHG.early, t0 = performance.now();
     E0.pending = (async () => {
       try {
+        const c = await chgCentreA(G);     // v327: a picture a task (it was before the slices, in the capture's own task)
+        if (chgFb2NoMario(c.sh)) { E0.noMario = true; return; }     // v236: not Mario's Super Charge (chgSolve calls it not seen)
         const maps = await chgMapsA(G, c.cen, CHG_EARLY_N);
         if (CHG.early !== E0) return;
         let give; const full = new Promise(r => { give = r; });
@@ -794,7 +828,7 @@ async function chgSolve() {
   try {
     if (CHG.early && CHG.early.pending) await CHG.early.pending;     // v236: the early maps are made in slices
     const t0 = performance.now(), G = CHG.Gfix || chgGameFrames(window.__chgBan0 ? new Set(window.__chgBan0) : null);   // __chgBan0: tests only; Gfix: a replayed v1 capture
-    const E = CHG.early && CHG.early.give ? CHG.early : null, c = E ? E.c : chgCentre(G), sh = c.sh, dxw = c.dxw, cen = c.cen;
+    const E = CHG.early && CHG.early.give ? CHG.early : null, c = E ? E.c : await chgCentreA(G), sh = c.sh, dxw = c.dxw, cen = c.cen;
     // v80: Mario only faintly there (CHG_NCC_WEAK..CHG_NCC_MIN, even on the wider frames) after a burst that kept the Charge's
     // shape all the way: searched anyway, centred as the camera table has him; the lock thresholds (score, ratio) are the same
     // v217: the Normal Boots Goombario Phase 1 holding step (fb2_live.js fbnbHold): Mario where Phase 1 has him -> Phase 1's Charge, dropped
@@ -998,7 +1032,7 @@ if (window.__chgDebug) {
     if (chgP().id === 'fb2' && window.__fb2ForceMiss) res = { top: [], fb2: res.fb2 };     // (tests: the live miss)
     if (chgP().id === 'fb2' && !chgLockOk(res) && !window.__noCompactRedo && typeof chgCompactG === 'function') {
       const t4 = performance.now(), b0 = res.top && res.top[0]; let G2 = null; try { G2 = await chgCompactG(G); } catch (e) { G2 = null; }
-      if (G2) { const c2 = chgCentre(G2), r4 = await chgSearch(await chgMapsA(G2, c2.cen, CHG_N)), b4 = r4.top && r4.top[0], ok4 = chgLockOk(r4);
+      if (G2) { const c2 = await chgCentreA(G2), r4 = await chgSearch(await chgMapsA(G2, c2.cen, CHG_N)), b4 = r4.top && r4.top[0], ok4 = chgLockOk(r4);
         CHG.info.compactRedo = { ms: Math.round(performance.now() - t4), locked: ok4, before: b0 ? Math.round(b0.sc) : null, score: b4 ? Math.round(b4.sc) : null, seed: b4 ? (b4.seed >>> 0).toString(16).padStart(8, '0') : null };
         if (!CHG.replay) slog('chargeCompactRedo', CHG.info.compactRedo); if (ok4) res = r4; } }
     if (typeof shkAfterSolve === 'function' && !CHG.replay) try { shkAfterSolve(res); } catch (e) { slog('shakeError', { msg: String(e && e.message || e).slice(0, 160) }); }
@@ -1128,12 +1162,13 @@ function chgSearch0(maps, opts, alt) {
       stage2(top, R1.lists);
     };
     const call = (w, msg, type) => new Promise(r => { w.onmessage = e => { if (e.data.type === type) r(e.data); else if (e.data.type === 'error') fail(e.data.msg); }; w.postMessage(msg); });
+    const callS = (w, msg, type) => new Promise(r => { w.onmessage = e => { if (e.data.type === type) r(e.data); else if (e.data.type === 'error') fail(e.data.msg); }; chgPostSpaced(w, msg); });     // v327: the maps, one worker a task
     const stage2 = async (top, lists) => {
       try {
       // stage 1 per effect: the best base score and the K-th (a no-lock with a clear stage-1 best for one effect read its
       // rays right and missed on the other effect or the draws between; both at the noise level: the rays were misread)
       const s1 = lists ? lists.map(l => (l.n ? [Math.round(l.s[0]), Math.round(l.s[l.n - 1])] : null)) : null;
-      if (opts.full) { const tw = performance.now(), M = await opts.full; times.waitMaps = Math.round(performance.now() - tw); await Promise.all(W.map(w => call(w, { type: 'maps', S: M.S, C: M.C, N: CHG_N }, 'mapsok'))); }   // stage 2 needs all 48 frames
+      if (opts.full) { const tw = performance.now(), M = await opts.full; times.waitMaps = Math.round(performance.now() - tw); await Promise.all(W.map(w => callS(w, { type: 'maps', S: M.S, C: M.C, N: CHG_N }, 'mapsok'))); }   // stage 2 needs all 48 frames
       const t3 = performance.now();
       const per2 = Math.ceil(top.length / W.length), qs = [];
       if (P.aura) { const nar = !!opts.cands && !opts.stream; let r = await fb1Stage2(W, call, top, times, t3, nar, !!holdMore);     // v248: with a held pass to come, the fit waits for the winner
@@ -1207,7 +1242,7 @@ function chgSearch0(maps, opts, alt) {
           if (++ready === nw) deal();
         } else if (m.type === 'done') { busy--; stats.tasks += m.n; stats.skipped += m.skipped; gthr[0] = Math.max(gthr[0], m.thr[0]); gthr[1] = Math.max(gthr[1], m.thr[1]); if (!busy) finish(); }
       };
-      w.postMessage({ type: 'init', mod, S: maps.S, C: maps.C, S2: alt ? alt.S : undefined, C2: alt ? alt.C : undefined, KA: window.__chgKA || CHG_K_ALT, altB: CHG_ALT_B, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K, hold: opts.holdOnly ? chgHoldW(P) : 0, hold2: fuse ? chgHoldW(P) : 0, K2: CHG_K_HOLD, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
+      chgPostSpaced(w, { type: 'init', mod, S: maps.S, C: maps.C, S2: alt ? alt.S : undefined, C2: alt ? alt.C : undefined, KA: window.__chgKA || CHG_K_ALT, altB: CHG_ALT_B, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K, hold: opts.holdOnly ? chgHoldW(P) : 0, hold2: fuse ? chgHoldW(P) : 0, K2: CHG_K_HOLD, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
     }
   });
 }
@@ -1386,9 +1421,9 @@ function chgDecide() {
   CHG.F0 = null;
   if (typeof gapfNote === 'function' && a) gapfNote(chgP().id, a.seed, CHG.trig ? CHG.trig.t : performance.now(), CHG.gapW);     // v201: this fight's waypoint
   // v82 (tests): a Final Bowser read replayed into the tracker, as live (fb14Refine, fb14Lock), for the log replays
-  if (CHG.replay && CHG.replay.fb14 && CHG.res.fb1) { CHG.state = 'locked'; if (CHG.replay.menuRel != null) CHG.menuSince = CHG.trig.t + CHG.replay.menuRel; fb14Refine(CHG.res, G).then(r => { fb14Lock(r); chgReplayDone({ state: 'locked', fb14: FB14.states.length }); }); return; }
+  if (CHG.replay && CHG.replay.fb14 && CHG.res.fb1) { CHG.state = 'locked'; if (CHG.replay.menuRel != null) CHG.menuSince = CHG.trig.t + CHG.replay.menuRel; fb14Refine(CHG.res, G).then(r => typeof fb14LockPrep === 'function' ? fb14LockPrep(r) : r).then(r => { fb14Lock(r); fb14AfterTail(() => chgReplayDone({ state: 'locked', fb14: FB14.states.length })); }); return; }     // v327: fb14LockPrep (the lock's long parts in slices first)
   if (CHG.replay && CHG.replay.fbp1 && CHG.res.fb1 && typeof fbp1Build === 'function') { CHG.state = 'locked'; if (CHG.replay.menuRel != null) CHG.menuSince = CHG.trig.t + CHG.replay.menuRel; fb14Refine(CHG.res, G).then(r => { const n = fbp1Build(r, r.trigT != null ? r.trigT : CHG.trig.t); chgReplayDone({ state: 'locked', fbp1: n, trigT: r.trigT, trig0: CHG.trig ? CHG.trig.t - (CHG.info.placementShift || 0) * FRAME : null, place: CHG.info.placementShift || 0 }); }); return; }     // v132 (tests): a Phase 1 read replayed into the Phase 1 states
-  if (CHG.replay && CHG.replay.fb2 && fb2) { CHG.state = 'locked'; fb2Lock(CHG.res); chgReplayDone({ state: 'locked', fb2: FB2.hyps ? FB2.hyps.length : 0 }); return; }     // v108 (tests): an FB2 read replayed into the T6 tracker, as live
+  if (CHG.replay && CHG.replay.fb2 && fb2) { CHG.state = 'locked'; fb2Lock(CHG.res); const done = () => chgReplayDone({ state: 'locked', fb2: FB2.hyps ? FB2.hyps.length : 0 }); if (typeof fb2AfterPlan === 'function') fb2AfterPlan(done); else done(); return; }     // (v327: once the lock's plan job is done)     // v108 (tests): an FB2 read replayed into the T6 tracker, as live
   if (CHG.replay) { const qs = []; if (a.qs) a.qs.forEach((s, q) => { if (s >= a.sc * (1 - CHG_QTOL)) qs.push(q); }); CHG.state = 'locked'; chgReplayDone({ state: 'locked', qsRays: qs }); return; }
   if (fb2 && typeof gbChgProf === 'function' && gbChgProf() !== undefined) { CHG.state = 'locked'; CHG.qs = [a.q]; slog('chargeLock', Object.assign({ fb2: true, glitchless: true, scored: CHG.res.fb2.scored }, CHG.info)); chgRecEnd('lock'); gbChgLock(CHG.res); chgShow(); return; }     // v317: Glitchless phase 2's T2
   if (fb2) { CHG.state = 'locked'; CHG.qs = [a.q]; slog('chargeLock', Object.assign({ fb2: true, scored: CHG.res.fb2.scored }, CHG.info)); chgRecEnd('lock'); fb2Lock(CHG.res); chgShow(); return; }
@@ -1398,11 +1433,16 @@ function chgDecide() {
   if (CHG.res.fb1) { CHG.state = 'locked'; CHG.qs = []; if (CHG.res.fb1.times) CHG.info.stage = CHG.res.fb1.times; slog('chargeLock', Object.assign({ fb1: true, hyps: CHG.res.fb1.hyps ? CHG.res.fb1.hyps.n : 0 }, CHG.info)); chgRecEnd('lock');
     // v87: a lock on the carried stream (T2 / T4 narrowed) goes to the carried states at once; the placement and the joint
     // fit (5-7 s) only when none of them drew these rays
-    if (CHG.res.narrow14) { CHG.res.trigT = typeof fb14TrigT === 'function' ? fb14TrigT() : CHG.trig.t; const res0 = CHG.res, how = fb14Lock(CHG.res);     /* v179: res0 before the lock (it can reset CHG.res: 'carry fresh: trigT of null') */ if (how === 'carried') { if (typeof fb14AfterLock === 'function') fb14AfterLock(); chgShow();
+    if (CHG.res.narrow14) { CHG.res.trigT = typeof fb14TrigT === 'function' ? fb14TrigT() : CHG.trig.t; const res0 = CHG.res;     /* v179: res0 before the lock (it can reset CHG.res: 'carry fresh: trigT of null') */
+      // v327: the lock's long parts first, in slices (fb14LockPrep: the held states run through the rays), then the lock as before
+      const go = () => { const how = fb14Lock(res0); fb14AfterTail(() => { if (how === 'carried') { if (typeof fb14AfterLock === 'function') fb14AfterLock(); chgShow();
       // v177: a narrowed carried lock: the whole read in the background, its fresh fits added when it is in (fb14Lock's FB14_CARRY_FRESH)
-      if (typeof FB14_CARRY_FRESH !== 'undefined' && FB14_CARRY_FRESH && res0) { fb14Refine(res0, G, { carryFresh: true }).then(r => { if (r && r.fb1 && typeof fb14Step === 'function' && fb14Step()) { const q = typeof fb14FreshQuiet === 'function' ? fb14FreshQuiet() : null; if (q != null) { slog('fb14CarryFreshHeld', { turn: FB14.turn, at: 'in', msToPress: Math.round(q), doubt: +(FB14.doubt || 0).toFixed(4) }); return; } slog('fb14CarryFreshIn', { turn: FB14.turn }); fb14Lock(r); } })     /* v205: held near the press (fb14FreshQuiet) */.catch(e => slog('chargeError', { msg: 'carry fresh: ' + String(e && e.message || e).slice(0, 120) })); }
-      return; } }
-    fb14Refine(CHG.res, G).then(r => { fb14Lock(r); if (typeof fb14AfterLock === 'function') fb14AfterLock(); }); chgShow(); return; }
+      if (typeof FB14_CARRY_FRESH !== 'undefined' && FB14_CARRY_FRESH && res0) { fb14Refine(res0, G, { carryFresh: true }).then(r => r && r.fb1 && typeof fb14LockPrep === 'function' ? fb14LockPrep(r) : r).then(r => { if (r && r.fb1 && typeof fb14Step === 'function' && fb14Step()) { const q = typeof fb14FreshQuiet === 'function' ? fb14FreshQuiet() : null; if (q != null) { slog('fb14CarryFreshHeld', { turn: FB14.turn, at: 'in', msToPress: Math.round(q), doubt: +(FB14.doubt || 0).toFixed(4) }); return; } slog('fb14CarryFreshIn', { turn: FB14.turn }); fb14Lock(r); } })     /* v205: held near the press (fb14FreshQuiet) */.catch(e => slog('chargeError', { msg: 'carry fresh: ' + String(e && e.message || e).slice(0, 120) })); }
+      return; }
+      fb14Refine(CHG.res, G).then(r => typeof fb14LockPrep === 'function' ? fb14LockPrep(r) : r).then(r => { fb14Lock(r); fb14AfterTail(() => { if (typeof fb14AfterLock === 'function') fb14AfterLock(); }); }); chgShow(); }); };     /* v327: after the lock's tail (fb14AfterTail) */
+      if (typeof fb14LockPrep === 'function' && !window.__fb14PrepOff) fb14LockPrep(res0).then(go); else go();
+      return; }
+    fb14Refine(CHG.res, G).then(r => typeof fb14LockPrep === 'function' ? fb14LockPrep(r) : r).then(r => { fb14Lock(r); fb14AfterTail(() => { if (typeof fb14AfterLock === 'function') fb14AfterLock(); }); }); chgShow(); return; }
   // q hypotheses: every first-coin frame whose score is within CHG_QTOL of the best (late coins barely move the rays: v71
   // kept 0.5% and 6 at most, and on the Duplighost render 1234abcd the true q 42 was not among them), best first; the
   // turn-1 menu's coin then weighs them (chgQBack: a likelihood, not a filter) and the tracker's shines settle them
