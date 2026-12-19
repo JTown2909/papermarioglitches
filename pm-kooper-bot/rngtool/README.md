@@ -769,3 +769,11 @@ On the runner's attempt the page never saw either First Strike banner: their reg
 banner after fight 1's make (world draws on every frame) now reads too (verify's span 16 a frame, the unread frames' own world draws), and
 **Kolorado's "Yaaaah!!!" is read** off the glyphs' bottom edges (one seed, carried to fight 1's banner). Details: charge_live/README.md
 "v320". Test `test_v320_encc_1829.js`.
+
+## Any% (English, Crooked Cartridge): the 12-19 08:35 / 08:39 runs - no late beep moves, D after a make, a frame strip (ChargeTime v321)
+
+08:35's fight 1 failed after the coin moved the beeps to 1.8 s ahead (all three beeped; the runner pressed 9 s later, blind); 08:39's fight 2
+failed after a late move onto a tick that fails on the true state (the coin weighed at the wrong tick -> picture offset after fight 1's
+make, and frame 39's world draws mis-modelled). Now: moves keep 2.5 s+ of lead and only when the old frame fell under the Aim (or an earlier
+one reaches it); the coin fits D with its phase (after a make from D 0); frame 39 draws 1 + two frames' world draws; the English panel has a
+frame strip; clicking Kolorado's row restarts the attempt. Details: charge_live/README.md "v321". Test `test_v321_encc_runs.js`.
