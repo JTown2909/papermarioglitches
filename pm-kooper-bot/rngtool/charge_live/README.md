@@ -10267,6 +10267,81 @@ Spook's table; 3e Lava Piranha's stretch through gbRelock; 3d the 08:55 longest 
 The trace replays that feed a whole trace's ticks in one go (test_v312 2c waits for the plan, test_v316 2b and test_v325 2c set
 `__gbRelockSync`): the same plans as before.
 
+## v327: no freezes in Final Bowser - the Charge reader's worker set-up, T1's fresh lock, T2's carried check, T6's plan and confirm, the bolt reads
+
+v326's list of what was still on the page's thread (08:55, 150-253 ms each). Found with a `longtask` observer and a CPU profile on replays
+of the 08:55 captures (the T1 / T2 / T6 Charges, the inputs between, synthetic sky bolt reads on T2's and the T7 states): most of the log's
+lines name the event logged just before the task, not the work in it. Every change gives the same states, seeds and plans as v326 (b1486a6;
+`test_v327_nofreeze2.js` compares them field by field, also with each change switched back); no timing rule, beep or read threshold changed.
+Longest task, headless Chrome on this machine (shared, so +-30%):
+
+| where (08:55 log line) | log | v326 replay | v327 | what it was / how |
+|---|---|---|---|---|
+| after the maps: `chargeMaps`, `fb14ChgCands`, `fbStreamHistFirst`, `fb14T6Cands`, `entryWindow` | 165-175 ms | 70-90 ms (3 workers here) | under 50 | the maps (S and C, 13.4 MB) cloned to every search / fit worker in one task (hardwareConcurrency - 1 of them): `chgPostSpaced`, one worker a task, a copy moved (transfer) |
+| Mario's match before the maps | (under 150) | 94-110 ms | 50-65 | the reference template made again per picture: once per reference; `chgCentreA` a picture a task |
+| T1's fresh lock + Cloud Nine's confirm replayed (`fb14CatchUp`, build 238) | 253 ms | 286-389 ms | 75-87 | `fb14LockPrep` builds the fresh states in slices before the lock (`fb14FreshCore`), the lock takes them; the confirm seen before the lock in the next task (`fb14TailDefer`); fbAuraVariants 3x cheaper, the combos' sort in part |
+| T2's carried check (`fb14ReaderRearmed`, check 210) | 243 ms | 211-311 ms | 60-78 | `fb14LockPrep` runs the held states through the rays in slices; the lock checks them (fingerprint `fb14StSig`) |
+| T2's background read: the joint, the fit messages | (held on 08:55) | 108-443 ms | under 70 | fbAuraVariants once a fit (not 3x), a yield; the fits' alts made when read |
+| a bolt read on T2's 12000 states (`fb14CarryFreshHeld`) | 194 ms | 142-173 ms | under 65 | 5 distance transforms in one task, then 5 per bolt type in fbbScore's first slice: a picture a task |
+| T6's lock and its first plan (after `fb14T6Cands`) | 124 (`fb2PlanP` ms) | 270-760 ms | under 80 | `fb2PlanJob`: the rows in slices, the plan on the lock's time; `fb2AIAll` (one turn for flags that agree), `fb2Idle` / `fb2Ri` / slot tables |
+| the T6 confirm's T7 states (`boltReadDrop` 210) | 210 ms | 640-690 ms | 68-77 | `fb2AIFill`: Bowser's turns for the frames around the plan made ahead (FB2AI), shared by the combos on one frame |
+| T7's bolt reads (`boltOnset`, `coinPhaseDraws`) | 154-160 ms | 146-165 ms | 58-75 | as T2's |
+| the whole phase 2 replay (T1, T2, T6, the bolt reads; test 2d) | | 650-930 ms | 80 | |
+
+**The Charge reader (charge_live.js).** `chgPostSpaced(w, msg)`: the 'init' / 'maps' messages to the search workers (chgSearch0) and the
+refine's fit workers (fb14Refine1's `one`) one a task (chgYield between), the same messages in the same order; the maps' arrays sent as a
+copy moved to the worker (`ArrayBuffer` transfer: a memcpy here, no clone). `__chgPostSync`: one task; `__chgPostClone`: cloned.
+`chgMarioShift1` keeps the reference's high-passed template on the reference (`M.tpl`); `chgCentreA` / `chgMarioShiftA` (chgSolve,
+chgEarly, the compact retry) a picture a task, the same best (`__chgCentreSync`).
+
+**T1-T4 locks (fb14_live.js).** `fb14LockPrep(res)` runs before fb14Lock on every lock path (the narrowed T2 / T4 read, the refine's
+result, the carried lock's background read, the replays): (a) a narrowed read's held states (`fb14MkHeld`, fb14Lock's mkHeld) cloned and
+run to M + 13 and, when they drew the rays, to M + 61, as matchAll runs them; (b) the fresh states (`fb14FreshCore`, buildFresh's
+fits x splits loop as a generator) on the clock, menu frame, turn and fade the lock will have (`fb14PrepCtx`). FB14_PREP_MS (12 ms) slices.
+fb14Lock takes (a) when FB14.states, its length and every state's fields (`fb14StSig`: seed, frame, coin, weights, events...), the held
+Charge, the narrowed read, the seed and the shifts are what they were, and (b) when the context and its objects (fits, joint patterns,
+patterns, settings, bolt reads, fade, rate) are; else it does that part itself (`fb14PrepMiss`). Meanwhile `FB14.prepBusy` counts as
+refining (plans wait on the held Charge, the reader is not re-armed): as if the search took that much longer (T1 on 08:55: ~170 ms of
+slices). New line `fb14LockPrep` (held, fresh, ms, slices, wall). `__fb14PrepOff`: v326's lock.
+The confirms a late lock replays (FB14.pend, the fresh lock's FB14.inputs) and the rest of its tail go on in the next task
+(`fb14TailDefer`); `fb14Sync()` finishes a pending tail first in every call that reads or moves the states (fb14Frame, fb14Input,
+fb14Plan, fb14Tick, fb14Weigh, fb14Prefetch / Advance, fb14Lock, the T3 re-lock, fb14Confirm, fb14ChgCands / PreCands / Trigger /
+T6Cands, fb14CarryGone, fb14Joint, fb14Refine, fbbApply on fb14, fb14Reset), and the lock's callers go on after it (`fb14AfterTail`):
+the same order of states and log lines as one task (`__fb14TailSync`; the tests' `window.__fb14.lock` finishes it at once).
+fbAuraVariants: the same weights (the same products and exp), the best FB14_AV from the splits at or above the K-th weight in their order
+(`fbAuraVariantsF`; `__fbAvSlow`); buildFresh sorts its combos' first FB14_COMBO_PRE (9600) by the same rule and the whole list only when
+its scan runs past them (`__fb14ComboSort`); fb14Joint makes each fit's splits once for its three dM and yields once
+(`__fb14JointNoYield`); fb14Input's cap threshold by quickselect (`fbKth`; `__fbKthSort`) and each copy's key from its state's
+(`fb14KeyPre` / `fb14KeyFin`; `__fb14KeyWhole`); a fit message's alts made the first time they are read (`fb1hViews`; `__fb1hEager`).
+
+**T6 / T7 (fb2_live.js).** `fb2nb` from slot tables, `fb2Ri` (randInt without its array, the value in fb2RV), `fb2Idle` with the seed and
+coin in locals (`__fb2IdleSlow`): the same draws (test 1 against b1486a6's and PMRNG). `fb2AIAll(S, E, ph, F)`: fb2AI for all flags, the
+draws to the attack shared, one turn per distinct attack (`__fb2AIOne`). fb2PlanP's rows (`fb2RowsGen`) step one state for every flag.
+fb2Lock's plan is `fb2PlanJob`: fb2PlanP on the lock's time (FB2PJ.now) collects what rows it needs and returns; the rows in FB2_PJ_MS
+slices; then fb2PlanP again on that time with them - the plan the one task made (test 2c), delivered when the rows are in (here ~170 ms
+after the lock; the one task took 270-760). `fb2Sync()` finishes a pending job first in fb2Confirm, fb2Lock, fb2SetP, fb2PlanP / PlanK /
+PlanT7 and fbbApply on fb2; a replay resolves after it (`fb2AfterPlan`). New lines `fb2PlanJob`, `fb2PlanJobStale`. `__fb2PlanSync`.
+After a T6 plan, `fb2AIFill(k)` makes Bowser's turns for every T6 seed on Do Nothing frames k - 7 .. k + 6 (FB2AI, per seed, in 8 ms
+slices; `fb2AIFill` line); fb2SetP takes them (`fb2AIAt`), computes the rest, and the combos on one frame share them; each T7 state gets
+its own copy of its attack (fb2PBRow keeps its rows on it). `__fb2AIFillOff`, `__fb2AINoCache`.
+
+**Bolt reads (fbbolt_live.js, fbbolt_core.js).** The capture is untouched (a picture a frame). fbbRead makes each picture's evidence in its
+own task (FBB.busy meanwhile, as during the scoring; `boltReadError` if one throws), fbbScore takes each type's pictures one by one in its
+slices: the reading lands a few ms later with the same numbers (`__boltObsSync`). Moving the reads to a worker was not done: the scoring
+is already sliced and the pictures (5 x 300 KB) would be cloned on this thread anyway.
+
+**Asynchronous differences (as v326's re-lock).** A lock comes a prep's slices later (T1 ~0.17 s; the page draws and reads meanwhile, plans
+wait as during the search); a late lock's confirms one task later (any Final Bowser call finishes them first); T6's first plan when its
+rows are in, on the lock's time; a bolt reading a few ms later. T7's budgeted planner (25 ms a pass) does more rows a pass with the cheaper
+model, so its "working" ends sooner (machine speed did that already). Log lines in another order only where a task now lies between.
+
+**Still on the thread.** The confirm inputs on 12000 states (fb14Input: clones, keys, cap) 60-80 ms here, the last of T1's late lock with
+it ~80 ms; a fit worker's message (the fits' structured clone) up to ~60 ms; T6's job's last pass (the plan from the rows) ~60 ms.
+
+Tests on v327: `test_v327_nofreeze2.js` (new: 1 the changed functions against b1486a6's; 2a T1 -> T2 -> a bolt read, 2b T6 lock, plan,
+confirm, a bolt read on the T7 states - the states, seeds, readings and lines on the page, the page with the one-task switches, and b1486a6
+(PAGE0); 2c the job's plan = the one task's = b1486a6's on a held time; 2d the longest task under 100 ms).
+
 ## v328: Glitchless - Huff N. Puff: every Charge's rays read (the min channel, the hide trigger), the bounce menu relocked, ×5 / ×7 beeped
 
 **The runner's plans** (GBF.huff, the route tabs): Normal - T1 Charge; Do Nothing (block), T2 Charge; Do Nothing (block for 3), T3 Charge;

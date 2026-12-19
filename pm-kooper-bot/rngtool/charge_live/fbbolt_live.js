@@ -161,7 +161,18 @@ function fbbRead(C) {
   const Q = P.filter(p => p.F - P[0].F < K.nf), useGaps = !window.__noBoltGaps && Q.length > n;
   if (n < 3 && !(useGaps && Q.length >= 3)) { slog('boltReadDrop', { kind: C.kind, why: 'frames', got: P.length, run: n }); fbbTiming(C, P); return; }
   const Pu = useGaps ? Q : P.slice(0, n); if (useGaps) n = Pu[Pu.length - 1].F - Pu[0].F + 1;
-  const obs = Pu.map(p => { const m = p.m; for (let i = 0; i < m.length; i++) if (C.base[i]) m[i] = 0; const o = fbbObs(m, 640, 480, [0, 60, 640, 480]); if (useGaps) o.dk = p.F - Pu[0].F; return o; });
+  const ob1 = p => { const m = p.m; for (let i = 0; i < m.length; i++) if (C.base[i]) m[i] = 0; const o = fbbObs(m, 640, 480, [0, 60, 640, 480]); if (useGaps) o.dk = p.F - Pu[0].F; return o; };
+  // v327 (console 12-19 08:55: 154-210 ms tasks as each bolt read began - its 5 pictures' distance transforms here, then fbbScore's first slice
+  // of 5 more per bolt type): a picture a task (chgYield between; fbbScore takes each type's pictures one by one in its slices too). The
+  // capture is untouched (a picture a frame); the reading comes a few ms later, its numbers the same. window.__boltObsSync: one task
+  const obs = [];
+  if (!window.__boltObsSync && typeof chgYield === 'function') { FBB.busy = true;
+    const next = () => { try { obs.push(ob1(Pu[obs.length])); if (obs.length < Pu.length) { chgYield(next); return; } FBB.busy = false; fbbRead2(C, K, P, n, useGaps, Pu, obs); } catch (e) { FBB.busy = false; slog('boltReadError', { msg: String(e && e.message || e).slice(0, 160) }); } };
+    next(); return; }
+  for (const p of Pu) obs.push(ob1(p));
+  fbbRead2(C, K, P, n, useGaps, Pu, obs);
+}
+function fbbRead2(C, K, P, n, useGaps, Pu, obs) {
   if (obs.every(o => o.n < 30)) { slog('boltReadDrop', { kind: C.kind, why: 'no violet', got: n }); return; }
   FBB.busy = true; const t0 = performance.now();
   const L = FBB_L.slice(); FBB_L[0] = K.L0[0]; FBB_L[1] = K.L0[1];
@@ -235,6 +246,8 @@ function fbbFactor(R, ph, lag, valueAt, out) {
   return R.timing ? FBB_TFLOOR : FBB_FLOOR;      // the state draws no such bolt there, yet one was seen
 }
 function fbbApply(R) {
+  if (R.k === 'fb14' && typeof fb14Sync === 'function') fb14Sync();     // v327: a pending Final Bowser lock tail first
+  if (R.k === 'fb2' && typeof fb2Sync === 'function') fb2Sync();     // v327: a pending T6 plan job first
   let w0 = 0, w1 = 0, n = 0, fLo = Infinity, fHi = -Infinity; const lat = {}, o1 = {}; const note = f => { if (f > 0.5 && o1.back != null) { const k = (o1.back - o1.L0 + 1); lat[k] = (lat[k] || 0) + 1; } o1.back = null; }; const kind = R.kind || 'sky', want = e => kind === 'fr' ? ((e >> 9) & 7) === 5 : ((e >> 9) & 7) !== 5;
   if (R.k === 'fb14' && FB14.states && FB14.states.length) {
     for (const S of FB14.states) {

@@ -112,13 +112,14 @@ function fbbObsFor(o, type) {
  * L0 = the lifetime on the first picture (FBB_L), type 1-4. done(C) when finished; slices of at most `ms` ms (setTimeout). */
 function fbbScore(obs, types, done, ms) {
   const C = {}, jobs = []; for (const ty of types) { C[ty] = []; for (let L0 = FBB_L[0]; L0 <= FBB_L[1]; L0++) { C[ty][L0] = new Float32Array(360); jobs.push([ty, L0]); } }
-  let j = 0, u = 0;
+  let j = 0, u = 0, ob = null;
   const run = () => { const t0 = Date.now();
     while (j < jobs.length) { const [ty, L0] = jobs[j];
-      const ob = obs.map(o => fbbObsFor(o, ty));
+      // v327: a type's pictures (fbbObsFor: a distance transform each, the first time) one by one, within the slices (they were all in one)
+      if (!ob) ob = []; while (ob.length < obs.length) { ob.push(fbbObsFor(obs[ob.length], ty)); if (ms && Date.now() - t0 > ms) return setTimeout(run, 0); }
       for (; u < 360; u++) { let s = 0; for (let k = 0; k < ob.length; k++) s += fbbCost1(fbbLine(ty, u, L0 + (obs[k].dk != null ? obs[k].dk : k)), ob[k]); C[ty][L0][u] = s / ob.length;
         if (ms && Date.now() - t0 > ms) { u++; return setTimeout(run, 0); } }
-      u = 0; j++; }
+      u = 0; j++; ob = null; }
     done(C); };
   run();
 }
