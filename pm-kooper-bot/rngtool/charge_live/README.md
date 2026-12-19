@@ -10271,7 +10271,8 @@ The trace replays that feed a whole trace's ticks in one go (test_v312 2c waits 
 
 **The runner's plans** (GBF.huff, the route tabs): Normal - T1 Charge; Do Nothing (block), T2 Charge; Do Nothing (block for 3), T3 Charge;
 switch to Parakarry, **T4 Power Bounce ×5** (Shell Shot if 4 capped); Risky - T1 Charge; Do Nothing (no block), T2 Charge; switch to Sushie
-(block for 4), **T3 Power Bounce ×7** (Belly Flop if 6 capped). The Watt variant is gone. Super Boots, Mega Rush (Mario at 1 HP for the
+(block for 4), **T3 Power Bounce ×7** (Belly Flop if 6 capped). The Watt variant is gone. The route column keeps the runner's own lines
+(infoN / infoR, as v326.2): the last one is the bounce turn's row, the page's status after its ' · '. Super Boots, Mega Rush (Mario at 1 HP for the
 bounce), S.Jump Charge, Power Bounce.
 
 **The emulator** (JP; `tools/glpb/huff/`: `mk_huff.py` - battle 0x1900 from nok_13 with the route's badges and the chapter-6 party, Mario
