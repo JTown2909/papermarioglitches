@@ -74,7 +74,29 @@
     const why = head + ' → ' + name + (hp !== o.hp0 ? ' (' + hp + ' HP left)' : '') + ' dies at bounce ' + kill;
     return { kill, hp, name, why, charges: plus.length, tip: name + ' has ' + hp + ' HP' + (hp !== o.hp0 ? ' left' : '') + '. The first hit does ' + o.dmg0 + (ch ? ' (' + (o.boots || '') + ' Boots + ' + ch + ')' : '') + ', then 1 less each hit, at least 1: the ' + kill + 'th bounce kills, and the game stops the chain there.' };
   }
-  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits, pAtLeast, killInfo };
+  /* v38: a chance in plain words (the runner saw "45%" on one-frame windows that, with his real spread, land about 1 in 3) */
+  function chanceWords(p) { if (!(p >= 0)) return ''; if (p >= 0.9) return 'almost sure'; if (p >= 0.7) return 'about 3 in 4'; if (p >= 0.58) return 'about 2 in 3';
+    if (p >= 0.45) return 'about a coin flip'; if (p >= 0.3) return 'about 1 in 3'; if (p >= 0.22) return 'about 1 in 4'; if (p >= 0.15) return 'about 1 in 6'; return 'a long shot (1 in ' + Math.max(7, Math.round(1 / Math.max(p, 0.01))) + ')'; }
+  /* the frames around index k on the heaviest state that give >= K (the window the press has to land in) */
+  function winAt(rows, w, k, K) { if (!rows.length) return 0; let top = 0; for (let i = 1; i < w.length; i++) if (w[i] > w[top]) top = i; const r = rows[top]; if (!(r[k] >= K)) return 0;
+    let lo = k, hi = k; while (lo - 1 >= 0 && r[lo - 1] >= K) lo--; while (hi + 1 < r.length && r[hi + 1] >= K) hi++; return hi - lo + 1; }
+  /* v38: why a locked boss has no plan / no beeps, in words (null = nothing in the way) */
+  function noPlanWhy(id, env) {
+    env = env || {}; const R = env.ready;
+    if (R && !R.ok && R.msg) return R.msg;
+    if (id !== 'fb2') return null;
+    const F = env.FB2, C = env.CHG;
+    if (!F || !F.on) { if (C && C.state === 'notseen') return 'No beeps: the Super Charge was not read - ' + (C.why || 'Mario not found on the captured frames') + '. No seed, no plan: Super Charge again on a later turn with the whole battle in view.';
+      if (C && C.trig && C.trig.fal && C.state === 'armed') return 'No beeps: the last burst looked like a false trigger and no Charge was read after it. No seed yet.';
+      if (C && (C.state === 'maps' || C.state === 'search' || C.state === 'grab')) return 'Reading the Super Charge…';
+      return 'No beeps: no Super Charge read yet (Mario\'s Super Charge on phase 2 is the read).'; }
+    if (!F.t7) return 'Charge locked. No beep until Mario\'s next target screen: Lakilester\'s Do Nothing and Bowser\'s turn come first (no beep for them), then the plan.';
+    if (F.t7.hit) return 'The bounce is done.';
+    if (env.S0 && !env.S0.length) return 'Charge locked, but Bowser\'s turn fits none of its states: no plan. Re-read (Super Charge again).';
+    if (env.S0 && env.S0.doubt >= 0.5) return 'Charge locked, but the coin / lightning fit few of its states (doubt ' + Math.round(100 * env.S0.doubt) + '%): no plan until it settles.';
+    return null;
+  }
+  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits, pAtLeast, killInfo, chanceWords, winAt, noPlanWhy };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCMAXCORE = API;
 
@@ -97,8 +119,10 @@
   /* the boss's states, clock and scanner kind now */
   function bossNow() {
     const h = HC(), id = h.hcBoss(), ctx = { dmg0: h.hcDmg0(), hp: h.hcHp(), dm: !!G.hcxDM };
-    if (id === 'fb2') { if (typeof FB2 === 'undefined' || !FB2.on || !FB2.t7 || FB2.t7.hit || typeof fb2Prune !== 'function') return null;
-      const now = performance.now(), S0 = fb2Prune(fb2Pic(now + num('vlag'))); if (!S0.length || S0.doubt >= 0.5) return null;
+    MX.why = null;
+    if (id === 'fb2') { const env = { FB2: typeof FB2 !== 'undefined' ? FB2 : null, CHG: typeof CHG !== 'undefined' ? CHG : null };
+      if (typeof FB2 === 'undefined' || !FB2.on || !FB2.t7 || FB2.t7.hit || typeof fb2Prune !== 'function') { MX.why = noPlanWhy(id, env); return null; }
+      const now = performance.now(), S0 = fb2Prune(fb2Pic(now + num('vlag'))); if (!S0.length || S0.doubt >= 0.5) { env.S0 = S0; MX.why = noPlanWhy(id, env); return null; }
       const S = S0.length > 32 ? S0.slice().sort((a, b) => b.w - a.w).slice(0, 32) : S0;
       ctx.FB2F = { idle: fb2Idle, pb: fb2PB, frame1: fb2Frame1 };
       return { id, kind: 'fb2', S, ctx, frameNow: t => fb2Pic(t + num('vlag')), pressT: d => fb2PressT(d), rate: fb2Rate(), lockKey: 'fb2:' + FB2.t7.made + ':' + S0.length };
@@ -160,6 +184,7 @@
   /* the caps per frame over what is filled, then the candidates from now */
   function rank(b, c) {
     const n = Math.max(0, MX.filled - 4), pd = PD(), edge = num('zwedge') || 0.4;
+    { const pk = pd.map(x => x[1].toFixed(3)).join(',') + ':' + edge; if (MX.pdKey !== pk) { MX.pdKey = pk; MX.capS = null; } }     // v38: the spread moves with each press (hc_core.js hcRealSd)
     if (!MX.capS || MX.capS.length !== MX.H + 3) { MX.capS = new Int8Array(MX.H + 3); MX.capP = new Int8Array(MX.H + 3); MX.pS = new Float32Array(MX.H + 3); MX.pP = new Float32Array(MX.H + 3); MX.ranked = 2; }
     for (let k = MX.ranked; k < n; k++) { const r = capsAt(MX.rows, MX.w, k, pd, edge); MX.capS[k] = r.capS; MX.capP[k] = r.capP; MX.pS[k] = r.pS; MX.pP[k] = r.pP; }
     MX.ranked = Math.max(MX.ranked, n);
@@ -218,6 +243,11 @@
   function beepTick(b) {
     const T = MX.target; if (!T) return; const now = performance.now(), tP = b.pressT(T.d - 0.5 + (num('off') || 0));
     if (tP < now - 1500) { slog('hcMaxPassed', { d: T.d, K: T.K }); MX.skipFrom = T.d - (MX.base - 2) + 1; MX.target = null; MX.beeped = null; return; }
+    /* v38: never a beep (and no series left to play) on a doubtful / unconfirmed Lakilester lock */
+    { const R = typeof G.hcLockReady === 'function' ? G.hcLockReady(b.id) : { ok: true };
+      if (!R.ok) { const S0 = G.__hcBeepSeries; if (MX.beeped === T.d && S0 && !S0.hold && S0.tPress > now - 50) { P().cancelBeeps({ force: true }); slog('hcMaxNotReady', { d: T.d, K: T.K, why: R.why, cancelled: true }); }
+        else if (MX.nrLog !== R.why + ':' + T.d) slog('hcMaxNotReady', { d: T.d, K: T.K, why: R.why, cancelled: false });
+        MX.nrLog = R.why + ':' + T.d; MX.beeped = null; MX.why = R.msg; return; } }
     if (MX.beeped === T.d) return;
     if (T.auto && !MX.done) return;     // hc16: the highest cap is only known once the whole horizon is worked out (no early beep for a lower one)
     /* v22.1 (12-12 17:41 console, a 22 cap: 1.5 s after the bounce's bar hide Max beeped a new series for d 3376 while Mario was still
@@ -229,7 +259,7 @@
     { const LP = G.__hcLastPress; if (LP && LP.at != null && now - LP.at < MX_AFTER_PRESS_MS && !(G.__hcCoinBackAt > LP.at)) { if (MX.pressLog !== LP.at) { MX.pressLog = LP.at; slog('hcMaxAfterPress', { d: T.d, K: T.K, sincePressMs: Math.round(now - LP.at) }); } return; } }
     /* v17: 'beepsCancelled n 3' before each new series was only the last series' three beeps, already played (shared/beeps.js keeps
      * them in its list): cancel only a series still to come */
-    if (tP - now < 4500) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50) p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), inMs: Math.round(tP - now), dmg0: b.ctx.dmg0, hp: b.ctx.hp === Infinity ? 0 : b.ctx.hp, kill: MX.kill ? MX.kill.kill : null, fallback: T.fallback ? G.hcCapPick : null, short: T.short || null }); } }
+    if (tP - now < 4500) { const p = P(), S0 = G.__hcBeepSeries; if (S0 && S0.tPress > now - 50) p.cancelBeeps({ force: true }); const ok = p.playBeeps(tP); if (ok) { MX.beeped = T.d; const rs = p.hcRealSd ? p.hcRealSd(b.id) : null; slog('hcMaxBeep', { d: T.d, K: T.K, pS: +T.pSK.toFixed(3), pP: +T.pPK.toFixed(3), win: winAt(MX.rows, MX.w, T.d - (MX.base - 2), T.K), sd: rs ? +rs.sd.toFixed(2) : null, nRecent: rs ? rs.n : null, inMs: Math.round(tP - now), dmg0: b.ctx.dmg0, hp: b.ctx.hp === Infinity ? 0 : b.ctx.hp, kill: MX.kill ? MX.kill.kill : null, fallback: T.fallback ? G.hcCapPick : null, short: T.short || null }); } }
   }
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   /* hc16: the short target / plan line above the Caps table (#hc-max-out, two lines of fixed height); the table itself (one row per
@@ -248,11 +278,14 @@
       if (pl && !pl.none && pl.g != null && pl.tPress > now - 1500) l1 = '<b>Plan: ' + pl.g + '+ in ' + Math.max(0, (pl.tPress - now) / 1000).toFixed(1) + ' s</b> (frame ' + pl.d + ')' + (pl.beeped ? ' · <b>press A on the last beep</b>' : '');
       else l1 = '<b>Route test</b> · ' + (pl && pl.none ? esc(pl.none) : 'Plan &amp; beep (Space) on the target screen');
       l2 = 'Click a row to set Bounces needed.';
-    } else if (!b) { l1 = '<b>Max</b> · ' + esc(MX.msg || 'Waiting for a lock: do the boss\'s read first (the status says how).'); l2 = c.min + ' min ahead, ' + (c.mode === 'perfect' ? 'best possible (exact frame)' : 'best with your press spread') + '.'; }
+    } else if (!b) { l1 = '<b>Max</b> · ' + esc(MX.why || MX.msg || 'Waiting for a lock: do the boss\'s read first (the status says how).'); l2 = c.min + ' min ahead, ' + (c.mode === 'perfect' ? 'best possible (exact frame)' : 'best with your press spread') + '.'; }
     else {
       const T = MX.target, sc = MX.H ? Math.min(1, MX.filled / (MX.H + 3)) : 0, kh = killHits(b.ctx.hp, b.ctx.dmg0);
       const bp = !!(T && MX.beeped === T.d);
-      if (T) l1 = '<b>' + (bp ? 'BEEPING · ' : '') + 'Target ' + T.K + '+ in ' + mmss(T.eta) + '</b> · ' + pc(T.pSK) + ' spread · ' + pc(T.pPK) + ' perfect' + (!bp && T.auto && !MX.done ? ' · beeps once the scan is done' : '');
+      const R = typeof G.hcLockReady === 'function' ? G.hcLockReady(b.id) : { ok: true };
+      if (T && !R.ok) l1 = '<b>NO BEEPS · ' + esc(R.msg) + '</b>';
+      else if (T) { const wn = winAt(MX.rows, MX.w, T.d - (MX.base - 2), T.K), rs = P() && P().hcRealSd ? P().hcRealSd(b.id) : null;
+        l1 = '<b>' + (bp ? 'BEEPING · ' : '') + 'Target ' + T.K + '+ in ' + mmss(T.eta) + '</b> · ' + (c.mode === 'perfect' ? pc(T.pPK) + ' on the exact frame, ' + pc(T.pSK) + ' with your timing' : '<b>' + pc(T.pSK) + ' (' + chanceWords(T.pSK) + ')</b> with your timing' + (rs ? ' (±' + rs.sd.toFixed(1) + ' frames)' : '')) + (wn ? ' · ' + wn + '-frame window' : '') + (!bp && T.auto && !MX.done ? ' · beeps once the scan is done' : ''); }
       else l1 = '<b>Max</b> · ' + (MX.pickFrom && MX.msg ? esc(MX.msg) : 'no target yet');
       const F = MX.fallback, KI = MX.kill;
       const Sh = T && T.short ? MX.short : null;

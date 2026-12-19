@@ -19,5 +19,5 @@ const err1 = globalThis.hcPressErr(117225, 116928, 33.43), err2 = globalThis.hcP
 ok(err1 > 1 && err1 < 1.5 && err2 > 1.5 && err2 < 2, 'bar hide - beep target: +' + err1.toFixed(2) + ' / +' + err2.toFixed(2) + ' frames (rounding to the found 1 and 2 late)');
 ok(Math.abs(globalThis.hcPressBias() - 1.353) < 0.01, 'the default offset (seeded from these two and 12-09 14:35\'s +0.96, test_high_caps_blnext.js) is 1.35 frames: beeps 1.35 frames earlier');
 globalThis.hcPressLearn(0); globalThis.hcPressLearn(0);
-ok(Math.abs(globalThis.hcPressBias() - 0.812) < 0.01, 'on-time presses pull it back (mean of the last 8)');
+ok(Math.abs(globalThis.hcPressBias()) < 0.01, 'on-time presses pull it back (v38: two presses this session, only they count; v37: 0.81, the mean of the last 8)');
 console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);

@@ -45,7 +45,7 @@ const MXC = require(path.join(HC, 'hc_max.js')), CAPS = require(path.join(HC, 'h
 { const runs = [FX.v28a, FX.v28b, EV, EV2].map(E => E.find(e => e.ev === 'blMsgRelease').err);
   ok(runs.join() === '-2,-1,-2,-1', '3. the four farm releases: ' + runs.join(', ') + ' rows against the plan');
   const mem = {}; globalThis.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
-  require(path.join(HC, 'hc_ext.js')); const G = globalThis;
+  require(path.join(HC, 'hc_ext.js')); const G = globalThis; G.__hcPbNoRecency = true;     // (v38's recency rule off: these replay the v22-v31 learners)
   // the old learner (v22-v30): 'blmsg', seeded with the battle presses (1.4, 1.7, 0.96), plan-relative errors
   const used = [], outl = []; for (const e of runs) { used.push(G.hcPressBias('blmsg')); G.hcPressLearn(e, 'blmsg'); outl.push(G.hcPressLastOutlier); }
   const oldB = G.hcPressBias('blmsg');
@@ -126,7 +126,7 @@ const MXC = require(path.join(HC, 'hc_max.js')), CAPS = require(path.join(HC, 'h
   ok(/Blooper dies at 15/.test(r.hint), '4. the table hint: ' + r.hint);
   ok(r.hpAfter === 6, '4. the 9-hit bounce from first hit 6 leaves Blooper at 6 HP (v30: 21)');
   ok(Math.abs(r.rel.per - 33.43) < 0.01 && Math.abs(r.rel.bias + 0.75) < 1e-9 && Math.abs(r.rel.shift - 0.75 * 33.427) < 0.05, '4. the release beep moves with the learned offset (' + r.rel.bias + ' rows -> ' + r.rel.shift + ' ms later)');
-  ok(r.farm.from === 'farm' && r.farm.H === 3600 && r.farm.T && r.farm.T.K >= 21 && /Aiming at the Target cap 21\+/.test(r.farm.line) && /best: 30 s \d+\+ in 0:\d\d/.test(r.farm.line), '5. farm, no pick: the Target cap 21 over 60 min: ' + JSON.stringify(r.farm.T) + ' · ' + r.farm.line.slice(0, 260));
+  ok(r.farm.from === 'farm' && r.farm.H === 3600 && r.farm.T && r.farm.T.K >= 20 && (/Aiming at the Target cap 21\+/.test(r.farm.line) || /No 21\+ in the next 60:00: aiming at the best there, 20\+/.test(r.farm.line)) && /best: 30 s \d+\+ in 0:\d\d/.test(r.farm.line), '5. farm, no pick: the Target cap 21 over 60 min: ' + JSON.stringify(r.farm.T) + ' · ' + r.farm.line.slice(0, 260));
   ok(/^Best: 30 s \d+\+ in/.test(r.farm.count), '5. the countdown box lists the waits too: ' + r.farm.count.slice(0, 160));
   ok(r.short && r.short.short === 25 && r.short.K < 25 && r.calls2 >= 1 && r.shortLog.some(x => x[0] === 25), '5. pick 25 (under the kill, 27), none in the 1 min window: the best there (' + (r.short && r.short.K) + '+) is beeped');
   ok(/No 25\+ in the next 1:00: aiming at the best there/.test(r.line2), '5. the line: ' + r.line2);

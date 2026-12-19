@@ -36,7 +36,18 @@ function hcDmg0() { const e = hcEl('hc-dmg0'), v = e ? parseInt(e.value, 10) : 3
 function hcWin() { const e = hcEl('hc-win'), v = e ? parseFloat(e.value) : 10; return v >= 1 ? Math.min(60, v) : 10; }
 function hcGoal() { const t = hcTarget(); return t === 'auto' ? ((typeof FB2 !== 'undefined' && FB2.hcG) || 7) : t === 'route' ? hcFb2Need() : t; }
 /* the press spread as fb2PlanT7 uses it: the learned one (press_spread.js), kept to +-2 frames */
-function hcPD() { const P0 = typeof psPD === 'function' ? psPD() : PRESS_ERR, P1 = P0.filter(([d]) => Math.abs(d) <= 2), z = P1.reduce((a, [, q]) => a + q, 0); return P1.map(([d, q]) => [d, q / z]); }
+function hcPDOld() { const P0 = typeof psPD === 'function' ? psPD() : PRESS_ERR, P1 = P0.filter(([d]) => Math.abs(d) <= 2), z = P1.reduce((a, [, q]) => a + q, 0); return P1.map(([d, q]) => [d, q / z]); }
+/* v38 (12-19 console: six one-frame windows beeped at "45%" - Lakilester d848 / d1064 / d1436 / d944, Blooper d335 / d550 - and none landed;
+ * 2 of 11 one-frame windows since 12-17): the 45% was the press spread alone (sd ~0.9 about a perfectly known offset), renormalised to
+ * +-2. What a press really scatters by is that spread AND the error of the learned offset: between sessions the runner's mean moved
+ * 1.4-1.6 frames (Blooper +1.41 -> -0.56, Lakilester -0.72 -> +0.9), within one it is known to sd / sqrt(n). So the spread High Caps plans
+ * with is sqrt(sd^2 + u^2), u = sd / sqrt(n) with n presses this session (2+), 0.9 with one, 1.3 with none; over -4..+4, the tails
+ * put on +-2 (the plans' rows reach +-2), never renormalised onto the middle. One-frame window: 24% (no press this session) / 29% / 34% (2) / 38% (8). */
+function hcRealSd(id) { const sd = typeof psSd === 'function' ? psSd() : 0.96, W = typeof window !== 'undefined' ? window : globalThis, I = typeof W.hcPressBiasInfo === 'function' ? W.hcPressBiasInfo(id) : null, n = I ? I.recent : 0;
+  const u = n >= 2 ? sd / Math.sqrt(n) : n === 1 ? 0.9 : 1.3; return { sd: Math.sqrt(sd * sd + u * u), sdPress: sd, u, n }; }
+function hcPDFor(sd) { const o = [], q = {}; let s = 0; for (let d = -4; d <= 4; d++) { const w = Math.exp(-d * d / (2 * sd * sd)); o.push([d, w]); s += w; }
+  for (const [d, w] of o) { const c = Math.max(-2, Math.min(2, d)); q[c] = (q[c] || 0) + w / s; } return [-2, -1, 0, 1, 2].map(d => [d, q[d]]); }     // (the tails on +-2: the rows reach +-2)
+function hcPD() { if (typeof window !== 'undefined' && (window.__psOff || window.__hcPdOld)) return hcPDOld(); return hcPDFor(hcRealSd(hcBoss()).sd); }
 /* Auto: the highest cap G whose best frame in [from, from + W] reaches Best chance with the spread, over states whose rows are already
  * worked out (fb2PlanT7's budget fills them; until then the last G stands). Sets FB2.hcG for the plan. */
 function hcAutoG(SP, from, W, force) {
@@ -154,7 +165,7 @@ if (typeof window !== 'undefined' && HC_PAGE) window.__hcPage = { sample: (b, w,
   // draw when the beeps are heard: the output timestamp maps the context's time to performance.now at the speaker
   audioClock: () => { try { if (typeof ac === 'undefined' || !ac) return null; const ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null;
     return { state: ac.state, cur: ac.currentTime, now: performance.now(), off: ac.state === 'running' ? beepOff(ac) : null, ts: ts ? { contextTime: ts.contextTime, performanceTime: ts.performanceTime } : null, out: ac.outputLatency, base: ac.baseLatency }; } catch (e) { return null; } },
-  slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), onTarget: () => !!V.wasOn, consoleRate: () => consoleRate(),
+  slog: (e, d) => slog(e, d), num: k => num(k), FRAME, coreText, R, hcPD: () => hcPD(), hcRealSd: id => hcRealSd(id || hcBoss()), hcPDFor, onTarget: () => !!V.wasOn, consoleRate: () => consoleRate(),
   boltOnset: (kind, F) => (typeof fbbOnset === 'function' ? fbbOnset(kind, F) : false) };
 /* the page engine's phase 2 T7 plan, overridden for High Caps' Super Charge read (charge_live/fb2_live.js: window.__fb2Override) */
 if (typeof window !== 'undefined' && HC_PAGE) window.__fb2Override = { dmg0: () => hcDmg0(), goal: () => hcGoal(), hp: () => hcHp(), win: () => hcWin(),
