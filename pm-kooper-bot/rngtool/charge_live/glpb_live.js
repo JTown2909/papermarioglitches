@@ -28,25 +28,24 @@ const GBX = { STRETCH_GAP: 1800, W: 20000, WBITS: 8000, HORIZON: 900, MIN_STARTS
  * on the route's own turns (151 chains, every draw matched). */
 const GBF = {
   blg: { name: 'Big Lantern Ghost', map: 'omo_12', line: 'blg', en: '"I\'ll beat Mario... nowhere to run..."', kind: 'lantern', setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Goombario',
-    turns: [{ id: 'T1', what: 'T1: Headbonk ×2 (the lantern), Power Bounce ×5', need: 5, pre: true, c: { v: 75, H0: 41, P: 39, B: 6 } },
-            { id: 'T2', what: 'T2: Headbonk ×2, Power Bounce ×5 (the kill)', need: 5, pre: true, c: { v: 75, H0: 41, P: 39, B: 6, hp: 20 } }] },
+    turns: [{ id: 'T1', what: 'T1: Headbonk x2; Power Bounce x5', need: 5, pre: true, c: { v: 75, H0: 41, P: 39, B: 6 } },
+            { id: 'T2', what: 'T2: Headbonk x2; Power Bounce x5', need: 5, pre: true, c: { v: 75, H0: 41, P: 39, B: 6, hp: 20 } }] },
   gg: { name: 'General Guy', map: 'omo_15', line: 'gg', en: '"Chaaarge!"', kind: null, lead: 8, setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Watt (Super)',
-    info: ['T1: Jump ×2; Electro Dash · T2: Star Storm · T3: Jump ×2; Power Shock · T4: Jump ×2 (no plan)', 'T3 Close Call on the Shy Stack: not built (README v312, v314)',
-      'Tank phase: General Guy throws the bomb on a roll of 60+ (40 %), else the lightning; T5: the General Guy bomb setting beeps the A that closes his last box (README v315: it costs more holding than it saves; breaking the light bulb: not used, costs a turn)'],
-    turns: [{ id: 'T5', what: 'T5: Power Bounce ×6 on the tank; Electro Dash', need: 6, pre: false, bomb: true, c: { v: 75, H0: 52, P: 39, B: 4 } },
-            { id: 'T6', what: 'T6: Power Bounce ×4; Electro Dash', need: 4, pre: false, c: { v: 75, H0: 52, P: 39, B: 4 } }] },
+    info: ['T1: Jump x2; Electro Dash', 'T2: Star Storm', 'T3: Jump x2; Power Shock - can manip close call instead if it\'s worth it', 'T4: Jump x2', 'Assuming we manip a close call'],
+    turns: [{ id: 'T5', what: 'T5: Bounce x6; Electro Dash', need: 6, pre: false, bomb: true, c: { v: 75, H0: 52, P: 39, B: 4 } },
+            { id: 'T6', what: 'T6: Bounce x4; Electro Dash', need: 4, pre: false, c: { v: 75, H0: 52, P: 39, B: 4 } }] },
   // v324: Huff N. Puff (flo_21), the route's first Charge: the runner's plans as notes (no lock yet: the T1 Charge's rays over Flower
   // Fields' sky and clouds are not read; README v323 research). Normal = the Parakarry plan, Risky = the Sushie plan (the runner: "always Sushie")
   huff: { name: 'Huff N. Puff', map: 'flo_21', en: 'no line (the plan as notes; no beeps yet)', setup: 'Super Boots, Mega Rush (1 HP), Super Charge, Power Bounce',
-    infoN: ['Block (2/3)', 'T1: Charge [Up 1]; Do Nothing - Block', 'T2: Charge; Do Nothing - Block for 3', 'T3: Charge; Switch to Parakarry [Up 4] - Block if 4 HP, do not block if 6 HP', 'T4: Bounce ×5 [Down 1]; Shell Shot if 4 capped'],
-    infoR: ['Sushie risky (31.8 %)', 'T1: Charge [Up 1]; Do Nothing - Don\'t Block', 'T2: Charge; Switch to Sushie [Up 1] - Block for 4', 'T3: Bounce ×7 [Down 1]; Belly Flop if 6 capped'], turns: [] },
+    infoN: ['Block (2/3)', 'T1: Charge [Up 1]; Do Nothing - Block', 'T2: Charge; Do Nothing - Block for 3', 'T3: Charge; Switch to Parakarry [Up 4] - Block if 4 HP, Do not block if 6 HP', 'T4: Bounce x5 [Down 1]; Shell Shot if 4 capped'],
+    infoR: ['Sushie Risky (31.8%)', 'T1: Charge [Up 1]; Do Nothing - Don\'t Block', 'T2: Charge; Switch to Sushie [Up 1] - Block for 4', 'T3: Bounce x7 [Down 1]; Belly Flop if 6 capped'], turns: [] },
   lp: { name: 'Lava Piranha', map: 'kzn_19', line: 'lp', en: 'its speech, page 4', kind: null, lineX: [165, 240], setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Watt (Ultra) or Bow',
-    turns: [{ id: 'T1', what: 'T1: Mega Shock, Power Bounce ×4', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 6 } },
-            { id: 'T2', what: 'T2: Turbo Charge, Power Bounce ×4 (phase 1\'s kill)', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 7, hp: 22 } },
-            { id: 'T3', what: 'T3 (phase 2): Power Bounce ×6; Electro Dash (untimed)', need: 6, pre: false, c: { v: 70, H0: 48, P: 39, B: 8, hp: 40 } }],
-    bow: [{ id: 'T1', what: 'T1: Power Bounce ×5; Outta Sight', need: 5, pre: false, c: { v: 70, H0: 47, P: 39, B: 6 } },
-          { id: 'T2', what: 'T2: Power Bounce ×5 (phase 1\'s kill)', need: 5, pre: false, c: { v: 70, H0: 48, P: 39, B: 6, hp: 20 } },
-          { id: 'T3', what: 'T3 (phase 2): Power Bounce ×7; Smack ×5', need: 7, pre: false, carry: true, c: { v: 70, H0: 48, P: 39, B: 8, hp: 40 } }],
+    turns: [{ id: 'T1', what: 'T1: Mega Shock; Bounce x4', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 6 } },
+            { id: 'T2', what: 'T2: Turbo Charge; Bounce x4', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 7, hp: 22 } },
+            { id: 'T3', what: 'T3: Bounce x6; Electro Dash (untimed)', need: 6, pre: false, c: { v: 70, H0: 48, P: 39, B: 8, hp: 40 } }],
+    bow: [{ id: 'T1', what: 'T1: Bounce x5; Outta Sight', need: 5, pre: false, c: { v: 70, H0: 47, P: 39, B: 6 } },
+          { id: 'T2', what: 'T2: Bounce x5', need: 5, pre: false, c: { v: 70, H0: 48, P: 39, B: 6, hp: 20 } },
+          { id: 'T3', what: 'T3: Bounce x7; Smack x5', need: 7, pre: false, carry: true, c: { v: 70, H0: 48, P: 39, B: 8, hp: 40 } }],
     // v325 (for fun, the Triple Close Call option): T1 Mario first (no Mega Shock / no Outta Sight: all three attack Mario), then the partner's
     // Do Nothing A on the beep - Lava Piranha's Spit Fire and both Lava Buds' Petit Piranhas each roll Close Call (rand_int(100) < 30) on the
     // A + 72 / 182 / 326 (GLB.LP3; emulator tools/glpb/lp3cc: Watt and Bow alike, H0 47 with nobody paralysed)
@@ -56,41 +55,41 @@ const GBF = {
            T1b: { what: 'T1: Power Bounce ×5; then Bow: Do Nothing (not Outta Sight)', pre: false, after: 2500, H0: 47, xNext: [8, 80], carryTops: true },
            cc: { id: 'T1cc', cc: true, lp3: true, what: 'T1: Do Nothing on the beep → Triple Close Call (Lava Piranha + both Lava Buds)', after: 2500, blind: 0.026 } } },
   ck: { name: 'Crystal King', map: 'pra_32', line: 'ck', en: 'his speech, page 3', kind: 'ck', hp: 70, lead: 2, setup: 'Ultra Boots, Mega Rush (1 HP), Super Charge, P-Up D-Down; Watt (Ultra)',
-    info: ['T1: Super Charge; Do Nothing (no plan; block the Crystal Bits)'],
-    turns: [{ id: 'T2', what: 'T2: Mega Shock, Power Bounce', pre: true, c: { v: 70, H0: 49, H0b: 46, P: 27, B: 9 } },
-            { id: 'T3', what: 'T3: Power Bounce', pre: false, c: { v: 70, H0: 49, H0b: 46, P: 27, B: 6 } },
-            { id: 'T4', what: 'T4: Power Bounce', pre: false, c: { v: 70, H0: 49, H0b: 46, P: 27, B: 6 } }] },
+    info: ['T1: Charge; Do Nothing'],
+    turns: [{ id: 'T2', what: 'T2: Mega Shock; Bounce', pre: true, c: { v: 70, H0: 49, H0b: 46, P: 27, B: 9 } },
+            { id: 'T3', what: 'T3: Bounce', pre: false, c: { v: 70, H0: 49, H0b: 46, P: 27, B: 6 } },
+            { id: 'T4', what: 'T4: Bounce', pre: false, c: { v: 70, H0: 49, H0b: 46, P: 27, B: 6 } }] },
   // v316: the endgame (charge_live/tools/gl_end REPORT.md rounds 1-2; the runner's setup: 10 max HP, P-Up D-Down, Parakarry Super)
-  dup: { name: 'Duplighosts', map: 'kpa_53', en: 'no line', info: ['T1: Spook (no plan: 100 % with Bow)'], turns: [] },
+  dup: { name: 'Duplighosts', map: 'kpa_53', en: 'no line', info: ['T1: Spook'], turns: [] },
   jr: { name: 'Jr. Troopa', map: 'kpa_83', line: 'jr', shk: true, en: '"マリオっ 見つけたゼーーーーーっっっ" (page 2; hold it open, then A)', kind: null, lead: 3,
     setup: '10 max HP, P-Up D-Down, Ultra Boots, Mega Rush, Super Charge, Power Bounce, Close Call; Bow (Super)',
-    info: ['T1: Charge; Bow Do Nothing - don\'t block (Leap 9: 10 → 1 HP; no plan, the menus relock)'],
+    info: ['T1: Charge - don\'t block'],
     // the turns' draws (emulator, tools/glpb/jr_route.py, 11 runs): the Super Charge 110-116 (Bow's menu on the Charge's A + 154), Jr.'s hit
     // sparks 11 (Mario's T2 menu on Bow's A + 110), the Close Call roll 1 (a dodge: Mario's T3 menu on Bow's A + 94)
     xs: [null, null, [104, 122], [11, 11], [104, 122]],
-    turns: [{ id: 'T2', cc: true, what: 'T2: Charge; Bow Do Nothing on the beep → Close Call', spec: { T0: 26 }, after: 2500, xNext: [1, 1] },
-            { id: 'T3', what: 'T3: Power Bounce ×7 (the kill)', need: 7, pre: false, c: { v: 70, H0: 52, P: 27, B: 12, hp: 60 } }] },
+    turns: [{ id: 'T2', cc: true, what: 'T2: Charge - Close Call', spec: { T0: 26 }, after: 2500, xNext: [1, 1] },
+            { id: 'T3', what: 'T3: Bounce x7', need: 7, pre: false, c: { v: 70, H0: 52, P: 27, B: 12, hp: 60 } }] },
   hw: { name: 'Hallway Bowser', map: 'kkj_13', from: 'jr', en: 'no line: the lock is carried from Jr. Troopa\'s', kind: null,
     setup: '10 max HP (1 HP: Close Call), P-Up D-Down, Ultra Boots, Mega Rush, Power Bounce, Close Call; Bow (Super)',
-    turns: [{ id: 'T1', what: 'T1: Power Bounce ×5', need: 5, pre: false, c: { v: 65, H0: 48, P: 27, B: 7 }, after: 5000, xNext: [24, 80] },
-            { id: 'T1cc', cc: true, what: 'T1: Bow Do Nothing on the beep → Close Call (not Outta Sight)', spec: { AI: 13, T: { slam: 54, claw: 70, fire: 55 } }, after: 2500, xNext: [2, 3] },
-            { id: 'T2', what: 'T2: Power Bounce ×5 (the kill)', need: 5, pre: false, c: { v: 65, H0: 48, P: 27, B: 7, hp: 25 } }] },
+    turns: [{ id: 'T1', what: 'T1: Bounce x5 [Up 2] - Close Call', need: 5, pre: false, c: { v: 65, H0: 48, P: 27, B: 7 }, after: 5000, xNext: [24, 80] },
+            { id: 'T1cc', cc: true, what: 'T1: Close Call', spec: { AI: 13, T: { slam: 54, claw: 70, fire: 55 } }, after: 2500, xNext: [2, 3] },
+            { id: 'T2', what: 'T2: Bounce x5', need: 5, pre: false, c: { v: 65, H0: 48, P: 27, B: 7, hp: 25 } }] },
   // v317: the runner's risky Final Bowser (10 max HP, P-Up D-Down, Damage Dodge, Parakarry Super: Shell Shot 4). Emulator (tools/glpb/
   // p1_run.py / p2_run.py): phase 1's bounces and Shell Shots count (99 - phase 1 = phase 2's HP); Bowser's AI on Parakarry's Shell Shot
   // release + 61 (phase 1) / + 62 (phase 2, after the Star Rod check), the reticle rand_int(58) on his target A + 19, 8 sparks on the
   // release + 9; the Close Call + 52 / 62 / 55 after the AI, the next menu + 101 / 83 / 134 after it (Body Slam / Claw / Fire Breath)
   fb1: { name: 'Final Bowser, phase 1', map: 'kkj_25', from: 'hw', en: 'no line: the lock is carried from Hallway Bowser\'s, the lightning from the battle\'s fade-in', kind: 'bolts', fade: true,
     setup: '1 HP (from the Hallway), P-Up D-Down, Ultra Boots, Mega Rush, Power Bounce, Close Call, Damage Dodge; Parakarry (Super)',
-    info: ['T3: Star Beam (no plan). Phase 2 starts with the HP phase 1 left: ×5 + ×5 + two Shell Shots leave 51'],
-    turns: [{ id: 'T1', what: 'T1: Power Bounce ×5', need: 5, pre: false, c: { v: 50, H0: 45, P: 27, B: 6 }, after: 5000, xNext: [20, 80], minP: 0.6 },
-            { id: 'T1cc', cc: true, what: 'T1: Shell Shot, released on the beep → Close Call', after: 2500, xNext: [10, 11],
+    infoAfter: ['T3: Star Beam'],
+    turns: [{ id: 'T1', what: 'T1: Bounce x5; Shell Shot - Close Call', need: 5, pre: false, c: { v: 50, H0: 45, P: 27, B: 6 }, after: 5000, xNext: [20, 80], minP: 0.6 },
+            { id: 'T1cc', cc: true, what: 'T1: Close Call', after: 2500, xNext: [10, 11],
               spec: { AI: 61, T: { slam: 52, claw: 62, fire: 55 }, ev: [[19, 58, 1, 'hold'], [9, 359, 8]], holds: [30, 50, 80] } },
-            { id: 'T2', what: 'T2: Power Bounce ×5; Shell Shot (Bowser recasts: no attack)', need: 5, pre: false, c: { v: 50, H0: 45, P: 27, B: 6 }, minP: 0.6 }] },
+            { id: 'T2', what: 'T2: Bounce x5; Shell Shot', need: 5, pre: false, c: { v: 50, H0: 45, P: 27, B: 6 }, minP: 0.6 }] },
   fb2: { name: 'Final Bowser, phase 2', map: 'kkj_25', en: 'the T2 Charge\'s rays (Any%\'s Final Bowser reader)', chg: true,
     setup: '10 HP at the start, P-Up D-Down, Damage Dodge (a guarded Fire Breath: 10 → 1), Mega Rush, S.Jump Charge; Parakarry (Super)',
-    info: ['T1: Peach Beam; Shell Shot - no lock yet (blind): guard a Fire Breath (→ 1 HP), take a Body Slam unguarded (→ 1 HP, Jump lost 1 in 3); a Claw fails (guarded 3 HP: no Mega Rush; unguarded: the poison) - 67 % blind'],
-    turns: [{ id: 'T2', cc: true, what: 'T2: Charge (its rays are read); Shell Shot, released on the beep → Close Call' },
-            { id: 'T3', what: 'T3: Power Bounce (the kill with the Shell Shot after it)', c: { v: 60, H0: 45, P: 27, B: 9 } }] }
+    info: ['T1: Peach Beam; Shell Shot - Peril'],
+    turns: [{ id: 'T2', cc: true, what: 'T2: Charge; Shell Shot - Close Call' },
+            { id: 'T3', what: 'T3 Bounce x6; Shell Shot', c: { v: 60, H0: 45, P: 27, B: 9 } }] }
 };
 const GB_ORDER = ['blg', 'gg', 'huff', 'put', 'lp', 'ck', 'dup', 'jr', 'hw', 'fb1', 'fb2'];
 GBF.huff.info = GBF.huff.infoN;     // v324: the Normal route's until the tabs say otherwise
@@ -112,10 +111,10 @@ function gbRoute() { return GB_ROUTE; }
 function gbLpBow() { return GB_ROUTE === 'risky'; }
 const GB_SAFE = {
   jr: { setup: 'the safe RTA plan (no RNG: the page does not beep); Block (2/2)',
-    info: ['T1: Charge [Up 1]; Switch to Watt [Down 1]', 'T2: Charge; Electro Dash', 'T3: Bounce ×6 [Up 2]; Electro Dash if 5 capped / Power Shock if 4 or 3 capped',
-      'T4: Bounce ×3 if 4 capped / Bounce ×4, Electro Dash if 3 capped', 'Caps: 3 = Power Shock, Bounce ×4; Electro Dash · 4 = Power Shock, Bounce ×3 · 5 = Electro Dash'] },
+    info: ['Block (2/2)', 'T1: Charge [Up 1]; Switch to Watt [Down 1]', 'T2: Charge; Electro Dash', 'T3: Bounce x6 [Up 2]; Electro Dash if 5 capped / Power Shock if 4/3 capped',
+      'T4: Bounce x3 if 4 capped / Bounce x4, Electro Dash if 3 capped', '3 cap = Power Shock, Bounce x4; Electro Dash', '4 cap = Power Shock, Bounce x3', '5 cap = Electro Dash'] },
   hw: { setup: 'the safe RTA plan (no RNG: the page does not beep); 50 HP',
-    info: ['T1: Bounce ×5 [Up 2]; Outta Sight', 'T2: Bounce ×5', 'T3: Power Jump [Down 1]; Outta Sight', 'T4: Jump ×2 if double 3 capped / Jump ×1 if 3+4 capped'] },
+    info: ['50 HP', 'T1: Bounce x5 [Up 2]; Outta Sight', 'T2: Bounce x5', 'T3: Power Jump [Down 1]; Outta Sight', 'T4: Jump x2 if double 3 capped / Jump x1 if 3+4 capped'] },
   fb1: { setup: 'the safe RTA plan (no RNG: the page does not beep); Bow',
     info: ['T1: Bounce; Outta Sight', 'T2: Bounce', 'T3: Switch to Watt [Down 1]; Star Beam'] },
   fb2: { setup: 'the safe RTA plan (no RNG: the page does not beep); Watt',
@@ -675,7 +674,7 @@ function gbRouteHtml(part) {
   let h = '';
   for (const k of ks) {
     const F = GBF[k], G = GB[k] || gbNew(k), on = GBR.cur === k;
-    h += '<li class="glhead' + (on ? ' on' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0"><b>' + esc(F.name + ' (' + F.map + ')') + '</b> <i class="note">' + esc(F.en) + '</i></li>';
+    h += '<li class="glhead' + (on ? ' on' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0"><b>' + esc(F.name) + '</b> <i class="note">' + esc(F.en) + '</i></li>';
     const plays = !!(F.turns || []).length;     // v316: Duplighosts / Final Bowser: the route's turns only (no plan)
     if (plays) h += '<li class="glrow shkrow shk-' + G.row.cls + (on && !G.anchors && !G.H ? ' shk-cur' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0" title="' + (F.chg ? 'Click: wait for the T2 Charge again.' : F.from ? 'Click: take the lock from ' + GBF[F.from].name + ' again.' : 'Click: watch for this line again.') + '"><span class="shkt">' + (F.chg ? 'read: ' : F.from ? 'lock: ' : 'line: ') + esc(G.row.text) + '</span></li>';
     for (const s of F.info || []) h += '<li class="glrow shkrow shk-watch" data-gb="' + k + ':info"><span class="shkt">' + esc(s) + '</span></li>';
@@ -685,6 +684,7 @@ function gbRouteHtml(part) {
       const txt = r ? r.text : cur && G.plan ? gbPlanText(G) : cur ? gbPlanText(G) : T.cc ? (T.lp3 ? 'Triple Close Call beep (for fun, blind ' + (100 * T.blind).toFixed(1) + '%)' : 'Close Call beep') : (need ? 'Bounce ×' + need + ' needed' : 'Bounce');
       h += '<li class="glrow shkrow shk-' + (r ? r.cls : cur ? 'read' : 'watch') + (cur ? ' shk-cur' : '') + '" data-gb="' + k + ':' + i + '" role="button" tabindex="0" title="Click: the route on this turn (its relock starts from the anchor the page holds)."><span class="shkt">' + esc(T.what + ' · ' + txt) + (k === 'ck' && G.got[T.id] != null ? ' · got ' + G.got[T.id] : '') + '</span></li>';
     });
+    for (const t of F.infoAfter || []) h += '<li class="glrow shkrow shk-watch" data-gb="' + k + ':info"><span class="shkt">' + esc(t) + '</span></li>';     // v326.2: a route line after the planned turns (Final Bowser phase 1's T3)
   }
   return h;
 }

@@ -64,7 +64,7 @@ for (const name of FIX) {
   const open = async cat => { const pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e))); await pg.addInitScript(c => { try { localStorage.clear(); localStorage.setItem('chargetime-category', c); } catch (e) {} }, cat); await pg.goto('file://' + page); await pg.waitForTimeout(1500); return pg; };
   const name = '11223344', FX = load('gl_putrid_' + name + '.json.gz'), T = FX.truth;
   { const pg = await open('glitchless');
-    const h0 = await pg.evaluate(() => document.getElementById('gl-panel').offsetHeight);
+    const h0 = await pg.evaluate(() => Math.max(document.getElementById('gl-panel').offsetHeight, document.getElementById('glpb-panel').offsetHeight) /* v326.2: one panel shows at a time (v323 / v326.1) */);
     const r = await pg.evaluate(async ([FX, D, EAc]) => {
       const T = window.__tot, S = window.__shk, G = window.__gl, FR = T.v111.ev('consoleRate()'), T0 = performance.now() + 50, LS = T.v111.ev('GL_FR.LOAD - GL_FR.FADE');     // v305: the console's load (pictures with no tick) before the battle's pictures
       const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
@@ -92,10 +92,10 @@ for (const name of FIX) {
     // v309: Consistent 80% by default and the mash a 50 % floor; a B-held laugh (the coin not pinned) gives ~70 % here (v306's q prior: 80+)
     ok(r.truthIn && r.plan && r.plan.p3 >= 0.6 && r.plan.beeped && r.beeps === 1, '2c. page: after 4 s of the menu coin: ' + r.n + ' states, the true one kept, top trajectory ' + (r.plan ? Math.round(100 * r.plan.top) : '-') + '%; ' + r.planText + '; beeped ' + (r.plan && r.plan.beeped) + ' (badge ' + r.badge.text + ' · ' + r.badge.why + ')');
     // v312: the route in story order holds the Power Bounce fights around the Putrid Piranhas' 4 rows (Big Lantern Ghost and General Guy before)
-    const pi = r.st0.rows.findIndex(x => /Putrid Piranha laugh \(jan_15\)/.test(x)), pr = r.st0.rows.slice(pi, pi + 4);
-    ok(pi > 0 && /Gyahohohoho!/.test(pr[0]) && /read ✓/.test(pr[1]) && /T1 Z → Bow, Spook/.test(pr[2]) && /General Guy/.test(r.st0.rows.slice(0, pi).join('|')) && /Lava Piranha/.test(r.st0.rows.slice(pi + 4).join('|')), '2d. the route column (the Putrid Piranhas\' rows ' + pi + '-' + (pi + 3) + ' of ' + r.st0.rows.length + '): ' + pr.join(' | '));
+    const pi = r.st0.rows.findIndex(x => /Putrid Piranha laugh/.test(x)), pr = r.st0.rows.slice(pi, pi + 4);
+    ok(pi > 0 && /Gyahohohoho!/.test(pr[0]) && /read ✓/.test(pr[1]) && /Putrid Piranhas: T1: Spook/.test(pr[2]) && /General Guy/.test(r.st0.rows.slice(0, pi).join('|')) && /Lava Piranha/.test(r.st0.rows.slice(pi + 4).join('|')), '2d. the route column (the Putrid Piranhas\' rows ' + pi + '-' + (pi + 3) + ' of ' + r.st0.rows.length + '): ' + pr.join(' | '));
     ok(r.cats.length === 1 && r.cats[0] === 'glitchless' && ['glSeen', 'glFrames', 'glSearch', 'glEntry', 'glCands', 'glTable', 'glPlan', 'glBeep', 'glCoin'].every(k => r.evs.includes(k)), '2e. the log: every gl event carries category glitchless (' + [...new Set(r.evs)].join(' ') + ')');
-    const h1 = await pg.evaluate(() => document.getElementById('gl-panel').offsetHeight);
+    const h1 = await pg.evaluate(() => Math.max(document.getElementById('gl-panel').offsetHeight, document.getElementById('glpb-panel').offsetHeight) /* v326.2: one panel shows at a time (v323 / v326.1) */);
     ok(h0 === h1 && h0 > 0, '2f. the Glitchless panel keeps its height (' + h0 + ' -> ' + h1 + ' px): nothing moves the page');
     // a row click: the laugh watched again
     const rc = await pg.evaluate(() => { document.querySelector('#gl-route [data-gl="1"]').click(); return window.__gl.G().st; });
