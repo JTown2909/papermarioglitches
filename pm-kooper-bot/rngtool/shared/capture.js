@@ -76,7 +76,8 @@ onmessage = async e => { const d = e.data; if (d && d.grab !== undefined) { grab
       const kx = 1280 / vw, ky = 720 / vh; cx.setTransform(2 / g.SX * kx, 0, 0, 2 / g.SY * ky, 0.5 - 2 / g.SX * (0.5 + g.OX), 0.5 - 2 / g.SY * (0.5 + g.OY));
       cx.fillStyle = '#000'; cx.fillRect(-1e4, -1e4, 3e4, 3e4); cx.drawImage(f, 0, 0, vw, vh); cx.setTransform(1, 0, 0, 1, 0, 0);
       const q = cx.getImageData(0, 0, 640, 480).data; Y = new Uint8Array(640 * 480);
-      for (let i = 0, j = 0; j < Y.length; i += 4, j++) Y[j] = (77 * q[i] + 150 * q[i + 1] + 29 * q[i + 2] + 128) >> 8;
+      if (g.min) for (let i = 0, j = 0; j < Y.length; i += 4, j++) Y[j] = Math.min(q[i], q[i + 1], q[i + 2]);     // v328: Huff's Charge read (charge_live.js chan 'min')
+      else for (let i = 0, j = 0; j < Y.length; i += 4, j++) Y[j] = (77 * q[i] + 150 * q[i + 1] + 29 * q[i + 2] + 128) >> 8;
     } catch (err) { Y = null; }
     f.close();
     const tr = (Y ? [Y.buffer] : []).concat(bmp ? [bmp] : []); postMessage({ ts, at, m: Y ? m : undefined, Y: Y || undefined, ms: performance.now() - t0, bmp: bmp || undefined }, tr);

@@ -34,11 +34,12 @@ const GBF = {
     info: ['T1: Jump x2; Electro Dash', 'T2: Star Storm', 'T3: Jump x2; Power Shock - can manip close call instead if it\'s worth it', 'T4: Jump x2', 'Assuming we manip a close call'],
     turns: [{ id: 'T5', what: 'T5: Bounce x6; Electro Dash', need: 6, pre: false, bomb: true, c: { v: 75, H0: 52, P: 39, B: 4 } },
             { id: 'T6', what: 'T6: Bounce x4; Electro Dash', need: 4, pre: false, c: { v: 75, H0: 52, P: 39, B: 4 } }] },
-  // v324: Huff N. Puff (flo_21), the route's first Charge: the runner's plans as notes (no lock yet: the T1 Charge's rays over Flower
-  // Fields' sky and clouds are not read; README v323 research). Normal = the Parakarry plan, Risky = the Sushie plan (the runner: "always Sushie")
-  huff: { name: 'Huff N. Puff', map: 'flo_21', en: 'no line (the plan as notes; no beeps yet)', setup: 'Super Boots, Mega Rush (1 HP), Super Charge, Power Bounce',
+  // v324: Huff N. Puff (flo_21): the runner's plans (their own words). Normal = the Parakarry plan, Risky = the Sushie plan (the runner: "always
+  // Sushie"). v328: every Charge's rays are read (Any%'s reader, profile huff: charge_live.js), the bounce menu's coin relocks from the latest
+  // lock in the draws the turns between make (gbHuff*, README v328); the plans' last line is the bounce turn (gbTurns 'huff'), the rest the info
+  huff: { name: 'Huff N. Puff', map: 'flo_21', rays: true, en: 'the Charges\' rays are read', setup: 'Super Boots, Mega Rush (1 HP), Super Charge, Power Bounce',
     infoN: ['Block (2/3)', 'T1: Charge [Up 1]; Do Nothing - Block', 'T2: Charge; Do Nothing - Block for 3', 'T3: Charge; Switch to Parakarry [Up 4] - Block if 4 HP, Do not block if 6 HP', 'T4: Bounce x5 [Down 1]; Shell Shot if 4 capped'],
-    infoR: ['Sushie Risky (31.8%)', 'T1: Charge [Up 1]; Do Nothing - Don\'t Block', 'T2: Charge; Switch to Sushie [Up 1] - Block for 4', 'T3: Bounce x7 [Down 1]; Belly Flop if 6 capped'], turns: [] },
+    infoR: ['Sushie Risky (31.8%)', 'T1: Charge [Up 1]; Do Nothing - Don\'t Block', 'T2: Charge; Switch to Sushie [Up 1] - Block for 4', 'T3: Bounce x7 [Down 1]; Belly Flop if 6 capped'], turns: [{ id: 'bounce' }] },     // (v328: the turn by the route: gbTurns 'huff')
   lp: { name: 'Lava Piranha', map: 'kzn_19', line: 'lp', en: 'its speech, page 4', kind: null, lineX: [165, 240], setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Watt (Ultra) or Bow',
     turns: [{ id: 'T1', what: 'T1: Mega Shock; Bounce x4', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 6 } },
             { id: 'T2', what: 'T2: Turbo Charge; Bounce x4', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 7, hp: 22 } },
@@ -92,7 +93,20 @@ const GBF = {
             { id: 'T3', what: 'T3 Bounce x6; Shell Shot', c: { v: 60, H0: 45, P: 27, B: 9 } }] }
 };
 const GB_ORDER = ['blg', 'gg', 'huff', 'put', 'lp', 'ck', 'dup', 'jr', 'hw', 'fb1', 'fb2'];
-GBF.huff.info = GBF.huff.infoN;     // v324: the Normal route's until the tabs say otherwise
+/* v328: Huff N. Puff's bounce turn by the route (emulator, tools/glpb/huff: H0 49, P 39, v 70 (his powerBounceChance), the hits' damage
+ * 2 (Super Boots) + 3 a S.Jump Charge + 4 (Mega Rush at 1 HP), minus 1 a bounce; 60 HP; the Tuff Puffs every hit summons draw (GLB.bounces
+ * c.tuff): Normal - three Charges, ×5 kills (15+14+13+12+11), ×4 and the Shell Shot; Risky - two Charges, ×7 kills (12 .. 6), ×6 and the
+ * Belly Flop. chgN: the Charges before it (the bounce menu is the 2nd stretch after the last one: the partner's menu, Huff's turn, Mario's).
+ * xs: the turns' own draws besides the coin and the step (emulator, huff_run.py): the partner's menu after a Charge none; Huff's turn
+ * after Charge i - Body Slam (i = 1, 3) 26 unguarded (10 sparks + 16), 8 guarded; Hurricane Breath (i = 2) 135-139 (25 puffs x 5,
+ * 4, the sparks 6 / 8 / 10 by the damage the mash leaves); a Charge whose rays did not lock: its 109-116 (20 runs), +-1 */
+const GB_HUFF = { N: { id: 'T4', need: 5, need2: 4, chgN: 3, B: 15 },
+  R: { id: 'T3', need: 7, need2: 6, chgN: 2, B: 12 },
+  turnX: [null, [8, 26], [135, 139], [8, 26]], rayX: [108, 117], F60: 60 };
+function gbHuffPlan() { return GB_ROUTE === 'risky' ? GBF.huff.infoR : GBF.huff.infoN; }     // (the runner's lines: the last one is the bounce turn)
+function gbHuffTurn() { const R = GB_ROUTE === 'risky' ? GB_HUFF.R : GB_HUFF.N, L = gbHuffPlan();
+  return Object.assign({}, R, { what: L[L.length - 1], pre: true, after: 8000, minP: 0.6, c: { v: 70, H0: 49, P: 39, B: R.B, hp: 60, tuff: 0 } }); }
+GBF.huff.info = GBF.huff.infoN.slice(0, -1);     // v324: the Normal route's until the tabs say otherwise (v328: its last line is the turn row)
 var GBR = { cur: 'blg' };
 let GB_NOW = null;     // v316: a replay's clock (test_v316 2b: an emulator trace's times); null = performance.now()
 function gbNow() { return GB_NOW != null ? GB_NOW : performance.now(); }
@@ -125,7 +139,7 @@ function gbApplyRoute(r, why) {
   for (const k of Object.keys(GB_SAFE)) { if (!GBF_RISKY[k]) GBF_RISKY[k] = GBF[k]; const R = GBF_RISKY[k];
     GBF[k] = GB_ROUTE === 'risky' ? R : { name: R.name, map: R.map, en: 'no line (Normal route: the safe plan)', setup: GB_SAFE[k].setup, info: GB_SAFE[k].info, turns: [] };
     if (GB[k]) GB[k] = gbNew(k); }
-  GBF.huff.info = GB_ROUTE === 'risky' ? GBF.huff.infoR : GBF.huff.infoN;
+  GBF.huff.info = gbHuffPlan().slice(0, -1);     // (v328: the last line is the bounce turn's row)
   for (const k of ['lp', 'huff']) { const G = GB[k]; if (G && G.S && G.S.length && !(typeof beepsInFlight === 'function' && beepsInFlight())) { G.plan = null; gbPlan(G, 'route'); } }
   if (typeof document !== 'undefined') for (const b of document.querySelectorAll('#gb-route [data-route]')) b.setAttribute('aria-selected', String(b.dataset.route === GB_ROUTE));
   if (why) gbLog('gbSetting', { id: 'gb-route', v: GB_ROUTE, why });
@@ -149,13 +163,14 @@ function gbTurns(k) {
       T.splice(0, 1, Object.assign({}, T[0], { what: o.what, pre: o.pre, after: o.after, xNext: o.xNext, carryTops: o.carryTops, c: Object.assign({}, T[0].c, { H0: o.H0 }) }),
         Object.assign({}, L.cc, { what: L.cc.what.replace('Do Nothing', who + '\'s Do Nothing'), who, spec: GLB.LP3, ccMin: gbLp3Min(), ccN: GBX.LP3N, ccAim: gbLp3Aim() })); }
     return T; }
+  if (k === 'huff') return [gbHuffTurn()];     // v328
   if (k === 'hw' && F.turns.length) { const T = F.turns.map(t => Object.assign({}, t, { c: t.c && Object.assign({}, t.c) })), G = GB.hw, g1 = G && G.got.T1 != null ? G.got.T1 : T[0].need;
     T[2].c.hp = 50 - GLB.dmgOf(g1, T[0].c.B); let n = 1; while (GLB.dmgOf(n, T[2].c.B) < T[2].c.hp && n < 20) n++; T[2].need = n; return T; }     // v316: T2 kills at what T1 left
   return F.turns;
 }
 function gbNew(k) {
-  const F = GBF[k] || {}, txt = F.chg ? 'waiting for T2\'s Charge (its rays are read)' : F.from ? 'waiting for ' + GBF[F.from].name + '\'s lock' : !(F.turns || []).length ? 'no plan' : GB_LINES_OK(k) ? 'watching… (hold the line open, then A)' : 'no line data yet: the line is not read (README v312)';
-  const G = { k, st: F.from || (!F.chg && !(F.turns || []).length) ? 'idle' : 'watch', row: { cls: 'watch', text: txt }, fr: [], last: null, lastSmall: null, down: 0,
+  const F = GBF[k] || {}, txt = F.rays ? 'waiting for T1\'s Charge (its rays are read)' : F.chg ? 'waiting for T2\'s Charge (its rays are read)' : F.from ? 'waiting for ' + GBF[F.from].name + '\'s lock' : !(F.turns || []).length ? 'no plan' : GB_LINES_OK(k) ? 'watching… (hold the line open, then A)' : 'no line data yet: the line is not read (README v312)';
+  const G = { k, st: F.from || (!F.chg && !F.rays && !(F.turns || []).length) ? 'idle' : 'watch', nChg: 0, row: { cls: 'watch', text: txt }, fr: [], last: null, lastSmall: null, down: 0,
     anchors: null, anchorT: null, anchorF: null, anchorW: null, ax: null, seg: 0, turn: 0, stretch: 0, ev0: null, evN: 0, lastEvT: null, T0: null, L: null, plan: null, rows: {}, got: {}, hpLeft: F.hp || null, job: null, msg: '' };
   if (F.from) gbFrom(G);
   return G;
@@ -193,6 +208,7 @@ function gbLine(k) { const id = GBF[k] && GBF[k].line, D = gbLineData(k); if (!i
 function gbFrame(t, present) {
   const G = gbF(), F = GBF[G.k];
   if (F.chg) return gbFb2Frame(G, t, present);     // v317: Final Bowser phase 2 (the T2 Charge read)
+  if (F.rays) return gbHuffFrame(G, t, present);     // v328: Huff N. Puff (every Charge read)
   if (F.fade && !G.S) gbFade(G, t);
   if (G.st === 'watch' || G.st === 'reading') { const L = gbLine(G.k); if (L) gbLineStep(G, t, L); }
   if (G.anchors) gbCoin(G, t);
@@ -210,7 +226,75 @@ function gbFrame(t, present) {
 const GB2 = { HMAX: 96, HOLDS: [35, 70], N3: 900 };
 function gbChgProf() {
   if (!(typeof catGl === 'function' && catGl())) return undefined;
+  if (GBR.cur === 'huff') { const H = GB.huff; return H && H.st !== 'done' && H.nChg < gbHuffTurn().chgN && typeof CHG_PROF !== 'undefined' && CHG_PROF.huff ? CHG_PROF.huff : null; }     // v328
   const G = GB.fb2; return GBR.cur === 'fb2' && G && !G.H && typeof CHG_PROF !== 'undefined' ? CHG_PROF.fb2 : null;
+}
+/* ---------- v328: Huff N. Puff - every Charge's rays read (charge_live.js profile huff), the menus' coin relocked from the latest lock ----------
+ * A Charge's lock (gbHuffLock: the read's seed and its first-coin frames q, each weighed by the menu's coin when chgQBack had one) gives the
+ * state on the Charge's frame 60 (GLB.chgAfter: the rays' own draws, the coin, the step); the stretches after it relock in gbWin's window
+ * from there to Mario's bounce menu after the route's last Charge (T.chgN; the reader stops after it): the draws Huff's turns made (gbHuffX),
+ * and a Charge whose read did not lock (gbHuffNoLock) adds its rays' draws (the window goes on from the last lock). */
+function gbHuffTrig(t3) {
+  const G = GB.huff; if (!G || GBR.cur !== 'huff') return;
+  G.nChg++; G.chgT = t3; G.wheelN = 0; G.wheelOff = null; G.bounceT = null; G.ev0 = null; G.evN = 0; G.L = null; G.S = null;     // (the wheel's count starts again after each Charge)
+  G.row = { cls: 'read', text: 'T' + G.nChg + '\'s Charge seen: reading its rays…' }; gbLog('gbHuffCharge', { n: G.nChg, anchored: !!G.anchors }); gbShow(true);
+}
+function gbHuffLock(seed, qs, qw, f0t) {
+  const G = GB.huff; if (!G || GBR.cur !== 'huff') return;
+  const S = new Map(); for (const q of qs) { const o = GLB.chgAfter(seed, q, GB_HUFF.F60), w = qw ? Math.max(0.05, qw[q] || 0) : 1; S.set(o.s, (S.get(o.s) || 0) + w); }
+  const A = [...S.entries()].sort((a, b) => b[1] - a[1]), z = A.reduce((a, x) => a + x[1], 0);
+  G.rate = G.rate || gbRate();
+  Object.assign(G, { anchors: A.map(x => x[0]), anchorW: A.length > 1 ? A.map(x => x[1] / z) : null, anchorPh: null, anchorT: f0t + GB_HUFF.F60 * FRAME, anchorF: f0t + GB_HUFF.F60 * FRAME + GBX.LAT * G.rate,
+    ax: [0, 0], axFresh: false, seg: 0, stretch: 0, lead: 0, ev0: null, lastEvT: null, evN: 0, L: null, S: null, st: 'battle', turn: 0, lockN: G.nChg, lockT: gbNow(), ev0K: null });
+  G.row = { cls: 'ok', text: 'T' + G.nChg + '\'s Charge read ✓ (' + gbHex(seed) + ', q ' + qs.join('/') + ')' };
+  G.msg = G.nChg >= gbHuffTurn().chgN ? 'last Charge read: the bounce menu relocks from it' : 'Charge read: the next Charge reads again (the menus relock in between)';
+  gbLog('gbHuffLock', { n: G.nChg, seed: gbHex(seed), qs, anchors: G.anchors.length }); gbShow();
+}
+function gbHuffNoLock(why) {
+  const G = GB.huff; if (!G || GBR.cur !== 'huff') return;
+  G.row = { cls: G.anchors ? 'read' : 'bad', text: 'T' + G.nChg + '\'s Charge not read (' + (why || '?') + ')' + (G.anchors ? ': the window goes on from T' + G.lockN + '\'s lock' : ': no lock yet') };
+  gbLog('gbHuffNoLock', { n: G.nChg, why: why || null, anchored: !!G.anchors }); gbShow();
+}
+/* The coin shows through Huff's turns too (the status bar stays up: the clip's spin starts run on through the partner's menus and his
+ * attacks, the only gaps are the Charges'): no stretch ends where his turn starts, and his draws land at frames the page cannot see. The
+ * bounce menu is found by the battle menu's wheel instead (its dark blue in the bottom-left corner, 320-space x 12..46, y 199..220: luma
+ * ~73, B - R +32 on the clip; the cloud floor there reads 157-240, B - R -70 .. -158): after the last Charge, the partner's menu shows
+ * the wheel, his turn none (2.5 s+), Mario's menu shows it again - the bounce stretch is the starts from then on (gbHuffCoin) */
+const GBH_WHEEL = [12, 199, 46, 220], GBH_GAP = 2500;
+function gbHuffWheel(G, t) {
+  if (typeof sample !== 'function' || typeof chgArenaBox !== 'function') return;
+  const g = sample(chgArenaBox(GBH_WHEEL), 11, 7); if (!g) return; let r = 0, gr = 0, b = 0; const n = g.length / 4;
+  for (let i = 0; i < g.length; i += 4) { r += g[i]; gr += g[i + 1]; b += g[i + 2]; } r /= n; gr /= n; b /= n;
+  const L = 0.299 * r + 0.587 * gr + 0.114 * b, on = L < 105 && b - r > 10;
+  if (on && !G.wheel) { if (G.nChg >= gbHuffTurn().chgN && G.chgT != null && t > G.chgT && (G.wheelOff == null || t - G.wheelOff >= GBH_GAP || G.wheelN == null)) { G.wheelN = (G.wheelN || 0) + 1;
+      if (G.wheelN === 2 && G.bounceT == null) { G.bounceT = t; gbLog('gbHuffMenu', { n: G.nChg, at: Math.round(t), offMs: G.wheelOff == null ? null : Math.round(t - G.wheelOff) }); } } }
+  if (!on && G.wheel) G.wheelOff = t;
+  G.wheel = on;
+}
+// the bounce stretch: the starts from Mario's menu on (the wheel), relocked in gbWin's window from the latest lock: the draws Huff's turns made
+// since it (GB_HUFF.turnX), and the rays of every Charge after it that did not lock
+function gbHuffX(G) { let x0 = 0, x1 = 0; for (let j = G.lockN; j <= G.nChg; j++) { const X = GB_HUFF.turnX[j] || [8, 139]; x0 += X[0]; x1 += X[1]; if (j > G.lockN) { x0 += GB_HUFF.rayX[0]; x1 += GB_HUFF.rayX[1]; } } return [x0, x1]; }
+function gbHuffCoin(G, t) {
+  if (typeof CPH === 'undefined' || G.st === 'done' || G.bounceT == null || !G.anchors) return;
+  if (G.plan && gbNow() > G.plan.tPress) { gbTick(G); return; }
+  const evs = CPH.ev.filter(e => e.t > Math.max(G.anchorT, G.bounceT - 200) && e.draw != null); if (!evs.length || evs.length === G.evN) return; G.evN = evs.length;
+  if (G.ev0 == null || G.ev0K !== G.lockN) { G.ev0 = evs[0].t; G.T0 = evs[0].t; G.ev0K = G.lockN; G.L = null; G.S = null; G.stretch = 2; G.seg = 1; G.ax = gbHuffX(G); G.axFresh = false;
+    gbLog('gbStretch', { turn: gbTurn(G) && gbTurn(G).id, stretch: 2, bounce: gbIsBounce(G), ax: G.ax, lock: G.lockN }); }
+  const E = evs.filter(e => e.t >= G.ev0).map(e => ({ f: (e.t - G.T0) / G.rate - GBX.LAT, d: e.draw, c: e.c == null ? 0.9 : e.c, t: e.t }));
+  if (E.filter(e => e.d === true).length < GBX.MIN_STARTS) { gbShow(true); return; }
+  G.lastE = E[E.length - 1]; gbRelock(G, E);
+}
+function gbHuffFrame(G, t, present) {
+  const prof = gbChgProf();
+  if (prof && typeof CHG !== 'undefined' && typeof chgFrame === 'function') {
+    // a finished read (locked / no lock) waits for the next Charge once Mario's next menu has shown 1 s (the reader stays on its result otherwise)
+    if (['locked', 'nolock', 'failed'].includes(CHG.state)) { if (present) { if (G.presT == null) G.presT = t; if (t - G.presT > 1000 && typeof chgReset === 'function') { chgReset(); gbLog('gbHuffRearm', { n: G.nChg }); } } else G.presT = null; }
+    else G.presT = null;
+    chgFrame(t, present);
+  }
+  gbHuffWheel(G, t);
+  if (G.anchors) gbHuffCoin(G, t);
+  if (typeof V !== 'undefined' && V.frames % 30 === 0) gbShow(true);
 }
 function gbFb2Hp() { const el = gbEl('gb-fb2hp'), v = el ? parseInt(el.value, 10) : NaN, P = GB.fb1;
   if (P && P.got && P.got.T1 != null && P.got.T2 != null) return 99 - GLB.dmgOf(P.got.T1, 6) - GLB.dmgOf(P.got.T2, 6) - 8;     // phase 1's bounces and two Shell Shots
@@ -457,7 +541,7 @@ function gbRelockSliced(G, E, kind, W) {
   };
   setTimeout(step, 0);
 }
-function gbIsBounce(G) { const T = gbTurn(G); return !!T && !(G.lead > 0) && G.stretch === (T.pre ? 2 : 1); }
+function gbIsBounce(G) { const T = gbTurn(G); return !!T && !(G.lead > 0) && G.stretch === (T.pre ? 2 : 1) && !(T.chgN && G.nChg < T.chgN); }     // v328: Huff's after its last Charge
 function gbKind(G) { const K = GBF[G.k].kind; return K === 'ck' ? (G.bits ? 'bits' : null) : K; }
 /* the relock: from each anchor over [0, W] (the crystal bits: WBITS); the first 3 starts on every candidate, the rest on the survivors */
 function gbRelock(G, E) {
@@ -572,6 +656,7 @@ function gbPlan(G, why) {
   const need = gbNeed(G), from = Math.max(eF, g0 + 1), N = GBX.HORIZON, Tb = GLB.table(G.S, g0, from, N, c);
   const PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], C = GLB.chances(G.S, Tb, need, PD), P = GLB.plan(C, from, from, gbAim());
   if (!P) return;
+  if (T.need2) P.p2 = GLB.chances(G.S, Tb, T.need2, PD).p[P.A - from];     // v328: Huff's fallback (×4 + Shell Shot / ×6 + Belly Flop)
   const plan = Object.assign(P, { need, turn: T.id, tPress: typeof pressTime === 'function' ? pressTime(t0, rate, P.A) : t0 + (P.A - 0.5) * rate, top: G.S[0].w, states: G.S.length, why, g0 });
   const old = G.plan;
   if (old && old.A === plan.A) { Object.assign(old, { p: plan.p, pp: plan.pp, top: plan.top }); gbShow(); return; }
@@ -655,14 +740,17 @@ function gbPlanText(G) {
   const P = G.plan, T = gbTurn(G); if (!T) return G.st === 'done' ? 'done' : '–';
   if (!P && T.minP && G.pWait && G.S) return T.id + ' Bounce ×' + T.need + ': reading the coin (the best frame now ' + Math.round(100 * G.pWait.p) + '%: no beep under ' + Math.round(100 * T.minP) + '%)';
   if (!P && T.cc && G.ccWait && G.S) return T.id + (T.lp3 ? ' Triple' : '') + ' Close Call: reading the coin (the best frame now ' + Math.round(100 * G.ccWait.p) + '%: no beep under ' + Math.round(100 * (T.ccMin != null ? T.ccMin : GBX.CCMIN)) + '%' + (T.lp3 ? ', blind ' + (100 * T.blind).toFixed(1) + '%' : '') + ')';
+  if (!P && GBF[G.k].rays && !(G.nChg >= T.chgN && G.anchors)) return T.id + ': ' + (G.nChg < T.chgN ? 'reading the Charges (' + G.nChg + ' of ' + T.chgN + ' seen' + (G.anchors ? ', T' + G.lockN + ' locked' : '') + ')' : 'no Charge read locked');     // v328
   if (!P) { if (!G.anchors) return T.id + ': ' + (GBF[G.k].from ? 'no lock carried from ' + GBF[GBF[G.k].from].name : 'waiting for the line'); return T.id + ': ' + (gbIsBounce(G) ? 'reading the coin (' + (G.L ? 'top ' + Math.round(100 * (G.S && G.S[0] ? G.S[0].w : 0)) + '%' : 'starts') + ')' : (T.pre && G.stretch < 2 ? 'waiting for the bounce menu (after the partner)' : 'waiting for the menu')); }
   const s = ((P.A + GBX.LAT) * G.rate / 1000).toFixed(1), left = (P.tPress - gbNow()) / 1000;
   if (P.cc && T.lp3) return 'T1 Triple Close Call: ' + T.who + '\'s Do Nothing A at +' + s + ' s, ' + Math.round(100 * P.p) + '% (blind ' + (100 * T.blind).toFixed(1) + '%)' + (P.aimed ? '' : ' (the best in ' + Math.round((T.ccN || GBX.CCN) / 30) + ' s)') + (left > 0 ? ' · press in ' + left.toFixed(1) + ' s' : '') + (P.beeped ? '' : ' · no beeps (too soon)');
   if (P.cc) return T.id + ' Close Call: Bow\'s Do Nothing A at +' + s + ' s, ' + Math.round(100 * P.p) + '% (blind 30%)' + (P.aimed ? '' : ' (the best in 15 s)') + (left > 0 ? ' · press in ' + left.toFixed(1) + ' s' : '') + (P.beeped ? '' : ' · no beeps (too soon)');
-  return T.id + ' Bounce ×' + P.need + ' needed: A at +' + s + ' s, ' + Math.round(100 * P.p) + '%' + (P.aimed ? '' : ' (the best in 30 s)') + (left > 0 ? ' · press in ' + left.toFixed(1) + ' s' : '') + (P.beeped ? '' : ' · no beeps (too soon)');
+  return T.id + ' Bounce ×' + P.need + ' needed: A at +' + s + ' s, ' + Math.round(100 * P.p) + '%' + (P.p2 != null ? ' (×' + T.need2 + '+: ' + Math.round(100 * P.p2) + '%)' : '') + (P.aimed ? '' : ' (the best in 30 s)') + (left > 0 ? ' · press in ' + left.toFixed(1) + ' s' : '') + (P.beeped ? '' : ' · no beeps (too soon)');
 }
 function gbBadge(G) {
   if (GBF[G.k].chg) return G.H ? { state: 'ok', text: 'CHARGE READ', why: G.H.length + ' states' } : { state: 'no', text: 'NOT LOCKED', why: 'waiting for the T2 Charge' };
+  if (GBF[G.k].rays && !G.anchors) return typeof CHG !== 'undefined' && ['capture', 'maps', 'search'].includes(CHG.state) ? { state: 'reading', text: 'READING CHARGE', why: 'T' + (G.nChg + (CHG.state === 'capture' ? 1 : 0)) + '\'s rays' } : { state: 'no', text: 'NOT LOCKED', why: 'waiting for a Charge' };     // v328
+  if (GBF[G.k].rays && (!G.S || !G.S.length)) return { state: 'reading', text: 'CHARGE READ', why: 'T' + G.lockN + '\'s; waiting for the coin' };
   if (G.st === 'reading' || G.st === 'search') return { state: 'reading', text: 'READING LINE', why: GBF[G.k].name };
   if (!G.anchors) return { state: 'no', text: 'NOT LOCKED', why: G.st === 'failed' ? 'no read' : 'watching for the line' };
   if (!G.S || !G.S.length) return { state: 'reading', text: 'LINE READ', why: 'waiting for the coin' };
@@ -676,7 +764,7 @@ function gbRouteHtml(part) {
     const F = GBF[k], G = GB[k] || gbNew(k), on = GBR.cur === k;
     h += '<li class="glhead' + (on ? ' on' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0"><b>' + esc(F.name) + '</b> <i class="note">' + esc(F.en) + '</i></li>';
     const plays = !!(F.turns || []).length;     // v316: Duplighosts / Final Bowser: the route's turns only (no plan)
-    if (plays) h += '<li class="glrow shkrow shk-' + G.row.cls + (on && !G.anchors && !G.H ? ' shk-cur' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0" title="' + (F.chg ? 'Click: wait for the T2 Charge again.' : F.from ? 'Click: take the lock from ' + GBF[F.from].name + ' again.' : 'Click: watch for this line again.') + '"><span class="shkt">' + (F.chg ? 'read: ' : F.from ? 'lock: ' : 'line: ') + esc(G.row.text) + '</span></li>';
+    if (plays) h += '<li class="glrow shkrow shk-' + G.row.cls + (on && !G.anchors && !G.H ? ' shk-cur' : '') + '" data-gb="' + k + ':line" role="button" tabindex="0" title="' + (F.chg ? 'Click: wait for the T2 Charge again.' : F.rays ? 'Click: start the fight again (T1\'s Charge is read first).' : F.from ? 'Click: take the lock from ' + GBF[F.from].name + ' again.' : 'Click: watch for this line again.') + '"><span class="shkt">' + (F.chg || F.rays ? 'read: ' : F.from ? 'lock: ' : 'line: ') + esc(G.row.text) + '</span></li>';
     for (const s of F.info || []) h += '<li class="glrow shkrow shk-watch" data-gb="' + k + ':info"><span class="shkt">' + esc(s) + '</span></li>';
     gbTurns(k).forEach((T, i) => {
       const cur = on && (G.anchors || G.H) && G.turn === i, r = G.rows[T.id];
@@ -704,7 +792,8 @@ function gbShow(light) {
   const B = gbBadge(G), bb = gbEl('gb-badge'); if (bb) { bb.className = 'lockb ' + B.state; bb.dataset.state = B.state; const a = bb.querySelector('b'), s = bb.querySelector('small'); if (a.textContent !== B.text) a.textContent = B.text; if (s.textContent !== B.why) s.textContent = B.why; }
   const pl = gbEl('gb-plan'); if (pl) { const t = gbPlanText(G); if (pl.textContent !== t) pl.textContent = t; }
   const st = gbEl('gb-status'); if (st) {
-    let t = 'Line: ' + G.row.text + '\nSetup: ' + F.setup;
+    let t = (F.rays ? 'Charges: ' : 'Line: ') + G.row.text + '\nSetup: ' + F.setup;
+    if (F.rays) t += '\nRoute (' + (GB_ROUTE === 'risky' ? 'Risky' : 'Normal') + '): ' + gbHuffPlan().join(' · ');
     if (k === 'ck') { const left = gbTurns('ck').slice(G.turn).map(T => T.c.B), sp = GLB.ckSplits(G.hpLeft, left.length ? left : [6], 9).slice(0, 4);
       t += '\nHP left ' + G.hpLeft + ' · fewest bounces: ' + (sp.length ? sp.map(r => r[0].join('+') + ' (' + r[1] + ')').join(', ') : '–'); }
     if (k === 'gg' && G.bomb) { const l = (G.bomb.tPress - gbNow()) / 1000; t += '\nGeneral Guy\'s bomb: close his last box on the beep' + (l > 0 ? ' (in ' + l.toFixed(1) + ' s)' : '') + ': ~' + Math.round(100 * G.bomb.p) + '% (blind 40%), holding the box ~' + G.bomb.hold.toFixed(1) + ' s: ' + (G.bomb.net >= 0 ? '+' : '') + G.bomb.net.toFixed(1) + ' s expected'; }

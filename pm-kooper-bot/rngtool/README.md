@@ -827,7 +827,19 @@ nothing changed, and the confirms seen before a late lock go on in the next task
 confirm's T7 states take Bowser's turns made ahead while the beeps count down; the T6 / T7 model 2-4x cheaper; a bolt read's pictures a
 task each. The 08:55 phase 2 replay's longest task: 650-930 ms -> under 100. charge_live/README.md "v327"; test `test_v327_nofreeze2.js`.
 
-## The Charge reader after a late or a false trigger (ChargeTime v327.1, High Caps too)
+## Glitchless: Huff N. Puff - every Charge read, the bounce menu relocked, ×5 / ×7 beeped (ChargeTime v328)
+
+Huff N. Puff now plays: the reader reads every Charge of the fight (Normal: T1-T3, Risky: T1-T2) and the bounce turn (Normal T4 ×5, Risky
+T3 ×7) gets a plan, beeps and the timeline. The runner's console clip (12-19 16:15) was unreadable with Any%'s reader (the cream cloud floor,
+the camera's zoom at the hide, a third of the rays' frames dropped by the console): the Huff profile reads each pixel's darkest channel,
+triggers on the bar's hide (frame 3 is 13 frames after it) and keeps a 4x bigger stage 1; both of the clip's Charges lock (404e32d2,
+2916e6a0: 458 draws apart, each confirms the other). Huff's own moves and the bounce were measured on the emulator: no AI draws (a fixed
+rotation), his attacks' draws, and the Tuff Puffs every hit summons (in the bounce model: 20 chains frame-exact); Mega Rush's +4 checked.
+The coin stays on screen through his turns, so the bounce menu (found by the battle menu's wheel) relocks from the last lock in the draws his
+turn makes. Simulated: Risky ×7 ~90 % after 8 s of the bounce menu's coin (blind 10 %), Normal ×5 ~100 % (blind 67 %). Not checked on
+console beyond the two Charges' locks. charge_live/README.md "v328"; test `test_v328_huff.js`.
+
+## The Charge reader after a late or a false trigger (ChargeTime v327.1, merged into v328; High Caps too)
 
 The runner's HighCaps v37 Final Bowser phase 2 Super Charge log (12-19 16:09) lost four Super Charges. One read triggered 3.5 frames late
 (the burst crept up over three frames) and ended "not seen: no Mario" though Mario stood 250 ms before the trigger: the reader now looks

@@ -102,6 +102,22 @@ const CHG_PROF = {
   // jr: the Jr. Troopa steps (chg 'jr'). The lock goes to jrLock (jr_live.js): the T1 lock starts the tracker that carries it
   // through the fight; the T3 / T5 locks check the carry or start it again.
   jr: { id: 'jr', turn: null, cams: () => CHG_CAMS, mario: () => CHG_MARIO, bright: () => CHG_BRIGHT_JR, bolts: false, early: false, offs: [24, 25], effects: [0, 1], trigLo: 5, trigHi: 25, trigN: true, tol: () => 1.5, trigMin: 250, trigMax: 1000, baseMin: 30, shape: true } };
+/* v328 (Glitchless): Huff N. Puff (flo_21, battle 0x1900), the route's Charges (T1-T3 Normal, T1-T2 Risky; glpb_live.js gbHuff*). The battle
+ * camera and Mario's home are the Hallway's (emulator: every camera of the 48 frames bit-identical to charge_cams_mario_route.json; the
+ * runner's console clip 12-19 16:15 has Mario at the Hallway's place, the patch's dx 0). What differs (that clip; README v328):
+ *  - the rays are yellow-white over a cream cloud floor and a blue sky: in luma they barely show over the clouds. The read takes each
+ *    pixel's darkest channel (chan 'min': white rays lift it over both the cream (low blue) and the sky (low red)): the true seeds of the
+ *    clip's two Charges score 2719 / 2382 against ~1000 for the best wrong ones (luma: 1653 / 1889 against ~750);
+ *  - the console drops every third picture of the rays (the effect's overdraw): stage 1 keeps the true seed only in a 65536 heap, at
+ *    joint ranks 397-1406 - k 65536, m2 5000 (native: 3.5 s stage 1, 1.8 s stage 2);
+ *  - the camera zooms in at the bar's hide (+17 levels over the cream: the Hallway trigger would fire on the zoom, 12 frames early) and the
+ *    burst adds only +17 on the zoomed plateau: the trigger is the bar's hide (hideTrig: frame 3 is 13 game frames after it, as on the
+ *    Hallway: both of the clip's Charges), the placement weighs the first picture by that time, the burst curve is the clip's own;
+ *  - no Mario patch (none for the min channel; the camera table's centre is his place): no notseen / dxw. */
+const CHG_BRIGHT_HUFF = [0.9, 1.7, 2.7, 5.0, 9.1, 10.5, 12.2, 13.2, 13.4, 13.9, 14.2, 14.6, 15.5, 16.5, 17.1, 17.4, 15.6, 15.8, 15.9, 14.1, 13.0, 13.0, 10.4,
+  9.8, 9.8, 5.7, 4.4, 1.8, 1.3, 0.9, -3.7, -11.6, -17.9, -20.7, -21.2, -21.5, -21.9, -22.4, -22.6, -22.7, -22.8, -22.9, -23.0];   // frames 3..45, over the zoomed plateau (the clip's two Charges)
+CHG_PROF.huff = { id: 'huff', turn: null, cams: () => CHG_CAMS, mario: () => null, bright: () => CHG_BRIGHT_HUFF, bolts: false, early: false, offs: [24, 25], effects: [0, 1],
+  trigLo: 5, trigHi: 25, tol: () => 5, trigMin: 0, trigMax: 3000, k: 65536, m2: 5000, chan: 'min', hideTrig: 13, noFalse: true, freshMin: 1.8 };     // (freshMin: a repeated picture differs by up to 1.3 in the min channel on the clip, a new one by 2.4+)
 // v85, Normal Boots Hallway T1 (route step chg 'nbhw'): the Hallway's reader (hw), the lock handed to jrLock (jr_live.js, HW_SEQ_NB)
 /* v252 (console 12-06 14:20 Hallway T1: a lock on the 5th placement, 7.5 s after the rays; over the 24 uploaded Normal Boots Hallway
  * reads 15 first placements failed, 14 of them the same way: a skip put at game frame 8, the locking placement had none). With Goombario
@@ -280,6 +296,7 @@ function chgGrab() {
   c.setTransform(2 / SX * kx, 0, 0, 2 / SY * ky, 0.5 - 2 / SX * (0.5 + OX), 0.5 - 2 / SY * (0.5 + OY));
   c.fillStyle = '#000'; c.fillRect(-1e4, -1e4, 3e4, 3e4); c.drawImage(V.src || V.video, 0, 0, vw, vh); c.setTransform(1, 0, 0, 1, 0, 0);
   const d = c.getImageData(0, 0, 640, 480).data, Y = new Uint8Array(640 * 480);
+  if (chgP().chan === 'min') { for (let i = 0, j = 0; j < Y.length; i += 4, j++) Y[j] = Math.min(d[i], d[i + 1], d[i + 2]); return Y; }     // v328: Huff's darkest channel
   for (let i = 0, j = 0; j < Y.length; i += 4, j++) Y[j] = (77 * d[i] + 150 * d[i + 1] + 29 * d[i + 2] + 128) >> 8;
   return Y;
 }
@@ -342,7 +359,7 @@ function chgFrame(t, present) {
 function chgWkWant() { return !!(V.bgWorker && !CHG.replay && !window.__noBgWorker && (CHG.state === 'armed' || CHG.state === 'capture')); }
 function chgWkSync() {
   const w = chgWkWant();
-  if (w !== !!CHG.wkOn) { CHG.wkOn = w; CHG.wkArmed = false; V.wkFeed = false; if (w) { const [SX, OX, SY, OY] = chgMap(), G = chgGame(); bgWorkerGrab({ SX, OX, SY, OY, gx: G.x, gy: G.y, gw: G.w, gh: G.h }); } else bgWorkerGrab(null); }
+  if (w !== !!CHG.wkOn) { CHG.wkOn = w; CHG.wkArmed = false; V.wkFeed = false; if (w) { const [SX, OX, SY, OY] = chgMap(), G = chgGame(); bgWorkerGrab({ SX, OX, SY, OY, gx: G.x, gy: G.y, gw: G.w, gh: G.h, min: chgP().chan === 'min' }); } else bgWorkerGrab(null); }
   return w && CHG.wkArmed;
 }
 function chgWkPic(t, m, Y, ms) {
@@ -389,7 +406,14 @@ function chgPic(t, m, Yw, msW) {
     CHG.ring.push(fr); if (CHG.ring.length > 16) CHG.ring.shift(); CHG.means.push(m); if (CHG.means.length > 12) CHG.means.shift();
     const P0 = CHG.prof || CHG_PROF.hw;
     if (t - CHG.hideT > P0.trigMax) { CHG.state = P0.trigMin ? 'notseen' : 'idle'; CHG.ring = []; CHG.frames = []; if (P0.trigMin) { CHG.why = 'Charge not seen: no burst ' + P0.trigMin + '-' + P0.trigMax + ' ms after the bar hid'; slog('chargeNotSeen', { hideAt: Math.round(CHG.hideT), why: 'no burst' }); chgPendDrop('no burst'); chgShow(); } return; }
-    if (CHG.means.length >= 8 && t - CHG.hideT >= P0.trigMin) {
+    // v328 (Huff): frame 3 is 13 game frames after the bar's hide; the first picture from ~frame 2.4 on starts the placement (its frame by time)
+    if (P0.hideTrig && CHG.hideT > 0 && t - CHG.hideT >= (P0.hideTrig - 0.6) * FRAME && CHG.means.length >= 4) {
+      const base = CHG.means.slice(0, -1).sort((a, b) => a - b)[(CHG.means.length - 1) >> 1], t3 = CHG.hideT + P0.hideTrig * FRAME;
+      CHG.state = 'capture'; CHG.trig = { t: t3, tRaw: t, n: 3, base, baseShape: base, i: CHG.ring.length - 1, d0: m - base, hideT: CHG.hideT, t3 }; CHG.trig0 = Object.assign({}, CHG.trig); CHG.Fm = null; CHG.shapeBad = 0;
+      CHG.frames = CHG.ring.slice(); CHG.ring = []; slog('chargeTrigger', { prof: P0.id, base: +base.toFixed(1), m: +m.toFixed(1), byHide: true, afterHideMs: Math.round(t - CHG.hideT) });
+      chgShow(); return;
+    }
+    if (CHG.means.length >= 8 && t - CHG.hideT >= P0.trigMin && !P0.hideTrig) {
       const base = CHG.means.slice(0, -1).sort((a, b) => a - b)[CHG.means.length >> 1];
       const P = CHG.prof || CHG_PROF.hw;
       if (m > base + P.trigLo && m < base + P.trigHi && !(P.baseMin && base < P.baseMin)) {   // baseMin: a fade from black (battle entry) is no Charge
@@ -413,9 +437,16 @@ function chgPic(t, m, Yw, msW) {
       // as a false trigger: no T2 read, a blind press, a hit). The shape is measured from the lower quartile of the menu's levels before
       // the trigger (baseShape); the trigger's own base (its frame number, the false-trigger floor) is unchanged
       const d = m - (CHG.trig.baseShape != null ? CHG.trig.baseShape : CHG.trig.base); if (d < lo - 10 || d > hi + 10 + (chgP().shapeUp || 0) * Math.abs(hi)) CHG.shapeBad++; } }
-  if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (!window.__chgNoFalseRearm && CHG.hideT != null && CHG.hideT > 0 && !CHG.replay) CHG.hideT = Math.max(CHG.hideT, CHG.trig.tRaw);     /* v327.1: a menu's own flash (HighCaps 16:09: three Super Charges lost after one) is no reason to stop waiting: the burst window counts from it */ if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); if (chgRefeedAfterFalse()) return; CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
+  if (((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) && !chgP().noFalse) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (!window.__chgNoFalseRearm && CHG.hideT != null && CHG.hideT > 0 && !CHG.replay) CHG.hideT = Math.max(CHG.hideT, CHG.trig.tRaw);     /* v327.1: a menu's own flash (HighCaps 16:09: three Super Charges lost after one) is no reason to stop waiting: the burst window counts from it */ if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); if (chgRefeedAfterFalse()) return; CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
   if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else if (chgP().id === 'fb2' && typeof fb2NbgCarryOn === 'function' && fb2NbgCarryOn()) CHG.early = { narrow: true };     /* v249: the NBG carried window first (fb2_nbg_carry.js) */ else { CHG.early = { t }; chgYield(chgEarly); } }   // stage 1 while the rays go on
-  if (dt > CHG_N * FRAME) { chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; chgYield(chgSolve); }
+  // v328 (Huff): no burst on the zoomed plateau by frames 10-16 (+9.1 .. +16.5 on the clip): the bar hid for something else (the enemy's turn, a
+  // move that is no Charge) - not a Charge, wait for the next hide
+  // and the camera's zoom back out on frames 34-36 - its own checks replace the +15 one above (its burst is +17 at most) (-20 under the plateau on both of the clip's Charges) - a Charge's own end: only then is it counted
+  if (chgP().hideTrig) { const n = 3 + dt / FRAME; if (n >= 10 && n <= 16) CHG.huffHi = Math.max(CHG.huffHi == null ? -99 : CHG.huffHi, m - CHG.trig.base);
+    if (n >= 35 && n <= 45) CHG.huffLo = Math.min(CHG.huffLo == null ? 99 : CHG.huffLo, m - CHG.trig.base);
+    const bad = (n > 16 && !(CHG.huffHi > 5)) ? 'no burst' : (n > 46 && !(CHG.huffLo < -10)) ? 'no zoom out' : null;
+    if (bad) { slog('chargeFalseTrigger', { prof: 'huff', why: bad, burst: CHG.huffHi == null ? null : +CHG.huffHi.toFixed(1), out: CHG.huffLo == null ? null : +CHG.huffLo.toFixed(1) }); CHG.huffHi = CHG.huffLo = null; CHG.state = 'notseen'; CHG.why = 'no Charge after the bar hid (' + bad + ')'; CHG.frames = []; CHG.ring = []; CHG.trig = null; chgShow(); return; } }
+  if (dt > CHG_N * FRAME) { if (chgP().hideTrig) { CHG.huffHi = CHG.huffLo = null; if (typeof gbHuffTrig === 'function') gbHuffTrig(CHG.trig.t); } chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; chgYield(chgSolve); }
 }
 /* the coin while the seed is searched: kept, so the tracker gets the Lakilester menu's shines once it is locked */
 function chgCoin(t, present) { if (CHG.state === 'search' || CHG.state === 'maps') { CHG.pres.push([t, present]); if (CHG.pres.length > 4000) CHG.pres.shift(); } }
@@ -443,9 +474,13 @@ const CHG_VB_COST = { lag: 2.5, late: 0.5, bad: 9 };
 /* the profile's burst curve, scaled by the runner's own capture gain once their locked reads agree on one (setup_check.js) */
 function chgBrightUse() { const B = chgP().bright(); return typeof scBrightAdj === 'function' ? scBrightAdj(B, chgP().id) : B; }
 function chgGameFrames(ban) {     // ban: Set of j * 64 + n, assignments an earlier placement used for a skipped frame
-  const F = CHG.frames, out = new Array(CHG_N + 4).fill(null), ti = CHG.trig.i, tT = F[ti].t, NN = CHG_N + 2;
+  const F = CHG.frames, out = new Array(CHG_N + 4).fill(null), NN = CHG_N + 2;
   const diff = (a, b) => { let s = 0; for (let y = 40; y < 440; y += 8) for (let x = 24; x < 616; x += 8) s += Math.abs(a[y * 640 + x] - b[y * 640 + x]); return s / (50 * 74); };
   const fresh = chgFreshFlags(F);
+  // v328 (Huff): the placement starts on the first new picture from frame 3's time on (by the hide; the clip's frames show one vblank late at
+  // most: a picture before it is frame 2's), not on the trigger's picture (a repeat of frame 2 on both of the clip's Charges)
+  let ti = CHG.trig.i; if (chgP().hideTrig && CHG.trig.t3 != null) { const j = F.findIndex((f, i) => i > 0 && fresh[i] && f.t >= CHG.trig.t3 - 0.3 * FRAME); if (j >= 0) ti = j; }
+  const tT = F[ti].t;
   // from the trigger on, each new picture is a game frame; which one is set by the burst's brightness, which is the
   // same every Charge (CHG_BRIGHT, 7 route clips, sd < 0.7), and by the time between pictures (the browser's frame
   // times jitter by +-17 ms and it drops pictures), by dynamic programming over n
@@ -456,6 +491,8 @@ function chgGameFrames(ban) {     // ban: Set of j * 64 + n, assignments an earl
   for (let j = 0; j < J.length; j++) { cost.push(new Float64Array(W * NL).fill(INF)); from.push(new Int16Array(W * NL)); }
   for (let L = 0; L < NL; L++) {
     if (chgP().trigN) { const d = F[ti].m - base; for (let n = 3; n <= 5; n++) cost[0][n * NL + L] = Math.min(25, ((d - BR[n - 3]) / TOL(BR[n - 3])) ** 2) + 3 * (n - 3) + L * VC.late; }
+    else if (chgP().hideTrig && CHG.trig.t3 != null) { const dv = (F[ti].t - CHG.trig.t3) / (FRAME / 2), d = F[ti].m - base;     // v328: the first picture's frame by its time after the hide (in vblanks), and its level
+      for (let n = 3; n <= 6; n++) cost[0][n * NL + L] = 2 * Math.abs(dv - (2 * (n - 3) + L)) + Math.min(25, ((d - BR[n - 3]) / TOL(BR[n - 3])) ** 2); }
     else cost[0][3 * NL + L] = L * VC.late;
   }
   for (let j = 1; j < J.length; j++) {
@@ -482,7 +519,7 @@ function chgGameFrames(ban) {     // ban: Set of j * 64 + n, assignments an earl
   CHG.skips = []; for (let j = 1; j < J.length; j++) if (path[j] !== path[j - 1] + 1 && path[j] <= 36) CHG.skips.push(j * 64 + path[j]);
   CHG.placeD = J.map((ji, j) => [path[j], F[ji].m - base]);     // setup check: the burst's levels as placed (scLearnLock)
   // the trigger picture's frame as placed: frame 3's time (the clock's anchor) follows from it
-  const n0 = J.length ? path[0] : 3; CHG.trig.n = n0; CHG.trig.t = (CHG.trig.tRaw != null ? CHG.trig.tRaw : tT) - (n0 - 3) * FRAME;
+  const n0 = J.length ? path[0] : 3; CHG.trig.n = n0; CHG.trig.t = (CHG.trig.tRaw != null && !(chgP().hideTrig && CHG.trig.t3 != null) ? CHG.trig.tRaw : tT) - (n0 - 3) * FRAME;
   // before it the picture barely changes: by time
   for (let n = -2; n <= 2; n++) { const want = tT + (n - n0) * FRAME; let bi = null;
     for (let i = 0; i < ti; i++) if (bi == null || Math.abs(F[i].t - want) < Math.abs(F[bi].t - want)) bi = i;
@@ -1445,8 +1482,9 @@ function chgDecide() {
     CHG.state = 'nolock'; CHG.why = a ? 'no clear seed (best ' + Math.round(a.sc) + ', ' + (a.sc / b.sc).toFixed(2) + 'x the next)' : 'no candidates';
     if (!CHG.replay) slog('chargeNoLock', CHG.info);
     if (fb2 && !CHG.replay && typeof gbChgProf === 'function' && gbChgProf() !== undefined && typeof gbChgNoLock === 'function') gbChgNoLock(CHG.why);     // v317
+    if (chgP().id === 'huff' && !CHG.replay && typeof gbHuffNoLock === 'function') gbHuffNoLock(CHG.why);     // v328
     else if (fb2 && !CHG.replay && typeof fb2BoxPendFail === 'function') fb2BoxPendFail();     // v255: Goombario's confirm held for the lock goes on as a confirm
-    if (!fb2 && CHG.info.marioNcc >= CHG_NCC_MIN && CHG.F0 && !CHG.Gfix) {
+    if (!fb2 && (CHG.info.marioNcc >= CHG_NCC_MIN || chgP().id === 'huff') && CHG.F0 && !CHG.Gfix) {     // (v328: Huff has no Mario patch: its re-reads go on)
       if (chgRetryTime()) { CHG.why += '; re-reading (placement ' + (CHG.alt + 2) + ')'; chgShow(); chgYield(chgRetry); return; }   // a task of its own: the page stays responsive
       chgRetryStop('time'); return;
     }
@@ -1487,6 +1525,7 @@ function chgDecide() {
   CHG.info.qBack = qb.w ? qs.map(q => q + ':' + qb.w[q].toFixed(3)).join(' ') : CHG.menu ? 'menu too short' : 'no menu coin seen';
   CHG.info.qRays = CHG.qsRays.map(q => q + ':' + (a.qs[q] / a.sc).toFixed(4)).join(' ');
   CHG.qs = qs; CHG.state = 'locked'; slog('chargeLock', Object.assign({ qs }, CHG.info)); chgRecEnd('lock');
+  if (chgP().id === 'huff' && typeof gbHuffLock === 'function') { gbHuffLock(a.seed >>> 0, CHG.qsRays.slice(), qb.w, CHG.trig ? CHG.trig.t - 3 * FRAME : performance.now()); chgShow(); return; }     // v328: Glitchless Huff N. Puff (glpb_live.js), not Any%'s tracker
   chgStartTracker(a.seed >>> 0, qs, qb.w);
   chgShow();
   if (typeof jrLateRearm === 'function') jrLateRearm();     // v112

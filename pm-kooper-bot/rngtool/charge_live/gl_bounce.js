@@ -55,8 +55,16 @@
   const nsparks = d => d >= 9 ? 11 : d >= 5 ? 10 : d >= 3 ? 8 : 6;
   const TH = {}; function thresholds(v) { if (TH[v]) return TH[v]; const o = []; let c = 200; for (let i = 0; i < 64; i++) { c = Math.floor(c * v / 100); o.push(c); } return (TH[v] = o); }
   const dmgOf = (n, B) => { let t = 0; for (let k = 0; k < n; k++) t += Math.max(1, B - k); return t; };
-  /* the hits with the target A on frame A (from frame 0 of o); c: { v, H0, P, B, hp (null: no kill), x (X key) } */
-  function bounces(o, A, c) {
+  /* v328: Huff N. Puff (flo_21; battle/area/flo2/actor/huff_n_puff.c EVS_TrySpawningRuffPuff): every hit that does not kill him summons
+   * Tuff Puffs - min(d, 8) with the action command's Nice (Power Bounce's hits: 4 summons for d >= 7; min(d, 4) without), one a frame on
+   * the hit + 3, + 4, ...; each picks its slot: rand_int(7 - p) while p < 8 puffs are placed (slots 1 3 5 7 9 0 2 4), rand_int(9 - p) for
+   * the last two (8 6), then RandInt(200) (no slot: it hops off). Emulator (tools/glpb/huff): every draw of the route's chains. c.tuff:
+   * the puffs already out (0 on the route: Huff is not hit before the bounce turn) */
+  const tuffN = d => d >= 7 ? 4 : d >= 5 ? 3 : d >= 3 ? 2 : 1;
+  function tuffMax(p) { return p < 8 ? 7 - p : p < 10 ? 9 - p : 200; }
+  /* the hits with the target A on frame A (from frame 0 of o); c: { v, H0, P, B, hp (null: no kill), x (X key), tuff (Huff: the puffs out) } */
+  function bounces(o, A, c, tr) {
+    if (tr || c.tuff != null) return bouncesH(o, A, c, tr);     // v328: Huff's Tuff Puffs / a trace (the other fights keep v326's loop)
     const th = thresholds(c.v), H0 = c.H0, P = c.P, B = c.B, hp = c.hp == null ? Infinity : c.hp;
     let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0;
     const end = A + H0 + P * 64, ph = !!o.ph, ex = !!(o.lantern || o.bits);
@@ -68,6 +76,28 @@
         const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359);
         dealt += d; n++; if (last || dealt >= hp) return n; fh = A + H0 + P * n;
       }
+      if (ex) s = extra(s, o, f);
+      if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
+      let v; do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / D1); } while (v > 1000);
+    }
+    return n;
+  }
+  function bouncesH(o, A, c, tr) {
+    const th = thresholds(c.v), H0 = c.H0, P = c.P, B = c.B, hp = c.hp == null ? Infinity : c.hp;
+    let s = o.s >>> 0, nc = o.nc, n = 0, last = false, dealt = 0;
+    const end = A + H0 + P * 64, ph = !!o.ph, ex = !!(o.lantern || o.bits), tf = c.tuff != null;
+    let fh = A + H0, tp = tf ? c.tuff : 0, tq = 0, tf0 = 0;     // v326: hit n's frame (A + H0 + P n), its roll the frame before (n >= 1); v328: tq summons from frame tf0
+    for (let f = 0; f < end; f++) {
+      if (tr) tr.push(s);
+      if (ph) s = bolt(s, o, f);
+      if (n >= 1 && !last && f === fh - 1) { s = ri(s, 100); if (RV > th[n - 1]) last = true; }
+      if (f === fh) {
+        const d = Math.max(1, B - n); for (let i = nsparks(d); i > 0; i--) s = ri(s, 359);
+        dealt += d; n++; if ((last && !tr) || dealt >= hp) return n; fh = A + H0 + P * n;
+        if (tf) { tq = tuffN(d); tf0 = f + 3; }
+        if (last) fh = end;
+      }
+      if (tq > 0 && f >= tf0) { s = ri(s, tuffMax(tp)); tp++; tq--; }
       if (ex) s = extra(s, o, f);
       if (f === nc) { s = ri(s, 100); nc = f + (RV >= 70 ? 48 : 24); }
       let v; do { s = (Math.imul(s, MUL) + 1) >>> 0; v = Math.floor(s / D1); } while (v > 1000);
@@ -397,7 +427,22 @@
     // v325: Lava Piranha phase 1's enemy phase after Mario's T1 (Lava Piranha's Spit Fire, then each Lava Bud's Petit Piranha: all three on
   // Mario, no AI draw) from the partner's Do Nothing A on K (Watt or Bow alike; tools/glpb/lp3cc: 40 + 12 forced-dodge runs, 7 natural triples)
   const LP3 = { rolls: [72, 182, 326], post: [[307, 64, 64], [325, 360].concat(Array(16).fill(64))] };
-  const API = { LP3, nbolts, P130, P220, ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
+  /* v328: Mario's (Super) Jump Charge rays as the reader's kernel models them (kernel.c full: energy_in_out(6) A on frame 0, B on frame 3,
+   * each rand_int(360) + 10 x [rand_int(10), rand_int(10)], a part's rand_int(359) each time its 10-frame counter wraps; the coin on q, then
+   * 24 / 48 frames on; the step): from the read's seed (frame 0) and first coin frame q -> the state `upto` frames on ({ s, nc }) */
+  function chgAfter(seed, q, upto) {
+    let s = seed >>> 0, cn = q; const E = [];
+    const init = () => { s = ri(s, 360); const p = []; for (let i = 1; i <= 10; i++) { s = ri(s, 10); const sp = RV; s = ri(s, 10); p.push({ u: -RV }); } E.push({ life: 45, p }); };
+    const upd = e => { e.life--; if (e.life < 0) return; for (const p of e.p) { p.u++; if (p.u >= 10) { p.u = 0; s = ri(s, 359); } } };
+    for (let n = 0; n < upto; n++) {
+      if (n === 0) init(); if (n === 3) init();
+      if (n === cn) { s = ri(s, 100); cn = n + (RV >= 70 ? 48 : 24); }
+      if (E[0]) upd(E[0]); if (n >= 3 && E[1]) upd(E[1]);
+      s = step(s);
+    }
+    return { s, nc: cn - upto };
+  }
+  const API = { tuffN, tuffMax, chgAfter, LP3, nbolts, P130, P220, ccRoll, ccRows, ccPlan, ggPlan, ggScen, ggChainEnd, GG_PACE, ggSim, lpCarry, carryWeigh, linePairs, adv, rint, BITSETS, extra, nsparks, thresholds, dmgOf, bounces, idle, coinDraws, coinLog, relock, rescore, merge, table, chances, plan, ckNeed, ckSplits };
   API.src = () => '(' + GLBCORE.toString() + ')(self);';     // v326: this module's text for the relocks' workers (glpb_relockw.js)
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.GLB = API;
 })(typeof window !== 'undefined' ? window : globalThis);
