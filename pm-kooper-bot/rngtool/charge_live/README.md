@@ -9930,6 +9930,54 @@ Also run: test_v307_en_cc (3a now paints at capture px), test_v294_layout, test_
 3. D (above), the beep's time base.
 4. Kolorado on other runs (how fast the line rises with B held).
 
+## v321: Any% (English, Crooked Cartridge) - the runner's v320 runs 12-19 08:35 and 08:39: late moves, D after a make, frame 39, the strip, Kolorado's click
+
+Two v320 runs with their session logs. 08:35's video has no seed watch; 08:39's does (`tools/seed_ocr.py --box 925,693,210,26`, 7 `--calib`
+frames, 5213 / 5241 on the stream). On both clips one audio mix (tracks 0 / 3) carries the page's beeps (880 Hz, 880 Hz, 1320 Hz, 500 ms apart).
+`ecPressed` is logged 400 ms after the planned press by a fixed rule (`tPress + 400`), not by reading a press: the "~405 ms" means nothing.
+
+| | Kolorado | fight 1 | fight 2 |
+|---|---|---|---|
+| 08:35 | e453d6e0, 45 bits; 738 draws to the banner | **fail.** Banner re-read off the clip = the log (b20da966 -> 9355a9c6, frame 39 read). The coin's spin starts fit **phase 44 only** (D 2; its last fit 1.82). Planned 290 (21, 34), then at 2 coin starts **moved to 226 (30, 11), 1.8 s ahead**: both flee on the true state. All three beeps of the move are on the audio (50.74 / 51.25 / 51.74 s), but the runner stayed on the target screen and pressed **9.1 s later** (the box closes on picture 3654): ticks 494 / 496 give 66, 43 / 91, 0 - **the Spike Top stayed, the Lava Bubble fled**, as on the clip. | make (A 188, beeps 1.5 s ahead) |
+| 08:39 | ced03c4c, 45 bits; 744 draws | **make.** Watch: coin phase 21, frame 39 one world draw, the rolls on tick 476: the runner's A **354 = the plan**, rolls 9, 29. Plans 355 -> 288 -> 354 (4.5 s ahead). | **fail.** Watch: A **259 / 260**, rolls **61, 22** (the first Spike Top stayed). Read = the log = the watch (1cc27606 after frame 38; the clip shows every banner frame, the page missed three: 52 dropped frames in the setup check). The true states (coin 16 or 40, frame 39 **9** world draws) give **68, 43 at the planned 256**: a fail even on time. Plans 512 -> 511 -> 525 -> 351 -> **256 at coin start 6, 1.5 s ahead**; 351 (48, 31) and 512 (6, 43) flee on them. |
+
+**Why 256:** the coin's spin starts sit at coin tick + D. In 08:39's fight 1 they sat at the true ticks + 2.3-2.6 (model D 2); in fight 2 at
+the true ticks **- 1.2 to - 1.5** (model D 3). Weighed at D 3, the coin favoured the phases ~4 ticks off, and moved the plan late onto a
+tick that fails on the truth. 18:29's fight 2 (also after a make) was low too (v320: 2-3 under v307's 3); 08:35's fight 2 (after a fail, no
+world draws) made it on D 3. The other half: frame 39 (under the load's black, not read) draws **1 + two frames' world draws** on console
+(v307 b, 18:29 f1, 08:39 f1: 1 with no world draws; 18:29 f2: 9-10, 08:39 f2: 8-9 with 4 a frame), which v307 (0-2) and v320 (one
+frame's) did not hold; with them in, the true state was ~0 % of 08:39 fight 2's weight.
+
+**Fixes** (`encc_model.js`, `encc_live.js`):
+- `seedsOf`: frame 39 not read (pre 1) draws 1 + the read frames' world draws twice (gap - 1, counted + 0.5, convolved; the values beside
+  keep 0.1).
+- `ECM.weighD`: the coin's starts fit D with the phase (D0 - 5 .. D0 + 3, a prior falling from D0; DFIT.MIN 3 read starts), and the
+  beep's time base uses the fitted states' own offset (`EC.Dt`, a quarter frame). Fight 2 after a make (the banner's gap floor 2+) starts
+  from **`ENV.f2make` D 0 with 2 frames of doubt** (`DSP2`). On 08:39 fight 2 the true states then hold 29-45 % from 3 coin starts on and
+  every plan flees on them (v320's weighing: 1189 / 556 at the same starts, 556 a fail). The fits are logged (`ecDfit`).
+- **No late moves:** a plan's first beep is `FIRST_LEAD_MS` (1.5 s) ahead at least, a move's `MOVE_LEAD_MS` (2.5 s); a plan moves only when
+  its own frame has fallen under the Aim on the new weights and the new one is `MOVE_GAIN` (0.05) better, or to an earlier frame that
+  still reaches the Aim; else it is kept (`ecPlanKept`, with why) and, before its first beep, re-timed when the fitted D moves its picture
+  (`ecRetime`). A move says **MOVED** on the plan line for 3 s. Replayed on the page with 08:35's logged coin starts: 290 -> 289 (4.4 s
+  ahead) instead of 226 (1.8 s).
+- **The strip** (`#ec-strip`, fixed 56 px, `ecStrip`): the planned fight's ticks 75 before to 45 after the beeped one, coloured by the
+  all-flee chance with the press spread (green: the Aim, amber: half of it, red: under), the beeped tick boxed in gold, a white line for
+  now (on the beep's clock): press when it reaches the gold box, on the last beep.
+- **Kolorado's row:** the click was taken (08:39's log: `ecRoute` row 0) but showed nothing while his row already watched, and with the
+  route on fight 2 his line was never looked at. A click now clears his read and carry, puts the route back on fight 1 (its banner
+  watched), says so on the row and lights its head; the route rows show a pointer.
+
+Tests: `test_v321_encc_runs.js` (fixtures `fixtures/encc_ban_e/f/g.json.gz`, built by `charge_live/tools/encc_fixture_0835_0839.py`: the
+banner region, the truth, the log's coin starts and plans): 1e-1g the reads, 2a-2b 08:35 (phase 44 only; the video's press and outcome),
+3a-3b 08:39 (v320 vs v321 weighing), 4e / 4g the page replaying each run's banner and coin starts on the clip's clock (leads, moves, the last
+plan on the truth), 4es / 4gs the strip and the panel's height, 4k Kolorado's click. test_v320 1c / 1e follow the new frame-39 model (1c's
+Aim 80 % no-coin plan now lands where the true state, whose coin phase the gaps rule out, fails: reported, not asserted). Also run:
+test_v307, v320, v294 layout, setup_check, v302 / v312 / v316 / v317: ok.
+
+**Not checked on console yet:** D after a make (two fights, one coin-measured); the frame-39 model on more banners; the move rules live; the
+strip's now line against the console (it uses the beep's clock); the runner's 52 dropped frames (the setup check's warning) cost three
+banner frames on 08:39 fight 2 - the read held.
+
 ## v322: Any% (No ACE) Ultra Boots on console 12-19 08:55 (v320, won): T2's plan stood on T1's aura split alone; T6's fast beeps get a warning; the T7 wait measured
 
 The runner: "won again but phase 2 was messy. the bounce wait was long, and turn 2 and 3 did not work as planned. the turn 6 close call

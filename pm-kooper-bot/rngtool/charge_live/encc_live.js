@@ -14,7 +14,14 @@
  *      (fight 1: Spike Top < 60 and Lava Bubble < 50; fight 2: both Spike Tops < 60), the battle coin's spin phase (v284) weighing the coin's
  *      tick. README v307. */
 var EC = { st: 'off', step: 1, rows: null, msg: '' };
-const EC_FR = { MINP: 12, DOWN: 3, MAXF: 48, DET: 0.3, HORIZON: 1800, LAT: 5.2, PLAN_LOCK_MS: 1500, GMAX: 16, KOL_GONE: 6, KOL_MINBITS: 27 };
+const EC_FR = { MINP: 12, DOWN: 3, MAXF: 48, DET: 0.3, HORIZON: 1800, LAT: 5.2, PLAN_LOCK_MS: 1500, GMAX: 16, KOL_GONE: 6, KOL_MINBITS: 27,
+  FIRST_LEAD_MS: 1500, MOVE_LEAD_MS: 2500, MOVE_GAIN: 0.05, RETIME_MS: 1000, STRIP_BACK: 75, STRIP_AHEAD: 45 };
+/* v321 (console 12-19 08:35 / 08:39): (1) a coin replan moved fight 1's beeps (08:35) from 4.8 s to 1.8 s ahead (the first beep 0.8 s after the
+ * change): all three beeped (the clip's audio) but the runner did not press on them and pressed 9 s later, blind (ticks 494 / 496: the Spike Top
+ * stayed); 08:39's fight 2 moved to 1.5 s ahead onto a tick that fails on the true state. Now: a plan's first beep is FIRST_LEAD_MS ahead at
+ * least, a move MOVE_LEAD_MS, and the plan only moves when its own frame has fallen under the aim on the new weights and the new one is
+ * MOVE_GAIN better, or to an earlier frame still at the aim; otherwise it is kept (and re-timed, before its first beep, when the fitted D moves its picture). (2) the coin read fits D
+ * with the phase (ECM.weighD); fight 2 after fight 1's make starts from ENV f2make (D 0, 2 frames of doubt). */
 /* v320 (console 12-18 18:29: the page never saw either banner; the overlay said "watching for the banner" through both fights): the banner's
  * region (ECD.ban.region) is in CONSOLE capture px (measured on the runner's clips), but the reads sampled it through shkBox, which takes
  * RENDER px (game picture at x 310, 3 px a game px) and maps them onto the capture with chgMap: the box landed 26 px left, 9 px up and 9 %
@@ -107,6 +114,7 @@ function ecSolved(hits, C, cons, t1) {
   const S = ECM.statesOf(seeds), x = seeds[0], Cf = ECM.fixFrames(C, sols[0]);
   // the banner's last frame L: the last chain frame's picture + the frames left (pre), each a frame on the console's clock
   EC.tL = Cf[Cf.length - 1].t + x.pre * EC.rate; EC.states = S; EC.seeds = seeds;
+  EC.make = ecFight() === 'f2' && (x.floor || 1) >= 2; EC.D0 = ECM.envOf(EC.make ? 'f2make' : ecFight()).D; EC.D = EC.D0; EC.Dt = EC.D0; EC.dsp = EC.make ? ECM.DSP2 : ECM.DSP;
   ecLog('ecCands', { fight: ecFight(), seeds: seeds.map(s => ecHex(s.s)), F: x.F, pre: x.pre, states: S.length, strong: x.ncs.filter(q => q.w >= 1).map(q => q.nc) });
   EC.st = 'carried'; EC.rows[EC.step] = { cls: 'ok', text: 'read ✓ (' + seeds.map(s => ecHex(s.s)).join(', ') + ') · working out the odds…' };
   EC.msg = 'banner read: ' + S.length + ' coin phases; planning the Fright Jar…'; ecShow();
@@ -123,7 +131,9 @@ function ecCoinWeigh() {
   if (typeof CPH === 'undefined' || !EC.states || EC.tL == null) return 0;
   const E = CPH.ev.filter(e => e.t > EC.tL).map(e => ({ f: (e.t - EC.tL) / EC.rate - EC_FR.LAT, d: e.draw, c: e.c })).filter(e => e.d != null);
   if (E.length === EC.cph) return E.length; EC.cph = E.length; if (!E.length) return 0;
-  ECM.weigh(EC.states, EC.tables, E, ecFight());
+  const W = ECM.weighD(EC.states, EC.tables, E, ecFight(), { D0: EC.D0 });
+  if (W.D !== EC.D || (W.Dhat != null && Math.abs(W.Dhat - EC.Dt) > 0.25)) ecLog('ecDfit', { fight: ecFight(), D0: EC.D0, D: W.D, Dhat: W.Dhat != null ? +W.Dhat.toFixed(2) : null, starts: W.n });
+  EC.D = W.D; EC.Dt = W.Dhat != null && W.n >= ECM.DFIT.MIN ? Math.round(W.Dhat * 4) / 4 : W.D;
   return E.length;
 }
 function ecWeights() { const W = EC.states.reduce((a, x) => a + x.w, 0), ws = EC.states.map(x => x.w / W).sort((a, b) => b - a); let c = 0, k = 0; for (const w of ws) { c += w; k++; if (c >= 0.5) break; } return { top: ws[0] || 0, n50: k, n: ws.length }; }
@@ -132,17 +142,36 @@ function ecAim() { const el = typeof document !== 'undefined' && document.getEle
  * it (playBeeps: the page's beep path, the beep offset and the video lag as in Any%); a series under way is kept */
 function ecPlan(why) {
   if (!EC.tables || !EC.states) return;
-  const fid = ecFight(), D = ECM.envOf(fid).D, rate = EC.rate, t0 = EC.tL - (typeof num === 'function' ? num('vlag') : 0) - rate;     // t0: L's picture (a picture shows its frame a frame late), the video lag
-  const p = ECM.chances(EC.states, EC.tables), PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], from = EC.tables[0].from;
-  const now = performance.now(), eF = typeof earliestFrame === 'function' ? earliestFrame(t0, rate, now) - D : Math.ceil((now + 2000 - t0) / rate) - D, earliest = Math.max(from, eF);
-  const P = ECM.plan(p, from, earliest, PD, { aim: ecAim() }); if (!P) return;
-  const Wt = ecWeights(), plan = Object.assign(P, { why, fight: fid, states: EC.states.length, top: +Wt.top.toFixed(3), n50: Wt.n50, cph: EC.cph, tPress: typeof pressTime === 'function' ? pressTime(t0, rate, P.A + D) : t0 + (P.A + D - 0.5) * rate });
-  const old = EC.plan, begun = typeof beepsInFlight === 'function' && beepsInFlight(now);
-  if (old && old.A === plan.A) { EC.plan = Object.assign(old, { p: plan.p, raw: plan.raw, top: plan.top, n50: plan.n50, cph: plan.cph, win: plan.win }); EC.rows[EC.step] = { cls: EC.rows[EC.step].cls, text: ecPlanText(EC.plan) }; ecShow(); return; }
-  if (old && (begun || old.tPress - now < EC_FR.PLAN_LOCK_MS)) return;
+  const fid = ecFight(), D = EC.Dt != null ? EC.Dt : ECM.envOf(fid).D, rate = EC.rate, t0 = EC.tL - (typeof num === 'function' ? num('vlag') : 0) - rate;     // t0: L's picture (a picture shows its frame a frame late), the video lag
+  const p = ECM.chances(EC.states, EC.tables), PD = typeof psPD === 'function' ? psPD() : [[-1, 0.25], [0, 0.5], [1, 0.25]], from = EC.tables[0].from, aim = ecAim();
+  const now = performance.now(), old = EC.plan, begun = typeof beepsInFlight === 'function' && beepsInFlight(now);
+  const nB = typeof nBeeps === 'function' ? nBeeps() : 3, gap = typeof num === 'function' ? num('gapms') : 500, off = typeof num === 'function' ? num('off') : 0;
+  const tAt = a => (typeof pressTime === 'function' ? pressTime(t0, rate, a + D) : t0 + (a + D - 0.5) * rate);
+  // the first beep LEAD ahead at least (a move: MOVE_LEAD_MS), and the page's own earliest (the menus)
+  const lead = old ? EC_FR.MOVE_LEAD_MS : EC_FR.FIRST_LEAD_MS, eL = Math.ceil((now + lead + (nB - 1) * gap - t0) / rate + 0.5 - off - D);
+  const eF = typeof earliestFrame === 'function' ? Math.ceil(earliestFrame(t0, rate, now) - D) : eL, earliest = Math.max(from, eF, eL);
+  const P = ECM.plan(p, from, earliest, PD, { aim, dsp: EC.dsp }); if (!P) return;
+  const Wt = ecWeights(), plan = Object.assign(P, { why, fight: fid, states: EC.states.length, top: +Wt.top.toFixed(3), n50: Wt.n50, cph: EC.cph, D, tPress: tAt(P.A), t0, rate });
+  if (old) {
+    const pOld = old.A - from >= 0 && old.A - from < P.s.length ? P.s[old.A - from] : 0, tOld = tAt(old.A);
+    // a move: the old frame fell under the aim and the new one is MOVE_GAIN better, or an earlier frame that still reaches the aim (time
+    // saved); never inside MOVE_LEAD_MS of the old press or once its beeps have begun
+    const better = (pOld < aim - 0.005 && P.p >= pOld + EC_FR.MOVE_GAIN) || (P.A < old.A && P.p >= aim && P.p >= pOld - 0.01);
+    const keep = begun || old.tPress - now < EC_FR.MOVE_LEAD_MS || old.A === P.A || !better;
+    if (keep) {
+      // the same frame: its chance on the new weights; re-timed for a new D only before its first beep, with RETIME_MS to spare
+      Object.assign(old, { p: pOld, raw: p[old.A - from] || 0, top: plan.top, n50: plan.n50, cph: plan.cph, s: P.s, from, D: old.D, t0, rate });
+      if (Math.abs(tOld - old.tPress) >= rate / 2 && !begun && old.tPress - (nB - 1) * gap - now >= EC_FR.RETIME_MS && tOld - (nB - 1) * gap - now >= EC_FR.RETIME_MS) {
+        ecLog('ecRetime', { fight: fid, A: old.A, D, msMoved: Math.round(tOld - old.tPress) });
+        if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'any-en-cc retime' }); old.tPress = tOld; old.D = D; old.beeped = typeof playBeeps === 'function' ? !!playBeeps(tOld) : false; }
+      if (old.A !== P.A && why !== 'read') ecLog('ecPlanKept', { fight: fid, A: old.A, pNow: +pOld.toFixed(3), other: P.A, pOther: +P.p.toFixed(3), inMs: Math.round(old.tPress - now), why: begun ? 'beeping' : old.tPress - now < EC_FR.MOVE_LEAD_MS ? 'too close' : pOld >= aim - 0.005 ? 'still at the aim (only an earlier frame at the aim moves it)' : 'not enough better' });
+      EC.rows[EC.step] = { cls: EC.rows[EC.step].cls, text: ecPlanText(old) }; ecShow(); return;
+    }
+    plan.moved = { from: old.A, at: now };
+  }
   EC.plan = plan; EC.st = 'planned'; EC.rows[EC.step] = { cls: plan.aimed ? 'ok' : 'read', text: ecPlanText(plan) };
   const top = EC.states.slice().sort((a, b) => b.w - a.w)[0], r = top ? ECM.rollsAt(top, fid, plan.A) : null;
-  ecLog('ecPlan', { fight: fid, A: plan.A, p: +plan.p.toFixed(3), raw: +plan.raw.toFixed(3), win: plan.win, aimed: plan.aimed, later: !!plan.later, wait: plan.wait, states: plan.states, top: plan.top, n50: plan.n50, cph: plan.cph, why, tPress: Math.round(plan.tPress), earliest, topRolls: r });
+  ecLog('ecPlan', { fight: fid, A: plan.A, p: +plan.p.toFixed(3), raw: +plan.raw.toFixed(3), win: plan.win, aimed: plan.aimed, later: !!plan.later, wait: plan.wait, states: plan.states, top: plan.top, n50: plan.n50, cph: plan.cph, why, tPress: Math.round(plan.tPress), earliest, D, make: !!EC.make, moved: plan.moved ? plan.moved.from : null, topRolls: r });
   if (typeof cancelBeeps === 'function') cancelBeeps({ why: 'any-en-cc replan' });
   const ok = typeof playBeeps === 'function' ? playBeeps(plan.tPress) : false; plan.beeped = !!ok;
   ecLog('ecBeep', { fight: fid, A: plan.A, ok: !!ok, inMs: Math.round(plan.tPress - now) });
@@ -150,12 +179,13 @@ function ecPlan(why) {
 }
 function ecPlanText(P) {
   if (!P) return ''; const s = (Math.max(0, P.tPress - (EC.tL || 0)) / 1000).toFixed(1), w = P.win ? P.win[1] - P.win[0] + 1 : 1;
-  return 'A at +' + s + ' s after the banner: all flee ~' + Math.round(100 * P.p) + '% (' + w + '-frame window)' + (P.aimed ? '' : ' (no frame reaches the aim in 60 s: the best)');
+  const mv = P.moved && performance.now() - P.moved.at < 3000 ? ' · MOVED' : '';
+  return 'A at +' + s + ' s after the banner: all flee ~' + Math.round(100 * P.p) + '% (' + w + '-frame window)' + (P.aimed ? '' : ' (no frame reaches the aim in 60 s: the best)') + mv;
 }
 function ecBattleStep(t) {
   const n = ecCoinWeigh();
   if (n && n !== EC.planCph) { EC.planCph = n; const W = ecWeights(); ecLog('ecCoin', { fight: ecFight(), starts: n, top: +W.top.toFixed(3), n50: W.n50 }); ecPlan('coin'); }
-  if (EC.plan && performance.now() > EC.plan.tPress + 400) { EC.st = 'pressed'; ecLog('ecPressed', { fight: ecFight(), A: EC.plan.A, p: +EC.plan.p.toFixed(3) }); EC.rows[EC.step] = { cls: 'ok', text: ecPlanText(EC.plan) + ' · pressed?' }; EC.msg = 'Fright Jar done? Mark the result below (logged).'; ecShow(); }
+  if (EC.plan && performance.now() > EC.plan.tPress + 400) { EC.st = 'pressed'; ecLog('ecPressed', { fight: ecFight(), A: EC.plan.A, p: +EC.plan.p.toFixed(3), note: 'tPress + 400 ms (not a press read)' }); EC.rows[EC.step] = { cls: 'ok', text: ecPlanText(EC.plan) + ' · pressed?' }; EC.msg = 'Fright Jar done? Mark the result below (logged).'; ecShow(); }
   else if (EC.plan) ecShow(true);
 }
 function ecMark(res) {
@@ -216,6 +246,29 @@ function ecKolCarry(sols, C, cons) {
   kolRow(d >= 0 ? 'ok' : 'watch', 'read ✓ (' + ecHex(K.seed) + ') · ' + (d >= 0 ? 'fight 1\'s banner ' + d + ' draws on' + (via === 'window' ? ' (found from his seed)' : ' ✓') : 'fight 1\'s banner not within ' + ECM.KOL.WIN + ' draws: not used'));
   return out;
 }
+/* v321: the frame strip (#ec-strip): the planned fight's final-A ticks from STRIP_BACK before the beeped one to STRIP_AHEAD after it, each
+ * coloured by its all-flee chance with the press spread (green: the Aim, amber: half of it, red: under), the beeped tick boxed in gold,
+ * the white line now (the tick the console shows, the press offset counted: press when it reaches the gold box, on the last beep) */
+function ecStrip() {
+  if (typeof document === 'undefined') return; const cv = document.getElementById('ec-strip'); if (!cv || !cv.getContext) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 600, H = 56; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const css = k => (typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement).getPropertyValue(k).trim() : '') || null;
+  const P = EC.plan, muted = css('--muted') || '#888';
+  x.font = '600 11px ' + (css('--mono') || 'monospace');
+  if (!P || !P.s || !['planned', 'pressed'].includes(EC.st)) { x.fillStyle = muted; x.fillText(EC.st === 'search' || EC.st === 'reading' ? 'reading the banner…' : 'the frames show here once a fight is planned', 8, 32); EC.stripDraw = null; return; }
+  const aim = ecAim(), a0 = P.A - EC_FR.STRIP_BACK, n = EC_FR.STRIP_BACK + EC_FR.STRIP_AHEAD + 1, cw = W / n, Y = 14, CH = 28;
+  const good = css('--run3') || '#2e9b4f', mid = css('--lock-doubt') || '#d9a400', bad = css('--bad') || '#c0392b', gold = css('--gold') || '#f2b600';
+  for (let k = 0; k < n; k++) { const a = a0 + k, i = a - P.from, q = i >= 0 && i < P.s.length ? P.s[i] : 0;
+    x.fillStyle = q >= aim ? good : q >= 0.5 * aim ? mid : bad; x.globalAlpha = a < P.from ? 0.25 : 1; x.fillRect(k * cw + 0.5, Y, Math.max(1, cw - 1), CH); }
+  x.globalAlpha = 1; const xa = (P.A - a0) * cw; x.strokeStyle = gold; x.lineWidth = 3; x.strokeRect(xa - 1.5, Y - 4, cw + 3, CH + 8);
+  // now: the tick whose picture is up, on the beep's clock (the press offset counted, as pressTime)
+  const D = P.D != null ? P.D : 0, off = typeof num === 'function' ? num('off') : 0, tick = (performance.now() - P.t0) / P.rate + 0.5 - off - D;
+  if (tick >= a0 - 1 && tick <= a0 + n + 1) { const xn = (tick - a0) * cw; x.fillStyle = css('--cursor') || '#fff'; x.fillRect(xn - 1.5, 2, 3, H - 4); }
+  x.fillStyle = muted; x.textAlign = 'left'; x.fillText(Math.round(100 * P.p) + '% at the gold frame', 4, H - 2); x.textAlign = 'right';
+  const left = (P.tPress - performance.now()) / 1000; x.fillText(left > 0 ? 'press in ' + left.toFixed(1) + ' s' : 'pressed?', W - 4, H - 2); x.textAlign = 'left';
+  EC.stripDraw = { a0, n, A: P.A, tick: +tick.toFixed(2), at: performance.now() };
+}
 /* ---------- the panel and the route column ---------- */
 function ecBadge() {
   if (['reading', 'search'].includes(EC.st)) return { state: 'reading', text: 'READING LINE', why: 'First Strike banner' };
@@ -230,7 +283,9 @@ function ecShow(light) {
   if (typeof document === 'undefined') return; const el = document.getElementById('ec-route'); if (!el) return;
   if (!EC.rows) EC.rows = EC_ROWS0();
   if (!light || !EC._shown) {
-    el.innerHTML = EC_HEADS.map((h, i) => '<li class="echead' + ((EC.step || 1) === i ? ' on' : '') + '" data-ec="' + i + '" role="button" tabindex="0" title="' + h + '"><b>' + (i + 1) + '. ' + h + '</b>' + (i === 0 ? ' <i class="note">optional pre-lock</i>' : '') + '</li>' + ecRowHtml(i)).join(''); EC._shown = true; }
+    const kolOn = (EC.step || 1) === 1 && EC.kol && ['watch', 'reading', 'search'].includes(EC.kol.st) && EC.st === 'watch';
+    el.innerHTML = EC_HEADS.map((h, i) => '<li class="echead' + ((EC.step || 1) === i || (i === 0 && kolOn) ? ' on' : '') + '" data-ec="' + i + '" role="button" tabindex="0" title="' + h + '"><b>' + (i + 1) + '. ' + h + '</b>' + (i === 0 ? ' <i class="note">optional pre-lock</i>' : '') + '</li>' + ecRowHtml(i)).join(''); EC._shown = true; }
+  ecStrip();
   const B = ecBadge(), bb = document.getElementById('ec-badge'); if (bb) { bb.className = 'lockb ' + B.state; bb.dataset.state = B.state; const a = bb.querySelector('b'), s = bb.querySelector('small'); if (a.textContent !== B.text) a.textContent = B.text; if (s.textContent !== B.why) s.textContent = B.why; }
   const st = document.getElementById('ec-status'); if (st) { const txt = 'Fight ' + (EC.step || 1) + ': ' + EC.rows[EC.step || 1].text + (EC.msg ? '\n' + EC.msg : ''); if (st.textContent !== txt) st.textContent = txt; }
   const pl = document.getElementById('ec-plan'); if (pl) { const P = EC.plan; let txt = P ? ecPlanText(P) : '–';
@@ -240,12 +295,16 @@ function ecShow(light) {
 }
 function ecClick(i) {
   i = +i; ecLog('ecRoute', { row: i });
-  if (i === 0) { if (EC.kol && EC.kol.job) { try { EC.kol.job.stop(); } catch (e) {} } EC.kol = kolNew(); if (EC.rows) EC.rows[0] = { cls: 'watch', text: EC_KOL_WATCH }; }
+  /* v321 (the runner: "it doesn't seem like I can click on 1. Kolorado"): the click was taken (08:39 logs ecRoute row 0) but changed nothing you
+   * could see while his row already watched, and with the route on fight 2 his line was never looked at. Now it starts the attempt over at
+   * row 1: his read and carry cleared, the route back on fight 1 (its banner watched), the row says so and its head lights up. */
+  if (i === 0) { if (EC.kol && EC.kol.job) { try { EC.kol.job.stop(); } catch (e) {} } EC.kol = kolNew(); EC.step = 1; ecReset('kolorado', true);
+    EC.rows[0] = { cls: 'watch', text: 'watching for his "Yaaaah!!!" again (clicked: his read and carry cleared)' }; EC.rows[1] = { cls: 'watch', text: 'watching for the banner…' }; EC._shown = false; }
   if (i === 1 || i === 2) { EC.step = i; ecReset('clicked', true); }
   ecShow();
 }
 if (typeof window !== 'undefined') {
-  window.__ec = { kol: () => EC.kol, box: (x, y, w, h) => ecBox(x, y, w, h), kolWindow: (C, k) => ecKolWindow(C, k), E: () => EC, frame: (t, p) => ecFrame(t, p), reset: w => ecReset(w), click: i => ecClick(i), mark: r => ecMark(r), plan: w => ecPlan(w), weigh: () => ecCoinWeigh(), show: () => ecShow(), badge: () => ecBadge(), solve: (h, C, k) => ecSolve(h, C, k) };
+  window.__ec = { strip: () => EC.stripDraw, kol: () => EC.kol, box: (x, y, w, h) => ecBox(x, y, w, h), kolWindow: (C, k) => ecKolWindow(C, k), E: () => EC, frame: (t, p) => ecFrame(t, p), reset: w => ecReset(w), click: i => ecClick(i), mark: r => ecMark(r), plan: w => ecPlan(w), weigh: () => ecCoinWeigh(), show: () => ecShow(), badge: () => ecBadge(), solve: (h, C, k) => ecSolve(h, C, k) };
   try {
     const R = document.getElementById('ec-route');
     if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-ec]'); if (x) ecClick(x.dataset.ec); });

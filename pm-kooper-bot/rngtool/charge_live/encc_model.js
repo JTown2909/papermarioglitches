@@ -25,7 +25,9 @@
   const step = s => rint(s, 1)[0];
   const BAN = { NG: 23, SLIDE: [13, 17, 21], N: 40, STATIC: 36 };
   const LAG = 122;           // the final A -> the rolls (ticks)
-  const ENV = { console: { f1: { D: 2, star: 28 }, f2: { D: 3, star: null } }, emu: { f1: { D: -2, star: 30 }, f2: { D: -2, star: null } } };
+  /* v321: f2make - fight 2 after fight 1's make (the banner's gap floor 2+: world draws on every frame): D 0, with 2 frames of doubt (DSP2) -
+   * 08:39's coin spin starts put it at -1.4 on the page's clock (D 3 there moved the plan to a fail), 18:29's pictures at 2-3 under v307's 3 */
+  const ENV = { console: { f1: { D: 2, star: 28 }, f2: { D: 3, star: null }, f2make: { D: 0, star: null } }, emu: { f1: { D: -2, star: 30 }, f2: { D: -2, star: null } } };
   const FIGHTS = {
     f1: { id: 'f1', mode: 'jump', what: 'top-left Spike Top: jump First Strike → T1 Fright Jar', thr: [60, 50], names: ['Spike Top', 'Lava Bubble'], menu: 105, menuMin: 30 },
     f2: { id: 'f2', mode: 'hammer', what: 'top-right Spike Top: hammer First Strike → T1 Fright Jar', thr: [60, 60], names: ['Spike Top', 'Spike Top'], menu: 77, menuMin: 30 },
@@ -107,7 +109,15 @@
       /* v320: with world draws on every frame (floor 2+), the frames not read draw as many as the read ones did: their gaps' own spread (each
        * gap - 1 a frame, counted, +0.5), summed over the frames left (pre) */
       let wx = null; const pre = Math.max(0, LAST - F);
-      if (floor >= 2 && pre) { const h = new Map(); for (const g of gapAt.values()) h.set(g - 1, (h.get(g - 1) || 0) + 1);
+      /* v321: frame 39 not read (pre 1, the load's black): on console it draws 1 + two frames' world draws (5 / 5 clips: floor 1 -> 1 on
+       * v307 b, 18:29 f1, 08:39 f1; floor 5 -> 9-10 on 18:29 f2, 8-9 on 08:39 f2), not 0-2 (v307) or one frame's (v320): the read frames'
+       * world draws (gap - 1, counted + 0.5) convolved with themselves, + 1; ex - 1 and ex + 1 of every value keep 0.1 of it */
+      if (pre === 1) { const h = new Map(); for (const g of gapAt.values()) h.set(g - 1, (h.get(g - 1) || 0) + 1);
+        const lo = Math.max(0, floor - 1), hi = Math.max(lo, ...[...gapAt.values()].map(g => g - 1)), d = new Map();
+        for (let a = lo; a <= hi; a++) for (let b = lo; b <= hi; b++) { const e = 1 + a + b; d.set(e, (d.get(e) || 0) + ((h.get(a) || 0) + 0.5) * ((h.get(b) || 0) + 0.5)); }
+        const n = new Map(d); for (const [e, p] of d) for (const k of [e - 1, e + 1]) if (k >= 0) n.set(k, Math.max(n.get(k) || 0, 0.1 * p));
+        const z = Math.max(...n.values()); wx = [...n.entries()].sort((x, y) => x[0] - y[0]).map(([e, p]) => [e, p / z]).filter(([, p]) => p >= 0.005); }
+      else if (floor >= 2 && pre) { const h = new Map(); for (const g of gapAt.values()) h.set(g - 1, (h.get(g - 1) || 0) + 1);
         const lo = floor - 1, hi = Math.max(...gapAt.values()) - 1; let d = new Map([[0, 1]]);
         for (let f = 0; f < pre; f++) { const n = new Map(); for (const [a, p] of d) for (let e = lo; e <= hi; e++) n.set(a + e, (n.get(a + e) || 0) + p * ((h.get(e) || 0) + 0.5)); d = n; }
         const z = Math.max(...d.values()); wx = [...d.entries()].sort((x, y) => x[0] - y[0]).map(([e, p]) => [e, p / z]); }
@@ -155,8 +165,28 @@
     return w;
   }
   function weigh(S, T, E, fight, opt) {
-    const D = envOf(FIGHTS[fight.id || fight], opt && opt.env).D;
+    const D = opt && opt.D != null ? opt.D : envOf(FIGHTS[fight.id || fight], opt && opt.env).D;
     S.forEach((x, i) => { x.w = x.w0 * (E.length ? coinFactor(T[i].coins.map(t => t + D), E) : 1); });
+  }
+  /* v321 (console 12-19 08:35 / 08:39, the fp seed watch on 08:39): the tick -> picture offset D is not the fight's constant on console
+   * (08:39 fight 2, hammer: the spin starts sat 1.2-1.5 pictures BEFORE the true coin ticks, model D 3; fight 1 +2.3..2.6, model 2), and a
+   * coin read at the wrong D favours the coin phases D - D_true ticks off: there it moved the plan to tick 256, a fail on the true state
+   * (68, 43), from 351 / 512 that made it. The coin's spin starts give coin tick + D, and the 24 / 48 turns tie them to the draws, so D is
+   * fitted with the phase: every D in D0 - 5 .. D0 + 3 (a prior falling off from D0), each state at its best D; the D with the most weight
+   * wins once DFIT_MIN drawn / not-drawn starts are in (else D0). Dhat: the fitted states' own mean offset of the drawn starts (the beep's
+   * time base, fractional). -> { D, Dhat, n } */
+  const DFIT = { lo: -5, hi: 3, MIN: 3, PRIOR: [1, 0.6, 0.35, 0.2, 0.12, 0.08] };
+  function weighD(S, T, E, fight, opt) {
+    const D0 = opt && opt.D0 != null && !isNaN(opt.D0) ? opt.D0 : envOf(FIGHTS[fight.id || fight], opt && opt.env).D, inf = E.filter(e => e.d === true || e.d === false).length;
+    if (!E.length || inf < DFIT.MIN) { weigh(S, T, E, fight, Object.assign({}, opt, { D: D0 })); return { D: D0, Dhat: null, n: inf }; }
+    let best = null;
+    for (let D = D0 + DFIT.lo; D <= D0 + DFIT.hi; D++) { const pr = DFIT.PRIOR[Math.min(DFIT.PRIOR.length - 1, Math.abs(D - D0))]; let W = 0;
+      const ws = S.map((x, i) => { const w = x.w0 * pr * coinFactor(T[i].coins.map(t => t + D), E); W += w; return w; });
+      if (!best || W > best.W * 1.0001) best = { D, W, ws }; }
+    S.forEach((x, i) => { x.w = best.ws[i]; });
+    // Dhat: the drawn starts against the weighted states' nearest coin ticks
+    let a = 0, z = 0; S.forEach((x, i) => { if (!(x.w > 0)) return; for (const e of E) { if (e.d !== true) continue; let m = null; for (const c of T[i].coins) { const o = e.f - c; if (Math.abs(o - best.D) <= 1.5 && (m == null || Math.abs(o - best.D) < Math.abs(m - best.D))) m = o; } if (m != null) { a += x.w * m; z += x.w; } } });
+    return { D: best.D, Dhat: z ? a / z : best.D, n: inf };
   }
   // the weighted chance per A tick (before the press spread)
   function chances(S, T) {
@@ -165,8 +195,8 @@
     return p;
   }
   // the press spread PD ([[frames, p]]) with the tick -> picture offset's own doubt (+-1: DSP)
-  const DSP = [[-1, 0.15], [0, 0.7], [1, 0.15]];
-  function withD(PD) { const m = new Map(); for (const [d, p] of PD) for (const [e, q] of DSP) m.set(d + e, (m.get(d + e) || 0) + p * q); return [...m.entries()].sort((a, b) => a[0] - b[0]); }
+  const DSP = [[-1, 0.15], [0, 0.7], [1, 0.15]], DSP2 = [[-2, 0.1], [-1, 0.2], [0, 0.4], [1, 0.2], [2, 0.1]];
+  function withD(PD, dsp) { const m = new Map(); for (const [d, p] of PD) for (const [e, q] of (dsp || DSP)) m.set(d + e, (m.get(d + e) || 0) + p * q); return [...m.entries()].sort((a, b) => a[0] - b[0]); }
   function spread(arr, PD) { const N = arr.length, o = new Float64Array(N); for (let i = 0; i < N; i++) { let v = 0; for (const [d, q] of PD) { const j = i + d; v += q * (j >= 0 && j < N ? arr[j] : 0); } o[i] = v; } return o; }
   // the raw window around tick i: consecutive ticks with chance >= half of tick i's
   function windowAt(p, i) { if (!(p[i] > 0)) return [i, i]; let lo = i, hi = i; while (lo > 0 && p[lo - 1] >= 0.5 * p[i]) lo--; while (hi < p.length - 1 && p[hi + 1] >= 0.5 * p[i]) hi++; return [lo, hi]; }
@@ -175,9 +205,9 @@
    * win: [first, last] tick of the raw window } */
   function plan(p, from, earliest, PD, opt) {
     opt = opt || {}; const aim = opt.aim != null ? opt.aim : 0.95, gain = opt.gain != null ? opt.gain : 0.05, keyF = opt.keyF != null ? opt.keyF : 90;
-    const s = spread(p, withD(PD)), i0 = Math.max(0, earliest - from), N = s.length;
+    const s = spread(p, withD(PD, opt.dsp)), i0 = Math.max(0, earliest - from), N = s.length;
     const wl = i => { const [a, b] = windowAt(p, i); return b - a + 1; };
-    const pick = (i, extra) => { const [a, b] = windowAt(p, i); return Object.assign({ A: from + i, p: s[i], raw: p[i], win: [from + a, from + b], wait: i - i0 }, extra); };
+    const pick = (i, extra) => { const [a, b] = windowAt(p, i); return Object.assign({ A: from + i, p: s[i], raw: p[i], win: [from + a, from + b], wait: i - i0, s, from }, extra); };
     let hit = -1; for (let i = i0; i < N; i++) if (s[i] >= aim) { hit = i; break; }
     if (hit >= 0) {
       let b = hit; const lim = Math.min(N - 1, hit + keyF);
@@ -236,6 +266,6 @@
   }
   // draws from a to b (0..max), or -1
   function stepsTo(a, b, max) { let s = a >>> 0; b >>>= 0; for (let k = 0; k <= max; k++) { if (s === b) return k; s = adv(s); } return -1; }
-  const API = { KOL, kolLook, kolFrames, kolCons, kolCheck, stepsTo, WR, EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
+  const API = { DSP, DSP2, weighD, DFIT, KOL, kolLook, kolFrames, kolCons, kolCheck, stepsTo, WR, EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.ECM = API;
 })(typeof window !== 'undefined' ? window : globalThis);
