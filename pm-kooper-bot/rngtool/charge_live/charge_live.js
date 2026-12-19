@@ -319,6 +319,11 @@ function chgFrame(t, present) {
   if (present && V.presentSince) CHG.menuSince = V.presentSince;            // the turn-1 menu's coin (for the q check)
   CHG.presN = present ? (CHG.presN || 0) + 1 : 0;
   if (present && CHG.state !== 'capture' && (CHG.state !== 'armed' || CHG.presN > 15)) { if (CHG.state === 'armed') { CHG.state = 'idle'; CHG.ring = []; CHG.means = []; } CHG.hideT = null; CHG.armP = null; return; }   // the burst can flicker the coin box: only a bar back for 1/4 s disarms
+  // v327.1 (HighCaps 16:09, read ...lmy6aw: the Jump menu opening triggered a capture 1.1 s before the menu was confirmed; the bar hid at
+  // +0.95 s inside it, the Super Charge's burst came at +1.45 s, and the reader, still on the false capture, read "no Mario" and never saw
+  // it): a confirm's bar hide in the middle of a capture means the capture was the menu: the reader arms again from that hide, the
+  // capture's pictures from it fed again (as after a false trigger). A Charge's own capture starts after its bar hide. __chgNoHideRestart
+  if (CHG.state === 'capture' && !present && V.hudGone === t && V.hudWasUp > 600 && CHG.trig && t > CHG.trig.tRaw + 100 && !CHG.replay && !window.__chgNoHideRestart) chgHideRestart(t);
   if (CHG.hideT == null && !present) {
     CHG.backTo = null; const real = V.hudGone === t && V.hudWasUp > 600, P = chgArenaProf(chgProfNow(), real);
     // a capture the other arena's profile started (the FB2 profile arms on any hide) is not this Charge: drop it
@@ -363,6 +368,15 @@ function chgRefeedAfterFalse() {
   CHG.refeeding = true; try { for (const fr of rest) chgPic(fr.t, fr.m, fr.Y, 0); } finally { CHG.refeeding = false; }
   return true;
 }
+function chgHideRestart(t) {
+  const F = CHG.frames, T = CHG.trig;
+  slog('chargeHideRestart', { afterTrigMs: Math.round(t - T.tRaw), frames: F.length });
+  T.fal = true; if (typeof fb14FalseBurst === 'function') fb14FalseBurst();
+  if (CHG.workers) { CHG.workers.forEach(w => w.terminate()); CHG.workers = null; } CHG.early = null; CHG.searchP = null;
+  const pre = F.filter(f => f.t < t), rest = F.filter(f => f.t >= t);
+  CHG.state = 'armed'; CHG.hideT = t; CHG.ring = pre.slice(-16); CHG.means = []; CHG.frames = []; CHG.trig = null;
+  CHG.refeeding = true; try { for (const fr of rest) chgPic(fr.t, fr.m, fr.Y, 0); } finally { CHG.refeeding = false; }
+}
 function chgPic(t, m, Yw, msW) {
   if (window.__chgTrace) window.__chgTrace.push([+t.toFixed(1), +m.toFixed(2), CHG.state]);     // (diagnostic: every picture's brightness and the reader's state)
   const tg = performance.now(), last = CHG.state === 'capture' ? CHG.frames[CHG.frames.length - 1] : CHG.ring[CHG.ring.length - 1];
@@ -399,7 +413,7 @@ function chgPic(t, m, Yw, msW) {
       // as a false trigger: no T2 read, a blind press, a hit). The shape is measured from the lower quartile of the menu's levels before
       // the trigger (baseShape); the trigger's own base (its frame number, the false-trigger floor) is unchanged
       const d = m - (CHG.trig.baseShape != null ? CHG.trig.baseShape : CHG.trig.base); if (d < lo - 10 || d > hi + 10 + (chgP().shapeUp || 0) * Math.abs(hi)) CHG.shapeBad++; } }
-  if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); if (chgRefeedAfterFalse()) return; CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
+  if ((dt > 330 && dt < 400 && m < CHG.trig.base + 15) || CHG.shapeBad > 3) { slog('chargeFalseTrigger', { m: +m.toFixed(1), shapeBad: CHG.shapeBad || 0 }); if (CHG.trig) CHG.trig.fal = true; if (!window.__chgNoFalseRearm && CHG.hideT != null && CHG.hideT > 0 && !CHG.replay) CHG.hideT = Math.max(CHG.hideT, CHG.trig.tRaw);     /* v327.1: a menu's own flash (HighCaps 16:09: three Super Charges lost after one) is no reason to stop waiting: the burst window counts from it */ if (typeof fb14FalseBurst === 'function') fb14FalseBurst(); if (chgRefeedAfterFalse()) return; CHG.state = 'armed'; CHG.ring = CHG.frames.slice(-16); CHG.frames = []; return; }
   if (chgP().early && !CHG.early && dt > (CHG_EARLY_N - 3 + 1.5) * FRAME) { if (typeof FB14 !== 'undefined' && FB14.t6 && chgP().id === 'fb2') CHG.early = { narrow: true }; else if (chgP().id === 'fb2' && typeof fb2NbgCarryOn === 'function' && fb2NbgCarryOn()) CHG.early = { narrow: true };     /* v249: the NBG carried window first (fb2_nbg_carry.js) */ else { CHG.early = { t }; chgYield(chgEarly); } }   // stage 1 while the rays go on
   if (dt > CHG_N * FRAME) { chgBackResolve(); CHG.state = 'maps'; CHG.tEnd = t; CHG.taps = []; CHG.pres = []; chgYield(chgSolve); }
 }
@@ -491,6 +505,25 @@ function chgMarioScan() {
   for (let i = 0; i < F.length; i++) { const d = F[i].t - t0; if (d < -300 || d > 100 || !F[i].Y || (i && F[i].Y === F[i - 1].Y)) continue;
     out.push([Math.round(d), +chgMarioShift1(chgP().mario(), F[i].Y).ncc.toFixed(2)]); }
   return out;
+}
+/* v327.1 (HighCaps v37 Final Bowser phase 2 Super Charge, 12-19 16:09, read ...i8wcxi: the rays were plain on the pictures, but the brightness
+ * crept up over three frames before it crossed the trigger band, so the trigger picture was frame 6-7, not 3: frames -2..1 had Mario in his
+ * Charge pose (NCC 0.07-0.17) and the read ended "not seen: no Mario" - the scan's best was its first picture, -250 ms, NCC 0.86): before a
+ * "no Mario", the pictures before the trigger are looked through for Mario standing (CHG_LATE_NCC); the last one is taken as frame -1 and the
+ * read placed again from frame 3 = that + 4 frames (once a read, CHG_LATE_MAX frames at most). A read with Mario where the trigger has him
+ * never comes here. window.__chgNoLateTrig: v327 */
+const CHG_LATE_MAX = 9, CHG_LATE_NCC = 0.7;     // (standing: 0.85-0.94 on the reads; the crouch into the Charge pose 0.5-0.6)
+function chgLateTrig() {
+  const F = CHG.frames, T = CHG.trig; if (window.__chgNoLateTrig || !F || !T || T.late || CHG.Gfix || !F[T.i]) return false;
+  const M = chgP().mario(); if (!M) return false;
+  const t0 = F[T.i].t; let st = null;
+  for (let i = 0; i < T.i; i++) { const f = F[i]; if (!f.Y || (i && f.Y === F[i - 1].Y)) continue; const r = chgMarioShift1(M, f.Y); if (r.ncc >= CHG_LATE_NCC) st = f; }
+  if (!st) return false;
+  const d = (st.t + 4 * FRAME - T.t) / FRAME; if (!(d <= -1.5) || d < -CHG_LATE_MAX) return false;     // (frame -1 within frames -2..1 already: not late)
+  let j = 0; for (let i = 0; i < F.length; i++) if (Math.abs(F[i].t - (st.t + 4 * FRAME)) < Math.abs(F[j].t - (st.t + 4 * FRAME))) j = i;
+  slog('chargeTrigLate', { frames: +(-d).toFixed(1), standMs: Math.round(st.t - t0), prof: chgP().id });
+  CHG.trig = Object.assign({}, T, { t: F[j].t, tRaw: F[j].t, n: 3, i: j, late: +(-d).toFixed(1) });
+  return true;
 }
 function chgMarioShift(Ys) {     // Ys: luma rasters of frames around 0; the best match of them counts
   const M = chgP().mario(), L = (Ys || []).filter(Boolean); if (!M || !L.length) return { dx: 0, ncc: 0 };
@@ -835,6 +868,7 @@ async function chgSolve() {
     if (!CHG.replay && typeof fbnbHold === 'function' && fbnbHold(sh.ncc) === 'p1') { chgReset('Phase 1 Super Charge'); chgShow(); return; }
     const weak = !E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && sh.ncc >= CHG_NCC_WEAK && (CHG.shapeBad || 0) <= 3;
     if ((!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) || (CHG.early && CHG.early.noMario)) {     // no Mario where the Charge has him: not the Charge, do not search it
+      if (chgLateTrig()) { CHG.early = null; return chgSolve(); }     // v327.1: Mario stood earlier than the trigger had him: the trigger was late, placed again
       const scan = chgMarioScan();
       CHG.info = { raw: CHG.frames.length, marioNcc: +(+sh.ncc).toFixed(2), mario: +(+sh.dx).toFixed(1), scan };
       // v80: a "not seen" read is kept too (charge_reads.js), with its pictures, so it can be watched and replayed

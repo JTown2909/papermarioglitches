@@ -54,7 +54,7 @@ ok(['claw', 'slam'].every(t1 => !rows[t1][1367].ok && !rows[t1][1368].ok), '1. 1
   await pg.addInitScript(() => { try { localStorage.clear(); } catch (e) {} const o = performance.now.bind(performance); window.__vt = { on: false, log: 0, real: 0 }; performance.now = () => (window.__vt.on ? window.__vt.log + (o() - window.__vt.real) : o()); window.__setT = t => { window.__vt.on = true; window.__vt.log = t; window.__vt.real = o(); }; });
   await pg.goto('file://' + page); await pg.waitForTimeout(1000);
   const E = s => pg.evaluate(x => window.__tot.v111.ev(x), s), T = t => pg.evaluate(t => window.__setT(t), t);
-  ok(/^v(31\d|3[2-9]\d|[4-9]\d\d)$/.test(await E('VERSION')), '3. page v310+');
+  ok(/^v(31\d|3[2-9]\d|[4-9]\d\d)(\.\d+)?$/.test(await E('VERSION')), '3. page v310+');
   // 3a. the T2 capture's lock (replayed; M 0 = live 930) holds the true state
   await T(1500000); await E(`(() => { window.__fb14.reset(); window.__tot.setStep(17); return 1; })()`);
   await T(1502793); await E(`(() => { CHG.trig = { t: 1502793 }; FB14.M[2] = 929; FB14.pendChg = { M: 929, turn: 2 }; fb14ChgCands(); return 1; })()`);

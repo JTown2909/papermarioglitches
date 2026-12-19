@@ -10341,3 +10341,33 @@ it ~80 ms; a fit worker's message (the fits' structured clone) up to ~60 ms; T6'
 Tests on v327: `test_v327_nofreeze2.js` (new: 1 the changed functions against b1486a6's; 2a T1 -> T2 -> a bolt read, 2b T6 lock, plan,
 confirm, a bolt read on the T7 states - the states, seeds, readings and lines on the page, the page with the one-task switches, and b1486a6
 (PAGE0); 2c the job's plan = the one task's = b1486a6's on a held time; 2d the longest task under 100 ms).
+
+## v327.1: the Charge reader after a late or a false trigger (HighCaps v37 Final Bowser phase 2 Super Charge, 12-19 16:09)
+
+The log (High Caps' fb2sc read: the engine's fb2 profile, the same reader as ChargeTime's T6) has two kept reads and two more Super
+Charges with no read at all:
+
+- **...i8wcxi, a late trigger.** The rays are plain on its pictures from the trigger picture on, but the brightness rose +1, +5, +10 over three
+  frames before it crossed the band, so the trigger picture was the burst's frame ~6, taken as frame 3; frames -2..1 then held Mario in his
+  Charge pose (NCC 0.07-0.17) and the early stage called it "not seen: no Mario" (its scan: -250 ms 0.86, falling to 0.12 at +67).
+  `chgLateTrig()` (chgSolve, before any "no Mario"): the last picture before the trigger with Mario standing (CHG_LATE_NCC 0.7; standing
+  reads 0.85-0.94, the crouch 0.5-0.6) is frame -1, the trigger moved to the picture 4 frames after it (at most CHG_LATE_MAX 9 frames,
+  once a read), `chargeTrigLate` (frames, standMs), and the read placed and searched again. On ...i8wcxi: 3.5 frames, from -117 ms. The
+  replayed read (its pictures, the placement from the brightness) searches either way: no lock here (best a75a48d4 1544, 1.07x - the
+  rays do not fit any seed above the noise on this capture; not looked into further). `__chgNoLateTrig`.
+- **...lmy6aw, a capture of the menu.** The Jump submenu opening (+11 over the menu) triggered it 1133 ms before the confirm; the bar hid at
+  +1133 ms inside it and the Super Charge's burst rose from +1450 ms, while the reader still held the menu's capture; it ended "no Mario"
+  and the burst was never read. A real bar hide (the bar up 0.6 s+) in the middle of a capture means the capture was the menu (a Charge's
+  capture starts after its own bar hide): `chgHideRestart(t)` gives it up (as a false trigger), arms the reader from that hide and feeds the
+  capture's pictures from it again (`chargeHideRestart`). On ...lmy6aw's pictures the burst triggers at +1467 ms. `__chgNoHideRestart`.
+- **1049987 / 1096526, after a false trigger.** Each burst window was counted from the bar hide (trigMax 4 s), so a menu's flash that
+  triggered and was thrown out (chargeFalseTrigger, chargeRefeed) left the reader waiting only to 4 s after the hide; now the window counts
+  from the false trigger (`__chgNoFalseRearm`). (No pictures of those two: the change is the window only.)
+
+A read with Mario where the trigger has him, with no bar hide inside its capture and no false trigger before it - every read that locked -
+goes exactly as before (test_v327_nofreeze2 2a / 2b, test_v322, test_v326 and the regression list on v327.1). The High Caps page has the
+same reader (build_hc.py), and its fb2sc read the same fixes.
+
+Tests on v327.1: `test_v327_1_charge_retrigger.js` (new, on ChargeTime's and High Caps' pages, with the log in the uploads: 1 the late trigger
+found and placed once, not with the switch, not on a trigger already right; 2 the menu's capture given up at the bar hide and the burst
+triggered, not with the switch; 3 both replays as v327). The point versions: test_v310 / test_v322 / test_hw_v77 take "v327.1".

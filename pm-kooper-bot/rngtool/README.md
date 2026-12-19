@@ -826,3 +826,13 @@ as copies; Mario's match a picture a task; T1's fresh lock and T2's carried chec
 nothing changed, and the confirms seen before a late lock go on in the next task; T6's first plan is a job on the lock's own time; the T6
 confirm's T7 states take Bowser's turns made ahead while the beeps count down; the T6 / T7 model 2-4x cheaper; a bolt read's pictures a
 task each. The 08:55 phase 2 replay's longest task: 650-930 ms -> under 100. charge_live/README.md "v327"; test `test_v327_nofreeze2.js`.
+
+## The Charge reader after a late or a false trigger (ChargeTime v327.1, High Caps too)
+
+The runner's HighCaps v37 Final Bowser phase 2 Super Charge log (12-19 16:09) lost four Super Charges. One read triggered 3.5 frames late
+(the burst crept up over three frames) and ended "not seen: no Mario" though Mario stood 250 ms before the trigger: the reader now looks
+for Mario standing before the trigger and reads again from four frames after it (`chargeTrigLate`). One read triggered on the Jump menu
+opening, 1.1 s before the confirm; the confirm's bar hide came inside that capture and the burst after it went unread: a bar hide inside a
+capture now gives that capture up and arms the reader from the hide (`chargeHideRestart`). And after a false trigger (a menu's flash) the
+reader waits the burst window from that flash, not from the bar hide. Reads that already worked do not change. charge_live/README.md
+"v327.1"; test `test_v327_1_charge_retrigger.js`.

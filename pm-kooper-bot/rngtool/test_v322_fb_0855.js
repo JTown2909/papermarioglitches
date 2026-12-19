@@ -50,7 +50,7 @@ ok(lk2.how === 'carried' && held && held.at === 'joint' && held.msToPress > 1500
   const open = async () => { const p = await br.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => errs.push(String(e)));
     await p.addInitScript(s => { try { localStorage.clear(); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} }, FX.settings); await p.goto('file://' + page); await p.waitForTimeout(600); return p; };
   const pg = await open(), ev2 = s => pg.evaluate(x => window.__tot.v111.ev(x), s);
-  ok(/^v(32[2-9]|3[3-9]\d|[4-9]\d\d)$/.test(await ev2('VERSION')), '2. page v322+');
+  ok(/^v(32[2-9]|3[3-9]\d|[4-9]\d\d)(\.\d+)?$/.test(await ev2('VERSION')), '2. page v322+');
   // 2a. T6's trigger: the cue and the banner
   const a = JSON.parse(await ev2(`(() => { window.__tot.setStep(RT().findIndex(s => s.turn === 'fb2_k' && !s.nbg && !s.b7)); const n0 = SLOG.length; FB2LEAD.cue = null; fb2TrigHook(); makePlan();
     const L = SLOG.slice(n0).filter(e => e.ev === 'fb2LeadIn'), b0 = stripState(stripData()); const t = performance.now(); FB2LEAD.t = t - 2500; const b1 = stripState(stripData());
