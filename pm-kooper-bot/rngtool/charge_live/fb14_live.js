@@ -1438,6 +1438,11 @@ function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on cl
   // hit the carry is not planned on until this Charge's full read has locked (FB14_HOLD_MS at most)
   if (cAt == null && FB14.holdRefine && FB14.holdRefine.turn === turn && performance.now() - FB14.holdRefine.t < FB14_HOLD_MS) { if (FB14.holdLogged !== FB14.holdRefine.t) { FB14.holdLogged = FB14.holdRefine.t; slog('fb14HoldForFull', { turn }); }
     st.msg = 'WAIT on Lakilester\'s Do Nothing: ' + (FB14.hitT != null && FB14.hitT > (FB14.freshT || 0) ? 'Bowser hit last turn' : 'the last lock was ruled out by the coin') + ', so the page waits for this Charge\'s full read (about 5-10 s) before the beep.'; FB14.plan = { none: 'full read', turn }; if (st.plan && st.plan.fb14) { st.plan = null; cancelBeeps(); } fb14Show(); render(); return true; }
+  // v322: the carried lock's own full read first (fb14Refine, FB14_FRESH_WAIT_MS at most): no beep on T1's aura splits alone
+  { const FP = FB14.freshPend; if (cAt == null && FP && FP.turn === turn && FB14.on && !window.__fb14NoFreshWait) { const age = performance.now() - FP.t;
+    if (age < FB14_FRESH_WAIT_MS) { if (FB14.freshLogged !== FP.t) { FB14.freshLogged = FP.t; slog('fb14HoldForFresh', { turn, ms: Math.round(age) }); }
+      st.msg = 'WAIT on Lakilester\'s Do Nothing: T' + turn + '\'s Charge is being checked against T1\'s (its full read, about 1-3 s), then the beeps.'; FB14.plan = { none: 'fresh read', turn }; if (st.plan && st.plan.fb14) { st.plan = null; cancelBeeps(); } fb14Show(); render(); return true; }
+    if (FB14.freshOver !== FP.t) { FB14.freshOver = FP.t; slog('fb14FreshWaitOver', { turn, ms: Math.round(age) }); } } }
   if (!FB14.on) { st.msg = 'No Final Bowser lock: ' + fb14BlindText(turn) + '.'; FB14.plan = { none: 'no lock', turn }; fb14Show(); if (cAt == null) render(); return true; }
   // v92 (e2e 5eed0fb2: T2's Do Nothing beeped during Bowser's T1 attack, 25 s before T2's Charge, at 95%; e2e 9e3779b9 /
   // 1234abcd: fb14NoDecision on T3 before its Jelly): a lever turn (T3: its Jelly)
@@ -2126,9 +2131,19 @@ async function fb14Joint(res, maps, one) {
   if (window.__fb14truthAura) { const i = keys.indexOf(window.__fb14truthAura); slog('fb14JointTruth', { inCands: i >= 0, rel: i >= 0 ? Math.round(bestS[i] - bestMx) : null, tot: Math.round(tot), perCharge: i >= 0 ? Math.round(bestS[i] - sp[i]) + ' / ' + Math.round(sp[i]) : null }); }
   return { cur, keep, tot, dM: bestD };
 }
+/* v322 (console 12-19 08:55 on v320, T2: the narrowed carried lock at 670.28 s, the plan 1.1 s later on 808 at 88% (pp 0.91, doubt 0.06), the
+ * press on time - the input display puts it where T1 / T4 / T6 / T7's were, within a frame - and Bowser's Body Slam hit: Mario died, the Life
+ * Shroom. The carried lock's own full read (this Charge's fits and the aura pattern scored over T1's and T2's rays together, fb14Joint: the
+ * one check of T1's aura split, v293) was stopped 2.0 s before the press by v205's quiet rule, so the plan stood on T1's splits alone; after
+ * the hit T3's re-lock fitted nothing (doubt 0.997) and T4's Charge matched none of the 526 states carried, on the same RNG stream (T2 ->
+ * T4: 3058 steps): the stream was right, the states' other parts were not. Earlier runs pressed T2 13-14 s after its Charge, so the read
+ * was in; this one 6.7 s.) Now a T2 / T4 plan waits for that read (FB14.freshPend, set here) up to FB14_FRESH_WAIT_MS after it began:
+ * on 08:55 that is about a second more on the Strategies screen. window.__fb14NoFreshWait: v320's. */
+const FB14_FRESH_WAIT_MS = 4000;
 async function fb14Refine(res, G, o) {
-  FB14.refining = true;
-  try { return await fb14Refine1(res, G, o); } finally { FB14.refining = false; }
+  FB14.refining = true; let pend = null;
+  if (o && o.carryFresh) { const s = typeof fb14Step === 'function' ? fb14Step() : null; pend = FB14.freshPend = { turn: s && s.fb14, t: performance.now() }; }
+  try { return await fb14Refine1(res, G, o); } finally { FB14.refining = false; if (pend && FB14.freshPend === pend) { FB14.freshPend = null; slog('fb14FreshPendEnd', { turn: pend.turn, ms: Math.round(performance.now() - pend.t) }); } }
 }
 async function fb14Refine1(res, G, o) {
   const quiet = at => { const q = o && o.carryFresh ? fb14FreshQuiet() : null; if (q != null) slog('fb14CarryFreshHeld', { turn: FB14.turn, at, msToPress: Math.round(q), doubt: +(FB14.doubt || 0).toFixed(4) }); return q != null; };

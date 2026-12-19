@@ -9929,3 +9929,75 @@ Also run: test_v307_en_cc (3a now paints at capture px), test_v294_layout, test_
    box set), so the plans above are without it (fight 1 at Aim 95 % then waits ~38 s; with the true coin ticks fed in as spin starts the plan moves to tick 316, p 0.98, where the true state flees).
 3. D (above), the beep's time base.
 4. Kolorado on other runs (how fast the line rises with B held).
+
+## v322: Any% (No ACE) Ultra Boots on console 12-19 08:55 (v320, won): T2's plan stood on T1's aura split alone; T6's fast beeps get a warning; the T7 wait measured
+
+The runner: "won again but phase 2 was messy. the bounce wait was long, and turn 2 and 3 did not work as planned. the turn 6 close call
+happened very fast which i like, but it caught me off gaurd since im used to waiting for a while". Log e1253440 (994 events), clip
+2026-12-19 08-42-18.mkv (no seed watch; the input display's A gives the presses: video = log - 1.39 s). `test_v322_fb_0855.js`, fixture
+`fixtures/console_1219_0855_fb.json.gz` (`tools/fixture_1219_0855.py`: 170 events, the Charges' lock seeds, the clip's readings).
+
+### Phase 2, turn by turn (log seconds)
+
+| Turn | Planned | Happened (log, clip) | Cause |
+|---|---|---|---|
+| T1 Cloud Nine skip | 396 (fresh stream lock, 85%) | 396.31; Bowser's claw missed | as planned |
+| T2 Charge, Do Nothing | carried lock 670.3 (5758 of 6828 matched, doubt 0.06); plan 671.4 on 808 (808-809, 88%, pp 0.91) | read 807.39 (works on the table, 806-809); the A on the clip sits with T1 / T4 / T6 / T7's against their plans (offsets -1.38 / -1.378 / -1.345 / -1.398 / -1.426 s); Bowser's Body Slam hit (guarded "Nice", 15, Mario 0 HP), the Life Shroom | the states, not the press: the lock's own full read (this Charge's fits and the aura pattern over T1's and T2's rays, fb14Joint) was stopped at the joint 2.0 s before the press (`fb14CarryFreshHeld`, v205's quiet rule: doubt 0.08 < 0.1, press within 3 s), so the plan stood on T1's splits alone |
+| T3 Jelly, Do Nothing | no plan: T3's re-lock from T2's Charge with the hit fitted nothing (`fb14Relock` doubt 0.997, `fb14NoEdge`; a 1.9 s long task there) | pressed unplanned on 1654; Bowser's claw missed (blind ~50%) | downstream of T2: the carried states were off |
+| T4 Charge, Do Nothing | T4's Charge matched 0 of 526 carried (`fb14Check`), fresh lock 102fc6e6, plan 372 (85%, doubt 0) | 370.98; Peach next | as planned (fresh lock) |
+| T6 Charge, Do Nothing | trigger 750.34, lock 752.80 (25 states), plan 752.93 on k 144 (68%, pp 0.86) as `fb2DnHoldLast` (1520 ms to the press) | 144.13; Fire Breath, Close Call | as planned; its first beep came 0.4-0.5 s after the plan |
+| T7 Power Bounce | see below | 1191.31 (edge, works); the fight won | as planned, after 27 s on the target screen |
+
+The seeds were right all along: T1 -> T2 1235, T2 -> T4 3058, T4 -> T6 11906 steps on one RNG stream. So the T2 states' other parts
+(aura split, lightning phases, coin) did not hold the game's: T3's re-lock and T4's carry both found nothing. Without a seed watch the
+true split is not known; the page tracker replayed on the log's captures and coin (T1 fresh, T2 carried, with / without the joint, T1 on its
+stream) gives 808 only 22-47% (a Body Slam hit the commonest outcome there) where live claimed 88%, and different T2 plans (779-851): the
+88% rested on the particular states of the narrowed carry. Earlier runs pressed T2 13-14 s after its Charge, so its full read was in by
+the press; this one pressed 6.7 s after it.
+
+**Fix (fb14_live.js).** `fb14Refine` with `carryFresh` sets `FB14.freshPend` (cleared, logged `fb14FreshPendEnd`, when the read ends);
+`fb14Plan` on T2 / T4 waits for it ("WAIT on Lakilester's Do Nothing: T2's Charge is being checked against T1's"; `fb14HoldForFresh`) up to
+`FB14_FRESH_WAIT_MS` (4 s) after it began (`fb14FreshWaitOver`), then plans as before (v205's quiet rule still guards a read that comes in
+later). On 08:55 the read was at the joint 1.5 s after the lock: about a second more on the Strategies screen. `window.__fb14NoFreshWait`: v320.
+
+### T6: fast, with a warning (fb2_live.js, page_template.html)
+
+The fast plan stays (v273's "plan the held frame before it passes"). The warning comes first:
+- On the T6 (or backup T7) Super Charge's trigger the page plays the lead-in cue (`FB2_LEAD_CUE`: two short 494 Hz tones 140 ms apart, unlike
+  the 880 / 1320 Hz countdown; not a tracked series, so no beep guard or STOP sees it), logged `fb2LeadIn` why trigger.
+- The strip banner (the existing `stripState` banner) says "GET READY on Do Nothing: beeps in about 3 s (as soon as the Charge locks) · press
+  A on the 3rd", counting down from the trigger (`FB2_LEAD_EST_MS` 3.2 s: trigger -> lock 2.5 s, lock -> first beep 0.5-0.6 s), "the beeps wait for
+  the lightning (up to N s)" while a plan is held, and nothing once the plan's own countdown shows (`fb2LeadBanner`).
+- The T6 wait words (`FB2_WAIT`) say the beeps can start as soon as it locks.
+- A plan whose first beep is under `FB2_LEAD_SOON_MS` (1.5 s) away is `fast`: the headline reads "NOW: Press A on the last beep", and the
+  cue plays again (why plan) when the trigger's is over `FB2_LEAD_REPEAT_MS` (6 s) old. `window.__fb2NoLead` turns all of it off.
+
+### T7: the bounce wait
+
+Dodge seen 759.2 s; the target screen opened ~762.4 s (clip 761); the press 789.64 s: 27 s on the target screen, 30.5 s after the dodge.
+The T7 states came from T6's read-shift spread (17826 -> 1500 drawn); 758.6-767.0 s "No edge": the next second's frames gave 6+ to
+15-50% (`fb2NoEdge`, pp7 0.17-0.37). 767.7 s: the look-ahead found 1058 (63%, horizon 1233; held as unsure, pp7 0.81). 770.9 s: 1058 planned
+(67%, pp 0.90), 1059 at 772.7 s; the bolt read at 775.65 s left 1190 best (unsure 76%), planned 776.3 s at 86%, then 91-94% (24 -> 4 states)
+as the lightning came in, pressed on it. The wait is the information's, not the page's speed: every T7 plan pass took 1-17 ms, the rows
+were worked out once (`fb2T7Working` at 757.3 s). The trade it made: 1058 at 67% (press 784.9 s) or 1190 at 86-94% (789.3 s), 4.4 s for
+~0.2. A smaller aim is not there: 6 is the route's minimum after a 5 cap in phase 1 (Settings: fbp1cap). Not changed on one log; with a
+seed watch the 1059 -> 1190 move after the bolt read could be checked.
+
+### Also in the log
+
+Long tasks: 1883 ms at T3's re-lock (`fb14NoEdge`, no plan then), 843 ms at Jr. Troopa's shaking-line search, 150-250 ms elsewhere
+(T7's bolt reads 154-160 ms). `chargeNotSeen` 14 (Duplighost / Jr. / Hallway arena re-arms and the T3 Jelly burst, `fb14BurstJelly`: by
+design), `chargeFalseTrigger` 3 (two at the start, one on the Jelly). `boltReadDrop` 8 (frames / held over a press / camera / menu). Frame gaps
+warned 5 times early in the run (22-27 ms), none in Final Bowser. The page's T2 attack read said no class for the Body Slam (`fb14Attack` cls
+null); the hit itself was read (`fb14Hit`).
+
+### Not done / untested on console
+
+- The T2 / T4 wait for the carried lock's read: replayed only as logic (test 2c); whether the joint fit would have planned a working frame
+  on 08:55 is not known (the replays do not reproduce the live narrow carry).
+- The lead-in cue's sound and the banner's wording on the runner's setup (only the page's own events and text are tested).
+- T3's 1.9 s re-lock task (not sliced).
+
+Tests on v322: test_v322_fb_0855 (new: 1 the log - one stream, T2's plan / read / hit and the held read, the clip's A offsets, T3 / T4 after the
+hit, T6's timing, T7's wait; 2 the page - T6's trigger cue and banner, a fast plan's NOW, T2's wait for the carried lock's read; 3 T6's capture
+replayed: a plan, the cue only when fast).

@@ -2078,10 +2078,12 @@ function zwTick(now) {
 /* v97 (the runner: "Charge; Do Nothing - Close Call"; he "didn't identify the right turn on 6"): the T6 lever is Lakilester's
  * Do Nothing, not the +3 popup (v93-v96 told him to HOLD the popup). From the step arming the headline says to wait on the
  * Strategies screen for the beep; the popup closes whenever (fb2_route/t6dn_log.py: it moves no draw) */
-const FB2_WAIT = 'WAIT on Lakilester\'s Strategies screen (Do Nothing) for the beep: the T6 Charge\'s rays are read first (3-4 s). Close the +3 popup whenever you like. No beep by 6 s: Do Nothing anyway (Close Call about 30%).';
+// v322 (console 12-19 08:55: T6's beeps began 0.5 s after the lock, "it caught me off guard"): the words say the beeps can come at once; the
+// Charge's trigger plays a low double tone and the strip banner counts down to them (fb2_live.js fb2LeadTrig / fb2LeadBanner)
+const FB2_WAIT = 'WAIT on Lakilester\'s Strategies screen (Do Nothing) for the beep: the T6 Charge\'s rays are read first (2-4 s), and the beeps can start as soon as it locks (the first 0.5 s after; the low double tone at the Charge is the heads-up). Close the +3 popup whenever you like. No beep by 6 s: Do Nothing anyway (Close Call about 30%).';
 const FB2_WAIT_LOCKED = 'WAIT on the Strategies screen: T6 is locked and the Do Nothing beep is being planned.';
 // v114: the backup T7's words (its Charge locks the seed as T6's did)
-const fb2WaitT = locked => (typeof fb2BackupOn === 'function' && fb2BackupOn() ? (locked ? 'WAIT on the Strategies screen: T7 is locked and the Do Nothing beep is being planned.' : 'WAIT on Lakilester\'s Strategies screen (Do Nothing) for the beep: the T7 Charge\'s rays are read first (3-4 s). No beep by 6 s: Do Nothing anyway (' + fb2Txt().blind + ').') : (locked ? FB2_WAIT_LOCKED : FB2_WAIT));
+const fb2WaitT = locked => (typeof fb2BackupOn === 'function' && fb2BackupOn() ? (locked ? 'WAIT on the Strategies screen: T7 is locked and the Do Nothing beep is being planned.' : 'WAIT on Lakilester\'s Strategies screen (Do Nothing) for the beep: the T7 Charge\'s rays are read first (2-4 s), and the beeps can start as soon as it locks (the low double tone at the Charge is the heads-up). No beep by 6 s: Do Nothing anyway (' + fb2Txt().blind + ').') : (locked ? FB2_WAIT_LOCKED : FB2_WAIT));
 // v249 (console 12-05 17:56, Normal Boots Goombario T4: the read ended with no lock and the headline stayed "WAIT: reading the seed" for 40 s -
 // makePlan put up the no-lock words, its next pass put the wait back - and both named Lakilester and T6): the Goombario route's own words
 const fb2NbgZ = () => { const z = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return z && z.nbg && z.turn === 'fb2_k' && !z.nbgCarry ? z : null; };
@@ -2341,7 +2343,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v320';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v322';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2433,7 +2435,7 @@ function render() {
   else if (st.msg && /^WAIT/.test(st.msg)) setText('WAIT: reading the seed, no beeps yet', st.msg);      // v91: the Final Bowser wait was headed "Check your taps"
   else if (st.msg) setText(/^(No |Time Out is done|The seed is being|FB2|Route off|Beeps stopped|T\d: )/.test(st.msg) ? 'No beeps this time' : segLabel + 'Check your taps', st.msg);
   else if (st.plan) { const P = st.plan, typ = P.type && WTYPE[P.type] ? 'Window ' + WTYPE[P.type].name + ': ' : '';
-    setText(P.later ? 'Stay on the target screen: a better window about ' + Math.max(0, Math.round((P.tPress - performance.now()) / 1000)) + ' s on (the next few seconds give ' + Math.round(100 * P.later.pFrom) + '%), press A on its last beep' : P.again ? 'Still on the target screen: next window planned' : P.switched ? 'A sooner window came up: press A on the last beep' : 'Press A on the last beep (' + (P.beeps || nBeeps()) + ' beeps)',
+    setText(P.later ? 'Stay on the target screen: a better window about ' + Math.max(0, Math.round((P.tPress - performance.now()) / 1000)) + ' s on (the next few seconds give ' + Math.round(100 * P.later.pFrom) + '%), press A on its last beep' : P.again ? 'Still on the target screen: next window planned' : P.switched ? 'A sooner window came up: press A on the last beep' : (P.fast != null ? 'NOW: ' : '') + 'Press A on the last beep (' + (P.beeps || nBeeps()) + ' beeps)',
       (typeof psWeakText === 'function' ? psWeakText(P) : '') + typ + (P.mix && P.mix.warn ? 'WARNING: ' + P.mix.warn + ' ' : '') + (P.mix ? (P.mix.zw ? P.mix.groups + ' possible RNG states are left (carried from the Charge or the walk);' : P.mix.groups + ' Spiny Flip outcomes are still possible;') + ' ' + ppText(P.mix, P.prof, true) + ' A shine in this menu replans if it rules the frame out.'
         : P.w.length + ' frame' + (P.w.length > 1 ? 's' : '') + ' in a row. ' + (P.aim4 ? (/^jrpb5/.test(PROF().id) ? 'Aiming at a 6+ bounce frame (the frames next to it give 5+, which the Bomb finishes).' : 'Aiming at the frame where all 4 copy (the frames next to it still give 3).') : 'Aiming at the middle frame.') + ' Missed it? Press Plan again for the next window.')); }
   else if (st.lock) setText(segLabel + 'Locked: no beeps yet', V.stream ? (V.ref ? 'The beeps start when the page sees Time Out\'s target screen in the blue box (now ' + Math.round(V.score * 100) + '% match, needs ' + Math.round(num('tmatch') * 100) + '%). You can also press P (Plan press) on the target screen.' : 'No target screen saved, so the page cannot start the beeps by itself. Save the target screen, or press P (Plan press) once the hand is on Bowser.') : 'Seed 0x' + (st.lock.seed >>> 0).toString(16).padStart(8, '0') + ' from ' + nSh + ' shines. Press Plan press (P) on the target screen.');
@@ -2625,6 +2627,7 @@ function drawMarker(ctx, M, x, y, gold, white) {
 }
 function stripState(d) {
   const now = performance.now(), P = st.plan, sc = st.seedChange && now - st.seedChange.t < 4000 ? st.seedChange : null;
+  { const g = !P && typeof fb2LeadBanner === 'function' ? fb2LeadBanner(now, P) : null; if (g) return g; }     // v322: T6's GET READY banner (fb2_live.js)
   // v128 (the runner: "there's probably a few things listed twice"): the last press is the badge's and the % box's; this line says only that the page waits
   if (d && d.src === 'press') return { cls: 'wait', text: 'Waiting for the next plan · your last press is in the boxes above and below.' };
   if (!PROF().rolls.length && !(P && P.prof === 'fb2')) return { cls: 'wait', text: 'Nothing to time on this step: just play it.' };     // v123 (clip 09:30: shown under the T7 / T8 countdowns)

@@ -139,7 +139,36 @@ function fb2NbgChain(z, atkDist) {
   slog('fb2NbgVarsChain', { after: z.nbg, extra: FB2N.extra, atk: top, share: FB2N.vc.share, v: FB2N.vc.v });
 }
 /* a Super Charge on the bounce step (T9) is an extra turn: T8's step again (its read kept), on the chained vars */
+/* v322 (console 12-19 08:55 on v320, T6: the Charge triggered at 750.3 s, locked 752.8 s, and the plan went out at once - its best frame
+ * was the first beepable one (fb2DnHoldLast, 1.52 s to the press), so the first of the three beeps came 0.5 s after the lock. The Close
+ * Call worked; the runner: "the turn 6 close call happened very fast which i like, but it caught me off guard since im used to waiting for
+ * a while"). The fast plan stays; the warning comes first: on the T6 (or backup T7) Super Charge's trigger the page plays a lead-in cue
+ * (FB2_LEAD_CUE: two short low tones, unlike the 880 / 1320 Hz countdown) and the strip banner says "GET READY: Do Nothing beeps in about
+ * X s" (fb2LeadBanner, every frame: the trigger + FB2_LEAD_EST_MS until the lock, then the lock's own wait), and a plan whose first beep
+ * comes under FB2_LEAD_SOON_MS after it is made says so in the headline and plays the cue again if the trigger's was long ago. */
+const FB2_LEAD_CUE = { f: 494, dur: 0.07, gap: 140, n: 2 }, FB2_LEAD_EST_MS = 3200, FB2_LEAD_SOON_MS = 1500, FB2_LEAD_REPEAT_MS = 6000, FB2_LEAD_SHOW_MS = 15000;
+var FB2LEAD = { t: null, cue: null, step: null };     // outside FB2: the trigger resets FB2 (fb2Reset) just before fb2TrigHook
+const fb2LeadStep = () => { const s = typeof isRoute === 'function' && isRoute() && typeof RT === 'function' && RT()[routeStep]; return s && s.turn === 'fb2_k' && !s.nbg ? s : null; };
+function fb2LeadCue(why, msToFirst) {
+  const now = performance.now(), C = FB2_LEAD_CUE; if (typeof beepAt === 'function') for (let i = 0; i < C.n; i++) beepAt(now + 15 + i * C.gap, C.f, C.dur, true);     // noTrack: not a countdown series (beepsInFlight / cancelBeeps' guard)
+  FB2LEAD.cue = now; slog('fb2LeadIn', { why, step: typeof routeStep !== 'undefined' ? routeStep : null, msToFirst: msToFirst != null ? Math.round(msToFirst) : undefined });
+}
+function fb2LeadTrig() {
+  const s = fb2LeadStep(); if (!s || window.__fb2NoLead) return false;
+  FB2LEAD.t = performance.now(); FB2LEAD.step = routeStep; fb2LeadCue('trigger');     // (the headline is makePlan's FB2_WAIT, which says the beeps come at once)
+  return true;
+}
+/* the strip banner while a T6 / backup T7 Do Nothing is coming (page_template.html stripState): null when nothing to say */
+function fb2LeadBanner(now, P) {
+  const L = FB2LEAD; if (L.t == null || window.__fb2NoLead || now - L.t > FB2_LEAD_SHOW_MS || (typeof routeStep !== 'undefined' && L.step !== routeStep) || !fb2LeadStep()) return null;
+  if (P) return null;     // a plan: its own countdown ("Beeping: ...", the seconds to the press)
+  if (FB2.on && FB2.plan && FB2.plan.unsure) return { cls: 'stale', text: 'GET READY on Do Nothing: the beeps wait for the lightning (up to ' + Math.max(1, Math.round((FB2_DN_WAITMS - (now - (FB2.tLock || now))) / 1000)) + ' s), then come at once' };
+  if (FB2.on && FB2.plan && FB2.plan.none) return null;     // no edge / no plan: the headline says so
+  const left = (L.t + FB2_LEAD_EST_MS - now) / 1000;
+  return { cls: 'stale', text: 'GET READY on Do Nothing: beeps in ' + (left > 0.4 ? 'about ' + left.toFixed(0) + ' s' : 'a moment') + ' (as soon as the Charge locks) · press A on the 3rd' };
+}
 function fb2TrigHook() {
+  fb2LeadTrig();
   const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; if (!s || s.nbg !== 9) return;
   const j = RT().findIndex(x => x.nbg === 8 && x.turn === 'fb2_k'); if (j < 0) return;
   FB2N.extra++; FB2.keepRead = true; slog('fb2NbgExtraTurn', { n: FB2N.extra, vars: FB2N.vc ? FB2N.vc.v : null }); setStep(j);
@@ -795,13 +824,17 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
     FB2.dnRecheck = setTimeout(() => { if (FB2.on && FB2.pObs == null && FB2.plan && FB2.plan.unsure && (step0 == null || routeStep === step0)) fb2PlanP(); }, FB2_DN_RECHECK);
     fb2Show(); if (typeof render === 'function') render(); return FB2.plan; }
   cancelBeeps(); playBeeps(pl.tPress);
+  // v322: a plan whose first beep comes under FB2_LEAD_SOON_MS after it is made (12-19 08:55 T6: 0.5 s) is a fast one: the headline says so,
+  // and the lead-in cue plays again if the trigger's is not fresh (the read took long, or no trigger cue: a re-plan, a replay)
+  { const toFirst = pl.tPress - (nBeeps() - 1) * num('gapms') - now; pl.fast = !zN && toFirst < FB2_LEAD_SOON_MS ? Math.round(toFirst) : undefined;
+    if (pl.fast != null && !window.__fb2NoLead && toFirst > 2 * FB2_LEAD_CUE.gap + 80 && !(FB2LEAD.cue != null && now - FB2LEAD.cue < FB2_LEAD_REPEAT_MS)) fb2LeadCue('plan', toFirst); }
   FB2.plan = pl; FB2.plans = (FB2.plans || []).concat([Object.assign({ tMade: now }, pl)]); slog('fb2PlanP', pl);
   // v99: early (made on the lock, before the Strategies screen opens): the screen-lost rule (planScreenLost) waits for that
   // v109 (console fb0709 T6, clip fb1153: "no track was shown but it beeped"): the plan carried no frames (tab: []), so the strip
   // drew nothing; now the perfect-press share per frame (>= 0.5 works), on a clock whose frame k reaches the now-line at its press
   const r6 = fb2Rate(), w6 = pk.ok ? pk.run : { start: k, end: k, length: 1 };
   const thr6 = Math.min(0.5, 0.8 * Math.max(...sh)), pre = []; if (Pd != null) for (let x = Math.max(Pd, P0); x < a; x++) pre.push(x);     // v260: the shown-only frames before a
-  st.msg = null; st.plan = { tMade: now, w: { start: w6.start, end: w6.end, length: w6.length }, target: k, tPress: pl.tPress, tLast: pl.tPress - (k - 0.5 + num('off')) * r6, rate: r6, carried: true, early: true, from: kFirst, to: Math.max(kFirst + W, b - 1), first: a - pre.length, prof: 'fb2', tab: pre.map(x => ppk(x) >= thr6).concat(sh.map(v => v >= thr6)), tab4: null, chance: pre.map(x => pcc(x)).concat(sh.map((v, i) => (a + i >= kFirst && a + i <= b ? pcc(a + i) : 0))), mix: { p: pl.p, pp: pl.pp, win: pl.win, blind: pl.blind, doubt: 0, groups: rows.length, zw: true } };
+  st.msg = null; st.plan = { tMade: now, w: { start: w6.start, end: w6.end, length: w6.length }, target: k, tPress: pl.tPress, tLast: pl.tPress - (k - 0.5 + num('off')) * r6, rate: r6, carried: true, early: true, from: kFirst, to: Math.max(kFirst + W, b - 1), first: a - pre.length, prof: 'fb2', fast: pl.fast, tab: pre.map(x => ppk(x) >= thr6).concat(sh.map(v => v >= thr6)), tab4: null, chance: pre.map(x => pcc(x)).concat(sh.map((v, i) => (a + i >= kFirst && a + i <= b ? pcc(a + i) : 0))), mix: { p: pl.p, pp: pl.pp, win: pl.win, blind: pl.blind, doubt: 0, groups: rows.length, zw: true } };
   fb2Show(); if (typeof render === 'function') render(); return pl;
 }
 /* the Do Nothing confirm (the Strategies box closing on T6's step): its frame into the states, the press into the learned
