@@ -10111,3 +10111,17 @@ fix is a measured line -> first menu window (as Jr. Troopa's xs), not yet done.
 - Huff N. Puff's Charge (emulator render: battle 0x1900 with Super Boots, Power Bounce, Mega Rush, S.Jump Charge; T1 Charge from the Jump
   list): the battle camera frames Mario as in Any%'s fights. The rays are yellow-white against blue sky above and a yellow-cream cloud
   floor below, so they read well only on the sky half. No Tuff Puffs at T1. Any%'s reader has not been tried on these renders yet.
+
+## v324: Glitchless - Lava Piranha's line -> first menu window; Huff N. Puff's notes on the route
+
+**The window**: GBF.lp.lineX = [165, 240] extra draws; after a line read the first stretch relocks in gbWin's window from the anchor
+picture's time (anchorF = the last chain picture's time, ax = lineX), later stretches as before (xs none: [0, 20000], or a carried lock).
+Measured with the overlay (anchor + 38 on the anchor frame's end; E(t) = draws since the anchor - frames since, steady through the menu):
+lp2 E 220-227, lp3 182-189 (a few coin draws in each). The 09:24 log's starts replayed (`fixtures/console_v323/lp3_starts.json`: the starts,
+the v323 anchor 7eb42387, its time; the truth 340 +-6 from the clip-to-log time map): the line window [321, 410] (450 candidates) - top 344 at
+44 % after 14 starts (19 % after 8; 73-79 % with LAT 2-7: the timing is not the limit); [0, 20000] (100005) - 0.9 % at 306. 09:21's first
+menu gave one start that drew (the coin's phase detector locks ~3 s into a menu), so it cannot lock either way: short console menus remain
+the limit; a carried lock (90 %+) still narrows the next menus.
+
+**Huff N. Puff** (GB_ORDER after General Guy; flo_21): notes only (infoN: the Parakarry plan; infoR: the Sushie plan, 31.8 %), from the route
+tab. Not built: the T1 Charge read (the rays on Flower Fields' sky / cloud floor: v323 research), the HP / block / Tuff Puff model.

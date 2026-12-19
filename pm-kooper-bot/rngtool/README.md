@@ -793,3 +793,11 @@ Normal (Lava Piranha with Watt; the endgame's safe plan as notes) / Risky (Lava 
 Piranha phase 2 and Damage Dodge controls are gone (Ice Power always). The Spook has a Quick mode: the best frame in 6 s (simulated: ~5 s
 from the menu, 3 plants ~76 %, against Consistent 80 %'s ~10 s, 27 s at the 90th percentile, ~91 %). Details: charge_live/README.md "v323".
 Test `test_v323_console_reads.js`.
+
+## Glitchless: Lava Piranha's first menu relocks near the line; Huff N. Puff on the route (ChargeTime v324)
+
+Lava Piranha's relocks never settled (top 0.3 %): after the line they scanned 20000 draws x the coin's 5 phases against the 3-8 coin starts
+a quick console menu gives. The seed overlay on the runner's clips put the first menu 180-220 draws past the line's frames (+1 a frame), so
+the first menu now relocks in that window (~450 candidates): on 09:24's starts the top state lands on the overlay's (44 % after 14 starts;
+the old window: 0.9 %, elsewhere). Later menus relock as before (or from a carried lock). Huff N. Puff (flo_21) is on the route after General
+Guy, its plan as notes from the route tab (Normal: Parakarry; Risky: Sushie); no lock or beep yet. Test `test_v323_console_reads.js` 1b, 3a-3b.

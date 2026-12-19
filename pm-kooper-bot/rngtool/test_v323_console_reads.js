@@ -27,6 +27,15 @@ for (const [f, name, hasTruth] of C) { const r = read(f);
   ok(r.seeds.length === 1 && (!hasTruth || (r.truth[0] != null && r.truth[0] >= 0 && r.truth[0] < 600)), `${name}: read '${r.read}', seed ${r.seeds.join(',') || 'none'}${hasTruth ? `, the overlay seed ${r.truth[0]} advances after it` : ''}`); }
 // General Guy with B held: ~1.5 game frames of the box - no read can lock; the page must not hand out a wrong seed
 { const r = read('gg.json.gz'); ok(r.seeds.length === 0, `General Guy (B held, 1.5 game frames visible): no seed (${r.seeds.length}) - hold the box open for this read`); }
+// 1b. Lava Piranha 3's first menu relock (the log's coin starts): the page's window from the line (GBF.lp.lineX, gbWin) holds the truth and
+// its top state lands on it; the whole [0, 20000] (v320) does not
+{ const GBX = vm.runInContext('GBX', ctx), GBF = vm.runInContext('GBF', ctx), Z = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'console_v323', 'lp3_starts.json'))), rate = 1000 / (60000 / 1001 / 2), A = parseInt(Z.anchor, 16) >>> 0;
+  const st = []; let cur = null; for (const [t, d] of Z.starts) { if (!cur || t - cur[cur.length - 1].t > GBX.STRETCH_GAP) { cur = []; st.push(cur); } cur.push({ t, draw: d === 1 ? true : d === 0 ? false : null }); }
+  const S1 = st[0], T0 = S1[0].t, E = S1.map(e => ({ f: (e.t - T0) / rate - GBX.LAT, d: e.draw, c: 0.9, t: e.t })).filter(e => e.d != null);
+  const G = { k: 'lp', anchorF: Z.tA, ax: GBF.lp.lineX.slice(), T0, rate }, win = ctx.gbWin(G, E), pos = new Map(); { let z = A; for (let i = 0; i < 25000; i++) { pos.set(z, i); z = GLB.adv(z); } }
+  const R1 = GLB.relock(A, win[0], win[1], E, null, { keep: 400, sd: 0.5 }), M1 = GLB.merge(R1.states), R0 = GLB.relock(A, 0, 20000, E, null, { keep: 400, sd: 0.5 }), M0 = GLB.merge(R0.states);
+  const p1 = pos.get(M1[0].s >>> 0), p0 = pos.get(M0[0].s >>> 0);
+  ok(win[0] <= Z.truth && Z.truth <= win[1] && Math.abs(p1 - Z.truth) <= 8 && M1[0].w >= 0.3 && M0[0].w < 0.05, `1b. Lava Piranha 3's first menu (${E.length} starts): the line window [${win}] (${R1.n} candidates) holds the overlay's ${Z.truth}; its top ${p1} at ${Math.round(100 * M1[0].w)} %; v320's [0, 20000] (${R0.n}): top ${Math.round(1000 * M0[0].w) / 10} % at ${p0}`); }
 const nodeSeed = {}; for (const f of ['blg2.json.gz', 'ck.json.gz', 'lp2.json.gz']) nodeSeed[f] = read(f).seeds[0];
 // ---- 2. the page: the same pictures painted on a 1280x720 capture through the line's box, fed to the page's watcher at the clip's times
 (async () => {
@@ -55,16 +64,16 @@ const nodeSeed = {}; for (const f of ['blg2.json.gz', 'ck.json.gz', 'lp2.json.gz
     await pg.close(); }
   // 3. the route tabs (Normal / Risky) and one panel at a time
   { const pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e)));
-    await pg.addInitScript(() => { try { if (!sessionStorage.getItem('v323')) { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); localStorage.setItem('tot-gb-lp', 'bow'); sessionStorage.setItem('v323', '1'); } } catch (e) {} });
-    await pg.goto('file://' + page); await pg.waitForTimeout(1500);
+    await pg.goto('file://' + page); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); localStorage.setItem('tot-gb-lp', 'bow'); });
+    await pg.reload(); await pg.waitForTimeout(1500);
     const st = () => pg.evaluate(() => { const G = window.__glpb, vis = id => getComputedStyle(document.getElementById(id)).display !== 'none';
       return { route: G.route(), sel: [...document.querySelectorAll('#gb-route [data-route]')].filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.route).join(), lp: G.turns('lp').map(t => t.need).join(','), lpT1: G.turns('lp')[0].what,
-        jr: G.turns('jr').length, hw: G.turns('hw').length, fb1: G.turns('fb1').length, fbchg: !!G.cfg.fb2.chg, jrInfo: (G.cfg.jr.info || []).join(' | '), kept: localStorage.getItem('tot-gb-route'),
+        huff: (G.cfg.huff.info || []).join(' | '), heads: [...document.querySelectorAll('#gl-route .glhead')].map(e => e.textContent.split(' (')[0]).join(' > '), jr: G.turns('jr').length, hw: G.turns('hw').length, fb1: G.turns('fb1').length, fbchg: !!G.cfg.fb2.chg, jrInfo: (G.cfg.jr.info || []).join(' | '), kept: localStorage.getItem('tot-gb-route'),
         gone: ['gb-lp', 'gb-lp2', 'gb-dd'].filter(id => document.getElementById(id)).length, pan: [vis('gl-panel'), vis('glpb-panel')], h: [document.getElementById('gl-panel').offsetHeight, document.getElementById('glpb-panel').offsetHeight] }; });
     const a = await st();
-    ok(a.route === 'risky' && a.sel === 'risky' && a.lp === '5,5,7' && a.jr === 2 && a.hw === 3 && a.fb1 === 3 && a.fbchg && a.gone === 0, `3a. v312's Bow setting opens on the Risky route: Lava Piranha ${a.lp} (${a.lpT1}), Jr. Troopa ${a.jr} / Hallway ${a.hw} / Final Bowser phase 1 ${a.fb1} planned turns, phase 2 the Charge read; the LP partner, LP phase 2 and Damage Dodge controls gone (${a.gone} left)`);
+    ok(a.route === 'risky' && a.sel === 'risky' && a.lp === '5,5,7' && a.jr === 2 && a.hw === 3 && a.fb1 === 3 && a.fbchg && a.gone === 0 && /Sushie/.test(a.huff) && /General Guy > Huff N. Puff > Putrid/.test(a.heads), `3a. v312's Bow setting opens on the Risky route: Lava Piranha ${a.lp} (${a.lpT1}), Jr. Troopa ${a.jr} / Hallway ${a.hw} / Final Bowser phase 1 ${a.fb1} planned turns, phase 2 the Charge read; Huff N. Puff: ${a.huff.slice(0, 60)}…; the LP partner, LP phase 2 and Damage Dodge controls gone (${a.gone} left)`);
     await pg.click('#gb-route [data-route="normal"]'); const b = await st();
-    ok(b.route === 'normal' && b.sel === 'normal' && b.kept === 'normal' && b.lp === '4,4,6' && b.jr === 0 && b.hw === 0 && b.fb1 === 0 && !b.fbchg && /Switch to Watt/.test(b.jrInfo), `3b. the Normal tab: Lava Piranha with Watt ${b.lp}; the endgame as the safe plan's notes (no planned turns; Jr. Troopa: ${b.jrInfo.slice(0, 70)}…), kept ${b.kept}`);
+    ok(b.route === 'normal' && b.sel === 'normal' && b.kept === 'normal' && b.lp === '4,4,6' && b.jr === 0 && b.hw === 0 && b.fb1 === 0 && !b.fbchg && /Switch to Watt/.test(b.jrInfo) && /Parakarry/.test(b.huff), `3b. the Normal tab: Lava Piranha with Watt ${b.lp}; the endgame as the safe plan's notes (no planned turns; Jr. Troopa: ${b.jrInfo.slice(0, 70)}…), kept ${b.kept}`);
     await pg.click('#gl-route [data-gl="1"]'); const c = await st(); await pg.click('#gl-route [data-gb="ck:line"]'); const d = await st();
     ok(c.pan[0] && !c.pan[1] && !d.pan[0] && d.pan[1] && c.h[0] === d.h[1] && c.h[0] > 0, `3c. one panel at a time: on a Putrid row the Spook panel only, on Crystal King the bounce panel only; both ${c.h[0]} px`);
     const q = await pg.evaluate(() => { const A = document.getElementById('gl-aim'); A.value = 'quick6'; A.dispatchEvent(new Event('change')); const E = window.__tot.v111.ev; return { m: E('glMode()'), w: E('glFastW()'), rate: E('GL.rate || glRate()'), opt: A.selectedOptions[0].textContent, name: E("glModeName({ mode: 'quick' })"), kept: localStorage.getItem('tot-gl-aim') }; });

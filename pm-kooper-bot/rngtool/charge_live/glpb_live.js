@@ -35,7 +35,12 @@ const GBF = {
       'Tank phase: General Guy throws the bomb on a roll of 60+ (40 %), else the lightning; T5: the General Guy bomb setting beeps the A that closes his last box (README v315: it costs more holding than it saves; breaking the light bulb: not used, costs a turn)'],
     turns: [{ id: 'T5', what: 'T5: Power Bounce ×6 on the tank; Electro Dash', need: 6, pre: false, bomb: true, c: { v: 75, H0: 52, P: 39, B: 4 } },
             { id: 'T6', what: 'T6: Power Bounce ×4; Electro Dash', need: 4, pre: false, c: { v: 75, H0: 52, P: 39, B: 4 } }] },
-  lp: { name: 'Lava Piranha', map: 'kzn_19', line: 'lp', en: 'its speech, page 4', kind: null, setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Watt (Ultra) or Bow',
+  // v324: Huff N. Puff (flo_21), the route's first Charge: the runner's plans as notes (no lock yet: the T1 Charge's rays over Flower
+  // Fields' sky and clouds are not read; README v323 research). Normal = the Parakarry plan, Risky = the Sushie plan (the runner: "always Sushie")
+  huff: { name: 'Huff N. Puff', map: 'flo_21', en: 'no line (the plan as notes; no beeps yet)', setup: 'Super Boots, Mega Rush (1 HP), Super Charge, Power Bounce',
+    infoN: ['Block (2/3)', 'T1: Charge [Up 1]; Do Nothing - Block', 'T2: Charge; Do Nothing - Block for 3', 'T3: Charge; Switch to Parakarry [Up 4] - Block if 4 HP, do not block if 6 HP', 'T4: Bounce ×5 [Down 1]; Shell Shot if 4 capped'],
+    infoR: ['Sushie risky (31.8 %)', 'T1: Charge [Up 1]; Do Nothing - Don\'t Block', 'T2: Charge; Switch to Sushie [Up 1] - Block for 4', 'T3: Bounce ×7 [Down 1]; Belly Flop if 6 capped'], turns: [] },
+  lp: { name: 'Lava Piranha', map: 'kzn_19', line: 'lp', en: 'its speech, page 4', kind: null, lineX: [165, 240], setup: 'Super Boots, Mega Rush (1 HP), Power Bounce; Watt (Ultra) or Bow',
     turns: [{ id: 'T1', what: 'T1: Mega Shock, Power Bounce ×4', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 6 } },
             { id: 'T2', what: 'T2: Turbo Charge, Power Bounce ×4 (phase 1\'s kill)', need: 4, pre: true, c: { v: 70, H0: 48, P: 39, B: 7, hp: 22 } },
             { id: 'T3', what: 'T3 (phase 2): Power Bounce ×6; Electro Dash (untimed)', need: 6, pre: false, c: { v: 70, H0: 48, P: 39, B: 8, hp: 40 } }],
@@ -79,7 +84,8 @@ const GBF = {
     turns: [{ id: 'T2', cc: true, what: 'T2: Charge (its rays are read); Shell Shot, released on the beep → Close Call' },
             { id: 'T3', what: 'T3: Power Bounce (the kill with the Shell Shot after it)', c: { v: 60, H0: 45, P: 27, B: 9 } }] }
 };
-const GB_ORDER = ['blg', 'gg', 'put', 'lp', 'ck', 'dup', 'jr', 'hw', 'fb1', 'fb2'];
+const GB_ORDER = ['blg', 'gg', 'huff', 'put', 'lp', 'ck', 'dup', 'jr', 'hw', 'fb1', 'fb2'];
+GBF.huff.info = GBF.huff.infoN;     // v324: the Normal route's until the tabs say otherwise
 var GBR = { cur: 'blg' };
 let GB_NOW = null;     // v316: a replay's clock (test_v316 2b: an emulator trace's times); null = performance.now()
 function gbNow() { return GB_NOW != null ? GB_NOW : performance.now(); }
@@ -112,6 +118,7 @@ function gbApplyRoute(r, why) {
   for (const k of Object.keys(GB_SAFE)) { if (!GBF_RISKY[k]) GBF_RISKY[k] = GBF[k]; const R = GBF_RISKY[k];
     GBF[k] = GB_ROUTE === 'risky' ? R : { name: R.name, map: R.map, en: 'no line (Normal route: the safe plan)', setup: GB_SAFE[k].setup, info: GB_SAFE[k].info, turns: [] };
     if (GB[k]) GB[k] = gbNew(k); }
+  GBF.huff.info = GB_ROUTE === 'risky' ? GBF.huff.infoR : GBF.huff.infoN;
   for (const k of ['lp', 'huff']) { const G = GB[k]; if (G && G.S && G.S.length && !(typeof beepsInFlight === 'function' && beepsInFlight())) { G.plan = null; gbPlan(G, 'route'); } }
   if (typeof document !== 'undefined') for (const b of document.querySelectorAll('#gb-route [data-route]')) b.setAttribute('aria-selected', String(b.dataset.route === GB_ROUTE));
   if (why) gbLog('gbSetting', { id: 'gb-route', v: GB_ROUTE, why });
@@ -376,7 +383,11 @@ function gbSolved(G, L, P, hits, t1) {
   if (sols.length > 4) return gbFail(G, sols.length + ' seeds fit (too few pictures)');
   // the anchor: each seed's block start on the last chain frame (the stream's position at that picture); the time: that picture's
   const C = P.chain, j = C.length - 1, FU = G.frUsed || G.fr, tj = FU[C[j].j] ? FU[C[j].j].t : G.lastT;
-  G.anchors = sols.map(s => s.s[j] >>> 0); G.anchorT = tj; G.anchorF = null; G.anchorW = null; G.ax = null; G.seg = 0; G.st = 'battle'; G.turn = 0; G.stretch = 0; G.lead = GBF[G.k].lead || 0; G.ev0 = null; G.lastEvT = null; G.L = null;
+  // v324 (Lava Piranha 12-19, the overlay on lp2 / lp3: the first menu sits 180-220 draws past the line's frames + 1 a frame, but the
+  // relock scanned [0, 20000] x 5 phases against the 3-8 starts a console menu gives: top 0.3 %): a fight with a measured line -> first
+  // menu window (F.lineX) relocks its first stretch there (the formula of gbWin, D from the anchor picture's time); later stretches as before
+  const LX = GBF[G.k].lineX;
+  G.anchors = sols.map(s => s.s[j] >>> 0); G.anchorT = tj; G.anchorF = LX ? tj : null; G.anchorW = null; G.ax = LX ? LX.slice() : null; G.axFresh = false; G.seg = 0; G.st = 'battle'; G.turn = 0; G.stretch = 0; G.lead = GBF[G.k].lead || 0; G.ev0 = null; G.lastEvT = null; G.L = null;
   G.row = { cls: 'ok', text: 'read ✓ (' + G.anchors.map(gbHex).join(', ') + ')' };
   G.msg = 'line read: waiting for the battle\'s menus (the coin)'; gbShow();
 }
@@ -628,7 +639,7 @@ function gbBadge(G) {
 }
 function gbRouteHtml(part) {
   if (typeof document === 'undefined') return '';
-  const ks = part === 'pre' ? ['blg', 'gg'] : ['lp', 'ck', 'dup', 'jr', 'hw', 'fb1', 'fb2'], esc = s => String(s).replace(/[<>&]/g, '');
+  const ks = part === 'pre' ? ['blg', 'gg', 'huff'] : ['lp', 'ck', 'dup', 'jr', 'hw', 'fb1', 'fb2'], esc = s => String(s).replace(/[<>&]/g, '');
   let h = '';
   for (const k of ks) {
     const F = GBF[k], G = GB[k] || gbNew(k), on = GBR.cur === k;
