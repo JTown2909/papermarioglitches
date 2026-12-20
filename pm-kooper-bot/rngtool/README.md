@@ -848,3 +848,17 @@ opening, 1.1 s before the confirm; the confirm's bar hide came inside that captu
 capture now gives that capture up and arms the reader from the hide (`chargeHideRestart`). And after a false trigger (a menu's flash) the
 reader waits the burst window from that flash, not from the bar hide. Reads that already worked do not change. charge_live/README.md
 "v327.1"; test `test_v327_1_charge_retrigger.js`.
+
+## Any% (No ACE, Ultra Boots) Final Bowser: T3 planned when T2 goes wrong (ChargeTime v329)
+
+The runner: "work on the T3 plan when T2 goes wrong". On the 12-19 08:55 run T2's Body Slam hit and T3 had no plan at all. T3 has no
+Charge of its own (it is the Jelly turn), so when the states carried into it do not fit, its only lock is a re-lock from T2's lock. T2's lock
+was the quick one on T1's states alone: T2's own full read (its fits and the aura pattern over T1's and T2's rays) was stopped 2 s before
+the press so as not to stall the beeps, and thrown away. After the hit nothing T1 had carried fit the coin: re-lock doubt 0.997, "No edge",
+and T4's Charge matched none of them. Now that stopped read runs again right after T2's press (in the background, done 0.4-2.3 s later; the
+Jelly comes ~18 s after it) and its states go into T2's snapshot, which only T3's re-lock reads; T3's re-lock waits for it (8 s at most) and
+re-runs if it lands late. On the 08:55 log replayed on its own clock T3 now re-locks (253 states) and plans with 3 beeps (1701 or 1856,
+65-68 %, depending on when the plan is made), and T4's Charge matches 500 of the 516 states carried from T3 (before: 0). Of T3's states that
+fit what happened next (the runner's press on 1654, the claw's miss, T4's seed), Bowser misses on the planned frame for all; the press the
+runner made was a 14-36 % frame on those states (it worked). When T3 still cannot be locked the page says "No T3 plan: ..." with the blind
+odds. A T3 whose carried states fit plans exactly as before. charge_live/README.md "v329"; test `test_v329_t3_rescue.js`.

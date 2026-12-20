@@ -10451,3 +10451,99 @@ same reader (build_hc.py), and its fb2sc read the same fixes.
 Tests on v327.1: `test_v327_1_charge_retrigger.js` (new, on ChargeTime's and High Caps' pages, with the log in the uploads: 1 the late trigger
 found and placed once, not with the switch, not on a trigger already right; 2 the menu's capture given up at the bar hide and the burst
 triggered, not with the switch; 3 both replays as v327). The point versions: test_v310 / test_v322 / test_hw_v77 take "v327.1".
+
+## v329: Any% (No ACE) Ultra Boots Final Bowser - T3 planned when T2 goes wrong (console 12-19 08:55; "work on the T3 plan when T2 goes wrong")
+
+### Why T3 had no lock on 08:55
+
+T3 is the Jelly turn: no Charge of its own (the Jelly's burst is a false trigger by design, `fb14BurstJelly`). When the states carried into
+T3 do not fit (fb14Plan: doubt FB14_EDGE_ON or more) its only lock is `fb14Relock3`: T2's lock's states (`FB14.snap2`, the likeliest 1500)
+taken again with T2's Do Nothing and T3's Jelly at wide shifts. On 08:55:
+
+| step | log | |
+|---|---|---|
+| T2's lock (670.28 s) | narrowed, carried: 5758 of 6828 drew the rays, every one with T1's aura split | the light read cannot build T2's own fits |
+| T2's own full read (FB14_CARRY_FRESH, 670.3-671.8 s) | placement done, held at the joint 2026 ms before the press (`fb14CarryFreshHeld`, v205's quiet rule) | returned null: never run again |
+| T2's press 807.39, Bowser's Body Slam (guarded) hits, the Life Shroom | `fb14Hit` revive | the carried states that drew a miss weighed down |
+| T3's plan (697.7 s) | carry doubt over 0.4 -> re-lock from `snap2` (T1's lineage only): 98 states, doubt 0.997 -> `fb14NoEdge` | no plan, "No edge yet" |
+| T4's Charge | matched 0 of 526 carried -> fresh lock (worked) | the carry had gone off at T2 |
+
+So: not T3's own read (it has none) and not a skipped re-lock (it ran; its 1.9 s freeze is v326's): the re-lock had nothing but T1's lineage
+to re-lock from, because T2's own read had been held and dropped. The stream was right throughout (T2 -> T4 3058 steps).
+
+Replayed on the log's own clock (the test below: `performance.now` = the log's times; T1's capture, the skip, T2's capture taken as live -
+`chgReplay` `asLive`, the narrowed carried lock, its background read, the hold forced -, the confirms, the attacks, the hit, the Jelly, the
+log's shines and HUD stretches, T3's plan from 1235.0 s, the runner's press on 1654, T4's capture): v328 re-locks 18-24 states at doubt
+0.998-1, no plan, T4 matches 0 of 66-80 - the log's failure. The truth, as far as one log shows it: of the T2 lock's 12000 replayed states
+(carried + T2's own fits) run through the log's inputs (T2 807 +-3, the Jelly 1334 +-1, T3 1654 +-3, the slam guard both ways), 3145 give
+Body Slam + hit, claw + miss, T4's lock seed on its Charge frame and its end seed among T4's fits - all with the guarded slam (the
+unguarded copies run 17 draws over). T3's re-lock from T2's lock plus T2's own fits keeps that lineage; from T1's alone it does not.
+
+### The recovery (fb14_live.js)
+
+- **T2's held read is kept** (`fb14RescueQueue`): when the quiet rule holds a carried T2 read (at 'placement' or 'joint', or a finished one
+  'in', charge_live.js), the read is queued (`fb14RescueQueued`) with its capture, the reader's centre and the menu time. The hold itself is
+  as before (the same return, the same `fb14CarryFreshHeld` / `fb14FreshPendEnd`), so T2's plan and beeps do not change.
+- **Run again after T2's press** (`fb14RescueTick` / `fb14RescueRun`): once T2's confirm is in (or the route is past T2) and no T2 plan is due,
+  `fb14Refine1(..., { late: true })` redoes the placement, the full fit list and the joint (its own workers; the reader's trigger, info and
+  clock untouched; the joint's candidate aura patterns are T2's snapshot's, `fb14Joint(..., src)`), or takes the finished 'in' read; the
+  fresh states are built by `fb14FreshCore` in FB14_PREP_MS slices on T2's Charge frame and menu (the aura keep and the coin phase as
+  fb14Lock's). They go into `FB14.snap2` only: at a carried lock's fresh share (FB14_HIT_FRESH against the snapshot's weight), the
+  likeliest FB14_SNAP (1500) of both kept (`fb14RescueIn`: fits, joint patterns, fresh, from the read, ms, slices, wall). Nothing else reads
+  `snap2`: a T3 whose carried states fit is planned exactly as before. Dropped on a new lock (`fb14RescueDropped`).
+- **T3 waits for it** (fb14Plan): a T3 that needs its re-lock while the read is queued or running says "WAIT on T3's Do Nothing: the
+  states from T2 do not fit what was seen since (Bowser hit on T2), so the page is reading T2's Charge again to re-lock T3 (a few
+  seconds)" for FB14_RESCUE_WAIT_MS (8 s) at most (`fb14RescueWait` / `fb14RescueWaitOver`), then re-locks with what there is. A read that
+  lands after a re-lock that found nothing (T3 not pressed yet) lets the re-lock run once more (`fb14RescueRelock`).
+- **No T3 lock is said plainly**: after the re-lock, "No T3 plan: the states from T2 do not fit what was seen since (Bowser hit on T2), and
+  re-locking T3 from T2's lock and T2's own Charge read did not fit either (N% off). Play it blind: Do Nothing whenever you like (Bowser
+  misses about 50%; ...). T4's Charge locks again." (was "No edge yet: the coin does not confirm ...").
+- **T4 after it** (`fb14PrepFixM`): with T3 re-locked, T4's carried lock after the hit moved its clock 1846 -> 1848 (`fb14FreshOnFix`)
+  and built its fresh fits again inside the lock (110-130 ms). fb14LockPrep now predicts that clock fix from the held states (the rays,
+  the end seed, the coin at M + 61, 60% of the weight on one frame, as fb14Lock votes) and builds the fresh states on it: the lock takes
+  them (build 51 ms). `__fb14PrepNoFix`: v328's prep.
+- `window.__fb14NoT3Rescue`: all of it off (v328). Tried and left off: no coin read over the death and the revive (`__fb14ReviveCut`:
+  without the T2 read it let T3's carry reach T4, 48 of 136, but gave no plan; with it, it spread T3's weight - the lineages that fit what
+  happened 9% of it against 13-23%).
+
+### The 08:55 replay with v329
+
+| | v328 (`__fb14NoT3Rescue`) | v329, read held at 'joint' (as live) | v329, held 'in' |
+|---|---|---|---|
+| T2's read again | - | in 1.7-2.3 s after the press (1.3-1.9 s wall, 6 slices of the build, 88-122 ms of it) | 0.4-0.6 s (70-170 ms of slices) |
+| T2's snapshot | 1500 of T1's lineage | 972 of 1500 from T2's own fits (24 joint patterns) | the same |
+| T3's re-lock | 18-24 states, doubt 0.998-1, no plan | 253 states, doubt 0 | the same |
+| T3's plan | "No edge yet" | 1701 (1700-1701, 65%, 3 beeps) or 1856 (1855-1860, 68%): the planner's pick moves with when the plan is made | 1701 (or 1645) |
+| first beep after the plan shows | - | 1.5-8.1 s (v325's 1 s kept) | 1.3-2.0 s |
+| T4's Charge on the states from T3 | 0 of 66-80 matched (fresh lock) | 500 of 516 matched (carried) | the same |
+| longest main-thread task, T2's press -> T3's | 76-81 ms | 57-85 ms | 68-94 ms |
+| the same, T1 -> T4's lock (T1's and T4's own locks: 70-110 ms with this machine's load) | 76-109 ms | 64-102 ms | 72-102 ms |
+
+**Against what happened**: the runner pressed 1654 unplanned and the claw missed. On T3's re-locked states that press missed for 14% of the
+weight (the strip, with T3's re-lock floor: 36%) - it was a lucky press. 22 of T3's 181 weighed states (13% of the weight) run on to T4's
+lock seed on its Charge after that press: the lineages that fit everything seen. For all of them Bowser misses on the planned frame (1856
+or 1701). Without a seed watch on 08:55 which one was the game's is not known.
+
+### Not done / unverified
+
+- Not on console. The replay forces the hold (v322's wait - T2's plan waits up to 4 s for the carried lock's own read - usually lets the
+  read in first now; the hold comes when the read takes longer). The plan's frame depends on its time, so the console plan will differ from
+  the replay's.
+- T3's 13% share for the lineages that fit means the re-lock is still mostly other states; the claim stays under the re-lock floor
+  (FB14_T3_RELOCK) as before.
+- The other turns: T1 -> T2 and T3 -> T4 already lock fresh from their own Charge (v145 / v247 after a hit), and T5 / T6 are their own
+  trackers; only T3 has no Charge, so only T2's read is kept.
+
+Tests on v329: `test_v329_t3_rescue.js` (new, with the log in the uploads: 1 v328 reproduces the log's failure; 2 / 3 held at 'joint' / 'in':
+queued, in after the press and before the Jelly, T3 re-locks and plans with 1 s+ before the first beep, T4's carry from T3, the plan on the
+lineages that fit what happened, the longest task from T2's press to T3's under 100 ms; 4 T2's states and plans and T3's carried states and their plan the same as
+v328 up to the re-lock; 5 the no-lock text).
+
+Regressions, v328 (53ca1bb) and v329 builds side by side, the same outcome on each: test_v328_huff, test_v327_1_charge_retrigger,
+test_v326_nofreeze, test_v325_lp3cc_lead, test_v323_console_reads, test_v322_fb_0855, test_v321_encc_runs, test_v317_glitchless_fb,
+test_v316_glitchless_end, test_v312_glitchless_pb, test_v310_fb14_t2, test_v304_dup_carry, test_v294_layout, test_setup_check: ok on both.
+test_v327_nofreeze2: its states, seeds, readings and plans the same (2a / 2b / 2c hashes equal); its long-task lines failed on both with
+the two builds running side by side and pass on v329 alone (90 / 74 ms). test_v298_fbp1_precompute: ok on v328, its "within 0.6 s" line
+failed once on v329 under that load and passes on it alone. test_fb14_ai / chain / model / v86 / v87 / v92 / v100-v105, test_fb2_v97,
+test_v280_fb_t4, test_v293_fb14_aura, test_console_1109_fb, test_v129 / v134 / v146 / v149 / v153 / v245: ok on both; test_fb14_live /
+page / plan, test_fb2_page, test_v156 (2 lines), test_v205 ("Time Out planned on 485"): the same failures on both.
