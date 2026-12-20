@@ -95,7 +95,7 @@
           + ' · P(down by turn ' + route.length + ') about ' + Math.round(100 * dp.pWin) + '% · expected time to the kill about ' + Math.round(dp.exp) + ' s (extra turn ' + ts + ' s).';
       }
       let s = '<br><b>Route turn ' + R.turn + ' of ' + route.length + '</b> · Lakilester HP ' + hp() + ' · ';
-      s += t.m === 'B' ? (g.mode === 'cap' ? 'last bounce turn: plan exactly ' + g.K + '+ (the kill needs ' + g.need + ' after Sushie\'s ' + route.slice(R.turn - 1).reduce((a, x) => a + x.p, 0) + ')' : 'plan the most bounces on average (' + g.bounceTurns + ' bounce turns left, ' + g.need + ' bounce damage needed)')
+      s += t.m === 'B' ? (g.mode === 'cap' ? 'last bounce turn: plan ' + g.K + ' or more (the kill needs ' + g.need + ' after Sushie\'s ' + route.slice(R.turn - 1).reduce((a, x) => a + x.p, 0) + ')' : 'plan the most bounces on average (' + g.bounceTurns + ' bounce turns left, ' + g.need + ' bounce damage needed)')
         : 'no Power Bounce this turn (' + (t.p ? 'Sushie ' + t.p : 'nothing') + ')';
       s += ' · P(down by turn ' + route.length + ') about ' + Math.round(100 * pk) + '%.';
       return s;

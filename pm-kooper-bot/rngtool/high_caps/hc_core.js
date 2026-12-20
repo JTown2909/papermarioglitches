@@ -97,7 +97,7 @@ function hcShow() {
   else if (!P || (P.none === 'outside')) h += '<br>Locked. Do Lakilester\'s Do Nothing when you are ready (no beep) and let Bowser act; then go to the Power Bounce target screen: the plan comes there.';
   else if (P.none) h += '<br>No beep yet (' + P.none + ').';
   else if (P.capDist) { const K = P.g, row = k => (P.capDist.p[k] != null ? pc(P.capDist.p[k]) : '0%') + ' (perfect ' + (P.capDist.pp[k] != null ? pc(P.capDist.pp[k]) : '0%') + ')';
-    h += '<br>Target A on +' + P.d + ': ' + K + '+ bounces ' + row(K) + (P.capDist.p[K + 1] ? ' · ' + (K + 1) + '+ ' + row(K + 1) : '') + (P.capDist.p[K + 2] ? ' · ' + (K + 2) + '+ ' + row(K + 2) : '') + (K > 2 && P.capDist.p[K - 1] != null ? ' · ' + (K - 1) + '+ ' + row(K - 1) : '') + '. Mean ' + P.capDist.mean + ', highest on this frame ' + P.capDist.hi + '.'; }
+    h += '<br>Target A on +' + P.d + ': ' + K + ' or more bounces ' + row(K) + (P.capDist.p[K + 1] ? ' · ' + (K + 1) + ' or more ' + row(K + 1) : '') + (P.capDist.p[K + 2] ? ' · ' + (K + 2) + ' or more ' + row(K + 2) : '') + (K > 2 && P.capDist.p[K - 1] != null ? ' · ' + (K - 1) + ' or more ' + row(K - 1) : '') + '. Mean ' + P.capDist.mean + ', highest on this frame ' + P.capDist.hi + '.'; }
   el.innerHTML = h;
 }
 /* 12-08 15:34 / 17:05 console (Super Charge read, no lock, best at noise 1340 / 1789): Bowser's blue Star Rod aura was up (it stays until
@@ -136,8 +136,13 @@ function hcInit() {
   { const a = document.querySelector('h1 .ct-charge'), b = document.querySelector('h1 .ct-time'); if (a) a.textContent = 'High '; if (b) b.textContent = 'Caps'; }
   { const c = document.querySelector('.cat-row'); if (c) c.hidden = true; }
   const P = hcEl('hc-panel'); if (P) P.hidden = false;
-  const ts = hcEl('hc-target'); if (ts && ts.options.length < 3) for (const v of HC_TARGETS.slice(2)) { const o = document.createElement('option'); o.value = v; o.textContent = v + '+'; ts.appendChild(o); }
-  const S = hcLoad(); if (S.boss && HC_BOSSES[S.boss]) hcEl('hc-boss').value = S.boss; if (S.target && HC_TARGETS.includes(S.target)) ts.value = S.target; if (S.hp != null) hcEl('hc-hp').value = S.hp; if (S.dmg0 != null) hcEl('hc-dmg0').value = S.dmg0; if (S.win != null) hcEl('hc-win').value = S.win;
+  const ts = hcEl('hc-target'); if (ts && ts.options.length < 3) for (const v of HC_TARGETS.slice(2)) { const o = document.createElement('option'); o.value = v; o.textContent = v + ' or more'; ts.appendChild(o); }
+  /* v39: one Final Bowser phase 2 entry (hc_fb2sc_page.js): a saved 'fb2' (the old Super Charge read entry) loads as it; window.__hcFb2Split:
+   * the old second entry back */
+  /* (the old entry stays in the select, hidden: the timer's T6 flow for the tests and the off switch) */
+  if (window.__hcFb2Split && hcEl('hc-boss')) for (const o of hcEl('hc-boss').options) if (o.value === 'fb2') o.hidden = false;
+  const S = hcLoad(); if (S.boss === 'fb2' && !window.__hcFb2Split) S.boss = 'fb2c';
+  if (S.boss && HC_BOSSES[S.boss]) hcEl('hc-boss').value = S.boss; if (S.target && HC_TARGETS.includes(S.target)) ts.value = S.target; if (S.hp != null) hcEl('hc-hp').value = S.hp; if (S.dmg0 != null) hcEl('hc-dmg0').value = S.dmg0; if (S.win != null) hcEl('hc-win').value = S.win;
   if (S.mode && hcEl('hc-mode')) hcEl('hc-mode').value = S.mode; if (S.turnS != null && hcEl('hc-turn-s')) hcEl('hc-turn-s').value = S.turnS;
   for (const id of ['hc-boss', 'hc-target', 'hc-hp', 'hc-dmg0', 'hc-win', 'hc-mode', 'hc-turn-s'].filter(hcEl)) hcEl(id).addEventListener('change', () => { hcSave(); if (typeof FB2 !== 'undefined') FB2.hcG = null; hcShow(); if (typeof fb2PlanT7 === 'function' && FB2.on && FB2.t7) fb2PlanT7(); });
   // the Super Charge read (boss 'fb2'): the page engine's phase 2 tracker (a Super Charge whose rays lock, then a turn with Lakilester's

@@ -35,7 +35,7 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
   ok(Math.abs(C.spreadP(at(tb, 8), PD) - 1) < 0.03 && Math.abs(C.spreadP(at(tb, 20), PD) - 0.38) < 0.01, '2. with spread: a guaranteed cap ~100%, a rare cap ~ the on-time share (' + C.spreadP(at(tb, 20), PD).toFixed(3) + ')'); }
 // ---- 3
 { const f = C.facts('fb2', { T, hp: Infinity, dmg0: 3 }).join(' ');
-  ok(/12\+ 1 in 1\.7 billion/.test(f) && /038c7d04/.test(f) && /192a7c5a/.test(f) && /2\.5 of the 4\.3 billion/.test(f), '3. phase 2 facts: 12+ per frame 1 in 1.7 billion, per delay ~2.5 seeds, the verified 12 / 13 seeds');
+  ok(/12 or more 1 in 1\.7 billion/.test(f) && /038c7d04/.test(f) && /192a7c5a/.test(f) && /2\.5 of the 4\.3 billion/.test(f), '3. phase 2 facts: 12+ per frame 1 in 1.7 billion, per delay ~2.5 seeds, the verified 12 / 13 seeds');
   ok(/99 HP/.test(f) && /15 \(four Super Charges\) on 9/.test(f) && C.killHits(99, 15) === 9 && C.killHits(99, 3) === 96, '3. 99 HP ceilings: first hit 15 kills on bounce 9, 3 on 96'); }
 // ---- 4
 (async () => {
@@ -59,11 +59,11 @@ const near = (e, a, n) => Math.abs(e - a) <= 4 * Math.sqrt(a * (1 - a) / n) + 1e
     await new Promise(r => setTimeout(r, 6000));
     const M = window.HCMAX; o.tgt = M.target && { K: M.target.K, d: M.target.d, picked: !!M.target.picked }; o.base = M.base;
     // no earlier frame from the scan's start has 13+ on the aim's caps (spread aim): the target is the soonest
-    o.maxText = /Aiming at 13\+/.test($('hc-max-out').textContent) && btn(13).classList.contains('sel');
+    o.maxText = /Aiming at 13 or more/.test($('hc-max-out').textContent) && btn(13).classList.contains('sel');
     btn(13).click(); o.unpick = window.hcCapPick; return o; });
   console.log('   page: ' + JSON.stringify(r));
   ok(r.defBoss === 'blooper' && r.fb2Btns === 8 && r.hp0 === '0' && r.dmg === '2' && r.fb2Facts, '4. before any lock: Blooper is the default boss; phase 2 shows 8 cap rows (3-10: median wait up to a day) and its facts; HP 0 (no limit), first hit 2 (Normal Boots + Super Charge - Bowser\'s defence 2)');
-  ok(r.blDmg === '1' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 24 && /19\+/.test(r.b19) && /23 s/.test(r.b19), '4. Blooper: first hit 1 (Normal Boots; v23: no Super Charge assumed), rows 8-24, 19+ shows its wait: ' + r.b19);
+  ok(r.blDmg === '1' && r.blBtns[0] === 8 && r.blBtns[r.blBtns.length - 1] === 24 && /^19\b/.test(r.b19) && /23 s/.test(r.b19), '4. Blooper: first hit 1 (Normal Boots; v23: no Super Charge assumed), rows 8-24, 19+ shows its wait: ' + r.b19);
   ok(r.target === '19', '4. Route test: clicking 19+ sets Bounces needed to 19');
   ok(r.dis21 && r.en20, '4. Enemy HP 20 (first hit 1): 21+ is greyed out (past the kill), 20+ stays');
   ok(r.pick === 13 && r.tgt && r.tgt.picked && r.tgt.K >= 13 && BL.blBounces(0x1c08132d, r.tgt.d, { coinNext: 5, dmg0: 1 }) >= 13 && r.maxText, '4. Max: clicking 13+ aims at a 13+ frame: ' + JSON.stringify(r.tgt) + ', blBounces ' + (r.tgt ? BL.blBounces(0x1c08132d, r.tgt.d, { coinNext: 5, dmg0: 1 }) : '-'));

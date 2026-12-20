@@ -226,7 +226,7 @@
       log('blChLost', { at: Math.round(t), anchor: BLX.anchor ? BLX.anchor.n : null, confirmed, lo0: BLX.anchor && BLX.anchor.lo0 != null ? BLX.anchor.lo0 : null }); restartTaps(t);
     }
     if (BLX.ph === 't2' && frameOf(BLX.ch, BLX.taps[0]) > BL_T2_MAX_F) return blChEnd('t2 late', 'Turn 2\'s coin was not found within ' + Math.round(BL_T2_MAX_F / 30) + ' s of the Charge: the Charge read is dropped.');
-    if (BLX.anchor && frameOf(BLX.ch, BLX.taps[0]) - BLX.anchor.F > BL_STALE_F) return blChEnd('stale', 'No shine fit the Charge\'s stream for ' + Math.round(BL_STALE_F / 30) + '+ s since the last lock: the Charge read is dropped.');
+    if (BLX.anchor && frameOf(BLX.ch, BLX.taps[0]) - BLX.anchor.F > BL_STALE_F) return blChEnd('stale', 'No shine fit the Charge\'s stream for over ' + Math.round(BL_STALE_F / 30) + ' s since the last lock: the Charge read is dropped.');
     let r = blChargeResync(R, BLX.ch, BLX.taps, BLX.visFrom, BLX.ph === 'next' ? BLX.anchor : null);
     if (BLX.multi && BLX.ph === 'next') {     // v22.1: every carried seed's window; one place left -> that seed's stream is the read's
       const all = []; for (const m of BLX.multi) { const q = blChargeResync(R, { seed: m.seed, t0: m.t0, rate: m.rate }, BLX.taps, BLX.visFrom, m.anchor); if (!q.error) q.ns.forEach((n, i) => all.push({ m, n, seed: q.seeds[i], q })); }

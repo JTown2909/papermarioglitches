@@ -862,3 +862,11 @@ re-runs if it lands late. On the 08:55 log replayed on its own clock T3 now re-l
 fit what happened next (the runner's press on 1654, the claw's miss, T4's seed), Bowser misses on the planned frame for all; the press the
 runner made was a 14-36 % frame on those states (it worked). When T3 still cannot be locked the page says "No T3 plan: ..." with the blind
 odds. A T3 whose carried states fit plans exactly as before. charge_live/README.md "v329"; test `test_v329_t3_rescue.js`.
+
+## Any% (English, Crooked Cartridge): Kolorado's jungle shout - read, but not on the route (ChargeTime v333)
+
+The runner's two clips (12-20 09:16) are both pages of Kolorado's shout while the Spear Guys hold him (US MSG 0x1000BC: "Yaaaaaaargh!!",
+13 shaking glyphs, then "Yeeeeek! / H---E---L---P... HELP!!", 30). Both shake ([Shake], 2 draws a glyph a frame after the step) and each clip
+reads one seed (page 1: 54 frames, page 2: 57, every bit fit). They are not added to the route column: the next read is his "Yaaaah!!!" at
+Mt. Lavalava, the rest of the jungle, Raphael and the zip line later, too many unknown draws to carry the seed. The Shaking text library's
+card says so. charge_live/README.md "v333"; test `test_v333_kolorado_jungle.js`.

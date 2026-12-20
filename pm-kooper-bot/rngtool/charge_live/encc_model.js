@@ -266,6 +266,43 @@
   }
   // draws from a to b (0..max), or -1
   function stepsTo(a, b, max) { let s = a >>> 0; b >>>= 0; for (let k = 0; k <= max; k++) { if (s === b) return k; s = adv(s); } return -1; }
-  const API = { DSP, DSP2, weighD, DFIT, KOL, kolLook, kolFrames, kolCons, kolCheck, stepsTo, WR, EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
+  /* ---------- v334 (console 12-20 09:18: every seed search took 5.1-5.5 s after the frames were in, the whole 2^32 sweep in the page's
+   * workers): the narrow first. kbit is the search kernel's own bit (shared/shake_kernel: floor(u * ceil(2^50 / 429453) / 2^50) & 1; its comment allows a
+   * difference from floor(u / 429453) & 1 at u = k * 429453 - 1, none on 0..2^32 in fact) in exact float arithmetic: a window's hits are the kernel's;
+   * scanWin tests n + 1 seeds in the RNG's own order from s (Kolorado's seed, the last banner's) against the anchor's constraints. */
+  const MGH = 40004, MGL = 2621706932 - 40004 * 65536, P34 = 17179869184, P50 = 1125899906842624;
+  function kbit(u) { const hi = u * MGH, q1 = Math.floor(hi / P34), r = (hi - q1 * P34) * 65536 + u * MGL; return (q1 + (r >= P50 ? 1 : 0)) & 1; }
+  function scanWin(cons, s, n, cap) {
+    const A = cons.abs, k = A.length, out = []; s >>>= 0; cap = cap || 64;
+    for (let i = 0; i <= n; i++, s = adv(s)) { let j = 0; for (; j < k; j++) { const q = A[j]; if (kbit((Math.imul(q.a, s) + q.c) >>> 0) !== q.b) break; } if (j === k) { out.push(s); if (out.length >= cap) break; } }
+    return out;
+  }
+  /* v334: table() without the [s, v] pairs rint returns (a 528-state table took 57 ms on the page's thread at 09:18): the same draws, the
+   * same outcome; G.__ecTableRef = true runs v307's (tableRef) */
+  const D1 = Math.floor(MSK / 1001), D100 = Math.floor(MSK / 1010), D99 = Math.floor(MSK / 100), D359 = Math.floor(MSK / 360);
+  function tableFast(x, fight, from, N, opt) {
+    const F = FIGHTS[fight.id || fight], E = envOf(F, opt && opt.env), ok = new Uint8Array(N), r1 = new Uint8Array(N), r2 = new Uint8Array(N), coins = [];
+    const th0 = F.thr[0], th1 = F.thr[1], star = E.star, NG2 = 2 * BAN.NG;
+    let s = x.s >>> 0, nc = x.nc, v; const pre = x.pre || 0, T1 = pre + from + N - 1 + LAG;
+    for (let u = 1; u <= T1; u++) {
+      const T = u - pre;
+      if (T <= 0) {
+        if (u === 1) for (let i = 0; i < (x.ex || 0); i++) s = adv(s);
+        if (u === nc) { do { s = adv(s); v = Math.floor(s / D100); } while (v > 1009); nc = u + (Math.floor(v / 10) >= 70 ? 48 : 24); }
+        do { s = adv(s); v = Math.floor(s / D1); } while (v > 1000);
+        s = bitsEnd(s, NG2); continue;
+      }
+      const a = T - LAG - from;
+      if (a >= 0 && a < N) { let t = s, p, q; do { t = adv(t); p = Math.floor(t / D99); } while (p > 99); do { t = adv(t); q = Math.floor(t / D99); } while (q > 99);
+        r1[a] = p; r2[a] = q; ok[a] = p < th0 && q < th1 ? 1 : 0; }
+      if (star != null && T === star) for (let i = 0; i < 6; i++) { do { s = adv(s); v = Math.floor(s / D359); } while (v > 359); }
+      if (u === nc) { do { s = adv(s); v = Math.floor(s / D100); } while (v > 1009); nc = u + (Math.floor(v / 10) >= 70 ? 48 : 24); coins.push(T); }
+      do { s = adv(s); v = Math.floor(s / D1); } while (v > 1000);
+    }
+    return { ok, r1, r2, coins, from, N };
+  }
+  const tableRef = table;
+  function tableV334(x, fight, from, N, opt) { return G.__ecTableRef ? tableRef(x, fight, from, N, opt) : tableFast(x, fight, from, N, opt); }
+  const API = { kbit, scanWin, tableRef, tableFast, DSP, DSP2, weighD, DFIT, KOL, kolLook, kolFrames, kolCons, kolCheck, stepsTo, WR, EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table: tableV334, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.ECM = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -32,7 +32,7 @@
       for (let i = 0; i < n; i++) { const f = lo + i; let s = 0, best = -1, bw = -1;
         for (const o of top) { let b; try { b = B.bounces(o, f); } catch (e) { b = 0; } const w = o.w || 1; if (b >= g) s += w; if (w > bw) { bw = w; best = b; } }
         chance[i] = s / tot; tab[i] = chance[i] >= 0.5; cap[i] = best; }
-      S_.key = key; S_.data = { src: 'hc', tab, chance, cap, first: lo, rate: L.rate, target: pl.d, K: g, pressT: d => B.pressT(d) };
+      S_.key = key; S_.data = { src: 'hc', tab, chance, cap, first: lo, rate: L.rate, target: pl.d, K: g, n: pl.n != null ? pl.n : cap[pl.d - lo], pressT: d => B.pressT(d) };
     }
     return S_.data;
   }
@@ -45,10 +45,14 @@
     const key = ['max', MX.key, T.d, T.K, lo, hi, MX.ranked].join('|');
     if (S_.key !== key) { const n = Math.max(0, hi - lo + 1), tab = new Array(n), cap = new Array(n);
       for (let i = 0; i < n; i++) { const c = caps[lo + i] || 0; cap[i] = c; tab[i] = c >= T.K; }
-      S_.key = key; S_.data = { src: 'hc', tab, chance: null, cap, first: base + lo, rate: b.rate, target: T.d, K: T.K, pressT: d => b.pressT(d) }; }
+      S_.key = key; S_.data = { src: 'hc', tab, chance: null, cap, first: base + lo, rate: b.rate, target: T.d, K: T.K, n: T.n, pressT: d => b.pressT(d) }; }
+    if (S_.data) S_.data.n = T.n;     // (the exact count comes a tick after the aim)
     return S_.data;
   }
   G.hcxStripData = function () {
+    /* v39: after a press, ChargeTime's post-press review (hc_count.js reviewOf: the plan's frames, the aimed frame, the frame hit) until
+     * the next series starts; the page draws it as its own pressShow */
+    { const rv = typeof G.hcReviewNow === 'function' ? G.hcReviewNow() : null; if (rv) { S_.key = 'review:' + rv.t + ':' + rv.hit; S_.data = rv; return rv; } }
     let D = null; try { D = fromMax() || fromPlan(); } catch (e) { D = null; }
     if (!D) { S_.view = null; return null; }
     // the run of good frames holding the aim: the gold window bars
@@ -57,9 +61,19 @@
     return { src: 'hc', tab: D.tab, tab4: null, chance: D.chance, first: D.first, tLast: tLastFor(D.pressT, D.target, D.rate), rate: D.rate,
       w: { start: D.first + a, end: D.first + z, length: z - a + 1 }, target: D.target, stale: false };
   };
+  /* v39: over the review: each cell's count (white where it reaches the plan's K), and the plan's exact count over the aimed frame */
+  function reviewOverlay(D, gm) {
+    const cv = document.getElementById('strip'); if (!cv) return; const ctx = cv.getContext('2d'), dpr = G.devicePixelRatio || 1, cw = gm.cw, X = f => (f - gm.v0) * cw, Y0 = 26, CH = 56;
+    const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (cw >= 12) { ctx.font = '600 ' + (cw >= 18 ? 11 : 9) + 'px ' + mono; ctx.textAlign = 'center';
+      for (let f = Math.floor(gm.v0); f <= gm.v0 + gm.span + 1; f++) { const i = f - D.first; if (i < 0 || i >= D.cap.length) continue; ctx.fillStyle = D.tab[i] ? '#ffffff' : '#ffd0d0'; ctx.fillText(String(D.cap[i]), X(f + 0.5), Y0 + CH - 6); }
+      ctx.textAlign = 'left'; }
+    S_.view = { review: true, frame: D.target, hit: +D.hit.toFixed(2), works: D.works, got: D.got, truth: D.truth };
+  }
   /* drawn over the page's strip: the aim marker, the cap per cell, the arrow when the aim is past the right edge */
   G.hcxStripOverlay = function () {
     const VV = G.__tot && G.__tot.V, D = S_.data, gm = VV ? VV.stripGeom : null; S_.view = null;
+    if (D && D.src === 'press' && gm && gm.target === D.target) return reviewOverlay(D, gm);
     if (!D || !gm || gm.nowD == null || !G.hcxStripData || S_.key == null || gm.target !== D.target) return;
     const cv = document.getElementById('strip'); if (!cv) return;
     const ctx = cv.getContext('2d'), dpr = G.devicePixelRatio || 1, W = gm.W, cw = gm.cw, X = f => (f - gm.v0) * cw, Y0 = 26, CH = 56;
@@ -69,7 +83,7 @@
     if (cw >= 12) { ctx.font = '600 ' + (cw >= 18 ? 11 : 9) + 'px ' + mono; ctx.textAlign = 'center';
       for (let f = Math.floor(gm.v0); f <= gm.v0 + gm.span + 1; f++) { const i = f - D.first; if (i < 0 || i >= D.cap.length) continue;
         ctx.fillStyle = D.tab[i] ? '#ffffff' : '#ffd0d0'; ctx.fillText(String(D.cap[i]), X(f + 0.5), Y0 + CH - 6); } ctx.textAlign = 'left'; }
-    const xm = X(D.target + 0.5), sec = Math.max(0, (D.target + 0.5 - gm.nowD) * D.rate / 1000), lab = D.K + '+ in ' + (sec >= 10 ? Math.round(sec) : sec.toFixed(1)) + ' s';
+    const xm = X(D.target + 0.5), sec = Math.max(0, (D.target + 0.5 - gm.nowD) * D.rate / 1000), lab = (D.n != null ? D.n + ' bounces' : D.K + ' or more') + ' in ' + (sec >= 10 ? Math.round(sec) : sec.toFixed(1)) + ' s';
     if (xm <= W - 4) {
       ctx.fillStyle = bg; ctx.fillRect(xm - 3, Y0 - 2, 6, CH + 4); ctx.fillStyle = gold; ctx.fillRect(xm - 1.5, Y0 - 12, 3, CH + 24);
       ctx.beginPath(); ctx.moveTo(xm - 7, Y0 - 20); ctx.lineTo(xm + 7, Y0 - 20); ctx.lineTo(xm, Y0 - 11); ctx.closePath(); ctx.fill();
@@ -78,7 +92,7 @@
     } else {
       const al = 'window in ' + (sec >= 10 ? Math.round(sec) : sec.toFixed(1)) + ' s ▶';
       ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(W - 2, Y0 + CH / 2); ctx.lineTo(W - 14, Y0 + CH / 2 - 10); ctx.lineTo(W - 14, Y0 + CH / 2 + 10); ctx.closePath(); ctx.fill();
-      ctx.font = '700 12px ' + mono; ctx.textAlign = 'right'; ctx.fillText(D.K + '+ ' + al, W - 4, Y0 - 4); ctx.textAlign = 'left';
+      ctx.font = '700 12px ' + mono; ctx.textAlign = 'right'; ctx.fillText((D.n != null ? D.n + ' bounces ' : D.K + ' or more ') + al, W - 4, Y0 - 4); ctx.textAlign = 'left';
       S_.view = { ahead: { sec: +sec.toFixed(1), label: al }, frame: D.target, K: D.K };
     }
   };

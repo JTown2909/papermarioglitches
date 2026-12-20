@@ -286,7 +286,8 @@ function chgBackResolve() {
   const i = CHG.backTo; CHG.backTo = null; if (i == null || CHG.replay) return;
   if (routeStep !== i) { slog('chargeArenaBack', { from: routeStep, to: i }); setStep(i); }
 }
-function chgReset(why) { if (['capture', 'maps', 'search'].includes(CHG.state) && typeof slog === 'function') slog('chargeAbandoned', { state: CHG.state, why: why || null, prof: CHG.prof && CHG.prof.id, afterMs: CHG.trig ? Math.round(performance.now() - CHG.trig.t) : null });     /* v237 (console 12-04 17:11: T7's read, still searching at Goombario's confirm, was reset by T8's entry with no line in the log) */ if (CHG.pend) chgPendDrop('reset'); if (CHG.rec && CHG.rec.attempts.length && typeof chgRecEnd === 'function') chgRecEnd('reset'); if (CHG.workers) CHG.workers.forEach(w => w.terminate()); Object.assign(CHG, { state: 'idle', ring: [], frames: [], res: null, workers: null, means: [], trig: null, why: why || null, taps: [], pres: [], spiny: null, prof: null, early: null, info: null, armP: null, G: null, F0: null, skips: null, alt: 0, forced: 0, trigT0: null, rec: null, Gfix: null, seenG: null, attShift: 0, sweep: 0, gshift: 0, backTo: null, weakBest: null }); if (typeof fb2Reset === 'function') fb2Reset(); chgShow(); }
+let CHG_RESETS = 0;     // v332: chgReset's count (a search making its workers one a task stops at a reset)
+function chgReset(why) { CHG_RESETS++; if (['capture', 'maps', 'search'].includes(CHG.state) && typeof slog === 'function') slog('chargeAbandoned', { state: CHG.state, why: why || null, prof: CHG.prof && CHG.prof.id, afterMs: CHG.trig ? Math.round(performance.now() - CHG.trig.t) : null });     /* v237 (console 12-04 17:11: T7's read, still searching at Goombario's confirm, was reset by T8's entry with no line in the log) */ if (CHG.pend) chgPendDrop('reset'); if (CHG.rec && CHG.rec.attempts.length && typeof chgRecEnd === 'function') chgRecEnd('reset'); if (CHG.workers) CHG.workers.forEach(w => w.terminate()); Object.assign(CHG, { state: 'idle', ring: [], frames: [], res: null, workers: null, means: [], trig: null, why: why || null, taps: [], pres: [], spiny: null, prof: null, early: null, info: null, armP: null, G: null, F0: null, skips: null, alt: 0, forced: 0, trigT0: null, rec: null, Gfix: null, seenG: null, attShift: 0, sweep: 0, gshift: 0, backTo: null, weakBest: null }); if (typeof fb2Reset === 'function') fb2Reset(); chgShow(); }
 chgReset();
 let chgCv = null, chgCtx = null;
 function chgCanvas() { if (!chgCv) { chgCv = document.createElement('canvas'); chgCv.width = 640; chgCv.height = 480; chgCtx = chgCv.getContext('2d', { willReadFrequently: true }); } return chgCtx; }
@@ -626,10 +627,24 @@ function* chgMapsGen(G, cen, nf, prev, camsArg) {     // prev (FB2): the early m
 // slices of CHG_MAPS_MS with the page free in between (the read's own maps and the retries' in chgSolve)
 const CHG_MAPS_MS = 12;
 function chgMaps(G, cen, nf, prev) { const g = chgMapsGen(G, cen, nf, prev); let r; do { r = g.next(); } while (!r.done); return r.value; }
+/* v332 (the T1 replays: a Final Bowser lock made the same maps again after its search - the stream's in fb14Refine, the placement's -1 / +1
+ * where the search's second placement had one, the kept 0 - ~200 ms of the page's thread each): the last CHG_MAPS_MEMO results are kept by
+ * their pictures (the same frame objects in the same places), centre, frame count and camera table, and handed back (the maps are read-only
+ * once made: every worker gets a copy). Not with prev (FB2's early maps). window.__chgMapsNoMemo: made each time (v331) */
+const CHG_MAPS_MEMO = 3, CHGMM = [];
+function chgMapsMemo(G, cen, N) {
+  if (window.__chgMapsNoMemo) return null; const cams = chgP().cams();
+  for (const m of CHGMM) { if (m.N !== N || m.cams !== cams || m.cen[0] !== cen[0] || m.cen[1] !== cen[1] || m.cen[2] !== cen[2]) continue; let same = true; for (let n = 0; n < N && same; n++) if ((G[n] || null) !== m.G[n]) same = false; if (same) return m; }
+  return null;
+}
 async function chgMapsA(G, cen, nf, prev) {
   if (window.__chgMapsSync) return chgMaps(G, cen, nf, prev);
+  const N = nf || CHG_N, hit = !prev ? chgMapsMemo(G, cen, N) : null; if (hit) { hit.hits = (hit.hits || 0) + 1; return hit.out; }
+  const cams = chgP().cams(), Gk = Array.from({ length: N }, (_, n) => G[n] || null), ck = [cen[0], cen[1], cen[2]];
   const g = chgMapsGen(G, cen, nf, prev); let r, t0 = performance.now();
-  for (;;) { r = g.next(); if (r.done) return r.value; if (performance.now() - t0 > CHG_MAPS_MS) { await chgYieldP(); t0 = performance.now(); } }
+  for (;;) { r = g.next(); if (r.done) break; if (performance.now() - t0 > CHG_MAPS_MS) { await chgYieldP(); t0 = performance.now(); } }
+  if (!prev && !window.__chgMapsNoMemo) { CHGMM.unshift({ G: Gk, cen: ck, N, cams, out: r.value }); if (CHGMM.length > CHG_MAPS_MEMO) CHGMM.length = CHG_MAPS_MEMO; }
+  return r.value;
 }
 /* v236: the best K of the workers' stage-1 heaps (L: [{ s: scores, d: seeds }]), best first, ties in concatenation order (as
  * the old stable sort of [s, d] pairs): a histogram finds the K-th best's bucket, one native sort of (score bits, index) keys */
@@ -655,6 +670,8 @@ function chgBack(s, n) { let x = s >>> 0; for (let i = 0; i < n; i++) x = Math.i
 function chgFwd(s, n) { let x = s >>> 0; for (let i = 0; i < n; i++) x = (Math.imul(x, 0x5D588B65) + 1) >>> 0; return x; }
 const CHG_WORKER = `
 let X = null, mem = null;
+const F32 = new Float32Array(1), U32 = new Uint32Array(F32.buffer);
+let YC = null; const yieldW = () => new Promise(r => { if (!YC) { YC = new MessageChannel(); YC.q = []; YC.port1.onmessage = () => { const f = YC.q.shift(); if (f) f(); }; } YC.q.push(r); YC.port2.postMessage(0); });     // v332: a task's end (the other workers' thresholds come in)
 const fwd = (s, n) => { for (let i = 0; i < n; i++) s = (Math.imul(s, 0x5D588B65) + 1) >>> 0; return s; };
 onmessage = async e => {
   const m = e.data;
@@ -663,6 +680,7 @@ onmessage = async e => {
       const inst = await WebAssembly.instantiate(m.mod, {}); X = inst.exports;
       new Float32Array(X.memory.buffer, X.ptrS(), m.S.length).set(m.S); new Float32Array(X.memory.buffer, X.ptrC(), m.C.length).set(m.C);
       if (m.S2) { new Float32Array(X.memory.buffer, X.ptrS2(), m.S2.length).set(m.S2); new Float32Array(X.memory.buffer, X.ptrC2(), m.C2.length).set(m.C2); }     // v274: the second placement's maps
+      if (X.setEvc) X.setEvc(m.noEvc ? 0 : 1);     // v332: the kernel's evscore cache (window.__chgEvcOff: off)
       X.setAlt(m.S2 ? (m.altB ? 2 : 1) : 0); X.setKA(m.KA || 4096); X.setMapSel(0); X.setHold(m.hold || 0); X.setHold2(m.hold2 || 0, m.K2 || 4096); X.prepare(m.N, m.ND); X.setK(m.K);
       if (m.pat) { new Uint8Array(X.memory.buffer, X.patPtr(), m.pat.length).set(m.pat); X.setPatterns(m.pat.length / 52); }
       const ub = []; for (let e2 = 0; e2 < (m.S2 ? 6 : m.hold2 ? 4 : 2); e2++) { const u = []; for (let b = 0; b < 361; b++) u.push(X.ub(e2, b)); ub.push(u); }
@@ -675,8 +693,37 @@ onmessage = async e => {
       postMessage({ type: 'ready', ub });
     } else if (m.type === 'tasks') {         // this worker's bases, in decreasing bound order, with no round trips
       let n = 0, skipped = 0;
-      for (const [e2, b] of m.list) { if (X.ub(e2, b) <= X.thr(e2) && (!m.h2 || e2 === 1 || X.ub(e2 + 2, b) <= X.thr(e2 + 2)) && (!m.alt || (e2 === 1 && !m.altB) || X.ub(e2 + 4, b) <= X.thr(e2 + 4))) { skipped++; continue; } X.stage1g(e2, b, (b * 11897416) >>> 0, 11897416, -1e30); n++; }
-      postMessage({ type: 'done', thr: [X.thr(0), X.thr(1)], n, skipped });
+      // v332: m.ports (one per other worker): every ~12 ms each worker sends the others a few rank scores of its heaps (m.sh: the plain 0 / 1, A's
+      // held 2): "r seeds of mine score s or more". Their sum over the workers bounds the union's K-th best from below (v: the best s with at
+      // least K seeds over all the workers; the heaps only get better, so an old report stays true) and a worker prunes on v too - just under
+      // it (dn), so a seed tied with it is still scored. The page ranks those heaps with their own K, so the union's top K is the same seeds. A
+      // base runs in pieces of its residues (kernel.c setR: the same order) so the reports come in during it; a base whose bounds fall under
+      // every threshold is left (it can push nothing). window.__chgNoShare: no ports (v331's scan)
+      const PT = m.ports && m.sh && X.setExt2 && X.setR ? m.ports : null, SH = m.sh || [0, 0, 0], Ks = m.Ks || [0, 0, 0];
+      const dn = x => { if (!(x > -1e29)) return -1e30; F32[0] = x; if (x > 0) U32[0]--; else if (x < 0) U32[0]++; else return -1.401298464324817e-45; return F32[0]; };
+      const dead = (e2, b, xp, xh) => X.ub(e2, b) <= Math.max(X.thr(e2), xp) && (!m.h2 || e2 === 1 || X.ub(e2 + 2, b) <= Math.max(X.thr(e2 + 2), xh)) && (!m.alt || (e2 === 1 && !m.altB) || X.ub(e2 + 4, b) <= X.thr(e2 + 4));
+      if (!PT) { for (const [e2, b] of m.list) { if (dead(e2, b, -1e30, -1e30)) { skipped++; continue; } X.stage1g(e2, b, (b * 11897416) >>> 0, 11897416, -1e30); n++; } }
+      else {
+        const NR = 2 * (PT.length + 1), peer = PT.map(() => null), V = [-1e30, -1e30, -1e30]; let own = null, tRep = -1e9, sent = '', pieces = 0;
+        PT.forEach((p, i) => { p.onmessage = ev => { peer[i] = ev.data; }; });
+        const rep = () => [0, 1, 2].map(e => { if (!SH[e] || (e === 2 && !m.h2)) return null; const c = X.heapN(e); if (!c) return null; const a = new Float32Array(X.memory.buffer, X.heapS(e), c).slice().sort(), o = [];
+          for (let j = 1; j <= NR; j++) { const r = Math.min(c, Math.ceil(Ks[e] * j / NR)); o.push(r, a[c - r]); } return o; });
+        const comb = e => { const L = [own].concat(peer), cand = []; for (const x of L) if (x && x[e]) for (let i = 1; i < x[e].length; i += 2) cand.push(x[e][i]); cand.sort((p, q) => q - p);
+          for (const v of cand) { let t = 0; for (const x of L) { if (!x || !x[e]) continue; let c = 0; const y = x[e]; for (let i = 0; i < y.length; i += 2) if (y[i + 1] >= v && y[i] > c) c = y[i]; t += c; } if (t >= Ks[e]) return v; } return -1e30; };
+        const share = () => { own = rep(); const k = JSON.stringify(own); if (k !== sent) { sent = k; for (const p of PT) p.postMessage(own); } for (let e = 0; e < 3; e++) if (SH[e]) V[e] = Math.max(V[e], comb(e)); };
+        let tY = performance.now();
+        for (const [e2, b] of m.list) { let xp = SH[e2] ? dn(V[e2]) : -1e30, xh = SH[2] && m.h2 && e2 === 0 ? dn(V[2]) : -1e30;
+          if (dead(e2, b, xp, xh)) { skipped++; continue; }
+          n++; let r0 = 0, g = 0, ch = 1;
+          for (;;) { X.setExt2(xh); X.setR(r0, r0 + ch); const t0 = performance.now(); X.stage1g(e2, b, (b * 11897416) >>> 0, 11897416, xp); const dt = performance.now() - t0; X.setR(0, 0xFFFFFFFF); X.setExt2(-1e30); pieces++;
+            if (!g) g = X.lastG(); r0 += ch; if (r0 >= g || r0 >= 11897416) break;
+            ch = Math.max(1, Math.min(g, Math.round(ch * Math.max(0.5, Math.min(4, 3 / Math.max(0.05, dt))))));     // ~3 ms a piece
+            if (performance.now() - tY > 3) { if (performance.now() - tRep > 12) { share(); tRep = performance.now(); } await yieldW(); tY = performance.now();
+              for (let e = 0; e < 3; e++) if (SH[e]) V[e] = Math.max(V[e], comb(e));
+              xp = SH[e2] ? dn(V[e2]) : -1e30; xh = SH[2] && m.h2 && e2 === 0 ? dn(V[2]) : -1e30; if (dead(e2, b, xp, xh)) break; } } }
+        for (const p of PT) { p.onmessage = null; try { p.close(); } catch (e3) {} }
+        m.pieces = pieces; m.V = V; }
+      postMessage({ type: 'done', thr: [X.thr(0), X.thr(1)], n, skipped, pieces: m.pieces, V: m.V });
     } else if (m.type === 'maps') {
       new Float32Array(X.memory.buffer, X.ptrS(), m.S.length).set(m.S); new Float32Array(X.memory.buffer, X.ptrC(), m.C.length).set(m.C); X.setN(m.N);
       postMessage({ type: 'mapsok' });
@@ -758,6 +805,7 @@ const chgYieldP = () => new Promise(r => chgYield(r));
  * one a task (chgYield between): the same messages to the same workers in the same order. window.__chgPostSync: all in one task (v326) */
 const CHGPQ = { q: [], on: false };
 function chgPostSpaced(w, msg) {
+  if (window.__chgEvcOff && msg && msg.type === 'init') msg = Object.assign({}, msg, { noEvc: true });     // v332: the kernel's evscore cache off (v331's stage 2)
   if (window.__chgPostSync) { w.postMessage(msg); return; }
   CHGPQ.q.push([w, msg]); if (CHGPQ.on) return; CHGPQ.on = true;
   const next = () => { const x = CHGPQ.q.shift(); if (!x) { CHGPQ.on = false; return; }
@@ -897,6 +945,7 @@ async function gapfTryM(maps, GW, wide) {
 async function chgSolve() {
   try {
     if (CHG.early && CHG.early.pending) await CHG.early.pending;     // v236: the early maps are made in slices
+    CHGMM.length = 0;     // v332: an earlier read's kept maps go (their pictures with them)
     const t0 = performance.now(), G = CHG.Gfix || chgGameFrames(window.__chgBan0 ? new Set(window.__chgBan0) : null);   // __chgBan0: tests only; Gfix: a replayed v1 capture
     const E = CHG.early && CHG.early.give ? CHG.early : null, c = E ? E.c : await chgCentreA(G), sh = c.sh, dxw = c.dxw, cen = c.cen;
     // v80: Mario only faintly there (CHG_NCC_WEAK..CHG_NCC_MIN, even on the wider frames) after a burst that kept the Charge's
@@ -904,7 +953,12 @@ async function chgSolve() {
     // v217: the Normal Boots Goombario Phase 1 holding step (fb2_live.js fbnbHold): Mario where Phase 1 has him -> Phase 1's Charge, dropped
     if (!CHG.replay && typeof fbnbHold === 'function' && fbnbHold(sh.ncc) === 'p1') { chgReset('Phase 1 Super Charge'); chgShow(); return; }
     const weak = !E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && sh.ncc >= CHG_NCC_WEAK && (CHG.shapeBad || 0) <= 3;
-    if ((!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) || (CHG.early && CHG.early.noMario)) {     // no Mario where the Charge has him: not the Charge, do not search it
+    /* High Caps v39 (12-20 08:59, read ...gesbqp: "not seen: no Mario" at NCC 0.89 - the early stage, on the first pictures only, had no
+     * Mario and its noMario outlived the full read that found him; replayed without it the read locks cdbbea55): on the High Caps page a
+     * full read with Mario where the Charge has him is searched. window.__chgEarlyNoMarioWins: as before */
+    const earlyNo = CHG.early && CHG.early.noMario && !(typeof window !== 'undefined' && window.__hcPage && !window.__chgEarlyNoMarioWins && sh.ncc >= CHG_NCC_MIN);
+    if (CHG.early && CHG.early.noMario && !earlyNo && !CHG.replay) slog('chargeEarlyNoMarioOverruled', { marioNcc: +(+sh.ncc).toFixed(2) });
+    if ((!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) || earlyNo) {     // no Mario where the Charge has him: not the Charge, do not search it
       if (chgLateTrig()) { CHG.early = null; return chgSolve(); }     // v327.1: Mario stood earlier than the trigger had him: the trigger was late, placed again
       const scan = chgMarioScan();
       CHG.info = { raw: CHG.frames.length, marioNcc: +(+sh.ncc).toFixed(2), mario: +(+sh.dx).toFixed(1), scan };
@@ -1141,10 +1195,19 @@ function chgSearch0(maps, opts, alt) {
     const fuse = !!(P.aura && !P.bolts && !opts.cands && !opts.holdOnly && chgHoldW(P) > 0 && chgHoldFuse());
     CHG.workers = W; let ready = 0, ub = null, queue = [], busy = 0; const gthr = [-1e30, -1e30];
     const stats = { tasks: 0, skipped: 0 };
-    const fail = msg => { W.forEach(w => w.terminate()); CHG.workers = null; reject(new Error(msg)); };
+    let dead = false;
+    const fail = msg => { dead = true; W.forEach(w => w.terminate()); CHG.workers = null; reject(new Error(msg)); };
     // stage 1: the bases dealt round-robin in decreasing bound order, each worker runs its own list (a worker's heap is
     // the exact top K of its bases, so the union's top K is the exact top K of all 2^32)
-    const deal = () => { times.init = Math.round(performance.now() - tS); const lists = W.map(() => []); queue.forEach((q, i) => lists[i % W.length].push([q.e, q.b])); busy = W.length; W.forEach((w, k) => w.postMessage({ type: 'tasks', list: lists[k], h2: fuse, alt: !!alt, altB: CHG_ALT_B })); };
+    // v332 (12-20 09:06 T1: stage 1 7.3 s; this machine's replay 6.3 s on 1 worker, 6.7 s on 3): each worker kept its own top K of its bases, so W
+    // workers did ~W x the top-K work; now they share their K-th bests while they scan (the worker's 'tasks', m.ports): on the heaps the page ranks
+    // with their own K (the plain ones and A's held ones, not the second placement's: ranked deeper than a worker keeps), so the same top K.
+    // window.__chgNoShare: each on its own (v331)
+    const shareK = P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K, shOn = W.length > 1 && !window.__chgNoShare && typeof MessageChannel === 'function';
+    const deal = () => { times.init = Math.round(performance.now() - tS); const lists = W.map(() => []); queue.forEach((q, i) => lists[i % W.length].push([q.e, q.b])); busy = W.length;
+      const PT = W.map(() => []); if (shOn) for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) { const c = new MessageChannel(); PT[i].push(c.port1); PT[j].push(c.port2); }
+      const sh = [shareK <= 65536 ? 1 : 0, shareK <= 65536 ? 1 : 0, fuse && CHG_K_HOLD <= 65536 ? 1 : 0], Ks = [shareK, shareK, CHG_K_HOLD];
+      W.forEach((w, k) => { if (shOn) w.postMessage({ type: 'tasks', list: lists[k], h2: fuse, alt: !!alt, altB: CHG_ALT_B, ports: PT[k], sh, Ks }, PT[k]); else w.postMessage({ type: 'tasks', list: lists[k], h2: fuse, alt: !!alt, altB: CHG_ALT_B }); }); };
     let finishing = false, holdMore = null, hsKeep = null;
     // a narrowed search (FB2 T6 after a carried seed, fb14_live.js): no stage 1; the candidates (seeds before A's base-angle
     // draw) go straight to stage 2
@@ -1296,7 +1359,9 @@ function chgSearch0(maps, opts, alt) {
       resolve({ top: all.slice(0, opts.cands ? 40 : 5), stats, workers: W.length, thr: gthr.slice(), s1, fb2: { hyps: hy, times, scored: all.filter(x => x.sc > -1e29).length } });
       } catch (err) { fail(String(err && err.message || err)); }
     };
-    for (let k = 0; k < nw; k++) {
+    // v332 (09:06: a 171 ms task right after chargeMaps): the workers made one a task (chgYield between; a reset or a failure meanwhile stops
+    // it), each handed its maps as before. window.__chgWorkersSync: all in one task (v331)
+    const mkW = k => {
       const w = new Worker(url); W.push(w);
       w.onerror = e => fail('worker: ' + (e.message || 'error'));
       w.onmessage = e => {
@@ -1314,7 +1379,9 @@ function chgSearch0(maps, opts, alt) {
         } else if (m.type === 'done') { busy--; stats.tasks += m.n; stats.skipped += m.skipped; gthr[0] = Math.max(gthr[0], m.thr[0]); gthr[1] = Math.max(gthr[1], m.thr[1]); if (!busy) finish(); }
       };
       chgPostSpaced(w, { type: 'init', mod, S: maps.S, C: maps.C, S2: alt ? alt.S : undefined, C2: alt ? alt.C : undefined, KA: window.__chgKA || CHG_K_ALT, altB: CHG_ALT_B, N: opts.N || CHG_N, ND: CHG_ND, K: P.bolts ? chgKfb2() : opts.holdOnly ? CHG_K_HOLD : opts.wide ? CHG_K_WIDE : P.k || CHG_K, hold: opts.holdOnly ? chgHoldW(P) : 0, hold2: fuse ? chgHoldW(P) : 0, K2: CHG_K_HOLD, pat: P.bolts || P.aura ? fb2Patterns(P.bolts ? 5 : 10).bytes : null });     /* v179: T6 / backup T7 on the mod-5 pairs (fb2Lock) */
-    }
+    };
+    if (window.__chgWorkersSync) for (let k = 0; k < nw; k++) mkW(k);
+    else { let k = 0; const r0 = CHG_RESETS; const nx = () => { if (dead) return; if (CHG_RESETS !== r0) { W.forEach(w => w.terminate()); return; } mkW(k++); if (k < nw) chgYield(nx); }; nx(); }
   });
 }
 /* A real Charge (Mario seen) with no clear seed: the placement of the pictures on game frames is the likely culprit. The

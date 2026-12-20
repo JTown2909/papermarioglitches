@@ -38,6 +38,7 @@ __attribute__((no_builtin("memcpy"))) void *memcpy(void *d, const void *src, uns
 #define NDMAX 96
 #define KMAX 65536
 static int N = 48, ND = 96;
+static void evcDrop(void);     /* v332 (evscore's cache, below) */
 static float S[NMAX * 360 * (NDMAX + 1)], C[NMAX * 360 * (NDMAX + 1)];
 /* v274: the second placement's maps (ALT: the same pictures one game frame over, charge_live.js chgSearch opts.alt). MAPSEL picks the maps
  * seg() reads (0: S / C, 1: S2 / C2) for everything after stage 1 (the joint scores, stage 2, the fits); stage 1 builds its own tables
@@ -106,7 +107,7 @@ static void build(int hold, float (*Tt)[3 * 360 * 121], float (*MXt)[3][360], fl
 /* after S and C are filled: stage-1 tables T[e][k][th][v][sp] (rays of a part with scale index k, angle th, start
  * phase v, speed sp, before its first respawn), bounds MX and UB */
 EXPORT("prepare") void prepare(int n, int nd) {
-    N = n; ND = nd;
+    N = n; ND = nd; evcDrop();
     uint32_t a = 1, c = 0; for (int k = 0; k < 64; k++) { JA[k] = a; JC[k] = c; a = a * MUL; c = c * MUL + 1u; }
     MAPSEL = 0; build(HOLD, T, MX, UB);
     if (HOLD2 > 0) build(HOLD2, TH, MXH, UBH);
@@ -168,6 +169,11 @@ static inline uint32_t cellrun(uint32_t v, int32_t d) {
     if (d > 0) { uint64_t B = (c + 1) * (uint64_t)D10; if (B > 4294967296ull) B = 4294967296ull; return (uint32_t)((B - V + (uint64_t)d - 1) / (uint64_t)d); }
     uint64_t B = c * (uint64_t)D10, ad = (uint64_t)(-(int64_t)d); return (uint32_t)((V - B) / ad + 1);
 }
+/* v332: the stride scans below run their residues r in [RLO, RHI) only (setR; the default all of them, as before): a base's scan in pieces, in the
+ * same order, so the workers can share their thresholds between the pieces (charge_live.js); GLAST = the last scan's stride g (its residue count) */
+static uint32_t RLO = 0, RHI = 0xFFFFFFFFu, GLAST = 0;
+EXPORT("setR") void setR(uint32_t lo, uint32_t hi) { RLO = lo; RHI = hi; }
+EXPORT("lastG") uint32_t lastG(void) { return GLAST; }
 static void stage1g1(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
     int pi[10]; float pm[10], cum[11]; const float *tp[10]; uint32_t pa[10], pc[10], qa[10], qc[10];
     for (int i = 0; i < 10; i++) { pi[i] = i + 1; pm[i] = MX[e][(i + 1) % 3][(i * 36 + b) % 360]; }
@@ -176,9 +182,9 @@ static void stage1g1(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
     for (int x = 0; x < 10; x++) { int i = pi[x]; tp[x] = T[e] + ((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121;
         pa[x] = JA[2 * i - 1]; pc[x] = JC[2 * i - 1]; qa[x] = JA[2 * i]; qc[x] = JC[2 * i]; }
     int i0 = pi[0]; if (!GSTEP[i0]) gpick(i0);
-    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0];
+    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0]; GLAST = g;
     float t = thr(e); if (ext > t) t = ext;
-    for (uint32_t r = 0; r < g && r < cnt; r++) {
+    for (uint32_t r = RLO; r < g && r < RHI && r < cnt; r++) {
         uint32_t s = lo + r, n = (cnt - r + g - 1) / g, u = pa[0] * s + pc[0], w = qa[0] * s + qc[0];
         for (uint32_t k = 0; k < n;) {
             uint32_t m = cellrun(u, du), m2 = cellrun(w, dw); if (m2 < m) m = m2; if (m > n - k) m = n - k;
@@ -194,6 +200,10 @@ static void stage1g1(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
         }
     }
 }
+/* v332: the held heap's (e + 2) threshold from the other workers (charge_live.js: each worker's own K-th best is a floor on the union's), as
+ * ext is the plain heap's: a seed under both cannot be in the union's top K. -1e30: none (as before) */
+static float EXT2 = -1e30f;
+EXPORT("setExt2") void setExt2(float x) { EXT2 = x; }
 static void stage1gh(int e, int b, uint32_t lo, uint32_t cnt, float ext) {     /* v248 (v274: its own function, kept as it was: the generalised scan below is slower) */
     int pi[10]; float pm[10], cum[11], cuh[11]; const float *tp[10], *th[10]; uint32_t pa[10], pc[10], qa[10], qc[10];
     for (int i = 0; i < 10; i++) { pi[i] = i + 1; pm[i] = MX[e][(i + 1) % 3][(i * 36 + b) % 360]; }
@@ -202,9 +212,9 @@ static void stage1gh(int e, int b, uint32_t lo, uint32_t cnt, float ext) {     /
     for (int x = 0; x < 10; x++) { int i = pi[x], o = ((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121; tp[x] = T[e] + o; th[x] = TH[e] + o;
         pa[x] = JA[2 * i - 1]; pc[x] = JC[2 * i - 1]; qa[x] = JA[2 * i]; qc[x] = JC[2 * i]; }
     int i0 = pi[0]; if (!GSTEP[i0]) gpick(i0);
-    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0];
-    float t = thr(e), t2 = thr(e + 2); if (ext > t) t = ext;
-    for (uint32_t r = 0; r < g && r < cnt; r++) {
+    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0]; GLAST = g;
+    float t = thr(e), t2 = thr(e + 2); if (ext > t) t = ext; if (EXT2 > t2) t2 = EXT2;
+    for (uint32_t r = RLO; r < g && r < RHI && r < cnt; r++) {
         uint32_t s = lo + r, n = (cnt - r + g - 1) / g, u = pa[0] * s + pc[0], w = qa[0] * s + qc[0];
         for (uint32_t k = 0; k < n;) {
             uint32_t m = cellrun(u, du), m2 = cellrun(w, dw); if (m2 < m) m = m2; if (m > n - k) m = n - k;
@@ -218,7 +228,7 @@ static void stage1gh(int e, int b, uint32_t lo, uint32_t cnt, float ext) {     /
                         if (p2) { hc += th[x][c]; if (hc + cuh[x + 1] <= t2) p2 = 0; }
                         if (!(p1 | p2)) break; }
                     if (p1) { push(e, sc, ss); t = thr(e); if (ext > t) t = ext; a1 = s0 + cum[1] > t; }
-                    if (p2) { push(e + 2, hc, ss); t2 = thr(e + 2); a2 = h0 + cuh[1] > t2; }
+                    if (p2) { push(e + 2, hc, ss); t2 = thr(e + 2); if (EXT2 > t2) t2 = EXT2; a2 = h0 + cuh[1] > t2; }
                     if (!(a1 | a2)) break;
                 }
             }
@@ -239,9 +249,9 @@ static void stage1g3(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
     for (int x = 0; x < 10; x++) { int i = pi[x], o = ((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121; tp[x] = T[e] + o; th[x] = TH[e] + o; ta[x] = TA[e] + o;
         pa[x] = JA[2 * i - 1]; pc[x] = JC[2 * i - 1]; qa[x] = JA[2 * i]; qc[x] = JC[2 * i]; }
     int i0 = pi[0]; if (!GSTEP[i0]) gpick(i0);
-    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0];
-    float t = thr(e), t2 = thr(e + 2), t3 = thr(e + 4); if (ext > t) t = ext;
-    for (uint32_t r = 0; r < g && r < cnt; r++) {
+    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0]; GLAST = g;
+    float t = thr(e), t2 = thr(e + 2), t3 = thr(e + 4); if (ext > t) t = ext; if (EXT2 > t2) t2 = EXT2;
+    for (uint32_t r = RLO; r < g && r < RHI && r < cnt; r++) {
         uint32_t s = lo + r, n = (cnt - r + g - 1) / g, u = pa[0] * s + pc[0], w = qa[0] * s + qc[0];
         for (uint32_t k = 0; k < n;) {
             uint32_t m = cellrun(u, du), m2 = cellrun(w, dw); if (m2 < m) m = m2; if (m > n - k) m = n - k;
@@ -256,7 +266,7 @@ static void stage1g3(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
                         if (p3) { zc += ta[x][c]; if (zc + cua[x + 1] <= t3) p3 = 0; }
                         if (!(p1 | p2 | p3)) break; }
                     if (p1) { push(e, sc, ss); t = thr(e); if (ext > t) t = ext; a1 = s0 + cum[1] > t; }
-                    if (p2) { push(e + 2, hc, ss); t2 = thr(e + 2); a2 = h0 + cuh[1] > t2; }
+                    if (p2) { push(e + 2, hc, ss); t2 = thr(e + 2); if (EXT2 > t2) t2 = EXT2; a2 = h0 + cuh[1] > t2; }
                     if (p3) { push(e + 4, zc, ss); t3 = thr(e + 4); a3 = z0 + cua[1] > t3; }
                     if (!(a1 | a2 | a3)) break;
                 }
@@ -274,9 +284,9 @@ static void stage1g2a(int e, int b, uint32_t lo, uint32_t cnt, float ext) {
     for (int x = 0; x < 10; x++) { int i = pi[x], o = ((i % 3) * 360 + ((i - 1) * 36 + b) % 360) * 121; tp[x] = T[e] + o; ta[x] = TA[e] + o;
         pa[x] = JA[2 * i - 1]; pc[x] = JC[2 * i - 1]; qa[x] = JA[2 * i]; qc[x] = JC[2 * i]; }
     int i0 = pi[0]; if (!GSTEP[i0]) gpick(i0);
-    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0];
+    uint32_t g = GSTEP[i0]; int32_t du = GDU[i0], dw = GDW[i0]; GLAST = g;
     float t = thr(e), t3 = thr(e + 4); if (ext > t) t = ext;
-    for (uint32_t r = 0; r < g && r < cnt; r++) {
+    for (uint32_t r = RLO; r < g && r < RHI && r < cnt; r++) {
         uint32_t s = lo + r, n = (cnt - r + g - 1) / g, u = pa[0] * s + pc[0], w = qa[0] * s + qc[0];
         for (uint32_t k = 0; k < n;) {
             uint32_t m = cellrun(u, du), m2 = cellrun(w, dw); if (m2 < m) m = m2; if (m > n - k) m = n - k;
@@ -374,7 +384,7 @@ static float SC2[NPATMAX * 48];
 EXPORT("patPtr") uint8_t *patPtr(void) { return &PAT[0][0]; }
 EXPORT("setPatterns") void setPatterns(int n) { NPAT = n > NPATMAX ? NPATMAX : n; }
 EXPORT("sc2Ptr") float *sc2Ptr(void) { return SC2; }
-typedef struct { int e, n, spd; float scale, scale0; } Ev;
+typedef struct { int e, n, spd; float scale, scale0; int si; } Ev;     /* v332: si = the part's scale index (i + 1) % 3 (evscore's cache key) */
 static float G2[4][KM + 1][NMAX + 1];   /* prefix sums over n of g_v[n][k] (frames 3..N-1) */
 static float INIT2[4]; static int P0V[4][NMAX + 1]; static uint32_t Y0[4]; static int VOK[4];
 static int alpha0h(int n) { int t = n + 1, life = 45 - t; if (t < 16) return t * 16 + 15; if (life < 16) return life * 16; return 255; }   /* held at 255 in between */
@@ -386,13 +396,27 @@ static float initscore(int e, uint32_t s1) {
             float al = alpha0h(f) * ALPHA_P[u] / 65025.0f; sc += al * seg(off + f, th, sc0 * (posx + 20), sc0 * (posx + 20 + 128 * SCALE_I[i % 3])); } }
     return sc;
 }
-static float evscore(const Ev *E, int th) {
+/* v332: evscore is a pure function of (effect, respawn frame, speed, scale, angle) on the current maps; its results are kept in EVC
+ * (EVT[i] == EVG: valid) and reused - every stage 2 (fb1score's 15 variants x 61 extra-draw counts, fb2's, the flowers') asked the same
+ * few hundred thousand of them again for every candidate (~20 ms a candidate). The same floats, so every score is bit-identical. Dropped
+ * whenever the maps, N, ND or the map selection change (evcDrop); setEvc(0): off (v331's path) */
+#define EVC_N (2 * NMAX * 11 * 3 * 360)
+static float EVC[EVC_N]; static uint8_t EVT[EVC_N]; static uint8_t EVG = 1; static int EVC_ON = 1;
+static void evcDrop(void) { if (++EVG == 0) { for (int i = 0; i < EVC_N; i++) EVT[i] = 0; EVG = 1; } }
+EXPORT("setEvc") void setEvc(int on) { EVC_ON = on ? 1 : 0; evcDrop(); }
+static float evscore0(const Ev *E, int th) {
     float sc = 0;
     for (int j = 1; j <= 9; j++) { int f = E->n + j; if (f >= N) break;
         if (E->e == 0 && f >= 45) break; if (E->e == 1 && f >= 48) break;
         float a0 = (float)alpha0h(E->e ? f - 3 : f), a = a0 * ALPHA_P[j] / 65025.0f; float posx = (float)((9 - j) * E->spd);
         sc += a * seg(f, th, E->scale0 * (posx + 20), E->scale0 * (posx + 20 + 128 * E->scale)); }
     return sc;
+}
+static inline float evscore(const Ev *E, int th) {
+    if (!EVC_ON) return evscore0(E, th);
+    int i = ((((E->e * NMAX + E->n) * 11 + (E->spd - 4)) * 3 + E->si) * 360) + th;
+    if (EVT[i] == EVG) return EVC[i];
+    float v = evscore0(E, th); EVC[i] = v; EVT[i] = EVG; return v;
 }
 /* variant v: effect B created from fwd(a, 24 + v); builds the respawn events per frame, then g and its prefix sums */
 static void fb2variant(uint32_t a, int v) {
@@ -404,7 +428,7 @@ static void fb2variant(uint32_t a, int v) {
     /* respawns per frame: A part i wraps on frames 9 + ph + 10 m (< 45), B part i on 12 + ph + 10 m (< 48); A first */
     static Ev ev[NMAX][24]; int ne[NMAX]; for (int n = 0; n < N; n++) ne[n] = 0;
     for (int e = 0; e < 2; e++) for (int i = 0; i < 10; i++) for (int n = (e ? 12 : 9) + ph[e][i]; n < (e ? 48 : 45) && n < N; n += 10)
-        ev[n][ne[n]++] = (Ev){e, n, sp[e][i] + 4, (float)(1.0 - ((i + 1) % 3) * 0.3), e ? 0.8f : 1.2f};
+        ev[n][ne[n]++] = (Ev){e, n, sp[e][i] + 4, (float)(1.0 - ((i + 1) % 3) * 0.3), e ? 0.8f : 1.2f, (i + 1) % 3};
     /* order inside a frame: A's parts then B's, each in index order (the loop above adds A first, parts in order) */
     int P = 0; for (int n = 3; n <= N; n++) { P0V[v][n] = P; if (n < N) P += ne[n] + 1; }
     static uint32_t Y[NMAX * 26 + KM + 8]; int ny = P + KM + 4; Y[0] = s; for (int i = 1; i < ny; i++) Y[i] = adv(Y[i - 1]);
@@ -471,7 +495,7 @@ EXPORT("fb2end") void fb2end(uint32_t a, int p, int q, int upto) {
     }
     END[0] = s; END[1] = (uint32_t)coin_next; union { float f; uint32_t u; } c; c.f = sc; END[2] = c.u;
 }
-EXPORT("setN") void setN(int n) { N = n; VAOK = 0; }
+EXPORT("setN") void setN(int n) { N = n; VAOK = 0; evcDrop(); }
 /* v274: the maps the later stages read; every per-candidate cache built from them is dropped */
 EXPORT("setMapSel") void setMapSel(int k);
 EXPORT("fb2npat") int fb2npat(void) { return NPAT; }
@@ -505,7 +529,7 @@ static void fb1variant(uint32_t a, int v) {
     for (int i = 0; i < 10; i++) { sp[1][i] = r10(&s); ph[1][i] = r10(&s); }
     static Ev ev[NMAX][24]; int ne[NMAX]; for (int n = 0; n < N; n++) ne[n] = 0;
     for (int e = 0; e < 2; e++) for (int i = 0; i < 10; i++) for (int n = (e ? 12 : 9) + ph[e][i]; n < (e ? 48 : 45) && n < N; n += 10)
-        ev[n][ne[n]++] = (Ev){e, n, sp[e][i] + 4, (float)(1.0 - ((i + 1) % 3) * 0.3), e ? 0.8f : 1.2f};
+        ev[n][ne[n]++] = (Ev){e, n, sp[e][i] + 4, (float)(1.0 - ((i + 1) % 3) * 0.3), e ? 0.8f : 1.2f, (i + 1) % 3};
     int P0[NMAX + 1], P = 0; for (int n = 3; n <= N; n++) { P0[n] = P; if (n < N) P += ne[n] + 1; }
     static uint32_t Y[NMAX * 26 + A_KM + 8]; int ny = P + A_KM + 4; Y[0] = s; for (int i = 1; i < ny; i++) Y[i] = adv(Y[i - 1]);
     for (int k = 0; k <= A_KM; k++) for (int n = 0; n < N; n++) { float g = 0;
@@ -674,7 +698,7 @@ static void lkvariant(uint32_t a, int v) {
     for (int i = 0; i < 10; i++) { sp[1][i] = r10(&s); ph[1][i] = r10(&s); }
     static Ev ev[NMAX][24]; int ne[NMAX]; for (int n = 0; n < N; n++) ne[n] = 0;
     for (int e = 0; e < 2; e++) for (int i = 0; i < 10; i++) for (int n = (e ? 12 : 9) + ph[e][i]; n < (e ? 48 : 45) && n < N; n += 10)
-        ev[n][ne[n]++] = (Ev){e, n, sp[e][i] + 4, (float)(1.0 - ((i + 1) % 3) * 0.3), e ? 0.8f : 1.2f};
+        ev[n][ne[n]++] = (Ev){e, n, sp[e][i] + 4, (float)(1.0 - ((i + 1) % 3) * 0.3), e ? 0.8f : 1.2f, (i + 1) % 3};
     int P = 0; for (int n = 3; n <= N; n++) { LP0[v][n] = P; if (n < N) P += ne[n] + 1; }
     uint32_t *Y = LYV[v]; int ny = P + LKK + 6; Y[0] = s; for (int i = 1; i < ny; i++) Y[i] = adv(Y[i - 1]);
     for (int k = 0; k <= LKK; k++) { float acc = 0; LG[v][k][3] = 0;
@@ -745,4 +769,4 @@ EXPORT("lkend") void lkend(uint32_t a, int f1, int q, int upto) {
 }
 
 /* v274 (defined last: it drops the caches declared above) */
-EXPORT("setMapSel") void setMapSel(int k) { MAPSEL = k ? 1 : 0; VAOK = 0; AVA = 0xFFFFFFFFu; LVA = 0xFFFFFFFFu; for (int v = 0; v <= A_VMAX; v++) AOK[v] = 0; for (int v = 0; v < LKV; v++) LOK[v] = 0; VOK[0] = VOK[1] = VOK[2] = VOK[3] = 0; }
+EXPORT("setMapSel") void setMapSel(int k) { MAPSEL = k ? 1 : 0; evcDrop(); VAOK = 0; AVA = 0xFFFFFFFFu; LVA = 0xFFFFFFFFu; for (int v = 0; v <= A_VMAX; v++) AOK[v] = 0; for (int v = 0; v < LKV; v++) LOK[v] = 0; VOK[0] = VOK[1] = VOK[2] = VOK[3] = 0; }

@@ -117,9 +117,16 @@
    * frames (-0.6 and within one). So the console is ~2.1 frames ahead of Lakilester's shine-fitted clock when Mario presses: the frame
    * clock the beeps and the press read use (frameNow / pressT) is moved by LAKI_PRESS_SHIFT; the lock's own frames (flowers, shines)
    * are not. The runner's learned offsets keep their meaning (errors against the beeps). */
-  const PRESS_SHIFT = { laki: 2.1 };
+  /* v39 (12-20 08:51 / 08:52 console + videos, Lakilester): v38's +2.1 took the wrong one of two fits. Each 12-19 count is given by two
+   * frame groups (d848's 5 on 849 and 852, d1064's 4 on 1062 and 1066, d1436's 6 on 1435 and 1440, d944's 6 on 942-943 and 947-948); v38
+   * took the later group. The 12-20 presses settle it: 08:51 read 3024 with v38's clock, its 5 is frame 3019 only (3014 / 3015 are no
+   * nearer), 08:52 read 995, its 10 is 992 only (on the video the A against the coin shines puts both presses on 3019 and 992 with one
+   * constant: the shine seen 8.5 frames after its draw). The earlier group fits all six presses within a frame, the later none of the two
+   * new ones (5 and 3 frames off): the Lakilester press clock is 1.9 frames BEHIND the shine-fitted clock (v37 - 1.9, v38 - 4.0).
+   * window.__hcLakiShift38: back to v38's +2.1 */
+  const PRESS_SHIFT = { laki: -1.9 };
   G.HC_PRESS_SHIFT = PRESS_SHIFT;
-  const clock = id => { const sh = () => (G.__hcNoPressShift ? 0 : PRESS_SHIFT[id] || 0);
+  const clock = id => { const sh = () => (G.__hcNoPressShift ? 0 : id === 'laki' && G.__hcLakiShift38 ? 2.1 : PRESS_SHIFT[id] || 0);
     return { frameNow: now => (HCX[id] ? (now - HCX[id].t0) / HCX[id].rate + sh() : -1e9), pressT: d => (HCX[id] ? HCX[id].t0 + (d - sh() - pbBias(id)) * HCX[id].rate : 0) }; };
   /* v38 (12-19 15:56 Lakilester: a 6-flower lock whose 90 states all missed the next flowers, kept as "doubtful", was planned and beeped
    * (d580: the bounce gave 4, which no frame of that state gives); a 7-flower lock whose 3 states missed flowers 208 / 235 / 306 beeped too):
