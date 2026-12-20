@@ -247,7 +247,7 @@ function fbbFactor(R, ph, lag, valueAt, out) {
 }
 function fbbApply(R) {
   if (R.k === 'fb14' && typeof fb14Sync === 'function') fb14Sync();     // v327: a pending Final Bowser lock tail first
-  if (R.k === 'fb2' && typeof fb2Sync === 'function') fb2Sync();     // v327: a pending T6 plan job first
+  if (R.k === 'fb2' && typeof fb2Sync === 'function' && !(typeof FB2PJ !== 'undefined' && FB2PJ.job && FB2PJ.job.nbg && !window.__fb2NbgPlanSync)) fb2Sync();     // v327: a pending T6 plan job first (v330: a Normal Boots plan's job goes on: its rows do not depend on the weights a bolt read moves, the plan takes them when made)
   let w0 = 0, w1 = 0, n = 0, fLo = Infinity, fHi = -Infinity; const lat = {}, o1 = {}; const note = f => { if (f > 0.5 && o1.back != null) { const k = (o1.back - o1.L0 + 1); lat[k] = (lat[k] || 0) + 1; } o1.back = null; }; const kind = R.kind || 'sky', want = e => kind === 'fr' ? ((e >> 9) & 7) === 5 : ((e >> 9) & 7) !== 5;
   if (R.k === 'fb14' && FB14.states && FB14.states.length) {
     for (const S of FB14.states) {

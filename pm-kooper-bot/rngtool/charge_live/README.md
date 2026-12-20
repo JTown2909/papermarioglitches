@@ -10547,3 +10547,95 @@ the two builds running side by side and pass on v329 alone (90 / 74 ms). test_v2
 failed once on v329 under that load and passes on it alone. test_fb14_ai / chain / model / v86 / v87 / v92 / v100-v105, test_fb2_v97,
 test_v280_fb_t4, test_v293_fb14_aura, test_console_1109_fb, test_v129 / v134 / v146 / v149 / v153 / v245: ok on both; test_fb14_live /
 page / plan, test_fb2_page, test_v156 (2 lines), test_v205 ("Time Out planned on 485"): the same failures on both.
+
+
+## v330: Any% (No ACE) Normal Boots Goombario Final Bowser phase 2 - T4's long shot, the late Headbonk, the turns after a carry that went nowhere (console 12-17 17:16; "work through the no ace normal boots phase2")
+
+### Phase 2, turn by turn (what is known)
+
+| turn | lever | model | on console | v329 when something goes wrong |
+|---|---|---|---|---|
+| T1 Peach Beam; Charge | none (followed off the bar) | - | the move to T2 by itself: 12-17 17:16 (fbnbPhase2Move live), v270's practice-menu hide | - |
+| T2 / T3 Super Charge; Charge, box A | box A (Press A) | nbg_model.js, 10 + 5 emulator turns exact; the clock fixed on the 12-07 seed watch (v257) | every lock the true seed on 12-07; 17:16 T2 0.45 (0-frame window), pressed -1.94: KO + Life Shroom; T3 out of Danger 100%, worked | T3 after T2's KO plays for the attack (v235) |
+| T4 Super Charge; Headbonk | Headbonk target A | emulator 4 turns exact; 12-07 press on the model frame | 12-04 / 12-09 / 12-12 / 12-17: 9-43% or no plan (Close Call and no Star Shield, blind ~2%) | **no plan ("No edge"), the runner waits, the Headbonk's hide past 450 frames ends the turn with no confirm** |
+| T5 Repel Gel; Do Nothing | Do Nothing | emulator 18 + 14 item turns exact | timing fixed on 12-07 (v257); presses 12-09 | **T4's carry empty (Star Rod, a hit): "WAIT on Lakilester's Strategies screen ... T6 Charge" (the Ultra Boots T6 wait)** |
+| T6 Jammin' Jelly; Do Nothing (or the Jelly A, Goombario KO'd) | Do Nothing / Jelly A | emulator 9 turns exact | presses 12-09 | as T5 |
+| T7 / T8 Super Charge; Do Nothing (or the +3 popup A) | Do Nothing / popup A | emulator 29 / 29 + 5 / 5 exact; 12-07 true seeds | 12-07 T7 late 3.75 (fixed, v257); 12-09 T7 55% Star Rod | each locks again |
+| T9 Bounce x6 | target A | emulator 16 bounces + 21 turns to the menu exact | never planned from a console T8 carry in a kept log | **T8's goal failed (Star Rod, wave): "the states do not fit what it saw" (nothing was carried)** |
+
+Logs on this machine: 12-12 16:01 (b3f39b8d, v268; phase 2 T2-T3 captures, the route a turn ahead - v270's case) and 12-17 17:16 (0a41db02, v303;
+T2 / T3 / T4 captures). Not here any more: 12-03 16:22 (its T2 capture is fixtures/console_1622_nbp2t2.json), 12-03 19:30, 12-04 17:11 / 17:18,
+12-05 17:56, 12-06 14:20, 12-07 16:01 (the seed watch), 12-09 14:52, 12-09 16:00.
+
+### 12-17 17:16, phase 2 (the try from the 718.6 s break)
+
+T2 locked f25f8405 (47 states), Goombario's confirm 122.85, box A planned 223 at 0.45 (no frame for most states), pressed 221.06: KO, Life Shroom.
+T3 locked 5783bd6b (carried window), out of Danger, 227 at 100%, pressed 225.54: Fire Breath, guarded, Mario on 1. T4 locked 3838b97b at 789.64 s:
+"No edge" (the v303 page; its lead was shorter), and the runner waited on Goombario's target screen **23 s**; the Headbonk's hide came 778 frames
+after the Super Charge: past FB2_NBG_CMAX (450), so `fbnbTurnLate` ended the turn with no confirm; T5 / T6 had nothing to plan with (v303 then
+double-stepped, v304's fix). The HP stayed 1 to T7: Bowser did not hit on T4 (his states: Star Rod power-up 91% at that frame).
+
+**T2's box A**: the 47 states disagree whatever the lever. Replayed, the best box-A frame for Goombario's confirm on 123 / 140 / 160 / 180 / 200 / 230
+/ 260 / 300 is 46 / 56 / 47 / 59 / 59 / 58 / 45 / 54% (0-3 frame windows), and wait mode's best confirm frame 37-61% at any time: no better lever or
+goal on these states; nothing changed for T2 / T3 (their plans are v329's, test 2).
+
+**T4**: the rows over 10 s (frames 135-990) on the lock's states give 13-40% frames against blind 1.6%. v329's look-ahead skips frames under 0.5
+with a perfect press, so a pick that fails the edge stays "No edge" unless the base second holds an edge frame by chance: over lock times
+1.6-5.2 s after the trigger v329 plans 3 of 10 (mean realistic odds 3.8%).
+
+### Changes (fb2_live.js, fbbolt_live.js, page_template.html)
+
+- **The long shot** (fb2PlanP, Normal Boots Goombario levers off the box: T4's Headbonk, T5-T8's Do Nothing, T2 / T3 in wait mode): a pick that
+  fails the edge takes the frame with the best realistic odds among those that pass it (pp >= fb2Edge(blind), p > blind) in the window and its
+  3 s look-ahead, or - Goombario's menus have no time limit - up to FB2_NBG_FAR_S (3 s) further (`fb2NbgLongShot`). Not for the wave6 goal
+  (its plain-goal fallback first). A plan that passes the edge is unchanged (test 6b: T7 / T8 at 10 lock times the same frame and odds).
+  The 17:16 T4: planned at every lock time (10 of 10, mean 17%; v329 3 of 10, 3.8%). `__fb2NbgNoLongShot`.
+- **The rows in slices** (`fb2NbgPlanJob`, from fb2PlanJob on these turns and from the item's A): fb2PlanP asks which frames it lacks
+  (FB2PJ.collect / nbg / probe: a probe on the clock FB2_NBG_PJ_EST_MS on), the rows go into fb2NbgLucky's cache FB2_PJ_MS at a time, the plan
+  itself on the clock when they are in (its first beep TL_LEAD_MS after it shows). The cache is an array per state and turn key
+  (`fb2NbgCArr`), each pass's key once (`fb2NbgKx`), each frame's shares once a plan (memo), the long shot's rows extended, not rebuilt. A bolt
+  read lets the job go on (the rows do not depend on its weights), a confirm drops it (`fb2NbgPlanDrop`), fb2Sync finishes it. On a held clock
+  the job's plan is the one task's (test 3). 17:16 T4: the longest task from the lock to the plan 0-61 ms (v329: one 675-934 ms task; live
+  555 ms). The makePlan replans of these turns go through the job too. `__fb2NbgPlanSync`.
+- **Goombario's own late hide** (fbnbTrack `fbnbLateOwn`): on a locked T4 (and T2 / T3 in wait mode) the first hide after the turn's Super
+  Charge with none of his since is his confirm however late (up to FB2_NBG_CLATE, 1800 frames); fb2NbgHide takes it past FB2_NBG_CMAX
+  (`FB2.nbgLateOk`). His turn is right after Mario's and every T2-T4 move of his hides the bar; a plan (the long shot) can put his press past
+  450 frames now. Not on Press A's T2 / T3 (nothing planned before his confirm, nothing to wait for: a late hide there may be a missed one's
+  next menu). A hide past 1800 frames, or with no lock, ends the turn as before. `__fbnbLateOld`.
+- **The confirm's states** (fb2SetP's T2-T4 lever frames: `fb2AInbgF`): Bowser's turn once per lever frame (the 18 read-shift x lag combos land
+  on 10) and for every flag (NBG.turnMulti, as the plans' rows), out of Danger both guards from one run: the same states (test 7: hashes on 175,
+  778 and out of Danger), 436-485 -> 139-156 ms, out of Danger 1163-1383 -> 338 ms. Still over 100 ms (see below). `__fb2SetPOld`.
+- **Why nothing carried** (`fb2NbgNoCarrySet`, FB2.nbgNoCarry): a T4 -> T5, T5 -> T6 or T8 -> T9 confirm that leaves no states names what its
+  states gave; T5 / T6 say "No T5 plan: none of T4's states carried to T5 (they gave his Star Rod power-up 91%, the wave 8%; the page follows
+  only a dodged attack to the next menu). Use the Repel Gel, then Do Nothing whenever you like (no Star Shield about 24%). T7's Super Charge
+  locks the seed again." - on the step's entry too (fb2WaitArm showed the Ultra Boots T6's "WAIT on Lakilester's Strategies screen" there) and
+  at the item's A; T9: "No T9 plan: ... Press Power Bounce normally, or Super Charge again first (an extra turn) ...". A T4 with no lock says
+  so. `__fb2NbgNoCarryWhy`.
+- **The lever's words**: no-plan lines on T4 said "no Do Nothing frame ... Do Nothing whenever you like": now "no Headbonk frame ... Goombario:
+  Headbonk whenever you like"; a locked turn whose plan is in the making says "WAIT on Goombario's menu: T4 is locked and the Headbonk beep is
+  being planned" (was the Ultra Boots T6's line). `__fb2NbgOldWords`.
+
+### The 17:16 replay (test_v330_nbp2.js 1-2: the log's hides, triggers, box A returns, Do Nothing closes and HP on the log's clock; the clicks out)
+
+| | v329 (the v330 switches) | v330 |
+|---|---|---|
+| every hide's turn (T2 menu .. T7 menu), T7's Super Charge read on T7 | as the game | as the game |
+| T2 / T3 box A | 223 (46%, 0-frame) / 226 (100%) | the same |
+| T4's plan (lock 789.6 s) | 175, 13% (one 675-934 ms task) | 328, 21% (0-frame long shot; slices, longest 0-61 ms; first beep 4.75-4.98 s after it shows) |
+| the Headbonk 23 s on (778) | the turn ends, no confirm, T5 carry 0 | his confirm: 0 states carried (Star Rod 91%) |
+| T5 / T6 headline | "WAIT on Lakilester's Strategies screen ... T6 Charge ..." | "No T5 plan: none of T4's states carried ... (Star Rod power-up 91%, the wave 8% ...)" |
+
+Settings "Bowser's wave" was on T5 in this log, so T6's lever was the Jelly's A (the route on T7 at it); Goombario's Do Nothing on T6 then came
+on T7's step (no trigger: ignored), and T7's Super Charge read on T7 - the same on v329.
+
+### Not done / unverified
+
+- Not on console. The long shot beeps T4 frames at 13-30% that v329 left unbeeped: a console T4 with the seed watch (or the video and the HP)
+  would show whether the Close Call comes on them as often as claimed.
+- T2's box A stays weak when its lock keeps tens of states (17:16: 47): no frame, lever or goal did better on them. Goombario's ray read lands
+  ~4 s after his confirm, past the box. What would help: a T2 Super Charge read that keeps fewer states (fewer bolt phases), or waiting on his
+  target screen for the bolt reads - not modelled.
+- The T4 confirm's states still take ~140-160 ms in one task (340 out of Danger); T2 / T3's box-A confirm ~180 ms. Moving them off the thread
+  needs the route move after them: not done.
+- Nothing is carried past a goal that failed (the Star Rod, the wave, a hit in Danger): T5 / T6 / T9 now say so, but plan nothing.
+- T9's Power Bounce has never been planned from a console T8 carry in a kept log.

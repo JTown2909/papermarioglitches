@@ -299,6 +299,19 @@ function fb2NbgTurnK(S0, f0, mv, ph, so, co, z, hp) {
   }
   return out;
 }
+/* v330 (console 12-17 17:16: T4's states gave Bowser's Star Rod power-up 90%, so none carried - the page follows only a dodged attack, or
+ * a hit out of Danger, to the next menu - and T5 / T6 said only "no states carried"): why a turn whose next step plans on its carry
+ * (T4 -> T5, T5 -> T6, T8 -> T9) left it none, for the next steps' no-plan lines (fb2NbgNoCarryMsg, fb2PlanT7). window.__fb2NbgNoCarryWhy: off */
+const FB2_NBG_ATKW = { starrod: 'his Star Rod power-up', recover: 'his heal', wave: 'the wave', lightning: 'the Lightning Blast', slam: 'a Body Slam that hit', claw: 'a Claw that hit', fire: 'a Fire Breath that hit' };
+function fb2NbgNoCarrySet(z, whyArg) {
+  if (window.__fb2NbgNoCarryWhy || !z) return;
+  const L = RT(), i = L.indexOf(z), nx = i >= 0 ? L[i + 1] : null; if (!nx || !(nx.nbgCarry || nx.turn === 'fb2_pb')) return;
+  const T = FB2.t7; if (T && T.states && T.states.length) { FB2.nbgNoCarry = null; return; }
+  let why = whyArg;
+  if (!why) { const A = Object.entries((T && T.atk) || {}).filter(([k, w]) => w >= 0.05).sort((x, y) => y[1] - x[1]).slice(0, 3);
+    why = 'none of T' + z.nbg + '\'s states carried to T' + (z.nbg + 1) + (A.length ? ' (they gave ' + A.map(([k, w]) => (FB2_NBG_ATKW[k] || k) + ' ' + Math.round(100 * w) + '%').join(', ') + '; the page follows only ' + (z.nbgGoal ? 'the goal\'s attacks' : 'a dodged attack') + ' to the next menu)' : ''); }
+  FB2.nbgNoCarry = { t: z.nbg, why }; slog('fb2NbgNoCarry', FB2.nbgNoCarry);
+}
 /* after a T7 / T8 close: T7's HP shares for T8 (FB2.nbgHp), T8's coin watch from T9's menu on (the revive's flashes read as shines) */
 function fb2NbgAfterSet(out, z) {
   if (z.nbg === 7 || z.nbg === 8) { const m = new Map(); let tw = 0; for (const o of out) { const h = o.a.hp == null ? 1 : o.a.hp; m.set(h, (m.get(h) || 0) + o.w); tw += o.w; }     // v257: T8's too (an extra turn's HP)
@@ -326,6 +339,20 @@ function fb2AInbg(S0, P, ph, slamOk, clawOk, z, Pbox, gd) {
     if (c) return { lucky, cc: null, atk: r.atk, T: c.f - 1, menu: c.f, S: { s: c.S.s, nc: c.S.nc, coins: S.coins.concat(c.coins) }, hp: c.hp, ko: c.ko, gd: gd !== false, out: true };
   }
   return { lucky, cc: r.cc, atk: r.atk, T: r.ccAt != null ? r.ccAt : !dz && r.f != null ? r.f - 1 : r.aiAt, menu: r.menu, S, out: !dz || undefined };
+}
+/* v330 (console 12-17 17:16 T4: the Headbonk confirm's states took 460-650 ms in one task, replayed; his turn run for each of the 18 read-shift x lag
+ * combos and each of the 3 flags, though the combos land on 10 frames and the flags differ only from Bowser's AI on): fb2AInbg for every flag
+ * of F at once, the frames to the AI run once (NBG.turnMulti, as fb2NbgLucky / fb2BoxLucky); fb2SetP takes it once per lever frame. The same
+ * results (test_v330_nbp2.js compares the states). window.__fb2SetPOld: one run per combo and flag */
+function fb2AInbgF(S0, P, ph, F, z, Pbox, gds) {     // gds (out of Danger, carried): [flag][i] for each guard of gds; else [flag]
+  const hpN = fb2NbgHpNow(z), dz = !(hpN != null && hpN >= 6), vl = F.map(([so, co]) => fb2NbgVars(z, so, co));
+  const rs = NBG.turnMulti({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, P: fb2BoxIn(P, Pbox), ph, danger: dz }, vl);
+  const one = (r, gd) => { const S = r.S || { s: S0.s, nc: S0.nc }; S.coins = (S0.coins || []).concat(r.coins || []);
+    const lucky = fb2NbgOk(z, r, dz);
+    if (!dz && lucky && fb2NbgCarryNext(z)) { const c = NBG.after({ s: S.s, nc: S.nc }, r.f, { atk: r.atk, aiAt: r.aiAt, cc: null, hp: hpN, gd: gd !== false, ph });
+      if (c) return { lucky, cc: null, atk: r.atk, T: c.f - 1, menu: c.f, S: { s: c.S.s, nc: c.S.nc, coins: S.coins.concat(c.coins) }, hp: c.hp, ko: c.ko, gd: gd !== false, out: true }; }
+    return { lucky, cc: r.cc, atk: r.atk, T: r.ccAt != null ? r.ccAt : !dz && r.f != null ? r.f - 1 : r.aiAt, menu: r.menu, S, out: !dz || undefined }; };
+  return rs.map(r => (gds ? gds.map(gd => one(r, gd)) : one(r)));
 }
 /* v208 (e2e: a Goombario Charge plan took ~2 s on 400 hypotheses x 3 flags, each frame P re-running his 149-frame Charge; the plans came
  * 0.01-1.2 s before their press): every flag from one run (NBG.turnMulti), each (hypothesis, P) kept for the replans, the Charge's plans
@@ -359,12 +386,57 @@ function fb2BoxLucky(h, G, P0, P1, F, z) {
 }
 function fb2NbgVars(z, so, co) { const v = fb2NbgVarsBase(z);     // v257: T8 (and the extra turns) on the chained vars
   if (!so) v.sinceSlam = 0; if (!co) v.sinceClaw = 0; if (typeof window !== 'undefined' && window.__nbgVars) Object.assign(v, window.__nbgVars); return v; }
-function fb2NbgLucky(h, S0, P, F, z) {      // lucky (1 / 0) per flag of F, for hypothesis h with the state S0 at the start of frame P
-  const C = FB2.nbgC || (FB2.nbgC = new WeakMap()); let m = C.get(h); if (!m) { m = new Map(); C.set(h, m); }
-  const dz = fb2NbgDz(z), key = P + ':' + (z.nbgMove || 'donothing') + ':' + z.nbg + ':' + dz + ':' + fb2NbgGoalKey(z); let r = m.get(key); if (r) return r;
+const fb2NbgKey = (z, P, dz) => P + ':' + (z.nbgMove || 'donothing') + ':' + z.nbg + ':' + dz + ':' + fb2NbgGoalKey(z);
+const fb2NbgKx = z => { const dz = fb2NbgDz(z); return { dz, sfx: fb2NbgKey(z, '', dz) }; };     // v330: the turn's part of the key, once per pass (fb2NbgHpNow looks the route up)
+// v330: the cache per state and turn key (sfx), the frames in an array (was a string key per frame: 50k of them for the long shot's rows)
+const fb2NbgCArr = (h, sfx) => { const C = FB2.nbgC || (FB2.nbgC = new WeakMap()); let m = C.get(h); if (!m) { m = new Map(); C.set(h, m); } let a = m.get(sfx); if (!a) { a = []; m.set(sfx, a); } return a; };
+function fb2NbgLucky(h, S0, P, F, z, kx) {      // lucky (1 / 0) per flag of F, for hypothesis h with the state S0 at the start of frame P (kx: fb2NbgKx(z), made by the caller)
+  if (!kx) kx = fb2NbgKx(z); const dz = kx.dz, A = fb2NbgCArr(h, kx.sfx); let r = A[P]; if (r) return r;
   const rs = NBG.turnMulti({ s: S0.s, nc: S0.nc, inst: [] }, P, { move: z.nbgMove || 'donothing', G: P, ph: h.ph, transparent: fb2NbgRepel(z), mario: fb2NbgRepel(z) ? false : undefined, danger: dz }, F.map(([so, co]) => fb2NbgVars(z, so, co)));
-  r = rs.map(x => (fb2NbgOk(z, x, dz) ? 1 : 0)); r.atk = rs.map(x => x.atk); m.set(key, r); return r;     // v237: his move per flag (the no-plan message)
+  r = rs.map(x => (fb2NbgOk(z, x, dz) ? 1 : 0)); r.atk = rs.map(x => x.atk); A[P] = r; return r;     // v237: his move per flag (the no-plan message)
 }
+/* v330: fb2PlanP's Normal Boots Goombario rows in slices (console 12-17 17:16 T4: 555 ms in one task after the lock; replayed 130-375 ms, the
+ * Headbonk's 125 frames to Bowser's AI run for every state and lever frame): fb2NbgPlanJob asks fb2PlanP (FB2PJ.collect, FB2PJ.nbg) which
+ * frames it needs, fills fb2NbgLucky's cache for them FB2_PJ_MS at a time, then asks again on the clock as it is then (the plan's first beep
+ * TL_LEAD_MS after it shows, as a plan made at once); FB2_NBG_PJ_PAD frames past the window are made too, for the time the slices take.
+ * window.__fb2NbgPlanSync: one task (v329) */
+const FB2_NBG_PJ_PAD = 45, FB2_NBG_PJ_EST_MS = 1500, FB2_NBG_PJ_PASSES = 8, FB2_NBG_FAR_S = 3;     // FB2_NBG_PJ_EST_MS: the slices' time the rows are made for ahead (the plan itself on the clock when they are in)     // FB2_NBG_FAR_S: the long shot's look past the window and its 3 s look-ahead (s; Goombario's menus have no time limit: the Hallway's battle menus look 6 s ahead, KEY_LATER_S); FB2_NBG_PJ_PAD: frames made past what is asked (the clock moves while they are made)
+function fb2NbgHas(HN, F, z, a, b) {
+  const C = FB2.nbgC; if (!C) return a > b; const { sfx } = fb2NbgKx(z);
+  for (const h0 of HN) { const m = C.get(h0._h || h0), A = m && m.get(sfx); if (!A) return false; for (let P = a; P <= b; P++) if (!A[P]) return false; }
+  return true;
+}
+function* fb2NbgRowsGen(N) {
+  const kx = fb2NbgKx(N.zN);
+  for (const h0 of N.HN) { const h = h0._h || h0, S = { s: h.s, nc: h.nc }, A = fb2NbgCArr(h, kx.sfx); fb2Idle(S, h.f0 || 61, N.P0, h.ph);
+    for (let P = N.P0; P <= N.P1; P++) { if (!A[P]) { fb2NbgLucky(h, S, P, N.F, N.zN, kx); if ((P & 7) === 0) yield; } fb2Frame1(S, P, h.ph); }
+    yield; }
+}
+function fb2NbgPlanJob() {
+  if (window.__fb2NbgPlanSync || typeof chgYield !== 'function' || fb2BoxMode(fb2Nbg())) return fb2PlanP();     // (Press A's box plans: fb2BoxPrep's own slices)
+  fb2Sync(); const J = { nbg: true, hyps: FB2.hyps, step: typeof routeStep !== 'undefined' ? routeStep : null, t0: performance.now(), cbs: [], g: null, passes: 0, work: 0, slices: 0 };
+  // ask: probe (the rows a plan made FB2_NBG_PJ_EST_MS on will need) or the plan itself, on the clock as it is ('pending' when rows are missing)
+  const ask = probe => { const n0 = typeof SLOG !== 'undefined' ? SLOG.length : 0; FB2PJ.collect = true; FB2PJ.nbg = true; FB2PJ.probe = probe; FB2PJ.need = null; FB2PJ.busy = true; let r;
+    try { r = fb2PlanP(); } finally { FB2PJ.collect = false; FB2PJ.nbg = false; FB2PJ.probe = false; FB2PJ.busy = false; if (probe && typeof SLOG !== 'undefined' && SLOG.length > n0) SLOG.length = n0; } return r; };     // (a probe's lines - widerWindow - are not the plan's)
+  const end = why => { if (FB2PJ.job === J) FB2PJ.job = null; slog('fb2NbgPlanJob', { why, passes: J.passes, slices: J.slices, workMs: Math.round(J.work), wall: Math.round(performance.now() - J.t0) }); for (const cb of J.cbs) cb(); };
+  const next = () => {     // (true: rows to make, in J.g)
+    for (;;) { const t = performance.now(), r = ask(J.probed ? false : true); J.work += performance.now() - t;
+      if (r === 'pending' && FB2PJ.need) { if (++J.passes > FB2_NBG_PJ_PASSES) { FB2PJ.need = null; FB2PJ.job = null; fb2PlanP(); end('passes'); return false; } J.g = fb2NbgRowsGen(FB2PJ.need); FB2PJ.need = null; return true; }
+      if (r === 'ready' && !J.probed) { J.probed = true; continue; }     // every row there: now the plan, on the clock
+      end('plan'); return false; } };
+  const step = () => {
+    if (FB2PJ.job !== J) return;
+    if (FB2.hyps !== J.hyps || !FB2.on || (J.step != null && routeStep !== J.step)) { end('stale'); if (FB2.on && FB2.pObs == null && J.step != null && routeStep === J.step && !(FB2.plan && FB2.plan.k != null)) fb2NbgPlanJob(); return; }
+    if (!J.g && !next()) return;
+    const t = performance.now(); let x; do { x = J.g.next(); } while (!x.done && performance.now() - t < FB2_PJ_MS); J.work += performance.now() - t; J.slices++;
+    if (x.done) { J.g = null; J.probed = false; } chgYield(step); };
+  FB2PJ.job = J;
+  if (!next()) return FB2.plan;     // (every row made already: the plan at once)
+  chgYield(step); return 'pending';
+}
+/* v330: the lever's word in the no-plan lines (it said "Do Nothing" on T4's Headbonk) */
+const fb2NbgLeverWord = z => (!z || window.__fb2NbgOldWords ? 'Do Nothing' : z.nbgMove === 'headbonk' ? 'Headbonk' : z.nbgMove === 'charge' ? 'Charge' : 'Do Nothing');
+const fb2NbgActWord = z => (z && z.nbgMove === 'headbonk' ? 'Goombario: Headbonk' : z && z.nbgMove === 'charge' ? 'Goombario: Charge' : 'Do Nothing');
 function fb2TopHypsN(n) {     // fb2TopHyps with a cap of n
   const H = FB2.hyps || []; if (H.length <= n) return H.map(h => ({ h, w: h.w }));      // ({ h, w } either way)
   if (FB2.topHN && FB2.topHN.src === H && FB2.topHN.n === n) return FB2.topHN.list;
@@ -794,6 +866,7 @@ function* fb2RowsGen(H, F, P0, P1, b7) {
 }
 function fb2PlanJob(nowArg) {     // nowArg (tests): the time the plan is made on
   if (window.__fb2PlanSync || typeof chgYield !== 'function') return fb2PlanP();
+  if (nowArg == null && fb2Nbg() && !window.__fb2NbgPlanSync) return fb2NbgPlanJob();     // v330: the Normal Boots Goombario plans' own job
   fb2Sync(); const now = nowArg != null ? nowArg : performance.now(); let r;
   FB2PJ.now = now; FB2PJ.collect = true; FB2PJ.need = null; FB2PJ.rows = null;
   try { r = fb2PlanP(); } finally { FB2PJ.collect = false; FB2PJ.now = null; }
@@ -813,7 +886,11 @@ function fb2PlanJobEnd(J) {
 }
 function fb2AfterPlan(cb) { const J = FB2PJ.job; if (J) J.cbs.push(cb); else cb(); }     // (the replays: done once the lock's plan is in)
 // a pending plan job finished now (before anything that reads or moves the T6 states, the plan, or the T7 states)
-function fb2Sync() { if (FB2PJ.job && !FB2PJ.busy) { FB2PJ.busy = true; try { fb2PlanJobEnd(FB2PJ.job); } finally { FB2PJ.busy = false; } } }
+function fb2Sync() { if (FB2PJ.job && !FB2PJ.busy) { const J = FB2PJ.job; FB2PJ.busy = true;
+  try { if (J.nbg) { FB2PJ.job = null; if (FB2.on && FB2.hyps === J.hyps) fb2PlanP(); slog('fb2NbgPlanJob', { why: 'sync', passes: J.passes, slices: J.slices, wall: Math.round(performance.now() - J.t0) }); for (const cb of J.cbs) cb(); }     // v330: the rest of the Normal Boots plan's rows at once
+    else fb2PlanJobEnd(J); } finally { FB2PJ.busy = false; } } }
+/* v330: a Normal Boots plan job a press has made moot (the lever was pressed before its plan came) */
+function fb2NbgPlanDrop(why) { const J = FB2PJ.job; if (!J || !J.nbg || FB2PJ.busy) return; FB2PJ.job = null; slog('fb2NbgPlanJob', { why, passes: J.passes, slices: J.slices, wall: Math.round(performance.now() - J.t0) }); for (const cb of J.cbs) cb(); }
 function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable frame were kAt, no beeps
   if (FB2PJ.job && !FB2PJ.busy && FB2PJ.now == null) fb2Sync();     // v327: a pending plan job first
   if (kAt == null && typeof seriesHold === 'function' && seriesHold('fb2')) return st.plan;      // v106: a begun series plays out
@@ -831,7 +908,8 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // v102 (console log fb0449 T6: planned 1.6 s ahead, its 3 beeps 300 ms apart: "the beeps seemed to glitch by speeding up"): the
   // T6 countdown is the runner's own (Settings: Beeps, Beep spacing, Lead time; playBeeps, earliestPress), never squeezed: the
   // first frame is the first whose press time leaves the whole countdown ahead, as T1-T4 and T7
-  let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); const eP = typeof earliestPressShow === 'function' ? earliestPressShow(now, planShown(now)) : earliestPress(now); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < eP; i++) kFirst++; }     // v325: a new plan (none on screen) TL_LEAD_MS to its first beep
+  const probe = !!(FB2PJ.probe && FB2PJ.nbg);     // v330: fb2NbgPlanJob asking which rows a plan a little later will need (no plan made, nothing shown or logged)
+  let kFirst = kAt; if (kAt == null) { kFirst = Math.max(FB2_PMIN, Math.ceil(fb2Pic(now + num('vlag')))); const nA = probe ? now + FB2_NBG_PJ_EST_MS : now, eP = typeof earliestPressShow === 'function' ? earliestPressShow(nA, planShown(now)) : earliestPress(nA); for (let i = 0; i < 900 && fb2DnPressT(kFirst) < eP; i++) kFirst++; }     // v325: a new plan (none on screen) TL_LEAD_MS to its first beep
   { const km = kAt == null ? fb2ItemKMin() : null; if (km != null) kFirst = Math.max(kFirst, km); }     // v257: no Do Nothing before Goombario's menu is up
   // v260 (console 12-09 14:45 Ultra Boots T6, 14:52 Normal Boots T5 / T6 / T8: the plan 5 s ahead, its frames from kFirst - 1 only - a beep
   // lead past now - so the strip stayed empty until the window was 1.5 s off): the frames from just before now are worked out too (shown,
@@ -867,18 +945,32 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
     st.msg = null; st.plan = { tMade: now, w: { start: w6.start, end: w6.end, length: w6.length }, target: k, tPress: pl.tPress, tLast: pl.tPress - (k - 0.5 + num('off')) * r6, rate: r6, carried: true, early: true, from: kFirst, to: kLast, first: a, prof: 'fb2', tab: tabB, tab4: null, chance: sh, beeps: nBeeps(), mix: { p: pl.p, pp: pl.pp, win: pl.win, blind: pl.blind, zw: true, groups: rows.length } };
     fb2Show(); if (typeof render === 'function') render(); return pl; }
   const atkW = {};     // v237: his move over the window's frames (weight), for the no-plan message
-  if (zN) { const HN = (zN.nbgMove === 'charge' || zN.nbgMove === 'headbonk') ? fb2TopHypsN(FB2_NBG_HMAX).map(x => Object.assign({}, x.h, { w: x.w, _h: x.h })) : H;
-    for (const h0 of HN) { const h = h0._h || h0, Ls = F.map(() => new Uint8Array(P1 - P0 + 1)), S = { s: h.s, nc: h.nc }; fb2Idle(S, h.f0 || 61, P0, h.ph);
-      for (let P = P0; P <= P1; P++) { const r = fb2NbgLucky(h, S, P, F, zN); for (let i = 0; i < F.length; i++) { Ls[i][P - P0] = r[i]; if (P >= kFirst && P <= kFirst + W && r.atk) { const k = r.atk[i] || 'none'; atkW[k] = (atkW[k] || 0) + h0.w * F[i][2]; } } fb2Frame1(S, P, h.ph); }
-      F.forEach(([so, co, wf], i) => rows.push({ h: h0, w: h0.w * wf, L: Ls[i], lags: h.lag != null ? [[h.lag, 1]] : null })); } }     // v208: T5's carried states keep their own lag
+  // v330 (console 12-17 17:16 T4: the Headbonk plan's rows took 555 ms in one task, and its "No edge" left frames 20-40% likely - 12-25x blind -
+  // unbeeped while the runner waited 23 s on Goombario's target screen): the rows are made in slices first (fb2NbgPlanJob: FB2PJ.collect asks
+  // for the frames not in fb2NbgLucky's cache), and a plan with no edge takes the likeliest frame that has one, in the window or, these menus
+  // having no time limit, up to FB2_NBG_FAR_S further on (the long shot, fb2NbgLongShot)
+  const HN = zN ? ((zN.nbgMove === 'charge' || zN.nbgMove === 'headbonk') ? fb2TopHypsN(FB2_NBG_HMAX).map(x => Object.assign({}, x.h, { w: x.w, _h: x.h })) : H) : null;
+  if (zN && FB2PJ.collect && FB2PJ.nbg && !fb2NbgHas(HN, F, zN, P0, P1)) { FB2PJ.need = { HN, F, zN, P0, P1: P1 + FB2_NBG_PJ_PAD }; return 'pending'; }
+  let PX = P1;     // the rows' last frame (P1; past it the long shot's further frames)
+  const MEMO = zN && !window.__fb2NbgNoMemo ? { c: new Map(), p: new Map() } : null;     // v330: each frame's shares once a plan (the long shot looks at every frame)
+  const nbgSt = [];     // (per state: its run and rows so far; the long shot's further frames go on from them)
+  const nbgRows = PL => { if (MEMO) { MEMO.c.clear(); MEMO.p.clear(); } const kx = fb2NbgKx(zN), from = nbgSt.length ? PX + 1 : P0;
+    if (!nbgSt.length) for (const h0 of HN) { const h = h0._h || h0, S = { s: h.s, nc: h.nc }; fb2Idle(S, h.f0 || 61, P0, h.ph); nbgSt.push({ h0, h, S, Ls: F.map(() => new Uint8Array(PL - P0 + 1)) }); }
+    else for (const X of nbgSt) X.Ls = X.Ls.map(L => { const M = new Uint8Array(PL - P0 + 1); M.set(L); return M; });
+    for (const X of nbgSt) { const { h0, h, S, Ls } = X;
+      for (let P = from; P <= PL; P++) { const r = fb2NbgLucky(h, S, P, F, zN, kx); for (let i = 0; i < F.length; i++) { Ls[i][P - P0] = r[i]; if (P >= kFirst && P <= kFirst + W && r.atk) { const k = r.atk[i] || 'none'; atkW[k] = (atkW[k] || 0) + h0.w * F[i][2]; } } fb2Frame1(S, P, h.ph); } }
+    PX = PL; rows.length = 0;
+    for (const { h0, h, Ls } of nbgSt) F.forEach(([so, co, wf], i) => rows.push({ h: h0, w: h0.w * wf, L: Ls[i], lags: h.lag != null ? [[h.lag, 1]] : null })); };     // v208: T5's carried states keep their own lag
+  if (zN) nbgRows(P1);
   if (!zN) { const key = fb2RowsKey(H, F, P0, P1, b7), R = FB2PJ.rows && FB2PJ.rows.key === key && FB2PJ.rows.H === H ? FB2PJ.rows : null;
     if (!R && FB2PJ.collect) { FB2PJ.need = { H, F, P0, P1, b7, key }; return 'pending'; }     // (fb2PlanJob: the rows first, in slices; nothing done here yet)
     for (const r of R ? R.rows : fbGenRun2(fb2RowsGen(H, F, P0, P1, b7))) rows.push(r); if (R) FB2PJ.rows = null; }
-  const luck = (row, P) => row.L[Math.max(0, Math.min(P1 - P0, P - P0))];
+  const luck = (row, P) => row.L[Math.max(0, Math.min(PX - P0, P - P0))];
   const tot = rows.reduce((a, r) => a + r.w, 0);
   const PE = fb2PressErr();
-  const pcc = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) for (const [d, q] of PE) v += r.w * wl * q * luck(r, k + d - l); return v / tot; };
-  const ppk = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) v += r.w * wl * luck(r, k - l); return v / tot; };
+  const pcc0 = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) for (const [d, q] of PE) v += r.w * wl * q * luck(r, k + d - l); return v / tot; };
+  const ppk0 = k => { let v = 0; for (const r of rows) for (const [l, wl] of (r.lags || FB2_LAGS)) v += r.w * wl * luck(r, k - l); return v / tot; };
+  const pcc = MEMO ? k => { let v = MEMO.c.get(k); if (v === undefined) { v = pcc0(k); MEMO.c.set(k, v); } return v; } : pcc0, ppk = MEMO ? k => { let v = MEMO.p.get(k); if (v === undefined) { v = ppk0(k); MEMO.p.set(k, v); } return v; } : ppk0;
   const a = kFirst - 1, b0 = kFirst + W + 1, sh = []; for (let k = a; k <= b0; k++) sh.push(k >= kFirst && k <= kFirst + W ? ppk(k) : 0);
   let pk = ppPick(sh, null, a, b0, kFirst, W, pcc, 'safe3'); pk = ppWiden(pk, sh, a, b0, kFirst, W, 'fb2dn');     // v139
   let k = pk.target; if (k == null || !(k >= kFirst)) { k = kFirst; for (let x = kFirst; x <= kFirst + W; x++) if (pcc(x) > pcc(k)) k = x; }
@@ -888,7 +980,21 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   if (KL && pcc(k) < KEY_AIM) { const p0 = pcc(k); let hit = null, best = null; for (let x = kFirst + W + 1; x <= kFirst + W + KL; x++) { if (ppk(x) < 0.5) continue; const v = pcc(x); if (v >= KEY_AIM) { hit = x; break; } if (best == null || v > pcc(best)) best = x; }
     const x = hit != null ? hit : best != null && pcc(best) >= p0 + KEY_GAIN ? best : null;
     if (x != null) { b = x + 2; for (let c = b0 + 1; c <= b; c++) sh.push(ppk(c)); let s0 = x, e0 = x; while (s0 - 1 >= kFirst && ppk(s0 - 1) >= 0.5) s0--; while (ppk(e0 + 1) >= 0.5 && e0 + 1 <= b) e0++;
-      slog('keyLater', { prof: b7 ? 'fb2b7' : 'fb2', from: k, to: x, p0: +p0.toFixed(3), p1: +pcc(x).toFixed(3), waitF: x - k }); k = x; pk = { ok: true, target: x, run: { start: s0, end: e0, length: e0 - s0 + 1 } }; } }
+      if (!probe) slog('keyLater', { prof: b7 ? 'fb2b7' : 'fb2', from: k, to: x, p0: +p0.toFixed(3), p1: +pcc(x).toFixed(3), waitF: x - k }); k = x; pk = { ok: true, target: x, run: { start: s0, end: e0, length: e0 - s0 + 1 } }; } }
+  // v330: the long shot (see the rows above). The look-ahead skips frames under 0.5 with a perfect press, so on a turn where no frame works for
+  // most states (T4: Close Call and no Star Shield, blind ~2%) the pick failed the edge though frames that pass it were in the window
+  // (17:16 T4: 175, 21% / 13% with the spread); not for the wave6 goal (its fallback, the plain goal, comes first)
+  if (zN && !window.__fb2NbgNoLongShot && fb2NbgGoalKey(zN) !== 'wave6') { const bl = fb2Txt().b, e = fb2Edge(bl), okE = x => ppk(x) >= e && pcc(x) > bl;
+    if (!okE(k)) { const best = (x0, x1) => { let q = null; for (let x = x0; x <= x1; x++) if (okE(x) && (q == null || pcc(x) > pcc(q) + 1e-12)) q = x; return q; };
+      let x = best(kFirst, kFirst + W + KL), far = false;
+      const PF = P1 + (KL ? Math.round(FB2_NBG_FAR_S * 1000 / fb2Rate()) : 0);
+      if (x == null && PF > P1 && (FB2PJ.collect && FB2PJ.nbg || window.__fb2NbgFarSync || fb2NbgHas(HN, F, zN, P1 + 1, PF))) {     // (a plan made in one task - a replan - uses the further frames only when they were made already; __fb2NbgFarSync: tests)
+        if (FB2PJ.collect && FB2PJ.nbg && !fb2NbgHas(HN, F, zN, P1 + 1, PF)) { FB2PJ.need = { HN, F, zN, P0: P1 + 1, P1: PF + FB2_NBG_PJ_PAD, far: true }; return 'pending'; }
+        nbgRows(PF); x = best(kFirst + W + KL + 1, PF - 4); far = x != null; }
+      if (x != null) { const k0 = k; b = Math.max(b, x + 2); for (let c = a + sh.length; c <= b; c++) sh.push(ppk(c));
+        if (!probe) slog('fb2NbgLongShot', { turn: zN.nbg, move: zN.nbgMove, from: k0, to: x, p0: +pcc(k0).toFixed(3), pp0: +ppk(k0).toFixed(3), p: +pcc(x).toFixed(3), pp: +ppk(x).toFixed(3), blind: +bl.toFixed(3), far, waitF: x - kFirst });
+        k = x; pk = { ok: false, target: x, run: { start: x, end: x, length: 1 } }; } } }
+  if (probe) return 'ready';
   const pl = { k, p: pcc(k), pp: ppk(k), win: pk.ok ? pk.run.length : 0, blind: fb2Txt().b, kFirst, W, bias: +bias.toFixed(2), lever: 'nothing', sd: +fb2PressSd(PE).toFixed(2), ms: Math.round(performance.now() - t0), states: rows.length };
   pl.tPress = fb2DnPressT(k);
   // the edge rule (zwedge), as every plan: a Close Call share under it is no plan (Do Nothing whenever you like)
@@ -899,7 +1005,7 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
   // mostly does not attack, the message says so (no Close Call to time this turn) instead of only "no frame"
   const noAtk = fb2NoAtkNote(atkW);
   if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b) && zN && fb2NbgGoalKey(zN) === 'wave6') { FB2.nbgWaveOff = true; FB2.nbgC = null; slog('fb2NbgWaveGoalOff', { pp: +(pl.pp || 0).toFixed(3) }); return fb2PlanP(kAt); }     // v257: no good wave frame on T6: plain no Star Shield
-  if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b)) { const nl = { none: (noAtk ? noAtk + ': ' : '') + 'no Do Nothing frame gives ' + fb2Txt().goal + ' for enough of the states (best ' + Math.round(100 * (pl.pp || 0)) + '% with a perfect press)', noAtk: noAtk || undefined, edge: true, blind: fb2Txt().b, kFirst, pp: pl.pp, p: pl.p, lever: 'nothing' }; if (kAt != null) return nl; cancelBeeps(); FB2.plan = nl; if (st.plan && st.plan.prof === 'fb2') st.plan = null; st.msg = 'No edge: ' + nl.none + '. Do Nothing whenever you like (' + fb2Txt().blind + ').'; slog('fb2PlanP', { none: 'edge', pp: +(pl.pp || 0).toFixed(3), kFirst }); fb2Show(); if (typeof render === 'function') render(); return nl; }     // v99: the No edge text at once (v98 left it to makePlan, which the T6 step never reached)
+  if (!(pl.pp >= fb2Edge(fb2Txt().b) && pl.p > fb2Txt().b)) { const LV = fb2NbgLeverWord(zN), nl = { none: (noAtk ? noAtk + ': ' : '') + 'no ' + LV + ' frame gives ' + fb2Txt().goal + ' for enough of the states (best ' + Math.round(100 * (pl.pp || 0)) + '% with a perfect press)', noAtk: noAtk || undefined, edge: true, blind: fb2Txt().b, kFirst, pp: pl.pp, p: pl.p, lever: 'nothing' }; if (kAt != null) return nl; cancelBeeps(); FB2.plan = nl; if (st.plan && st.plan.prof === 'fb2') st.plan = null; st.msg = 'No edge: ' + nl.none + '. ' + (zN && !window.__fb2NbgOldWords ? fb2NbgActWord(zN) : 'Do Nothing') + ' whenever you like (' + fb2Txt().blind + ').'; slog('fb2PlanP', { none: 'edge', pp: +(pl.pp || 0).toFixed(3), kFirst }); fb2Show(); if (typeof render === 'function') render(); return nl; }     // v99: the No edge text at once (v98 left it to makePlan, which the T6 step never reached)
   if (kAt != null) return pl;
   // v253 (emulator e2e with the true seed, v252: d4000001 T6 beeped 2 frames at 55% (59% perfect press) and b2000002 at 60% (69%): both hit, the
   // backup ending; across the eight fights the T6 locks kept 380-400 hypotheses, the states disagreeing, and the T6 plan was made once, at the
@@ -949,14 +1055,14 @@ function fb2PlanP(kAt) {      // kAt (tests): plan as if the earliest beepable f
 /* v208: Goombario's Charge confirm is read off the status bar hiding (G + FB2_NBG_HIDE on the page's clock, as the Normal Boots Jr.
  * Troopa route's nb_gch: the bar goes 4 frames after his target-screen A); his target screen is not the saved Strategies screen. A
  * hide before the Super Charge's trigger (Mario's own confirm) or under FB2_PMIN frames after it is not his. */
-const FB2_NBG_HIDE = 4, FB2_NBG_CMAX = 450;
+const FB2_NBG_HIDE = 4, FB2_NBG_CMAX = 450, FB2_NBG_CLATE = 1800;     // v330: FB2_NBG_CLATE, the latest of his own hides (60 s; fbnbTrack's fbnbLateOwn)
 const fb2LeverName = z => 'Final Bowser ' + (z ? 'T' + z.nbg + ', ' + (fb2NbgJLever() ? 'the Jammin\' Jelly A' : fb2NbgPopup(z) ? 'the +3 popup A' : z.nbgMove === 'charge' ? 'Goombario\'s Charge' : z.nbgMove === 'headbonk' ? 'Goombario\'s Headbonk' : 'Do Nothing') : 'T6, Do Nothing');
 /* v208, T5 (Jammin' Jelly; Goombario's Do Nothing on the beep -> the wave's Close Call; nbg_t5_log.py): no Super Charge to read, so the
  * states are T4's dodge states (FB2.t7, T4's clock) carried through the arena to the Jelly's target A (read off the bar: FB14_HIDE.jelly
  * frames later), its 10 sparkles of (359, 10, 10) on J + 118; then Goombario's Do Nothing plans as T6's, with T5's vars: the wave needs
  * Bowser to skip the Star Rod (< 75 of 100 shields him) and pick the wave (charged: 75 of 100), then its roll on AI + 72 under 30. */
 function fb2NbgJelly(J) {
-  const T = FB2.t7; if (!T || !T.states || !T.states.length) { slog('fb2NbgJelly', { J: +J.toFixed(2), none: 'no T4 states' }); return; }
+  const T = FB2.t7; if (!T || !T.states || !T.states.length) { slog('fb2NbgJelly', { J: +J.toFixed(2), none: 'no T4 states' }); { const z0 = fb2Nbg(); if (z0 && typeof fb2NbgCarryMsg === 'function' && !window.__fb2NbgOldWords) { st.msg = fb2NbgCarryMsg(z0); if (typeof render === 'function') render(); } } return; }     // v330: the item's A with nothing carried: why
   const Jr = Math.round(J), H = [], z = fb2Nbg();
   if (z && z.nbgItem === 'repel') {     // v225, T5: Repel Gel draws nothing of its own (nbg_item_check.js): the states idle on from the A
     for (const o of T.states) { const Jg = Jr - o.l, S = { s: o.a.S.s, nc: o.a.S.nc }; if (Jg + 1 < o.a.T + 1) continue; fb2Idle(S, o.a.T + 1, Jg + 1, o.h.ph); H.push({ s: S.s, nc: S.nc, ph: o.h.ph, w: o.w, f0: Jg + 1, lag: o.l }); } }
@@ -971,7 +1077,7 @@ function fb2NbgJelly(J) {
   { const m = new Map(); for (const h of H) { const k = h.s + ':' + h.nc + ':' + h.f0 + ':' + h.lag + ':' + h.ph; const x = m.get(k); if (x) x.w += h.w; else m.set(k, h); } H.length = 0; for (const h of m.values()) H.push(h); }     // v235: no spread (a big set overflows the stack)
   const tot = H.reduce((a, h) => a + h.w, 0); H.forEach(h => { h.w /= tot || 1; });
   Object.assign(FB2, { on: H.length > 0, hyps: H, nbgJ: J, plan: null, plans: [], pObs: null, t7: null, nbgC: null, topHN: null, topH: null });
-  slog('fb2NbgJelly', { J: +J.toFixed(2), states: H.length, item: z && z.nbgItem || 'jelly' }); if (H.length) fb2PlanP();
+  slog('fb2NbgJelly', { J: +J.toFixed(2), states: H.length, item: z && z.nbgItem || 'jelly' }); if (H.length) { if (window.__fb2NbgPlanSync) fb2PlanP(); else fb2PlanJob(); }     // v330: in slices
 }
 /* v225, T6 with Goombario KO'd: the Jelly's A read (J, clock) is the lever pressed: Bowser's choice on each kept state (the read's shifts), the
  * press shown against the beep, the route on to T7 (T6 has no partner turn) */
@@ -1005,7 +1111,7 @@ function fb2NbgHide(t, upMs) {
   // v249 (console 12-05 17:56: stepped to T2 by hand during T1, its Peach Beam menu was taken as Mario's T2 menu, Goombario's T1 Charge hide
   // came late on a false trigger, and Mario's real T2 menu hide - his Super Charge read 0.5 s after it - was taken for Goombario's confirm:
   // the route a turn ahead): a hide that is not this turn's, with no lock on it, starts the turn's menu count over
-  if (c > FB2_NBG_CMAX) { slog('fb2NbgHideLate', { c: +c.toFixed(2) }); if (CHG.state !== 'locked') FB2.nbgMenuSeen = false; return; }
+  if (c > FB2_NBG_CMAX && FB2.nbgLateOk !== t) { slog('fb2NbgHideLate', { c: +c.toFixed(2) }); if (CHG.state !== 'locked') FB2.nbgMenuSeen = false; return; }     // (v330: unless fbnbTrack took it as his: FB2.nbgLateOk)
   if (FB2.box || FB2.boxPend) return;      // v214: his box is open (the A comes back on the bar); v255: or his confirm is held for the lock
   slog('fb2NbgHide', { at: Math.round(t), c: +c.toFixed(2), upMs: Math.round(upMs || 0) });
   if (fb2BoxMode(z) && FB2.on) { fb2BoxOpen(t, c); return; }
@@ -1232,6 +1338,14 @@ function fbnbTrack(t, upMs, brk, gapMs) {
     if (window.__fbnbNoResync) return;
     FBNB.moveT = t; cancelBeeps(); if (st.plan && st.plan.prof === 'fb2') st.plan = null; setStep(nxt);
     st.msg = 'T' + z.nbg + ' done (Goombario\'s hide; its Super Charge was not read): now T' + (z.nbg + 1) + '.'; if (typeof render === 'function') render(); return; }
+  // v330 (console 12-17 17:16 T4: no plan, the runner waited 23 s on Goombario's Headbonk target screen; the Headbonk's hide, 778 frames after
+  // the Super Charge, ended the turn here with no confirm, so T4's states never went on to T5): on a locked T2-T4 the first hide after the
+  // turn's Super Charge with no Goombario hide since is his, however late (up to FB2_NBG_CLATE): it is read as his confirm (fb2NbgHide). His
+  // turn comes right after Mario's and before Bowser's, and every one of his T2-T4 moves hides the bar. window.__fbnbLateOld: v329
+  // (not Press A's Charge turns: there nothing is planned before his confirm, so nothing makes the runner wait; a late hide there stays the turn's end)
+  if (gch && !window.__fbnbLateOld && !fb2BoxMode(z) && CHG.trig && CHG.state === 'locked' && FB2.on && scHere && (FBNB.pt == null || FBNB.pt < FBNB.sc) && typeof fb2Pic === 'function') {
+    const c = fb2Pic(t) - FB2_NBG_HIDE;
+    if (c > FB2_NBG_CMAX && c <= FB2_NBG_CLATE) { FBNB.pt = t; FB2.nbgLateOk = t; slog('fbnbLateOwn', { at: Math.round(t), upMs: Math.round(upMs), c: +c.toFixed(1), step: routeStep, turn: z.nbg, due: fbnbPlanDue(t) }); return; } }
   // a hide past Goombario's confirm window after the turn's read: the turn is over (his very late input, or the next menu)
   // (T7 / T8: Goombario's Do Nothing / the popup close gives no hide, so a hide after Bowser's turn past that window is the next menu)
   if (CHG.trig && ['locked', 'nolock', 'failed'].includes(CHG.state) && typeof fb2Pic === 'function' && fb2Pic(t) - FB2_NBG_HIDE > FB2_NBG_CMAX && !fbnbPlanDue(t) && (gch || upMs >= FBNB_TURN_UP_MS)) {
@@ -1322,7 +1436,7 @@ function fbnbPick(key) {
 function fb2NbgEnter(was, now) {
   const a = RT()[was], b = RT()[now]; if (!b || !b.nbg || b.turn !== 'fb2_k' || was === now || (a && a.nbg === b.nbg)) return;
   FB2.nbgWaveOff = false;     // v257 (fb2NbgGoalKey)
-  if (b.nbg === 2) FB2N = { vc: null, extra: 0 };     // v257: a new phase 2
+  if (b.nbg === 2) { FB2N = { vc: null, extra: 0 }; FB2.nbgNoCarry = null; }     // v257: a new phase 2 (v330: no carry reason)
   FB2NBG_IN[now] = performance.now();     // v235
   if (b.nbgCarry) { Object.assign(FB2, { nbgJ: null, on: false, hyps: null, plan: null, plans: [], topH: null, topHN: null });     // T5: T4's states go on (no read)
     const T = FB2.t7; let jl = false;
@@ -1335,7 +1449,7 @@ function fb2NbgEnter(was, now) {
 }
 const FB2_NBG_SAME_MS = 1500;
 function fb2Confirm(tObs, cRead) {
-  if (FB2PJ.job && !FB2PJ.busy && FB2PJ.now == null) fb2Sync();     // v327: a pending plan job first
+  if (FB2PJ.job && !FB2PJ.busy && FB2PJ.now == null && !FB2PJ.job.nbg) fb2Sync();     // v327: a pending plan job first (v330: a Normal Boots one is dropped below, once this is the lever)
   const zc = fb2Nbg(); if (zc && (zc.nbgMove === 'charge' || zc.nbgMove === 'headbonk') && cRead == null) return;      // v208: his Charge is read off the bar (fb2NbgHide)
   // v211 (console 2026-12-01 16:17: T4's Headbonk target A, read off the bar, moved the route to T5, and the same target screen's close,
   // 4 frames later, was taken for T5's Do Nothing: the route skipped to T6): a Normal Boots Goombario step ignores a confirm within
@@ -1346,6 +1460,7 @@ function fb2Confirm(tObs, cRead) {
   // v109 (console fb0722 T5: a Strategies-like close 87 frames after a false trigger moved the route to T7): without a T6 lock, a
   // close before FB2_PMIN - 20 frames after the trigger is not the Do Nothing (console Do Nothing confirms: 149-392)
   if (!FB2.on && c < FB2_PMIN - 20) { slog('fb2ConfirmTooEarly', { c: +c.toFixed(2) }); return; }
+  fb2NbgPlanDrop('the lever pressed');
   slog('fb2Confirm', { c: +c.toFixed(2), planned: P ? P.k : null, err: P ? +(c - P.k).toFixed(2) : null });
   if (P && Math.abs(c - P.k) <= 5 && typeof calNote === 'function') { const SP = st.plan && st.plan.prof === 'fb2' && !st.plan.stopped ? st.plan : null; if (SP && SP.mix) calNote('fb2', SP.mix.p); }     // v203
   if (P && Math.abs(c - P.k) <= 5 && typeof fb14PressAdd === 'function') { const L = fb14PressAdd(c - P.k - (P.bias || 0)); slog('fb2PressBias', { n: L.length, bias: +fb2Bias().toFixed(2) }); const SP = st.plan && st.plan.prof === 'fb2' && st.plan.target === P.k ? st.plan : null, wk = typeof pressShow === 'function' ? pressShow(SP, c, fb2LeverName(zc)) : null; if (typeof leverPressNote === 'function') leverPressNote(fb2LeverName(zc), c - P.k, 'fb14', wk); }
@@ -1353,7 +1468,7 @@ function fb2Confirm(tObs, cRead) {
   FB2.pObs = c; FB2.pT = tObs; FB2.hpw = null; cancelBeeps(); if (st.plan && st.plan.prof === 'fb2') st.plan = null;
   // v146 (console 11-24 20:56: T6's Charge did not lock, Bowser's Fire Breath took the Life Shroom, and the page never knew: the HP watch
   // and the outcome hang on T7's states): without a lock T6's outcome is still read off the HP, on no states (a hit -> the backup ending)
-  if (!FB2.on && !FB2.t7) { FB2.t7 = { states: [], pLucky: 0, noLock: true }; slog('fb2NoLockWatch', { at: Math.round(tObs) }); }
+  if (!FB2.on && !FB2.t7) { FB2.t7 = { states: [], pLucky: 0, noLock: true }; slog('fb2NoLockWatch', { at: Math.round(tObs) }); if (zc) fb2NbgNoCarrySet(zc, 'T' + zc.nbg + '\'s Super Charge did not lock'); }
   if (zc && !FB2.on && CHG.trig && ['capture', 'maps', 'search'].includes(CHG.state)) { FB2.lateC = { c, step: routeStep, trigT: CHG.trig.t }; slog('fb2ConfirmBeforeLock', { c: +c.toFixed(2), step: routeStep, state: CHG.state }); }     // v234 (fb2LateLock)
   if (zc) FB2.nbgStepT = tObs;     // v211
   if (zc && FB2.on) fb2SetP(c, zc);     // v208: before the route moves on (the next turn's entry re-arms the reader and clears this one)
@@ -1467,12 +1582,14 @@ function fb2SetP(c, zArg) {
   const outC = !!(zN && !zN.nbgGoal && !fb2NbgDz(zN) && fb2NbgCarryNext(zN)); if (zN && !zN.nbgGoal && !fb2NbgDz(zN)) slog('fb2NbgOutOfDanger', { turn: zN.nbg, hp: fb2NbgHpNow(zN), carry: outC });
   const BXS = zN && FB2.box && FB2.box.A != null, HL = BXS ? fb2TopHypsN(FB2_BOX_HMAX).map(x => Object.assign(Object.create(x.h), { w: x.w, _h: x.h })) : FB2.hyps;
   for (const h of HL) { const S = { s: h.s, nc: h.nc, coins: [] }; let at = h.f0 || 61;
-    if (zN) { const cbs = BXS ? FB2.box.combos.slice().sort((x, y) => x.P - y.P) : h.lag != null ? fb2ReadShifts(c, shifts).map(([d, wd]) => ({ P: F0 + d - h.lag, l: h.lag, w: wd })).sort((x, y) => x.P - y.P) : combos;     // v208: T5's carried states, their own lag
+    if (zN) { let mP = null, mA = null; const cbs = BXS ? FB2.box.combos.slice().sort((x, y) => x.P - y.P) : h.lag != null ? fb2ReadShifts(c, shifts).map(([d, wd]) => ({ P: F0 + d - h.lag, l: h.lag, w: wd })).sort((x, y) => x.P - y.P) : combos;     // v208: T5's carried states, their own lag
       const BXA = FB2.box && FB2.box.A != null ? FB2.box.A : null;      // v214: his box A (clock), read with -1..+1
       for (const cb of cbs) { fb2Idle(S, at, cb.P, h.ph); at = Math.max(at, cb.P);
         if (BXA != null) { for (const [e, we] of FB2_BOX_SH) { const Pb = Math.round(BXA) + e - cb.l; for (const [so, co, wf] of F) out.push({ h, l: cb.l, P: cb.P, Pb, a: fb2AInbg(S, cb.P, h.ph, so, co, zN, Pb), w: h.w * cb.w * wf * we }); } continue; }
         if (zN.nbgGoal) { for (const [so, co, wf] of F) for (const [hp, wh] of fb2NbgHp(zN)) for (const x of fb2NbgTurnK(S, cb.P, { move: 'donothing', G: cb.P }, h.ph, so, co, zN, hp)) out.push({ h, l: cb.l, P: cb.P, a: x.a, w: h.w * cb.w * wf * wh * x.w }); continue; }     // v225: T7 / T8 with Goombario up
+        if (outC && !window.__fb2SetPOld) { if (mP !== cb.P) { mP = cb.P; mA = fb2AInbgF(S, cb.P, h.ph, F, zN, null, [true, false]); } F.forEach(([so, co, wf], i) => [[true, FB2_NBG_GD], [false, 1 - FB2_NBG_GD]].forEach(([gd, wg], j) => out.push({ h, l: cb.l, P: cb.P, a: Object.assign({}, mA[i][j]), w: h.w * cb.w * wf * wg }))); continue; }     // v330 (fb2AInbgF)
         if (outC) { for (const [so, co, wf] of F) for (const [gd, wg] of [[true, FB2_NBG_GD], [false, 1 - FB2_NBG_GD]]) out.push({ h, l: cb.l, P: cb.P, a: fb2AInbg(S, cb.P, h.ph, so, co, zN, null, gd), w: h.w * cb.w * wf * wg }); continue; }     // v235
+        if (!window.__fb2SetPOld) { if (mP !== cb.P) { mP = cb.P; mA = fb2AInbgF(S, cb.P, h.ph, F, zN); } F.forEach(([so, co, wf], i) => out.push({ h, l: cb.l, P: cb.P, a: Object.assign({}, mA[i]), w: h.w * cb.w * wf })); continue; }     // v330: a lever frame's turn once for every combo on it and every flag (fb2AInbgF)
         for (const [so, co, wf] of F) out.push({ h, l: cb.l, P: cb.P, a: fb2AInbg(S, cb.P, h.ph, so, co, zN), w: h.w * cb.w * wf }); } continue; }
     // v327: the combos on one frame P (another lag and shift) share its attacks, all flags at once (fb2AIAll); the T7 states each get their own
     // copy of it below (o.a: fb2PBRow keeps the state's rows on it), its run a.S shared (only read: fb2PB, fb2PBWin, fb2Prune0 copy it)
@@ -1492,6 +1609,7 @@ function fb2SetP(c, zArg) {
   if (!zN && !b7) for (const o of st7) o.a = Object.assign({}, o.a);     // v327: a T7 state's attack its own (as when each was made apart)
   FB2.t7 = { states: st7, pLucky: luck, atk, hitAtk, leg: zN ? 'nbg' : b7 ? 'b7' : 'main' };
   if (zN && zN.nbgGoal) fb2NbgAfterSet(out, zN);     // v225
+  if (zN) fb2NbgNoCarrySet(zN);     // v330
   if (zN && zN.nbgGoal) fb2NbgChain(zN, atk);     // v257
   if (zN) { const la = {}, lw = out.reduce((x, o) => x + (o.a.lucky ? o.w : 0), 0); out.forEach(o => { if (o.a.lucky) la[o.a.atk] = (la[o.a.atk] || 0) + o.w / (lw || 1); }); FB2.nbgLast = { t: zN.nbg, atk: la }; slog('fb2NbgLast', FB2.nbgLast); }     // v208: the next turn's flags
   if (zN && zN.nbgMove === 'charge' && !(FB2.box && FB2.box.gch)) fb2GchStart(c, zN, out);     // v209: Goombario's rays, read after his confirm (v214: Press A started it at the confirm)
@@ -1598,6 +1716,7 @@ function fb2SetK(k, how, k0) {      // the popup A on frame k (k0..k when pictur
   const atk = {}; out.forEach(o => { atk[o.a.atk] = (atk[o.a.atk] || 0) + o.w / tot; });
   FB2.t7 = { states: out.filter(o => o.a.lucky), pLucky: luck, atk };
   if (zK) fb2NbgAfterSet(out, zK);     // v225
+  if (zK) fb2NbgNoCarrySet(zK);     // v330
   if (zK) fb2NbgChain(zK, atk);     // v257
   slog('fb2K', { k, k0: ks[0], how, pLucky: +luck.toFixed(3), atk, planned: FB2.plan && FB2.plan.k }); fb2Show();
 }
@@ -1796,6 +1915,9 @@ function fb2PlanT7(cScr) {
   const JL = fb2NbgJLever(), PBN = JL ? 'Use the Jammin\' Jelly normally.' : 'Press Power Bounce normally.';     // v225: T6's Jelly lever on the same plan
   let G = fb2Goal(); const TN = fb2Nbg() ? 'T' + fb2Nbg().nbg : fb2BackupOn() ? 'T8' : 'T7', now = performance.now(), cNow = cScr != null ? cScr : fb2Pic(now + num('vlag')), S = fb2Prune(cNow);
   if (window.__fb14seeds) fb2TruthPrune(S, cNow);     // v253 (diagnostic)
+  // v330: T9 (or T6's Jelly) with nothing carried, and why (fb2NbgNoCarrySet): said as such, not as states that stopped fitting
+  if (!FB2.t7.states.length && fb2Nbg() && FB2.nbgNoCarry && !window.__fb2NbgNoCarryWhy) { const z9 = fb2Nbg(); st.msg = 'No ' + TN + ' plan: ' + FB2.nbgNoCarry.why + '. ' + (JL ? PBN : 'Press Power Bounce normally, or Super Charge again first (an extra turn): its rays lock the seed and the bounce after it is planned.'); FB2.t7.plan = { none: 'nothing carried' };
+    if (FB2.t7.ncLogged !== true) { FB2.t7.ncLogged = true; slog('fb2NoEdge', { why: 'nothing carried', turn: z9.nbg, from: FB2.nbgNoCarry.t }); } fb2Show(); render(); return true; }
   if (!S.length || S.doubt >= 0.5) { st.msg = 'No edge: the FB2 states the page kept do not fit what it saw in Bowser\'s turn (the coin' + (fb2BackupOn() ? ', or not a Body Slam / Claw / guarded Fire Breath or Lightning' : ', or the popup frame') + '). ' + PBN; FB2.t7.plan = { none: 'no state fits' }; { const dq = S.doubt != null ? Math.round(S.doubt * 20) : null; if (FB2.t7.nsLogged !== dq) { FB2.t7.nsLogged = dq; slog('fb2NoEdge', { doubt: S.doubt != null ? +S.doubt.toFixed(3) : null, states: S.length }); } }     /* v123: logged when the doubt moves 5 points (console 09:05: 314 lines in 5 s) */ fb2Show(); render(); return true; }
   const tot = S.reduce((a, o) => a + o.w, 0), W = Math.max(0, Math.round(Math.max(1, fb2Ovr() ? fb2Ovr().win() : num('zwwin')) * 1000 / fb2Rate()));     // an override's own look-ahead
   let from = Math.ceil(cNow + num('lead') * 1000 / fb2Rate() + 1);
