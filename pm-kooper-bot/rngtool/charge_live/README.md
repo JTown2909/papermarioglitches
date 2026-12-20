@@ -10643,6 +10643,7 @@ on T7's step (no trigger: ignored), and T7's Super Charge read on T7 - the same 
 ## v332: the speed job - Final Bowser T1's lock before its press, less work a picture (console 12-20 09:06 / 09:10 on v330; "t1 did not lock again. go through all of the code and make it more optimized, more efficient, and fast")
 
 The same locks, fits, states, plans and beeps as v330 (git 5a9e70f): every change below gives the same numbers, sooner. Each has a switch back.
+(Landed after v333 / v334: the page's VERSION stays v334, the newest on main - a v332 there would go backwards and fail test_v333's check.)
 
 ### Why T1 was slow
 
