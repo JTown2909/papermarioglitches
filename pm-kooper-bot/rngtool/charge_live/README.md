@@ -10639,3 +10639,54 @@ on T7's step (no trigger: ignored), and T7's Super Charge read on T7 - the same 
   needs the route move after them: not done.
 - Nothing is carried past a goal that failed (the Star Rod, the wave, a hit in Danger): T5 / T6 / T9 now say so, but plan nothing.
 - T9's Power Bounce has never been planned from a console T8 carry in a kept log.
+
+## v333: Any% (English, Crooked Cartridge) - Kolorado's jungle shout read off two console clips; not on the route (it does not carry) (the runner's clips 12-20 09:16:00 / 09:16:28: "maybe we can add this to the seed check" / "and this")
+
+### The line
+Both clips are the same message: **MSG 0x1000BC** (US; the decomp's MSG_CH5_00BC), Kolorado held by the Spear Guys in jan_22, shown by
+`ShowMessageAtScreenPos` (320, 60) the first time Mario walks in past x -440 (`EVS_NpcIdle_Kolorado_HeldCaptive`, story
+STORY_CH5_KOLORADO_ESCAPED_FUZZIES). The US ROM (sha1 3837f44c, `tools/encc_us/msg_us.py`):
+
+`[Style right][Down 8][Size 32,32][PrintRising][Shake]Yaaaaaaargh!![BR][SizeReset][Up 2][BR][Wait][Scroll 4]Yeeeeek![BR][Pause 10]H---E---L---P... HELP!![Wait]`
+
+| | text | shaking glyphs | draws a frame | on screen |
+|---|---|---|---|---|
+| page 1 (clip 09:16:00) | "Yaaaaaaargh!!" (size 32) | 13 | 26 | until A (`[Wait]`) |
+| page 2 (clip 09:16:28) | "Yeeeeek!" / "H---E---L---P... HELP!!" (size 16) | 8 + 22 = 30 (the space draws nothing) | 60 | until A; then the box closes and Mario and the partner get their "!" (`ShowEmote`), `Wait(25)` |
+
+`[Shake]` is never closed, so page 2 shakes too. msg_draw.c draws `rand_int(10000) % 2` for x, then y, only for a glyph inside the box's clip
+(the scrolled-out first line draws nothing). Not the jan_01 shout (0x10000D, "Yaaaaaaargh!" with one "!" and "Help, I say! Heeeeeelp!" on
+the same page).
+
+### The clips read (`tools/encc_jungle_fit.py`, `tools/encc_jungle_search.c`, fixture `fixtures/encc_jungle_fit.json`)
+Each game frame shows on 2-3 pictures; a glyph's dark-px centroid falls into two clusters ~3.2 capture px apart in x and in y (one game px):
+the bit. Page 1: 54 frames, 1404 of 1404 bits; page 2: 57 frames, 3357 of 3420 (63 within 0.9 px of the middle, not used). A 2^32 search on
+frame 0 (page 1: 73 seeds; page 2: 1), then every next frame chained at its smallest gap of extra draws:
+
+| | seed before frame 0 | frames that fit | gaps between frames |
+|---|---|---|---|
+| page 1 | 3407d42e (1 of the 73) | 54 / 54, every bit | 1 (the step) x 50, 2 x 2, 28 at the end (a frame not seen: 27 + 1) |
+| page 2 | ff973594 | 57 / 57, every bit | 1 x 53, 2 x 2, 62 (a frame not seen: 61 + 1) |
+
+So the model is Kolorado's (kzn_02) and the banner's: each frame `[step: rand_int(1)][the shake]`, a world draw now and then. One seed each,
+certain (page 1's other 72 die on frame 1; a seed 1-3 draws off fails).
+
+### Why it is not on the route column
+The route's next read is his "Yaaaah!!!" at Mt. Lavalava (row 1). Between them the run goes through the rest of Jade Jungle, Raphael's tree
+and the zip line (story 12 -> 25): minutes of play, room loads, wandering enemies whose AI draws (`rand_int` in their wander / patrol
+states), every text box's voice blips (`rand_int(15)` a letter, msg.c), any battle. None of that is measured (no clip spans it, no watch), and
+it depends on the runner's own movement: the count of draws to Mt. Lavalava is not known to within anything a window search could cover
+(his kzn_02 line to fight 1's banner is 888 draws, `KOL.WIN` 8000). His kzn_02 line reads its own seed by the same 2^32 search, so a jungle
+seed would add nothing there either. Adding a row that says "read ✓ · carries to ..." would be a fake read: not added. The route column,
+`encc_live.js`, `encc_model.js` and `encc_data.js` are unchanged.
+
+### What shows
+The Shaking text library's card for this line (0x1000BC, Ch.5) gets an "Any% English (Crooked Cartridge)" note: both pages' US text,
+glyph counts and draws, the two clips' seeds, and why it is not on the route. Nothing else on the page changes (VERSION v333).
+The runner's clips are not kept in the repo (the card's clip stays the emulator one).
+
+### Tests
+`test_v333_kolorado_jungle.js`: the fixture's seeds fit every bit at its gaps (each the smallest), the gaps are the step's, seeds 1-3 draws on
+fail; the route column keeps its three rows; the library card's note (no map code); the page (route rows, the card shows the note, VERSION).
+Also run before / after: test_v321_encc_runs, test_v320_encc_1829, test_v307_en_cc, the shake tests, test_v299_shklib, test_v294_layout,
+test_setup_check.
