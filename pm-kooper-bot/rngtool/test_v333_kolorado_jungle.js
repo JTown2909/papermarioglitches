@@ -4,10 +4,10 @@
  *  1. the fits: each page's seed gives every known bit of every frame with the fixture's gaps, each gap the smallest that fits (0..300), the
  *     gaps are the step's one draw (2 now and then; one frame never seen = a whole frame's draws + 1); seeds a draw either side fail.
  *  2. the model's frame: [step][2 draws a glyph]: page 1 13 glyphs (26), page 2 30 (60); frame 0 alone leaves 73 / 1 (the search's count).
- *  3. no read on the route: the English route column keeps its three rows (no jungle row: the seed does not carry to Mt. Lavalava).
+ *  3. the English route column keeps its three rows (v336: the jungle shout is read in its own list above it, test_v336_jungle_carry.js).
  *  4. the library card 0x1000BC carries the English route's note (both pages, both seeds, why it is not on the route); every other card
  *     and the route's own files as on v332 (encc_live / encc_model / encc_data untouched).
- *  5. the page: VERSION v333; the English route shows its three rows; the library card shows the note.
+ *  5. the page: VERSION v333+; the English route shows its three rows; the library card shows the note.
  * usage: node test_v333_kolorado_jungle.js   (the page checks need the build: TOT_OUT or the scratchpad's timeout_timer) */
 'use strict';
 const fs = require('fs'), path = require('path'), H = __dirname;
@@ -39,11 +39,11 @@ for (const P of FX.pages) {
 }
 /* ---------- 3-4: the route and the library ---------- */
 const live = fs.readFileSync(path.join(H, 'charge_live', 'encc_live.js'), 'utf8');
-ok(/const EC_HEADS = \['Kolorado: Yeowch \(kzn_02\)', 'Fight 1: [^']+', 'Fight 2: [^']+'\];/.test(live) && !/Yaaaaaaargh|Yeeeeek/.test(live), 'the route column keeps its three rows; no jungle row (it does not carry)');
+ok(/const EC_HEADS = \['Kolorado: Yeowch \(kzn_02\)', 'Fight 1: [^']+', 'Fight 2: [^']+'\];/.test(live) , 'the route column keeps its three rows (v336: the jungle row is its own list)');
 const LIB = JSON.parse(fs.readFileSync(path.join(H, 'shake_map', 'library', 'library_data.json'), 'utf8')), E = LIB.entries.find(e => e.id === '0x1000BC');
 const note = E && E.cats && E.cats.en_cc || '';
 ok(/"Yaaaaaaargh!!" \(13 shaking glyphs/.test(note) && /"Yeeeeek! \/ H---E---L---P\.\.\. HELP!!" \(30 shaking glyphs/.test(note), 'the library card 0x1000BC: both pages\' US text and glyph counts');
-ok(/page 1 one seed \(54 frames; its first frame alone leaves 73\)/.test(note) && /page 2 one seed \(57 frames; its first frame alone leaves 1\)/.test(note) && /too many unknown draws for the seed to carry/.test(note), 'the card: both reads and why it is not on the route');
+ok(/page 1 one seed \(54 frames; its first frame alone leaves 73\)/.test(note) && /page 2 one seed \(57 frames; its first frame alone leaves 1\)/.test(note) && /2739 draws after page 2's end/.test(note), 'the card: both reads and the carry to his "Yaaaah!!!" (v336)');
 ok(!/\b(jan|kzn)_\d\d\b/.test(note), 'the card\'s note names no map code');
 ok(LIB.entries.filter(e => e.cats && e.cats.en_cc).length === 2, 'two cards carry an English-route note (the First Strike banner, this one)');
 /* ---------- 5: the page ---------- */
@@ -59,7 +59,7 @@ const tpl = fs.readFileSync(path.join(H, 'page_template.html'), 'utf8'); ok(/con
     const r = await p.evaluate(() => { const c = document.getElementById('s-cat'); if (c.value !== 'any-en-cc') { c.value = 'any-en-cc'; c.dispatchEvent(new Event('change')); }
       try { window.__ec.show(); } catch (e) {}
       return { heads: [...document.querySelectorAll('#ec-route .echead')].map(x => x.textContent), txt: document.getElementById('ec-route').textContent, ver: document.body.textContent.includes('v333') }; });
-    ok(r.heads.length === 3 && /^1\. Kolorado/.test(r.heads[0]) && !/Yaaaaaaargh|jungle/i.test(r.txt), 'the English route: three rows, no jungle row (' + r.heads.length + ')');
+    ok(r.heads.length === 3 && /^1\. Kolorado/.test(r.heads[0]) && !/Yaaaaaaargh|jungle/i.test(r.txt), 'the English route: three rows (the jungle row outside it) (' + r.heads.length + ')');
     await p.evaluate(() => { const c = document.getElementById('s-cat'); c.value = 'shake-lib'; c.dispatchEvent(new Event('change')); }); await p.waitForTimeout(600);
     const L = await p.evaluate(() => { const cards = [...document.querySelectorAll('#shklib .sl-e')], c = cards.find(x => x.textContent.includes('Kolorado held captive by the Spear Guys'));
       return { n: cards.length, cat: c ? (c.querySelector('.sl-cat') || {}).textContent || '' : null }; });

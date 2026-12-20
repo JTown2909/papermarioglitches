@@ -10794,3 +10794,57 @@ The runner's clips are not kept in the repo (the card's clip stays the emulator 
 fail; the route column keeps its three rows; the library card's note (no map code); the page (route rows, the card shows the note, VERSION).
 Also run before / after: test_v321_encc_runs, test_v320_encc_1829, test_v307_en_cc, the shake tests, test_v299_shklib, test_v294_layout,
 test_setup_check.
+
+## v336: Any% (English, Crooked Cartridge) - Kolorado's jungle shout read and carried to his "Yaaaah!!!" (the runner on v333: "this is incorrect because the route is different than what you described. you would come from the blue pipe, lzs to get oob, then immediately enter the volcano and kolorado would speak again maybe 20-30 seconds later")
+
+v333 assumed the route walked the rest of Jade Jungle, Raphael and the zip line between the shout and his kzn_02 line. It does not: from
+the shout the runner takes the blue pipe, stores the loading zone to get out of bounds and goes straight into the volcano (kzn_01, then
+kzn_02). Measured, not modelled:
+
+### One attempt, three pieces (the seeds chain)
+The runner's clips 09:16:00 (page 1) and 09:16:28 (page 2) and the 09:18 run (video 09:17:15, log 84bf48c3) are **one attempt**: the
+clip names are start times on the run video's clock, and the seeds join:
+
+| from | to | draws | time (clocks) |
+|---|---|---|---|
+| page 1's last frame read (4213e738) | page 2's first frame (ff973594) | 24836 | ~28 s on page 1 (27 a frame) + the scroll and the print |
+| page 2's last frame (47784c73; the box closes on the next) | his "Yaaaah!!!"'s first shake (the kolCheck base) | **2739** | ~70 s (page 2 closes ~09:16:30.0, his line 09:17:40.0 = page t 851503) |
+| page 1's last frame read | his "Yaaaah!!!" | 31114 | |
+| his line's end (13a60050, the log's read) | fight 1's banner | 600 (v334) | |
+
+So ~1.3 draws a game frame from the shout to his line (the video from 09:17:15 shows kzn_01's cave, then kzn_02 and his first pages). What
+draws in that stretch (decomp): `step_game_loop`'s rand_int(1) every frame (~2100 of the 2739 at 30 fps); every voiced letter of a text box
+(`msg_play_speech_sound`: rand_int(15) - his first kzn_02 pages; how fast they are skipped changes it); the rooms' enemies' AI (kzn_01's
+Putrid Piranha, kzn_02's Lava Bubble); jan_22's own rest of the scene (the "!" emotes, Wait 25; his "Yow! Off me, you brute!" has no shake).
+The runner's 20-30 s would be ~800-1200 draws; the measured 70 s 2739. Every extra second of movement is ~30-40 draws: the count moves by
+hundreds, not by orders. **JUN.WIN = 65536** draws covers ~28 min at that rate, and testing it costs ~2-10 ms on the page's thread (the
+kernel's own bit, `ECM.scanWin`), so the window is no constraint; a seed of another attempt simply finds nothing (then the 2^32 search).
+
+### The read (`ECM.JUN`, `junLook`, `junFit`, `junBits`, `junCons`, `junChain`, `junExtend`; `encc_live.js` ecJunStep / junAnalyse / ecJunWindow)
+- Region console px [420, 30, 745, 130] sampled 1:1 (a 149 x 26 sample first: the bubble's white, else nothing more). A picture is a page
+  when its glyph boxes hold 96 % of the region's ink and every glyph's box is inked (a glyph not printed draws nothing); each glyph's
+  centroid (weights 150 - grey); a picture within 1 px of the one before on every glyph is the same game frame.
+- After K = 12 frames (or the box closing with 4+): per glyph and axis two clusters 2.2-4.2 px apart (two-means; frames off both by 1.4 px
+  dropped: the rise, a blended picture), bits 0.9 px clear of the middle; the anchor = the first good frames' best; frame 0's bits (page 1:
+  26, page 2: 60) -> page 2 first within P12WIN = 65536 draws of page 1's end (`scanWin`), else the 2^32 search in the workers (cap 1024);
+  the hits are chained through every frame read (`junChain`: each next frame at its smallest gap 0..300): exactly one must fit. Each later
+  frame then moves the seed on (`junExtend`); the last page's end is the carry.
+- His "Yaaaah!!!" (`ecKolAnalyse`): his frames' bases within JUN.WIN of it (`scanWin` + `kolCheck`): exactly one = his seed, no search
+  (the early 4-frame sweep is not started when the window already finds him on his 4th frame). None: the search as before.
+- The row: its own list `#ec-pre` above the route column (the route's rows keep their numbers and texts): **"Kolorado: held by the Spear
+  Guys"** (optional, before 1): "watching for his "Yaaaaaaargh!!" (optional: his "Yaaaah!!!" reads without it)" -> "reading his shout (page
+  N)…" -> "searching its seed…" -> "read ✓ (seed) · carries to his "Yaaaah!!!"" -> "read ✓ (seed) · his "Yaaaah!!!" N draws on ✓" (or "not
+  within 65536 draws: not used"). Clicking it watches again (his and the shout's reads cleared). Logs `ecJunSeen`, `ecJunFrames`,
+  `ecJunSearch` (via page 1 / search), `ecJunRead`, `ecJunLost`, `ecJunEnd`, `ecJunCarry`, `ecJunFallback`; `ecKolRead` via 'jungle'.
+  `window.__ecJun = false`: off. Watched only while fight 1 is next and his "Yaaaah!!!" is not up.
+
+### The replay (test_v336_jungle_carry.js; fixture `fixtures/encc_jun_0916.json.gz` from `tools/encc_fixture_jungle.py`)
+Pure: each page from its pictures, the 2^32 search on frame 0 and the chain: page 1 73 hits -> 3407d42e, page 2 1 -> ff973594 (v333's);
+page 2 from page 1's end 24836 draws on; his line from page 2's end alone in the window, 2739 draws, = the log's 13a60050 (from page 1's end
+too: 31114). The page: page 1 by the search, page 2 by page 1's window (0 ms), **his "Yaaaah!!!" read 0 ms after his line** (the log: a
+5146 ms search), no ecKolSearch, the row "his "Yaaaah!!!" 2739 draws on ✓"; fight 1's banner from his seed as on v334; without the shout
+(or `__ecJun = false`) his line is searched as before. Longest picture task 21-39 ms on the jungle pages (two runs).
+
+### Not checked on console yet
+The live read has only these two clips (taken as pictures); a run whose page 1 rises in view (the clip starts at rest) leaves its first
+frames out by the clusters. The Shaking text library's card for 0x1000BC now says it is read (v333's note said it could not carry).

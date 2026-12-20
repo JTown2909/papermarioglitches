@@ -94,10 +94,10 @@ body.cat-ec #cat-none, body.cat-ec #side > .cat-none { display: none !important;
  * buttons row (Download session log, Reset seed, Erase log); the Any% chips and lines in it stay hidden. Fixed height: nothing moves the page */
 body.cat-gl main > section.stage, body.cat-ec main > section.stage { display: block !important; }
 body.cat-gl main > section.stage .status > :not(#status-btns), body.cat-ec main > section.stage .status > :not(#status-btns) { display: none !important; }
-#ec-route { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-#ec-route .echead { cursor: pointer; margin-top: 8px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ec-route .echead.on { color: #c4570a; }
-#ec-route .ecrow.shkrow { margin: 2px 0 0 0; }
+#ec-route, #ec-pre { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+#ec-route .echead, #ec-pre .echead { cursor: pointer; margin-top: 8px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ec-route .echead.on, #ec-pre .echead.on { color: #c4570a; }
+#ec-route .ecrow.shkrow, #ec-pre .ecrow.shkrow { margin: 2px 0 0 0; }
 #ec-status { white-space: pre-line; height: 3em; line-height: 1.5em; overflow: hidden; margin: 6px 0 0; }
 #ec-plan { font-family: var(--mono); font-weight: 700; height: 1.5em; line-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 6px 0 0; }
 /* v321 (the runner: "it just beeps", no timeline): the English panel's frame strip (encc_live.js ecStrip), fixed height; the route rows click */
@@ -107,8 +107,8 @@ body.cat-gl main > section.stage .status > :not(#status-btns), body.cat-ec main 
 #ec-strip { height: 132px; }
 /* v334: the route column's rows are two fixed lines each (the whole text in the row's tooltip): a read, a plan or a MOVED no longer
  * changes the column's height (09:18's replay: 160-229 px) */
-#ec-route .ecrow.shkrow { height: 2.6em; line-height: 1.3em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
-#ec-route li { cursor: pointer; }
+#ec-route .ecrow.shkrow, #ec-pre .ecrow.shkrow { height: 2.6em; line-height: 1.3em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+#ec-route li, #ec-pre li { cursor: pointer; }
 #ec-result { min-height: 34px; } #ec-result[hidden] { display: flex !important; visibility: hidden; }
 .cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: .02em; margin: 0; text-wrap: balance; }
@@ -535,7 +535,7 @@ details[open] summary { margin-bottom: 10px; }
     <label class="f" style="margin:0" id="nbgwave-row" hidden>Bowser's wave (Normal Boots Goombario phase 2)<select id="s-nbgwave"><option value="6" selected>on T6 (the plan: no wave possible on T8)</option><option value="5">on T5</option><option value="0">not yet</option></select><small>sets his counters for the T7 / T8 beeps</small></label>
     <p class="note cat-none" style="margin:0"><b class="cat-name">This category</b>: no route yet.</p>
     <div class="gl-only" id="gl-side"><div class="row gl-tabs" id="gb-route" role="tablist" aria-label="Glitchless route plan" title="v323: Normal - Lava Piranha with Watt, the endgame's safe plan (notes, no beeps), Huff N. Puff with Parakarry. Risky - Lava Piranha with Bow, the endgame's ChargeTime plans (Jr. Troopa, Hallway Bowser, Final Bowser), Huff N. Puff with Sushie."><button class="b" role="tab" data-route="normal" aria-selected="true">Normal route</button><button class="b" role="tab" data-route="risky" aria-selected="false">Risky route</button></div><ol id="gl-route" class="note" aria-label="Glitchless route"></ol><p class="note" style="margin:8px 0 0">Click a step: the laugh row watches for the laugh again.</p></div>
-    <div class="ec-only" id="ec-side"><ol id="ec-route" class="note" aria-label="Any% English CC route"></ol><p class="note" style="margin:8px 0 0">Click a fight: it watches for its banner again.</p></div>
+    <div class="ec-only" id="ec-side"><ol id="ec-pre" class="note" aria-label="Before the route: his jungle shout"></ol><ol id="ec-route" class="note" aria-label="Any% English CC route"></ol><p class="note" style="margin:8px 0 0">Click a fight: it watches for its banner again.</p></div>
 </aside>
 </div>
 <!--SHK_LIB-->
@@ -2387,7 +2387,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v335';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v336';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

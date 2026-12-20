@@ -46,8 +46,8 @@ const EC_ROWS0 = () => ({ 0: { cls: 'watch', text: EC_KOL_WATCH }, 1: { cls: 'wa
 function ecReset(why, keepRows) {
   if (EC.job) { try { EC.job.stop(); } catch (e) {} }
   const step = EC.step || 1, rows = keepRows && EC.rows ? EC.rows : EC_ROWS0();
-  const kol = EC.kol || kolNew();
-  EC = { st: 'watch', step, kol, why: why || null, rows, msg: 'watching for the First Strike banner (' + (step === 2 ? 'fight 2: hammer' : 'fight 1: jump') + ').', fr: [], last: null, lastSmall: null, down: 0,
+  const kol = EC.kol || kolNew(), jun = EC.jun || junNew();
+  EC = { st: 'watch', step, kol, jun, why: why || null, rows, msg: 'watching for the First Strike banner (' + (step === 2 ? 'fight 2: hammer' : 'fight 1: jump') + ').', fr: [], last: null, lastSmall: null, down: 0,
     states: null, tables: null, plan: null, tL: null, cph: 0, result: null };
   EC.rows[step] = { cls: 'watch', text: 'watching for the banner…' };
   ecShow();
@@ -56,7 +56,7 @@ function ecReset(why, keepRows) {
 function ecFrame(t, present) {
   if (EC.st === 'off') { ecReset('on'); ecLog('ecOn', { fight: ecFight() }); }
   const L = ecLine(); if (!L) return;
-  if (EC.st === 'watch' && (EC.step || 1) === 1) ecKolStep(t);
+  if (EC.st === 'watch' && (EC.step || 1) === 1) { if (EC.kol && EC.kol.st === 'watch' && EC.jun) ecJunStep(t); ecKolStep(t); }     // v336: his jungle shout while his "Yaaaah!!!" is not yet up
   if (EC.st === 'watch' || EC.st === 'pressed' || EC.st === 'failed' || EC.st === 'done') return ecWatch(t, L);
   if (EC.st === 'reading') return ecReadStep(t, L);
   if (EC.st === 'planned' || EC.st === 'carried') return ecBattleStep(t);
@@ -222,6 +222,10 @@ function ecKolAnalyse() {
   ecLog('ecKolFrames', { frames: F.length, bits: cons.nAbs, bots: F.map(f => f.r.bots), levels: F.filter(f => !f.r.bits).length });
   if (F.length < 3) return kolFail('a false start (' + F.length + ' frames)', true);
   if (cons.nAbs < EC_FR.KOL_MINBITS) return kolFail('too few bits (' + cons.nAbs + ')');
+  const jw = ecJunWindow(F, cons);     // v336: within JUN.WIN draws of his jungle shout's seed: no search
+  if (jw != null) { if (K.early) { try { K.early.J.stop(); } catch (e) {} K.early = null; } if (K.job) { try { K.job.stop(); } catch (e) {} K.job = null; }
+    K.seed = jw; K.t = F[F.length - 1].t; K.st = 'read'; K.via = 'jungle'; ecLog('ecKolRead', { seed: ecHex(K.seed), frames: F.length, bits: cons.nAbs, via: 'jungle' });
+    kolRow('ok', 'read ✓ (' + ecHex(K.seed) + ') · carries to fight 1\'s banner'); return; }
   const J = (typeof ecKolEarlyTake === 'function' && ecKolEarlyTake(F, cons)) || (typeof SHKSEARCH !== 'undefined' ? SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 64 }) : null);     // v334: the search begun on his 4th frame
   if (!J) return kolFail('no worker / kernel for the search');
   K.st = 'search'; K.job = J; kolRow('read', 'searching his seed…'); const t1 = performance.now();
@@ -250,6 +254,70 @@ function ecKolCarry(sols, C, cons) {
   K.carry = { via, draws: d, banner: sols.length, kept: out.length }; ecLog('ecKolCarry', Object.assign({ kol: ecHex(K.seed) }, K.carry));
   kolRow(d >= 0 ? 'ok' : 'watch', 'read ✓ (' + ecHex(K.seed) + ') · ' + (d >= 0 ? 'fight 1\'s banner ' + d + ' draws on' + (via === 'window' ? ' (found from his seed)' : ' ✓') : 'fight 1\'s banner not within ' + ECM.KOL.WIN + ' draws: not used'));
   return out;
+}
+/* ---------- v336: Kolorado's jungle shout (the row above his "Yaaaah!!!", the optional pre-lock's pre-lock; ECM.JUN) ----------
+ * The runner (v333's clips): "you would come from the blue pipe, lzs to get oob, then immediately enter the volcano and kolorado would speak
+ * again". His shout when the Spear Guys hold him (US MSG 0x1000BC: page 1 "Yaaaaaaargh!!", page 2 "Yeeeeek! / H---E---L---P... HELP!!") is
+ * read off each glyph's centroid (ECM.junLook) once a page has K frames: page 2 first from page 1's end (a window of P12WIN draws, on this
+ * thread), else the 2^32 search in the workers, its hits chained through the page's frames (ECM.junChain: one must fit them all); each later
+ * frame then moves the seed on (ECM.junExtend). His "Yaaaah!!!" is then looked for within JUN.WIN draws of the last page's end (ECM.scanWin,
+ * a few ms) before the 2^32 search (the 09:16 / 09:18 attempt: 2739 draws from page 2's end; 5.1 s for the search). Nothing depends on it:
+ * no read, or a seed out of the window, and his line is searched as before. window.__ecJun = false: off. */
+const EC_JUN_WATCH = 'watching for his "Yaaaaaaargh!!" (optional: his "Yaaaah!!!" reads without it)';
+function junNew() { return { st: 'watch', cur: null, pages: {}, last: null, miss: 0, seed: null, src: 0, row: { cls: 'watch', text: EC_JUN_WATCH }, used: null }; }
+function junRow(cls, text) { const J = EC.jun; if (J) J.row = { cls, text }; ecShow(); }
+const junOn = () => !(typeof window !== 'undefined' && window.__ecJun === false);
+function junSample(w, h) { const R = ECM.JUN.region; return typeof shkSample === 'function' ? shkSample(ecBox(R[0], R[1], R[2], R[3]), w, h) : null; }
+function ecJunStep(t) {
+  const J = EC.jun; if (!J || !junOn() || J.st === 'off') return;
+  const s = junSample(149, 26); if (!s) return; let br = 0; for (let i = 0; i < s.length; i++) if (s[i] > 200) br++;
+  if (br < 0.6 * s.length) { if (J.cur && ++J.miss >= 8) junPageEnd(); return; }
+  const g = junSample(ECM.JUN.SW, ECM.JUN.SH); if (!g || !shkChanged(g, J.last)) return; J.last = g;
+  const r = ECM.junLook(g); if (!r.ok) { if (J.cur && ++J.miss >= 8) junPageEnd(); return; }
+  J.miss = 0; if (!J.cur || J.cur.p !== r.page) { if (J.cur) junPageEnd(); J.cur = { p: r.page, F: [], st: 'collect', t0: t }; ecLog('ecJunSeen', { page: r.page, score: +r.score.toFixed(3) }); if (J.st !== 'read') { J.st = 'reading'; junRow('read', 'reading his shout (page ' + r.page + ')…'); } }
+  const P = J.cur; if (ECM.junSame(r, P.F[P.F.length - 1])) return;
+  r.t = t; P.F.push(r);
+  if (P.st === 'collect' && P.F.length >= ECM.JUN.K) junAnalyse(P);
+  else if (P.st === 'read' && !P.lost) junMove(P, r);
+}
+// the page's box closed (or another picture): a page still collecting with 4+ frames is read as it is
+function junPageEnd() { const J = EC.jun, P = J.cur; J.cur = null; J.miss = 0; if (P && P.st === 'collect') { if (P.F.length >= 4) junAnalyse(P); else ecLog('ecJunFallback', { page: P.p, why: 'a false start (' + P.F.length + ' frames)' }); }
+  if (P && P.st === 'read') ecLog('ecJunEnd', { page: P.p, frames: P.n, end: ecHex(P.end), lost: !!P.lost }); }
+function junMove(P, f) { const x = ECM.junExtend(P.end, ECM.junBits(f, P.fit)); if (!x) { P.lost = true; ecLog('ecJunLost', { page: P.p, frames: P.n }); return; }
+  P.end = x.end; P.n++; junSeedSet(P); }
+function junSeedSet(P) { const J = EC.jun; if (P.p >= J.src) { J.seed = P.end; J.src = P.p; J.t = P.F[P.F.length - 1].t; } }
+function junAnalyse(P) {
+  const J = EC.jun, fit = ECM.junFit(P.F); let a = -1, nb = -1;
+  for (let j = 0, good = 0; j < P.F.length && good < 4; j++) { if (!fit.use[j]) continue; good++;     // the first 4 frames at rest (page 1 rises into place first)
+    const n = ECM.junBits(P.F[j], fit).filter(b => b >= 0).length; if (n > nb) { nb = n; a = j; } }
+  if (a < 0 || nb < 20) { P.st = 'failed'; ecLog('ecJunFallback', { page: P.p, why: 'too few bits (' + nb + ')' }); if (J.st !== 'read') junRow('watch', 'not read (too few bits): optional, his "Yaaaah!!!" reads without it'); return; }
+  P.fit = fit; P.a = a; P.st = 'search'; const cons = ECM.junCons(ECM.junBits(P.F[a], fit), ecAC), t1 = performance.now();
+  ecLog('ecJunFrames', { page: P.p, frames: P.F.length, anchor: a, bits: cons.nAbs, bad: fit.use.filter(u => !u).length });
+  const take = (hits, via) => {     // the hits chained through every frame the page has so far: one must fit
+    const R = P.F.slice(a).map(f => ECM.junBits(f, fit)), ok = new Map();
+    for (const h of hits) { const c = ECM.junChain(h, R); if (c) ok.set(c.end, { s0: h >>> 0, c }); }
+    ecLog('ecJunSearch', { page: P.p, via, hits: hits.length, seeds: [...ok.values()].map(x => ecHex(x.s0)), frames: R.length, ms: Math.round(performance.now() - t1) });
+    if (ok.size !== 1) return false;
+    const [x] = ok.values(); P.st = 'read'; P.s0 = x.s0; P.end = x.c.end; P.n = R.length; junSeedSet(P); J.st = 'read';
+    ecLog('ecJunRead', { page: P.p, via, seed: ecHex(P.s0), end: ecHex(P.end), frames: R.length, bits: cons.nAbs });
+    junRow('ok', 'read ✓ (' + ecHex(J.seed) + ') · carries to his "Yaaaah!!!"'); return true;
+  };
+  const p1 = J.pages[1]; J.pages[P.p] = P;
+  if (P.p === 2 && p1 && p1.end != null && take(ECM.scanWin(cons, p1.end, ECM.JUN.P12WIN, 64), 'page 1')) return;
+  const job = typeof SHKSEARCH !== 'undefined' ? SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 1024 }) : null;
+  if (!job) { P.st = 'failed'; return; }
+  P.job = job; if (J.st !== 'read') junRow('read', 'searching its seed…');
+  job.done.then(hits => { P.job = null; if (hits == null || EC.jun !== J || P.st !== 'search') return;
+    if (!take(hits, 'search')) { P.st = 'failed'; if (J.st !== 'read') { J.st = 'watch'; junRow('watch', 'not read (' + (hits.length ? 'no single seed fits' : 'no seed fits') + '): optional, his "Yaaaah!!!" reads without it'); } } });
+}
+/* his "Yaaaah!!!" frames against the jungle's seed: the kolCheck bases within JUN.WIN draws of it -> his seed (one, or null) */
+function ecJunWindow(F, cons) {
+  const J = EC.jun; if (!junOn() || !J || J.seed == null) return null; const t1 = performance.now();
+  const ok = []; for (const b of ECM.scanWin(cons, J.seed, ECM.JUN.WIN, 16)) { const e = ECM.kolCheck(b, F); if (e != null) ok.push([b, e]); }
+  const d = ok.length === 1 ? ECM.stepsTo(J.seed, ok[0][0], ECM.JUN.WIN) : -1;
+  J.used = { draws: d, hits: ok.length, frames: F.length, ms: Math.round(performance.now() - t1) }; ecLog('ecJunCarry', Object.assign({ jun: ecHex(J.seed), page: J.src }, J.used));
+  junRow(d >= 0 ? 'ok' : 'watch', 'read ✓ (' + ecHex(J.seed) + ') · ' + (d >= 0 ? 'his "Yaaaah!!!" ' + d + ' draws on ✓' : 'his "Yaaaah!!!" not within ' + ECM.JUN.WIN + ' draws: not used'));
+  return d >= 0 ? ok[0][1] : null;
 }
 /* v321: the frame strip (#ec-strip): the planned fight's final-A ticks from STRIP_BACK before the beeped one to STRIP_AHEAD after it, each
  * coloured by its all-flee chance with the press spread (green: the Aim, amber: half of it, red: under), the beeped tick boxed in gold,
@@ -290,6 +358,7 @@ function ecShow(light) {
   if (!light || !EC._shown) {
     const kolOn = (EC.step || 1) === 1 && EC.kol && ['watch', 'reading', 'search'].includes(EC.kol.st) && EC.st === 'watch';
     el.innerHTML = EC_HEADS.map((h, i) => '<li class="echead' + ((EC.step || 1) === i || (i === 0 && kolOn) ? ' on' : '') + '" data-ec="' + i + '" role="button" tabindex="0" title="' + h + '"><b>' + (i + 1) + '. ' + h + '</b>' + (i === 0 ? ' <i class="note">optional pre-lock</i>' : '') + '</li>' + ecRowHtml(i)).join(''); EC._shown = true; }
+  ecJunShow();
   ecStrip();
   const B = ecBadge(), bb = document.getElementById('ec-badge'); if (bb) { bb.className = 'lockb ' + B.state; bb.dataset.state = B.state; const a = bb.querySelector('b'), s = bb.querySelector('small'); if (a.textContent !== B.text) a.textContent = B.text; if (s.textContent !== B.why) s.textContent = B.why; }
   const st = document.getElementById('ec-status'); if (st) { const txt = 'Fight ' + (EC.step || 1) + ': ' + EC.rows[EC.step || 1].text + (EC.msg ? '\n' + EC.msg : ''); if (st.textContent !== txt) st.textContent = txt; }
@@ -298,7 +367,20 @@ function ecShow(light) {
     if (pl.textContent !== txt) pl.textContent = txt; }
   const rb = document.getElementById('ec-result'); if (rb) rb.hidden = !(EC.plan && ['pressed', 'planned'].includes(EC.st));
 }
+/* v336: his jungle shout's own list (#ec-pre, above the route column: the route's rows keep their numbers) */
+const EC_JUN_HEAD = 'Kolorado: held by the Spear Guys';
+function ecJunShow() {
+  const el = typeof document !== 'undefined' && document.getElementById('ec-pre'); if (!el) return; const J = EC.jun || junNew(), r = J.row;
+  const on = (EC.step || 1) === 1 && EC.st === 'watch' && EC.kol && EC.kol.st === 'watch' && ['watch', 'reading'].includes(J.st);
+  const html = '<li class="echead' + (on ? ' on' : '') + '" data-ec="j" role="button" tabindex="0" title="' + EC_JUN_HEAD + '"><b>' + EC_JUN_HEAD + '</b> <i class="note">optional, before 1</i></li>' +
+    '<li class="ecrow shkrow shk-' + r.cls + '" data-ec="j" role="button" tabindex="0" title="' + r.text.replace(/[<>&"]/g, '') + '"><span class="shkt">' + r.text.replace(/[<>&]/g, '') + '</span></li>';
+  if (el._h !== html) { el.innerHTML = html; el._h = html; }
+}
 function ecClick(i) {
+  if (i === 'j') {     // v336: his jungle shout watched again (its read, and his "Yaaaah!!!" read and carry, cleared; the route back on fight 1)
+    ecLog('ecRoute', { row: 'jungle' }); const J = EC.jun; if (J) for (const P of Object.values(J.pages).concat(J.cur ? [J.cur] : [])) if (P.job) { try { P.job.stop(); } catch (e) {} }
+    if (EC.kol && EC.kol.job) { try { EC.kol.job.stop(); } catch (e) {} } EC.jun = junNew(); EC.jun.row = { cls: 'watch', text: 'watching for his "Yaaaaaaargh!!" again (clicked: his reads cleared)' };
+    EC.kol = kolNew(); EC.step = 1; ecReset('jungle', true); EC.rows[0] = { cls: 'watch', text: EC_KOL_WATCH }; EC.rows[1] = { cls: 'watch', text: 'watching for the banner…' }; EC._shown = false; ecShow(); return; }
   i = +i; ecLog('ecRoute', { row: i });
   /* v321 (the runner: "it doesn't seem like I can click on 1. Kolorado"): the click was taken (08:39 logs ecRoute row 0) but changed nothing you
    * could see while his row already watched, and with the route on fight 2 his line was never looked at. Now it starts the attempt over at
@@ -390,6 +472,7 @@ function ecKolEarly() {
   const K = EC.kol; if ((typeof window !== 'undefined' && window.__ecKolEarly === false) || !K || K.st !== 'reading' || K.early || typeof SHKSEARCH === 'undefined') return;
   const F = ECM.kolFrames(K.P); if (F.length < EC_FAST.KOL_EARLY_F) return;
   const cons = ECM.kolCons(F, ecAC); if (cons.nAbs < EC_FAST.KOL_EARLY_BITS) return;
+  const Jn = EC.jun; if (junOn() && Jn && Jn.seed != null) { let n = 0; for (const b of ECM.scanWin(cons, Jn.seed, ECM.JUN.WIN, 4)) if (ECM.kolCheck(b, F) != null) n++; if (n === 1) { K.early = { win: true }; return; } }     // v336: his jungle seed finds him (the window again on all his frames)
   const J = SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 64 }); if (!J) return;
   K.early = { J, n: F.length, nAbs: cons.nAbs, sig: ecKolSig(F) }; K.job = J; ecLog('ecKolEarly', { frames: F.length, bits: cons.nAbs });
 }
@@ -474,10 +557,9 @@ function ecStripGH() {
   return true;
 }
 if (typeof window !== 'undefined') {
-  window.__ec = { strip: () => EC.stripDraw, kol: () => EC.kol, box: (x, y, w, h) => ecBox(x, y, w, h), kolWindow: (C, k) => ecKolWindow(C, k), E: () => EC, frame: (t, p) => ecFrame(t, p), reset: w => ecReset(w), click: i => ecClick(i), mark: r => ecMark(r), plan: w => ecPlan(w), weigh: () => ecCoinWeigh(), show: () => ecShow(), badge: () => ecBadge(), solve: (h, C, k) => ecSolve(h, C, k) };
+  window.__ec = { jun: () => EC.jun, junWindow: (F, c) => ecJunWindow(F, c), strip: () => EC.stripDraw, kol: () => EC.kol, box: (x, y, w, h) => ecBox(x, y, w, h), kolWindow: (C, k) => ecKolWindow(C, k), E: () => EC, frame: (t, p) => ecFrame(t, p), reset: w => ecReset(w), click: i => ecClick(i), mark: r => ecMark(r), plan: w => ecPlan(w), weigh: () => ecCoinWeigh(), show: () => ecShow(), badge: () => ecBadge(), solve: (h, C, k) => ecSolve(h, C, k) };
   try {
-    const R = document.getElementById('ec-route');
-    if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-ec]'); if (x) ecClick(x.dataset.ec); });
+    for (const R of [document.getElementById('ec-route'), document.getElementById('ec-pre')]) if (R) { R.addEventListener('click', e => { const x = e.target.closest('[data-ec]'); if (x) ecClick(x.dataset.ec); });
       R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest('[data-ec]'); if (x) { e.preventDefault(); ecClick(x.dataset.ec); } }); }
     document.querySelectorAll('#ec-result [data-res]').forEach(b => b.addEventListener('click', () => ecMark(b.dataset.res)));
     const A = document.getElementById('ec-aim'); if (A) { try { const v = localStorage.getItem('tot-ec-aim'); if (v && [...A.options].some(o => o.value === v)) A.value = v; } catch (e) {}

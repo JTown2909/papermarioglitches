@@ -303,6 +303,78 @@
   }
   const tableRef = table;
   function tableV334(x, fight, from, N, opt) { return G.__ecTableRef ? tableRef(x, fight, from, N, opt) : tableFast(x, fight, from, N, opt); }
-  const API = { kbit, scanWin, tableRef, tableFast, DSP, DSP2, weighD, DFIT, KOL, kolLook, kolFrames, kolCons, kolCheck, stepsTo, WR, EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table: tableV334, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
+  /* ---------- v336: Kolorado's jungle shout (US MSG 0x1000BC, held by the Spear Guys), the pre-lock before his "Yaaaah!!!" ----------
+   * "[Down 8][Size 32,32][PrintRising][Shake]Yaaaaaaargh!![BR]..[Wait][Scroll 4]Yeeeeek![BR][Pause 10]H---E---L---P... HELP!![Wait]": page 1 13
+   * shaking glyphs (26 draws a frame), page 2 8 + 22 (60); each frame [step][2 draws a glyph: x, then y, rand_int(10000) % 2]; a glyph not yet
+   * printed (or scrolled out of the box) draws nothing. Read off each glyph's dark-px centroid (weights 150 - grey): per glyph two clusters a game
+   * px apart (~3.2 capture px) in x and in y, the right / lower one bit 1 (v333's clip fits: page 1 54 frames, page 2 57, every bit). region:
+   * console capture px (the banner's and his kzn_02 line's frame), sampled 1:1; the glyph boxes are region px. The runner's 12-20 09:16
+   * attempt: page 1's end -> page 2's first frame 24836 draws (he sat on page 1 ~28 s), page 2's end -> his "Yaaaah!!!" (the kolCheck base)
+   * 2739 (~69 s on the clocks: ~1.3 a frame), so WIN covers minutes either way. */
+  const JUN = { region: [420, 30, 745, 130], SW: 745, SH: 130, PADX: 3, MINPX: 12, SCORE: 0.96, K: 12, G: 300, WIN: 65536, P12WIN: 65536, MARGIN: 0.9, SEP: [2.2, 4.2], OUT: 1.4,
+    pages: {
+      1: [[40, 130, [[15, 63], [74, 122], [133, 181], [192, 240], [250, 299], [309, 358], [368, 416], [427, 475], [486, 528], [538, 580], [590, 625], [642, 678], [695, 730]]]],
+      2: [[6, 44, [[12, 37], [41, 63], [67, 89], [93, 115], [120, 142], [146, 168], [172, 194], [201, 220]]],
+          [45, 84, [[12, 37], [41, 67], [71, 96], [100, 125], [129, 155], [159, 185], [188, 214], [217, 243], [247, 273], [276, 302], [306, 331], [335, 361], [365, 390],
+                    [394, 406], [410, 423], [426, 439], [463, 488], [492, 518], [521, 547], [551, 576], [584, 602], [610, 628]]]] },
+    text: { 1: 'Yaaaaaaargh!!', 2: 'Yeeeeek! / H---E---L---P... HELP!!' } };
+  JUN.NG = { 1: 13, 2: 30 };
+  const junBoxes = p => { const o = []; for (const [y0, y1, gl] of JUN.pages[p]) for (const [a, b] of gl) o.push([a - JUN.PADX, b + JUN.PADX + 1, y0, y1]); return o; };
+  const JUN_BOX = { 1: junBoxes(1), 2: junBoxes(2) }, JUN_LAB = {};
+  function junLab(p, W, H) { const k = p + ':' + W + 'x' + H; if (JUN_LAB[k]) return JUN_LAB[k]; const lab = new Uint8Array(W * H);
+    for (const [x0, x1, y0, y1] of JUN_BOX[p]) for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) lab[y * W + x] = 1; return (JUN_LAB[k] = lab); }
+  /* one picture (SW x SH grey) -> { ok, page, xs, ys, score, nb } | { ok: false, why }: the page whose glyph boxes hold SCORE of the region's ink
+   * (grey < 120) with every glyph's box MINPX inked (a glyph not printed draws nothing: all of them or no frame) */
+  function junLook(g, W, H) {
+    W = W || JUN.SW; H = H || JUN.SH; let br = 0, n = 0;
+    for (let i = 0; i < g.length; i += 13) { n++; if (g[i] > 200) br++; }
+    if (br < 0.7 * n) return { ok: false, why: 'no bubble' };
+    let ink = 0; for (let i = 0; i < g.length; i++) if (g[i] < 120) ink++;
+    if (ink < 200) return { ok: false, why: 'no text' };
+    let best = null;
+    for (const p of [1, 2]) { const B = JUN_BOX[p], cnt = []; let inn = 0;
+      const lab = junLab(p, W, H);
+      for (let i = 0; i < g.length; i++) if (g[i] < 120 && lab[i]) inn++;
+      for (const [x0, x1, y0, y1] of B) { let c = 0; for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) if (g[y * W + x] < 120) c++; cnt.push(c); }
+      const score = inn / ink, nb = cnt.filter(c => c >= JUN.MINPX).length;
+      if (!best || score > best.score) best = { p, score, nb, B }; }
+    if (best.score < JUN.SCORE || best.nb < best.B.length) return { ok: false, why: 'layout', page: best.p, score: best.score, nb: best.nb };
+    const xs = [], ys = [];
+    for (const [x0, x1, y0, y1] of best.B) { let sw = 0, sx = 0, sy = 0;
+      for (let y = y0; y < y1; y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) { const w = 150 - g[y * W + x]; if (w > 0) { sw += w; sx += w * x; sy += w * y; } }
+      xs.push(sx / sw); ys.push(sy / sw); }
+    return { ok: true, page: best.p, score: best.score, nb: best.nb, xs, ys };
+  }
+  // a picture whose centroids all sit within 1 px of the frame before is that game frame again (each frame shows on 2-3 pictures)
+  const junSame = (a, b) => !!b && a.xs.every((v, k) => Math.abs(v - b.xs[k]) < 1 && Math.abs(a.ys[k] - b.ys[k]) < 1);
+  /* the frames' centroids -> per glyph and axis the two clusters (two-means; a split SEP px apart, else none) -> { mids, bad (frames off both
+   * clusters by OUT px: PrintRising's rise, a blended picture) } */
+  function junFit(F) {
+    const ng = F[0].xs.length, mids = [];
+    const two = v => { let lo = Math.min(...v), hi = Math.max(...v); for (let it = 0; it < 20; it++) { const m = (lo + hi) / 2, a = v.filter(x => x <= m), b = v.filter(x => x > m); if (!a.length || !b.length) break; lo = a.reduce((s, x) => s + x, 0) / a.length; hi = b.reduce((s, x) => s + x, 0) / b.length; } return [lo, hi]; };
+    let use = F.map(() => true);
+    for (let pass = 0; pass < 2; pass++) { mids.length = 0; const bad = F.map(() => false);
+      for (let k = 0; k < ng; k++) for (const ax of ['xs', 'ys']) { const v = F.filter((f, j) => use[j]).map(f => f[ax][k]); if (v.length < 2) { mids.push(null); continue; }
+        const [lo, hi] = two(v), sep = hi - lo; const m = sep >= JUN.SEP[0] && sep <= JUN.SEP[1] ? { lo, hi, mid: (lo + hi) / 2, sep } : null; mids.push(m);
+        if (m) F.forEach((f, j) => { const x = f[ax][k]; if (Math.min(Math.abs(x - lo), Math.abs(x - hi)) > JUN.OUT) bad[j] = true; }); }
+      use = bad.map(b => !b); }
+    return { mids, use };
+  }
+  // one frame's bits (x, then y, per glyph; -1 not sure: near the middle, or off both clusters by OUT: the rise, a blended picture) against the fit
+  function junBits(f, fit) { const out = []; for (let k = 0; k < f.xs.length; k++) for (const [i, ax] of [[0, 'xs'], [1, 'ys']]) { const m = fit.mids[2 * k + i], x = f[ax][k];
+    out.push(!m || Math.abs(x - m.mid) < Math.min(JUN.MARGIN, 0.3 * m.sep) || Math.min(Math.abs(x - m.lo), Math.abs(x - m.hi)) > JUN.OUT ? -1 : x > m.mid ? 1 : 0); } return out; }
+  // kernel constraints on the seed before a frame's draws (draw i + 1 for bit i)
+  function junCons(bits, AC) { const abs = []; bits.forEach((b, i) => { if (b < 0) return; const [a, c] = AC(i + 1); abs.push({ a, c, b }); }); return { A: 0, abs, pairs: [], nAbs: abs.length }; }
+  // the frame's draws from s (rand_int(10000)'s redraws counted) against its bits -> the seed after them, or null
+  function junFrame(s, bits) { for (let i = 0; i < bits.length; i++) { let v; do { s = adv(s); v = Math.floor(s / DIV); } while (v > 10000); if (bits[i] >= 0 && (v & 1) !== bits[i]) return null; } return s; }
+  // from a seed before frame 0: each next frame at its smallest gap 0..G that fits -> { end, gaps } | null
+  function junChain(seed, R, G) {
+    G = G == null ? JUN.G : G; let e = junFrame(seed >>> 0, R[0]); if (e == null) return null; const gaps = [];
+    for (let j = 1; j < R.length; j++) { let t = e, hit = null, g = 0; for (; g <= G; g++) { const x = junFrame(t, R[j]); if (x != null) { hit = x; break; } t = adv(t); } if (hit == null) return null; gaps.push(g); e = hit; }
+    return { end: e >>> 0, gaps };
+  }
+  // one more frame onto a chain's end (the page's frames after the read) -> the new end, or null
+  function junExtend(end, bits, G) { let t = end >>> 0; for (let g = 0; g <= (G == null ? JUN.G : G); g++) { const x = junFrame(t, bits); if (x != null) return { end: x >>> 0, gap: g }; t = adv(t); } return null; }
+  const API = { JUN, junLook, junSame, junFit, junBits, junCons, junFrame, junChain, junExtend, kbit, scanWin, tableRef, tableFast, DSP, DSP2, weighD, DFIT, KOL, kolLook, kolFrames, kolCons, kolCheck, stepsTo, WR, EXW, SURE, anchorCons, SAME, fixFrames, FIRST, LAST, BAN, LAG, ENV, FIGHTS, envOf, adv, rint, bitsEnd, absBits, chainOf, seedsOf, statesOf, table: tableV334, rollsAt, coinFactor, weigh, chances, withD, spread, windowAt, plan, WU };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.ECM = API;
 })(typeof window !== 'undefined' ? window : globalThis);
