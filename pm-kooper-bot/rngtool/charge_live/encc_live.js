@@ -77,7 +77,7 @@ function ecWatch(t, L) {
   ecLog('ecSeen', { fight: ecFight(), score: +r.det.score.toFixed(3), glyphs: r.np });
   EC.rows[EC.step] = { cls: 'read', text: 'reading the banner…' }; EC.msg = 'First Strike banner seen, reading…'; ecAdd(t, r); ecShow();
 }
-function ecAdd(t, r) { EC.fr.push({ t, pres: r.pres, det: r.det }); EC.down = 0; if (EC.fr.length >= EC_FR.MAXF) ecAnalyse('held'); }
+function ecAdd(t, r) { EC.fr.push({ t, pres: r.pres, det: r.det }); EC.down = 0; if (EC.fr.length >= EC_FR.MAXF) ecAnalyse('held'); else if (typeof ecEarlyMaybe === 'function') ecEarlyMaybe(); }
 function ecReadStep(t, L) {
   const g = ecGray(L); if (!g) return;
   if (!shkChanged(g, EC.last)) { if (EC.down > 0 && ++EC.down >= EC_FR.DOWN) ecAnalyse('gone'); return; }     // the same picture: a game frame again, or the black after the banner (counted once it is gone)
@@ -94,7 +94,12 @@ function ecAnalyse(why) {
   ecLog('ecFrames', { why, pictures: EC.fr.length, frames: C.length, anchor: cons.A, nAbs: cons.nAbs, nvis: C.map(c => c.nvis) });
   if (cons.nAbs < 24) return ecFail('too few shake bits (' + cons.nAbs + ')');
   EC.chain = C; EC.rows[EC.step] = { cls: 'read', text: 'searching the seed…' }; EC.msg = 'searching the seed (' + C.length + ' frames, ' + cons.nAbs + ' bits)…'; ecShow();
-  const t1 = performance.now(), J = typeof SHKSEARCH !== 'undefined' ? SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 200000 }) : null;
+  const t1 = performance.now();
+  if (typeof ecFastRead === 'function' && ecFastRead(C, cons, t1)) return;     // v334: the narrow windows first (Kolorado's seed, fight 1's), the early sweep
+  ecFull(C, cons, t1);
+}
+function ecFull(C, cons, t1) {
+  const J = typeof SHKSEARCH !== 'undefined' ? SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 200000 }) : null;
   if (!J) return ecFail('no worker / kernel for the search');
   EC.job = J;
   J.done.then(hits => { if (EC.job === J) EC.job = null; if (hits == null || EC.st !== 'search') return; ecSolved(hits, C, cons, t1); });
@@ -104,16 +109,16 @@ function ecSolve(hits, C, cons) {
   for (const h of hits) { for (const s of SHK.verify(h, C, cons.A, 0, eq, 1, EC_FR.GMAX, 4, ECM.BAN.NG + 1, true, 2)) sols.push(s); if (sols.length > 32) break; }
   return sols;
 }
-function ecSolved(hits, C, cons, t1) {
-  let sols = ecSolve(hits, C, cons);
-  ecLog('ecSearch', { fight: ecFight(), hits: hits.length, seeds: sols.length, first: sols.slice(0, 4).map(s => ecHex(s.s[0])), gaps: sols.slice(0, 2).map(s => s.gaps.join(',')), ms: Math.round(performance.now() - t1) });
+function ecSolved(hits, C, cons, t1, via, pre) {
+  let sols = pre || ecSolve(hits, C, cons);
+  ecLog('ecSearch', { fight: ecFight(), hits: hits.length, seeds: sols.length, first: sols.slice(0, 4).map(s => ecHex(s.s[0])), gaps: sols.slice(0, 2).map(s => s.gaps.join(',')), ms: Math.round(performance.now() - t1), via: via || 'full' });
   sols = ecKolCarry(sols, C, cons);
   if (!sols.length) return ecFail('no seed fits the frames read');
   if (sols.length > 16) return ecFail(sols.length + ' seeds fit');
   const seeds = []; for (const sol of sols) seeds.push(...ECM.seedsOf([sol], ECM.fixFrames(C, sol)));
   const S = ECM.statesOf(seeds), x = seeds[0], Cf = ECM.fixFrames(C, sols[0]);
   // the banner's last frame L: the last chain frame's picture + the frames left (pre), each a frame on the console's clock
-  EC.tL = Cf[Cf.length - 1].t + x.pre * EC.rate; EC.states = S; EC.seeds = seeds;
+  EC.tL = Cf[Cf.length - 1].t + x.pre * EC.rate; EC.states = S; EC.seeds = seeds; if (typeof ecCarrySet === 'function') ecCarrySet(seeds);
   EC.make = ecFight() === 'f2' && (x.floor || 1) >= 2; EC.D0 = ECM.envOf(EC.make ? 'f2make' : ecFight()).D; EC.D = EC.D0; EC.Dt = EC.D0; EC.dsp = EC.make ? ECM.DSP2 : ECM.DSP;
   ecLog('ecCands', { fight: ecFight(), seeds: seeds.map(s => ecHex(s.s)), F: x.F, pre: x.pre, states: S.length, strong: x.ncs.filter(q => q.w >= 1).map(q => q.nc) });
   EC.st = 'carried'; EC.rows[EC.step] = { cls: 'ok', text: 'read ✓ (' + seeds.map(s => ecHex(s.s)).join(', ') + ') · working out the odds…' };
@@ -123,7 +128,7 @@ function ecSolved(hits, C, cons, t1) {
 function ecFail(why) { EC.st = 'failed'; ecLog('ecFallback', { fight: ecFight(), why }); EC.rows[EC.step] = { cls: 'bad', text: 'not read (' + why + '): press as usual' }; EC.msg = 'banner not used: ' + why + '. Click the fight row to watch again.'; ecShow(); }
 /* the outcome table: every state, A ticks from the earliest the menus allow (the fight's menu + menuMin) for HORIZON ticks */
 function ecFrom() { const F = ECM.FIGHTS[ecFight()]; return F.menu + F.menuMin; }
-function ecTable() { const t1 = performance.now(), from = ecFrom(); EC.tables = EC.states.map(x => ECM.table(x, ecFight(), from, EC_FR.HORIZON));
+function ecTable() { const t1 = performance.now(), from = ecFrom(); EC.tables = (typeof ecTablesPre === 'function' && ecTablesPre(from)) || EC.states.map(x => ECM.table(x, ecFight(), from, EC_FR.HORIZON));
   ecLog('ecTable', { fight: ecFight(), states: EC.states.length, from, ticks: EC_FR.HORIZON, ms: Math.round(performance.now() - t1) }); }
 /* the battle coin's spin starts (CPH, from the banner's end on): each a picture from L (minus the read's latency) against each state's coin
  * ticks + D */
@@ -207,7 +212,7 @@ function ecKolStep(t) {
   let br = 0, n = 0; for (let i = 0; i < g.length; i += 97) { n++; if (g[i] > 200) br++; }     // the bubble fills most of the box: else nothing to look at
   const r = br >= 0.45 * n ? ECM.kolLook(g) : { ok: false };
   if (r.ok) { if (K.st === 'watch') { K.st = 'reading'; K.P = []; ecLog('ecKolSeen', { glyphs: r.nb, score: +r.score.toFixed(3) }); kolRow('read', 'reading his line…'); }
-    K.P.push({ t, r }); K.miss = 0; if (K.P.length >= 40) ecKolAnalyse(); return; }     // his line is 5 frames: a bubble that stays this long is read as it is
+    K.P.push({ t, r }); K.miss = 0; if (K.P.length >= 40) ecKolAnalyse(); else if (typeof ecKolEarly === 'function') ecKolEarly(); return; }     // his line is 5 frames: a bubble that stays this long is read as it is
   if (K.st === 'reading' && ++K.miss >= EC_FR.KOL_GONE) ecKolAnalyse();
 }
 function kolFail(why, quiet) { const K = EC.kol; K.st = quiet ? 'watch' : 'failed'; K.P = []; ecLog('ecKolFallback', { why, watchAgain: !!quiet });
@@ -217,7 +222,7 @@ function ecKolAnalyse() {
   ecLog('ecKolFrames', { frames: F.length, bits: cons.nAbs, bots: F.map(f => f.r.bots), levels: F.filter(f => !f.r.bits).length });
   if (F.length < 3) return kolFail('a false start (' + F.length + ' frames)', true);
   if (cons.nAbs < EC_FR.KOL_MINBITS) return kolFail('too few bits (' + cons.nAbs + ')');
-  const J = typeof SHKSEARCH !== 'undefined' ? SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 64 }) : null;
+  const J = (typeof ecKolEarlyTake === 'function' && ecKolEarlyTake(F, cons)) || (typeof SHKSEARCH !== 'undefined' ? SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 64 }) : null);     // v334: the search begun on his 4th frame
   if (!J) return kolFail('no worker / kernel for the search');
   K.st = 'search'; K.job = J; kolRow('read', 'searching his seed…'); const t1 = performance.now();
   J.done.then(hits => { if (K.job !== J) return; K.job = null; if (hits == null) return; const ok = [];
@@ -250,7 +255,7 @@ function ecKolCarry(sols, C, cons) {
  * coloured by its all-flee chance with the press spread (green: the Aim, amber: half of it, red: under), the beeped tick boxed in gold,
  * the white line now (the tick the console shows, the press offset counted: press when it reaches the gold box, on the last beep) */
 function ecStrip() {
-  if (typeof document === 'undefined') return; const cv = document.getElementById('ec-strip'); if (!cv || !cv.getContext) return;
+  if (typeof document === 'undefined') return; if (typeof ecStripGH === 'function' && ecStripGH()) return; /* v334: the scrolling time box */ const cv = document.getElementById('ec-strip'); if (!cv || !cv.getContext) return;
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 600, H = 56; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   const css = k => (typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement).getPropertyValue(k).trim() : '') || null;
@@ -302,6 +307,171 @@ function ecClick(i) {
     EC.rows[0] = { cls: 'watch', text: 'watching for his "Yaaaah!!!" again (clicked: his read and carry cleared)' }; EC.rows[1] = { cls: 'watch', text: 'watching for the banner…' }; EC._shown = false; }
   if (i === 1 || i === 2) { EC.step = i; ecReset('clicked', true); }
   ecShow();
+}
+/* ---------- v334 (console 12-20 09:18, the runner: "it comes a bit too slow. this run is very short and needs this nearly instantly"):
+ * Kolorado's search took 5146 ms, fight 1's 5530 ms (with his seed 600 draws before the banner), fight 2's 5205 ms: every read swept all 2^32
+ * seeds in the workers (shared/shake_search.js, about 6 s of kernel on the runner's machine) after the frames were in. Now:
+ *  1. the narrow windows first, on the page's thread (ECM.scanWin, the kernel's own bit): fight 1's anchor within Kolorado's KOL.WIN draws
+ *     (+ PER a chain frame), fight 2's within CARRY_WIN of fight 1's seed after its banner (09:18: 1560 draws to its first frame read; 08:39 / 18:29: 3191 / 3121 frame 38 to frame 38);
+ *     the window's hits go through ecSolve as the sweep's would (the same seeds, states and plans), the plan in the next task. window.__ecFast
+ *     = false: off.
+ *  2. no window (no Kolorado, fight 1 not read): the sweep starts on the banner's EARLY_PICS-th picture (the chain so far without its last
+ *     frame, EARLY_BITS sure bits), 1.2 s before the banner is gone; its hits (the seed at that frame) are carried to the final anchor by a
+ *     window of +-EARLY_BACK draws; nothing there: the full sweep as before. window.__ecEarly = false: off.
+ *  3. Kolorado's sweep starts on his 4th frame (36 bits; ecKolEarlyTake: used when the final frames begin with the same 4), checked
+ *     against all 5 as before. window.__ecKolEarly = false: off.
+ *  4. ECM.table without the pairs (ECM tableFast, the same tables): 57 ms -> ~15 ms for 528 states; after a window the tables are made in
+ *     slices of TAB_SLICE states (ecTablesPre), so the seeds -> plan task is the plan alone. */
+var EC_CARRY = null;     // the last banner's seeds after its last frame (fight 1 -> fight 2's window)
+const EC_FAST = { PER: 80, CARRY_WIN: 40000, EARLY_PICS: 6, EARLY_BITS: 40, EARLY_BACK: 2700, EARLY_SPAN: 5400, KOL_EARLY_F: 4, KOL_EARLY_BITS: 36, TAB_SLICE: 120 };
+function ecCarrySet(seeds) { EC_CARRY = { fight: ecFight(), seeds: seeds.map(x => x.s >>> 0) }; }
+function ecPriors(A) {
+  const out = [], K = EC.kol, n = (A || 0) + 1;
+  if ((EC.step || 1) === 1 && K && K.st === 'read' && K.seed != null) out.push({ via: 'kolorado', s: K.seed >>> 0, n: ECM.KOL.WIN + EC_FAST.PER * n });
+  if (EC.step === 2 && EC_CARRY && EC_CARRY.fight === 'f1') for (const s of EC_CARRY.seeds) out.push({ via: 'carry', s, n: EC_FAST.CARRY_WIN + EC_FAST.PER * n });
+  return out;
+}
+// the windows' kernel hits -> verified now; the seeds, states and plan in the next task (true), or nothing there (false)
+function ecFastSolve(C, cons, t1, wins, via) {
+  const t2 = performance.now(), seen = new Set(), hits = [];
+  for (const w of wins) for (const h of ECM.scanWin(cons, w.s, w.n, 64)) if (!seen.has(h)) { seen.add(h); hits.push(h); }
+  const sols = hits.length ? ecSolve(hits, C, cons) : [];
+  ecLog('ecFast', { fight: ecFight(), via, windows: wins.length, seeds: wins.reduce((a, w) => a + w.n + 1, 0), hits: hits.length, sols: sols.length, ms: Math.round(performance.now() - t2) });
+  if (!sols.length) return false;
+  EC.msg = 'seed found (' + via + '), planning…'; ecShow(true);
+  // the states' tables in slices of TAB_SLICE (the read stays 'search': no picture plans meanwhile), then the seeds, states and plan
+  const seeds = []; for (const sol of sols) seeds.push(...ECM.seedsOf([sol], ECM.fixFrames(C, sol)));
+  const S = sols.length <= 16 ? ECM.statesOf(seeds) : [], fid = ecFight(), from = ecFrom(), T = [], pre = EC.pre = { fight: fid, from, keys: S.map(x => x.key).join(), T: null };
+  const slice = () => { if (EC.st !== 'search' || EC.chain !== C || EC.pre !== pre) return;
+    for (let k = 0; k < EC_FAST.TAB_SLICE && T.length < S.length; k++) T.push(ECM.table(S[T.length], fid, from, EC_FR.HORIZON));
+    if (T.length < S.length) return setTimeout(slice, 0);
+    pre.T = T; setTimeout(() => { if (EC.st === 'search' && EC.chain === C) ecSolved(hits, C, cons, t1, via, sols); }, 0); };
+  setTimeout(slice, 0);
+  return true;
+}
+// the tables made in slices for these states (ecFastSolve), once
+function ecTablesPre(from) { const P = EC.pre; EC.pre = null; return P && P.T && P.fight === ecFight() && P.from === from && P.keys === EC.states.map(x => x.key).join() ? P.T : null; }
+function ecEarlyStop() { const E = EC.early; if (!E) return; EC.early = null; try { E.J.stop(); } catch (e) {} if (EC.job === E.J) EC.job = null; }
+function ecFastRead(C, cons, t1) {
+  if (typeof window !== 'undefined' && window.__ecFast === false) return false;
+  const pri = ecPriors(cons.A);
+  if (pri.length && ecFastSolve(C, cons, t1, pri, pri[0].via)) { ecEarlyStop(); return true; }
+  const K = EC.kol;
+  if (!pri.length && (EC.step || 1) === 1 && K && K.st === 'search' && K.job) {     // his sweep still under way: his seed first
+    ecLog('ecFastWait', { fight: ecFight(), on: 'kolorado' });
+    K.job.done.then(() => { if (EC.st !== 'search' || EC.chain !== C) return; const p2 = ecPriors(cons.A); if (p2.length && ecFastSolve(C, cons, t1, p2, 'kolorado')) { ecEarlyStop(); return; } ecEarlyOrFull(C, cons, t1); });
+    return true;
+  }
+  if (!EC.early) return false;
+  ecEarlyOrFull(C, cons, t1); return true;
+}
+function ecEarlyOrFull(C, cons, t1) {
+  const E = EC.early; if (!E) return ecFull(C, cons, t1);
+  const go = eh => { if (EC.st !== 'search' || EC.chain !== C || EC.early !== E) return; EC.early = null; if (EC.job === E.J) EC.job = null;
+    if (eh && eh.length && eh.length <= 64 && ecFastSolve(C, cons, t1, eh.map(h => ({ s: SHK.backN(h, EC_FAST.EARLY_BACK), n: EC_FAST.EARLY_SPAN })), 'early')) return;
+    ecFull(C, cons, t1); };
+  if (E.hits) go(E.hits); else E.J.done.then(go);
+}
+// the sweep on the banner's first frames (no window for this banner): the chain so far without its last frame (a later picture may replace it)
+function ecEarlyMaybe() {
+  if ((typeof window !== 'undefined' && (window.__ecEarly === false || window.__ecFast === false)) || EC.st !== 'reading' || EC.early || EC.fr.length < EC_FAST.EARLY_PICS || EC.earlyAt === EC.fr.length) return;
+  EC.earlyAt = EC.fr.length;
+  if (ecPriors(0).length || ((EC.step || 1) === 1 && EC.kol && EC.kol.st === 'search')) return;     // a window will do (or his seed is on its way)
+  if (typeof SHKSEARCH === 'undefined') return;
+  const C = ECM.chainOf(EC.fr, ECD.ban.tb); if (C.length < 3) return;
+  const Cp = C.slice(0, -1), cons = ECM.anchorCons(Cp, ecAC); if (cons.nAbs < EC_FAST.EARLY_BITS) return;
+  const J = SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 200000 }); if (!J) return;
+  const E = EC.early = { J, A: cons.A, hits: null }; EC.job = J;
+  J.done.then(h => { if (EC.early === E) E.hits = h; });
+  ecLog('ecEarly', { fight: ecFight(), pictures: EC.fr.length, frames: C.length, anchor: cons.A, nAbs: cons.nAbs });
+}
+const ecKolSig = F => F.map(f => f.r.bots.join(',')).join('|');
+function ecKolEarly() {
+  const K = EC.kol; if ((typeof window !== 'undefined' && window.__ecKolEarly === false) || !K || K.st !== 'reading' || K.early || typeof SHKSEARCH === 'undefined') return;
+  const F = ECM.kolFrames(K.P); if (F.length < EC_FAST.KOL_EARLY_F) return;
+  const cons = ECM.kolCons(F, ecAC); if (cons.nAbs < EC_FAST.KOL_EARLY_BITS) return;
+  const J = SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 64 }); if (!J) return;
+  K.early = { J, n: F.length, nAbs: cons.nAbs, sig: ecKolSig(F) }; K.job = J; ecLog('ecKolEarly', { frames: F.length, bits: cons.nAbs });
+}
+function ecKolEarlyTake(F, cons) {
+  const K = EC.kol, E = K && K.early; if (!E) return null; K.early = null;
+  if (F.length >= E.n && ecKolSig(F.slice(0, E.n)) === E.sig && cons.nAbs >= E.nAbs) return E.J;
+  try { E.J.stop(); } catch (e) {} if (K.job === E.J) K.job = null; return null;
+}
+/* ---------- v334 (the runner: "the layout is weird compared to no ace. do a guitar hero style time box instead"): #ec-strip as the No ACE
+ * Hit Line: the frames scroll right to left past the fixed now-line (NOW_AT, the Zoom's span), each final-A tick coloured as there (green by
+ * how many in a row reach the Aim, the run's length on it; amber half the Aim, red under), the window's gold bars, the gold aim marker in the
+ * middle of the beeped tick (press when it reaches the now-line, on the last beep), "window in N s ▶" while it is past the right edge, the
+ * time ticks from the press, and the beeps as dots on the time row (the last, bigger one is the press). A new D / retime is eased in (6
+ * ticks a second); a moved plan's marker slides over 250 ms. Drawn every animation frame while a plan is up. Fixed 132 px (nothing
+ * moves the page). window.__ecGH = false: v321's strip. */
+const EC_GH = { H: 132, Y0: 26, CH: 56, EASE: 6, SLIDE_MS: 250, raf: 0, corr: 0, key: null, prev: null, pn: 0, mark: null, runsOf: null, runs: null };
+// now in ticks, as No ACE's (frame + 1 - offset): at the press (pressTime) it is the beeped tick's middle, where the marker is
+const ecGHTick = (P, t, k) => (t - (k ? k.t0 : P.t0)) / (k ? k.rate : P.rate) + 1 - (typeof num === 'function' ? num('off') : 0) - ((k ? k.D : P.D) || 0);
+function ecGHKick() { if (!EC_GH.raf && typeof requestAnimationFrame === 'function') EC_GH.raf = requestAnimationFrame(() => { EC_GH.raf = 0; ecStrip(); }); }
+function ecStripGH() {
+  const cv = document.getElementById('ec-strip'); if (!cv || !cv.getContext) return true;
+  if (typeof window !== 'undefined' && window.__ecGH === false) { if (cv.style.height !== '56px') cv.style.height = '56px'; return false; }
+  if (cv.style.height !== EC_GH.H + 'px') cv.style.height = EC_GH.H + 'px';
+  const W = cv.clientWidth; if (!W) { EC.stripDraw = null; return true; }     // another category: hidden, no loop
+  const dpr = window.devicePixelRatio || 1, H = EC_GH.H, Y0 = EC_GH.Y0, CH = EC_GH.CH;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const cs = getComputedStyle(document.documentElement), css = k => cs.getPropertyValue(k).trim() || null, mono = css('--mono') || 'monospace';
+  const muted = css('--muted') || '#888', bg = css('--panel') || '#111', gold = css('--gold') || '#f2b600', ink = css('--cursor') || '#fff';
+  const P = EC.plan, pn = performance.now();
+  if (!P || !P.s || !['planned', 'pressed'].includes(EC.st)) {
+    x.font = '700 14px ' + mono; x.textAlign = 'center'; x.fillStyle = muted;
+    x.fillText(EC.st === 'reading' ? 'reading the banner…' : EC.st === 'search' || EC.st === 'carried' ? 'finding the seed…' : 'the frames scroll here once a fight is planned', W / 2, Y0 + CH / 2 + 5); x.textAlign = 'left';
+    EC.stripDraw = null; EC_GH.key = null; EC_GH.prev = null; EC_GH.mark = null; return true;
+  }
+  // now, on the beep's clock (pressTime's), and the ease of a clock change
+  const key = P.t0 + '|' + P.rate + '|' + P.D, raw = ecGHTick(P, pn);
+  if (EC_GH.prev && EC_GH.key !== key) { const was = ecGHTick(P, pn, EC_GH.prev); EC_GH.corr += was - raw; if (Math.abs(EC_GH.corr) > 30) EC_GH.corr = 0; }
+  else if (EC_GH.corr) { const k = EC_GH.EASE * Math.min(0.1, Math.max(0, (pn - EC_GH.pn) / 1000)); EC_GH.corr = Math.abs(EC_GH.corr) <= k ? 0 : EC_GH.corr - Math.sign(EC_GH.corr) * k; }
+  EC_GH.key = key; EC_GH.prev = { t0: P.t0, rate: P.rate, D: P.D }; EC_GH.pn = pn;
+  const nowD = raw + EC_GH.corr, zoom = typeof num === 'function' ? num('zoom') : 1.5, tps = 1000 / P.rate, span = Math.max(30, Math.round((zoom || 1.5) * tps));
+  const NA = typeof NOW_AT !== 'undefined' ? NOW_AT : 0.25, cw = W / span, v0 = nowD - span * NA, X = a => (a - v0) * cw;
+  // the marker: a moved plan slides from its old tick
+  const M = EC_GH.mark; if (!M || M.P !== P) EC_GH.mark = { P, from: M && M.P && M.P.fight === P.fight && M.A !== P.A ? M.A : P.A, A: P.A, at: pn };
+  const mk = EC_GH.mark, u = Math.min(1, (pn - mk.at) / EC_GH.SLIDE_MS), Ash = mk.from + (P.A - mk.from) * (u >= 1 ? 1 : 1 - Math.pow(1 - u, 3)); mk.A = P.A;
+  const aim = ecAim(), RUN = [null, css('--run1'), css('--run2'), css('--run3'), css('--run4'), css('--run5')], bad = css('--bad') || '#c0392b', mid = css('--lock-doubt') || '#d9a400';
+  if (EC_GH.runsOf !== P.s || EC_GH.runsAim !== aim) { const r = new Uint16Array(P.s.length); for (let i = 0; i < P.s.length;) { if (!(P.s[i] >= aim)) { i++; continue; } let k = i; while (k < P.s.length && P.s[k] >= aim) k++; for (let m = i; m < k; m++) r[m] = k - i; i = k; } EC_GH.runs = r; EC_GH.runsOf = P.s; EC_GH.runsAim = aim; }
+  const runs = EC_GH.runs, gap = cw >= 5 ? Math.min(2, cw * 0.15) : 0.2, fa = Math.floor(v0);
+  for (let a = fa; a <= fa + span + 1; a++) { const i = a - P.from, q = i >= 0 && i < P.s.length ? P.s[i] : 0;
+    x.globalAlpha = i < 0 ? 0.25 : 1; x.fillStyle = q >= aim ? RUN[Math.min(5, runs[i] || 1)] || '#2e9b4f' : q >= 0.5 * aim ? mid : bad; x.fillRect(X(a) + gap / 2, Y0, Math.max(1, cw - gap), CH); }
+  x.globalAlpha = 1; x.font = '600 12px ' + mono; x.textAlign = 'center';
+  for (let a = fa - 8; a <= fa + span + 1; a++) { const i = a - P.from; if (i < 0 || i >= P.s.length || !(P.s[i] >= aim) || (i > 0 && P.s[i - 1] >= aim)) continue;
+    const n = runs[i]; if (n * cw < 14) continue; x.fillStyle = n === 2 ? '#1a1a1a' : '#ffffff'; x.fillText(String(n), X(a + 0.5), Y0 + CH / 2 + 4); }
+  x.textAlign = 'left';
+  if (P.win) { const xw = X(P.win[0]) + gap / 2, ww = (P.win[1] - P.win[0] + 1) * cw - gap; x.fillStyle = gold; x.fillRect(xw, Y0 - 8, ww, 5); x.fillRect(xw, Y0 + CH + 3, ww, 5); }
+  // the aim marker (press when it reaches the now-line); past the right edge: pointed at, with the time to it
+  const xm = X(Ash + 0.5); let ahead = null;
+  if (xm >= -4 && xm <= W - 4) { x.fillStyle = bg; x.fillRect(xm - 3, Y0 - 2, 6, CH + 4); x.fillStyle = gold; x.fillRect(xm - 1.5, Y0 - 12, 3, CH + 24);
+    x.beginPath(); x.moveTo(xm - 7, Y0 - 20); x.lineTo(xm + 7, Y0 - 20); x.lineTo(xm, Y0 - 11); x.closePath(); x.fill(); }
+  else if (xm > W - 4) { const sec = Math.max(0, (P.tPress - pn) / 1000); ahead = 'window in ' + (sec >= 10 ? Math.round(sec) : sec.toFixed(1)) + ' s \u25B6';
+    x.fillStyle = gold; x.beginPath(); x.moveTo(W - 2, Y0 + CH / 2); x.lineTo(W - 14, Y0 + CH / 2 - 10); x.lineTo(W - 14, Y0 + CH / 2 + 10); x.closePath(); x.fill();
+    x.font = '700 12px ' + mono; x.textAlign = 'right'; x.fillText(ahead, W - 4, Y0 - 4); x.textAlign = 'left'; }
+  // time ticks from the press
+  x.fillStyle = muted; x.font = '11px ' + mono; const ref = P.A + 0.5, step = [0.25, 0.5, 1, 2, 4].find(k => k * tps * cw >= 64) || 4; let lastX = -1e9;
+  for (let s = Math.ceil((v0 - ref) / tps / step) * step; ref + s * tps - v0 < span; s += step) { const xs = (ref + s * tps - v0) * cw; if (xs < 0) continue;
+    const lab = Math.abs(s) < 1e-9 ? 'press' : (s > 0 ? '+' : '') + (Math.round(s * 100) / 100) + ' s', tw = x.measureText(lab).width, lx = Math.max(0, Math.min(xs + 3, W - tw - 1));
+    x.fillRect(Math.min(xs, W - 1), Y0 + CH + 12, 1, 5); if (lx > lastX + 6) { x.fillText(lab, lx, Y0 + CH + 28); lastX = lx + tw; } }
+  // the beeps: the series this plan scheduled (the page's beep times), else where they would be
+  const nB = typeof nBeeps === 'function' ? nBeeps() : 3, gms = typeof num === 'function' ? num('gapms') : 500;
+  let bt = typeof beepT !== 'undefined' && Array.isArray(beepT) ? beepT.filter(t => t >= P.tPress - (nB - 1) * gms - 40 && t <= P.tPress + 40) : [];
+  if (!bt.length && P.beeped) bt = Array.from({ length: nB }, (_, k) => P.tPress - (nB - 1 - k) * gms);
+  const bx = bt.map(t => (ecGHTick(P, t) - raw + nowD - v0) * cw);
+  bt.forEach((t, k) => { const xb = bx[k], last = k === bt.length - 1; if (xb < -8 || xb > W + 8) return; x.globalAlpha = t < pn ? 0.35 : 1;
+    x.beginPath(); x.arc(xb, Y0 + CH + 15, last ? 6 : 4, 0, 2 * Math.PI); x.fillStyle = last ? gold : ink; x.fill(); x.strokeStyle = gold; x.lineWidth = 1.5; x.stroke(); });
+  x.globalAlpha = 1;
+  // now: the line, with a halo so it reads on every cell colour
+  const xn = X(nowD); x.fillStyle = bg; x.fillRect(xn - 2.5, Y0 - 14, 5, CH + 28); x.fillStyle = ink; x.fillRect(xn - 1, Y0 - 14, 2, CH + 28);
+  x.fillStyle = muted; x.font = '600 11px ' + mono; x.fillText(Math.round(100 * P.p) + '% at the gold frame', 4, H - 3); x.textAlign = 'right';
+  const left = (P.tPress - pn) / 1000; x.fillText(left > 0 ? 'press in ' + left.toFixed(1) + ' s' : 'pressed?', W - 4, H - 3); x.textAlign = 'left';
+  EC.stripDraw = { gh: true, a0: fa, n: span, A: P.A, Ashown: +Ash.toFixed(2), tick: +nowD.toFixed(3), raw: +raw.toFixed(3), corr: +EC_GH.corr.toFixed(3), v0: +v0.toFixed(3), cw, W, H, nowX: +xn.toFixed(1), xA: +xm.toFixed(1), ahead, beeps: bx.map(v => +v.toFixed(1)), at: pn };
+  if (!(EC.st === 'pressed' && pn > P.tPress + 3000)) ecGHKick();
+  return true;
 }
 if (typeof window !== 'undefined') {
   window.__ec = { strip: () => EC.stripDraw, kol: () => EC.kol, box: (x, y, w, h) => ecBox(x, y, w, h), kolWindow: (C, k) => ecKolWindow(C, k), E: () => EC, frame: (t, p) => ecFrame(t, p), reset: w => ecReset(w), click: i => ecClick(i), mark: r => ecMark(r), plan: w => ecPlan(w), weigh: () => ecCoinWeigh(), show: () => ecShow(), badge: () => ecBadge(), solve: (h, C, k) => ecSolve(h, C, k) };

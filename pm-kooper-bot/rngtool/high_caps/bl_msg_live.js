@@ -292,7 +292,7 @@
     const lim = limS(), scanS = R ? Math.max(0, (R.at - last.row) * rate / 1000) : 0;
     let l1, l2;
     const ov = X.over ? 'Hold limit (' + lim + ' s) passed — ' : '';
-    if (Pl && !Pl.none) { l1 = ov + 'Hold… release (B or A) in ' + sIn(Pl.A) + ' s for ' + Pl.K + '+' + (T ? (Pl.hit ? ' (target ' + T + ' reached)' : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ' (no ' + T + '+ before the limit: the best found)') : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ''); }
+    if (Pl && !Pl.none) { l1 = ov + 'Hold… release (B or A) in ' + sIn(Pl.A) + ' s for ' + Pl.K + ' or more' + (T ? (Pl.hit ? ' (target ' + T + ' reached)' : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ' (no ' + T + ' or more before the limit: the best found)') : Pl.over ? ' (the best in the next ' + OVER_S + ' s)' : ''); }
     else if (X.over && b) l1 = ov + 'best ahead ' + b.K + ' at release in ' + sIn(b.A) + ' s' + (T ? ' (target ' + T + ')' : '');
     else if (b) l1 = 'Holding — best so far ' + b.K + ' at release in ' + sIn(b.A) + ' s' + (T ? ' (target ' + T + ')' : '');
     else l1 = R ? 'Holding — scanning the releases…' + (T ? ' (target ' + T + ')' : '') : null;
@@ -301,7 +301,7 @@
   }
   function oddsLine(T) { const o = T > 0 ? BM.capOdds(T) : null; if (!o) return '';
     const f = s => (s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h');
-    return T + '+ is 1 in ' + o.n.toLocaleString('en-US') + ' frames (README table): about ' + f(o.holdS) + ' of hold for one (median, held ~390 draws/s; all 3 load phases need it: longer) vs ' + f(o.battleS) + ' waiting in battle.'; }
+    return T + ' or more is 1 in ' + o.n.toLocaleString('en-US') + ' frames (README table): about ' + f(o.holdS) + ' of hold for one (median, held ~390 draws/s; all 3 load phases need it: longer) vs ' + f(o.battleS) + ' waiting in battle.'; }
   function worldMsg() { const Hs = X.world || []; if (!Hs.length) return 'working out the coin and drips'; const h = Hs[0];
     const last = X.lock && X.lock.rows.length ? X.lock.rows[X.lock.rows.length - 1].row : null, left = last != null && X.wFrom != null ? Math.max(0, BM.DRIP_K + 201 - (last - X.wFrom)) : null;
     return (h.cn == null ? 'coin not seen yet' : 'coin seen') + ', drips seen ' + (BM.DROPS - h.un - (h.off || 0)) + ' of ' + BM.DROPS + (h.off ? ' (' + h.off + ' not running)' : '') + (Hs.length > 1 ? ' (' + Hs.length + ' ways)' : '')

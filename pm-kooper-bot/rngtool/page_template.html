@@ -102,6 +102,12 @@ body.cat-gl main > section.stage .status > :not(#status-btns), body.cat-ec main 
 #ec-plan { font-family: var(--mono); font-weight: 700; height: 1.5em; line-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 6px 0 0; }
 /* v321 (the runner: "it just beeps", no timeline): the English panel's frame strip (encc_live.js ecStrip), fixed height; the route rows click */
 #ec-strip { display: block; width: 100%; height: 56px; margin: 6px 0 0; }
+/* v334 (the runner: "do a guitar hero style time box instead"): the strip is the No ACE Hit Line's scrolling time box (ecStripGH), 132 px as
+ * #strip; fixed, so nothing moves the page (window.__ecGH = false: v321's 56 px strip) */
+#ec-strip { height: 132px; }
+/* v334: the route column's rows are two fixed lines each (the whole text in the row's tooltip): a read, a plan or a MOVED no longer
+ * changes the column's height (09:18's replay: 160-229 px) */
+#ec-route .ecrow.shkrow { height: 2.6em; line-height: 1.3em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 #ec-route li { cursor: pointer; }
 #ec-result { min-height: 34px; } #ec-result[hidden] { display: flex !important; visibility: hidden; }
 .cat-row select { max-width: 100%; font-family: var(--mono); font-size: .9rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
@@ -291,7 +297,7 @@ details[open] summary { margin-bottom: 10px; }
     <div class="row" style="justify-content:space-between; align-items:center"><h2 style="margin:0">Any% (English, CC): kzn_03 Spike Tops (US)</h2>
       <div class="lockb no" id="ec-badge" role="status" aria-live="polite" data-state="no" title="Orange READING LINE: the First Strike banner is read and searched. Amber NARROWING: the coin's phase is not known yet (the beep plans over every phase left). Green LOCKED: one state holds 90%+."><b>NOT LOCKED</b><small>watching for the banner</small></div></div>
     <p class="note" id="ec-plan" title="The Fright Jar's beeped frame: press the final A (the target screen) on the last beep">–</p>
-    <canvas id="ec-strip" height="56" aria-label="The Fright Jar's frames: green reaches the Aim, amber half of it, red under; gold the beeped frame; the white line is now"></canvas>
+    <canvas id="ec-strip" height="132" aria-label="The Fright Jar's frames scroll toward the now-line: green reaches the Aim (the number: how many in a row), amber half of it, red under; the gold marker is the beeped frame (press when it reaches the white now-line, on the last beep); the dots are the beeps"></canvas>
     <p class="note" id="ec-status"></p>
     <div class="row" id="ec-result" hidden><span class="note">Result:</span><button class="b" data-res="all">All fled</button><button class="b" data-res="some">Not all fled</button></div>
     <label class="f" style="margin:6px 0 0; max-width:420px">Aim<select id="ec-aim"><option value="0.99">All flee 99%+ (a 7+ frame window)</option><option value="0.95" selected>All flee 95%+ (a 5+ frame window)</option><option value="0.9">All flee 90%+ (sooner)</option></select><small>The earliest frame whose chance (your press spread) reaches this; none in 60 s: the best one.</small></label>
@@ -2381,7 +2387,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v333';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v334';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching

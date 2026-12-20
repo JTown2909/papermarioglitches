@@ -10640,6 +10640,54 @@ on T7's step (no trigger: ignored), and T7's Super Charge read on T7 - the same 
 - Nothing is carried past a goal that failed (the Star Rod, the wave, a hit in Danger): T5 / T6 / T9 now say so, but plan nothing.
 - T9's Power Bounce has never been planned from a console T8 carry in a kept log.
 
+## v334: Any% (English, Crooked Cartridge) - the plan nearly at once, and No ACE's scrolling time box (console 12-20 09:18; "it comes a bit too slow. this run is very short and needs this nearly instantly"; "do a guitar hero style time box instead")
+
+### Why it was slow (the 09:18 log)
+
+Every read swept all 2^32 seeds in the page's workers (shared/shake_search.js, 3-6 workers) once its frames were in: Kolorado's "Yaaaah!!!"
+5146 ms, fight 1's banner 5530 ms, fight 2's 5205 ms (then 30 / 57 ms of tables and the plan). Fight 1's sweep ran although Kolorado's seed was
+600 draws before the banner (ecKolCarry only checked the sweep's answer against it), and fight 2's although fight 1's seed after its banner
+was 1560 draws before its first frame read (08:39 / 18:29: 3191 / 3121 draws from frame 38 to frame 38, the fixtures' reads).
+
+### What changed (encc_live.js "v334", encc_model.js kbit / scanWin / tableFast)
+
+- **The narrow windows first** (`window.__ecFast = false`: off): fight 1's anchor among Kolorado's seed + KOL.WIN (8000) + 80 a chain frame,
+  fight 2's among fight 1's seed after its banner + 40000 + 80 a chain frame (EC_CARRY, kept across the fights). `ECM.scanWin` tests those
+  seeds in the RNG's order with the kernel's own bit (`ECM.kbit`: floor(u * ceil(2^50 / 429453) / 2^50) & 1, checked against the kernel on
+  every boundary), so the window's hits are the sweep's; they go through ecSolve / ecKolCarry / seedsOf as before. 10481 / 41201 seeds:
+  0-1 ms. Nothing in the window: the sweep as before. Kolorado's sweep still running when fight 1's banner is in: waited for, then the window.
+- **The sweep on early frames** when no window applies (`window.__ecEarly = false`): it starts on the banner's 6th picture (the chain so far
+  without its last frame, 40 sure bits), ~1.2 s before the banner is gone; its hits are carried to the final anchor by a +-2700-draw window.
+  Kolorado's starts on his 4th frame (36 bits; `window.__ecKolEarly = false`), checked on all 5 as before.
+- **The tables**: `ECM.tableFast` (no [s, v] pairs; `G.__ecTableRef = true`: v307's), the same bytes; after a window they are made in slices
+  of 120 states while the read stays 'search' (no picture can plan meanwhile), so the seeds -> plan task is the plan (~50 ms).
+- **The time box** (`window.__ecGH = false`: v321's strip): #ec-strip is No ACE's Hit Line - 132 px, the ticks scroll right to left past the
+  fixed now-line (NOW_AT, the Zoom's span), green by how many in a row reach the Aim (the number on the run), amber half the Aim, red under,
+  the window's gold bars, the gold marker in the middle of the beeped tick (now is frame + 1 - offset there, as No ACE: the marker meets the
+  now-line on the last beep), "window in N s ▶" while it is past the right edge, the time from the press under it, the beeps as dots on that
+  row (the last, big one is the press; sounded ones fade), "N% at the gold frame" / "press in N s" under that. Redrawn every animation frame
+  while a plan is up; a new D or retime is eased in at 6 ticks a second, a moved plan's marker slides there in 250 ms.
+- **The route column**: each row two fixed lines (the whole text in its tooltip); a read or a plan changed its height (160-229 px).
+
+### The 09:18 replay (test_v334_encc_fast.js: the run's video pictures, the page clock on the log's)
+
+| | origin (v330) | v334 |
+|---|---|---|
+| Kolorado | 13a60050 (the sweep) | the same (the sweep, begun on his 4th frame) |
+| fight 1 | d92b6ef8 -> 835edaa9, 192 states (the sweep) | the same (Kolorado's window: 1 hit, 0 ms) |
+| fight 2 | 1c788b31 -> c4216694, 528 states (the sweep) | the same (fight 1's window: 1 hit, 0 ms) |
+| frames -> plan | the log: 5530 + 40 ms / 5205 + 63 ms | 60-150 ms on this machine (the plan task ~50 ms) |
+| plans on the log's clock (the read held 5.5 s) | 718 -> 716 -> 686 / 900 -> 294 | the same |
+
+The replay's later plans differ from the log's (435; 729 -> 599) on both builds alike: the coin starts are pushed at the log's times + 655 ms,
+not as CPH saw them. Every plan's first beep is 1 s or more after it shows (v325), the log's moves too (435: 3.8 s, 599: 4.8 s).
+
+### Not done
+
+- Kolorado's own read and a banner with no window (no Kolorado, fight 1 not read) still need the 2^32 sweep (~5 s on the runner's machine,
+  ~1.2 s sooner with the early start); his read is off the plan's path (13 s before fight 1's banner at 09:18).
+- Not on console yet.
+
 ## v333: Any% (English, Crooked Cartridge) - Kolorado's jungle shout read off two console clips; not on the route (it does not carry) (the runner's clips 12-20 09:16:00 / 09:16:28: "maybe we can add this to the seed check" / "and this")
 
 ### The line
@@ -10682,7 +10730,7 @@ seed would add nothing there either. Adding a row that says "read ✓ · carries
 
 ### What shows
 The Shaking text library's card for this line (0x1000BC, Ch.5) gets an "Any% English (Crooked Cartridge)" note: both pages' US text,
-glyph counts and draws, the two clips' seeds, and why it is not on the route. Nothing else on the page changes (VERSION v333).
+glyph counts and draws, the two clips' seeds, and why it is not on the route. Nothing else on the page changes. VERSION: v334 landed on main first, so the merged page says v334 (no separate v333 build).
 The runner's clips are not kept in the repo (the card's clip stays the emulator one).
 
 ### Tests

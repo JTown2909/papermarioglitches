@@ -97,7 +97,7 @@ for (const f of ['g', 'f']) {
     const moves = r.plans.slice(1).map((q, i) => r.beeps[i + 1]), firstLead = r.beeps[0];
     ok(r.plans.length >= 1 && firstLead >= 1500 + 1000 - 40 && moves.every(m => m >= 2500 + 1000 - 40) && lastOk, '4' + f + '. page, ' + Rf.FX.clip + ': plans ' + r.plans.map(q => q.A + (q.why === 'coin' ? '(coin)' : '')).join(' -> ') + ', beeps ' + r.beeps.join(' / ') + ' ms ahead (first >= 2.5 s, a move >= 3.5 s), ' + r.kept + ' kept, D fits ' + (r.dfit.join(' ') || '-') + ', retimed ' + r.retime + '; the last plan ' + r.last + ' flees on the true state(s)' + (f === 'g' ? ' (after a make: D0 ' + (r.plans[0] && r.plans[0].D) + ')' : ''));
     const h1 = await pg.evaluate(() => document.getElementById('ec-panel').offsetHeight);
-    ok(r.strip && r.strip.A != null && r.strip.n === 121 && h0 === h1, '4' + f + 's. the strip drew the plan (' + JSON.stringify(r.strip) + '); the panel ' + h0 + ' -> ' + h1 + ' px');
+    ok(r.strip && r.strip.A != null && (r.strip.gh ? r.strip.n >= 30 : r.strip.n === 121) && h0 === h1,     /* v334: the scrolling time box (gh) shows the Zoom's span */ '4' + f + 's. the strip drew the plan (' + JSON.stringify(r.strip) + '); the panel ' + h0 + ' -> ' + h1 + ' px');
     if (f === 'e') {
       const k = await pg.evaluate(() => { const E = window.__ec; window.__tot.v111.ev('EC.step = 2'); document.querySelector('#ec-route .echead[data-ec="0"]').click();
         const li = [...document.querySelectorAll('#ec-route li')]; return { st: E.kol().st, step: E.E().step, est: E.E().st, row: li[1].textContent, on: li[0].classList.contains('on'), cur: getComputedStyle(li[1]).cursor }; });

@@ -59,14 +59,14 @@
     L.push('Per frame the odds fall fast; the numbers below are per frame (one exact target-A frame), and the waits are from a lock. Damage does not change them (it only moves which frames are good).');
     if (boss === 'blooper') {
       L.push(dm ? 'With Dodge Master (value 97) 22 is guaranteed; 30 comes on ' + fmtOdds(P(30)) + ' frames, 35 ' + fmtOdds(P(35)) + ' (median wait ' + W(35) + '), 40 ' + fmtOdds(P(40)) + ' (' + W(40) + ').'
-        : '20+ is ' + fmtOdds(P(20)) + ' frames (median wait ' + W(20) + '), 22+ ' + fmtOdds(P(22)) + ' (' + W(22) + '), 24+ ' + fmtOdds(P(24)) + ' (' + W(24) + '), 26+ ' + fmtOdds(P(26)) + ' (' + W(26) + ').');
+        : '20 or more is ' + fmtOdds(P(20)) + ' frames (median wait ' + W(20) + '), 22 or more ' + fmtOdds(P(22)) + ' (' + W(22) + '), 24 or more ' + fmtOdds(P(24)) + ' (' + W(24) + '), 26 or more ' + fmtOdds(P(26)) + ' (' + W(26) + ').');
       L.push('Searches over all 4.3 billion seeds at fixed confirm delays (powerbounce/README.md): the best is <b>29</b> (seed 1c08132d, delay 2, emulator-verified), 26–28 at the other delays 0–8. Those are per seed: a seed you would have to be on, not something waiting reaches.');
       L.push('In a real fight Blooper has 30 HP, so the chain stops at the kill: 30 at 1 damage a hit, 27 after a Charge (3, 2, 1, ...).');
     } else if (boss === 'laki') {
-      L.push('10+ is ' + fmtOdds(P(10)) + ' frames (median wait ' + W(10) + '), 12+ ' + fmtOdds(P(12)) + ' (' + W(12) + '), 14+ ' + fmtOdds(P(14)) + ' (' + W(14) + '), 16+ ' + fmtOdds(P(16)) + ' (' + W(16) + ').');
+      L.push('10 or more is ' + fmtOdds(P(10)) + ' frames (median wait ' + W(10) + '), 12 or more ' + fmtOdds(P(12)) + ' (' + W(12) + '), 14 or more ' + fmtOdds(P(14)) + ' (' + W(14) + '), 16 or more ' + fmtOdds(P(16)) + ' (' + W(16) + ').');
       L.push('No all-seed search has been run for Lakilester. In a real fight he has 50 HP, so the chain stops at 50 at 1 damage a hit (Normal Boots).');
     } else {
-      L.push('10+ is ' + fmtOdds(P(10)) + ' frames (median wait ' + W(10) + '), 11+ ' + fmtOdds(P(11)) + ' (' + W(11) + '), <b>12+ ' + fmtOdds(P(12)) + ' (' + W(12) + ')</b>, 13+ ' + fmtOdds(P(13)) + ' (' + W(13) + '): beyond 10, waiting does not get there.');
+      L.push('10 or more is ' + fmtOdds(P(10)) + ' frames (median wait ' + W(10) + '), 11 or more ' + fmtOdds(P(11)) + ' (' + W(11) + '), <b>12 or more ' + fmtOdds(P(12)) + ' (' + W(12) + ')</b>, 13+ ' + fmtOdds(P(13)) + ' (' + W(13) + '): beyond 10, waiting does not get there.');
       L.push('Searches over all 4.3 billion seeds × confirm delays 0–127 (powerbounce/pb12.c) found <b>12</b> (seed 192a7c5a, delay 3) and <b>13</b> (seed 038c7d04, delay 119), both emulator-verified. Per delay about ' + (4294967296 * P(12)).toFixed(1) + ' of the 4.3 billion seeds reach 12, and a 13 turns up about once in ' + Math.round(1 / (4294967296 * P(13))) + ' delays: per seed, not per wait.');
       const hp = 99, k = d => killHits(hp, d);
       L.push('In a real fight Bowser starts phase 2 with 99 HP and the chain stops at the kill: first hit 3 (Ultra Boots, no Charge) kills on bounce ' + k(3) + ', 6 on ' + k(6) + ', 9 on ' + k(9) + ', 15 (four Super Charges) on ' + k(15) + '. Each Charge (+2) or Super Charge (+3) lowers that ceiling.');
@@ -110,8 +110,8 @@
   function skeleton(el, rows, title, boss, o) {
     el.innerHTML = '<style>' + CSS + '</style><div class="hc-head"><b>' + title + '</b><span><small id="hc-caps-hint"></small> <button type="button" data-cap="0" id="hc-caps-high" hidden>Highest</button></span></div>' +
       '<table class="hc-ct"><colgroup><col style="width:10%"><col style="width:23%"><col style="width:27%"><col style="width:13%"><col style="width:27%"></colgroup>' +
-      '<thead><tr><th title="bounces (at least)">Cap</th><th title="P(at least this cap) on one exact target-A frame">Per frame</th><th title="from a lock to the first frame with the cap: median · 9 times in 10">Wait · 90%</th><th title="aiming at that frame with your learned press spread">Spread</th><th title="Max mode with a lock: the soonest frame with the cap in what is worked out, and its chance with your spread">Next</th></tr></thead><tbody>' +
-      rows.map(r => '<tr data-cap="' + r.K + '"><td>' + r.K + '+</td><td>' + fmtOdds(r.p).replace(/ million$/, 'M').replace(/ billion$/, 'B') + '</td><td>' + fmtT(r.med) + (r.p90 > r.med + 0.5 ? ' · ' + fmtT(r.p90) : '') + '</td><td></td><td></td></tr>').join('') + '</tbody></table>' +
+      '<thead><tr><th title="bounces (this many or more)">At least</th><th title="P(at least this cap) on one exact target-A frame">Per frame</th><th title="from a lock to the first frame with the cap: median · 9 times in 10">Wait · 90%</th><th title="aiming at that frame with your learned press spread">Spread</th><th title="Max mode with a lock: the soonest frame with the cap in what is worked out, and its chance with your spread">Next</th></tr></thead><tbody>' +
+      rows.map(r => '<tr data-cap="' + r.K + '"><td>' + r.K + '</td><td>' + fmtOdds(r.p).replace(/ million$/, 'M').replace(/ billion$/, 'B') + '</td><td>' + fmtT(r.med) + (r.p90 > r.med + 0.5 ? ' · ' + fmtT(r.p90) : '') + '</td><td></td><td></td></tr>').join('') + '</tbody></table>' +
       '<details style="margin-top:6px"><summary>Facts</summary><ul style="margin:4px 0 0 18px;padding:0">' + facts(boss, o).map(x => '<li>' + x + '</li>').join('') + '</ul>' +
       '<p style="margin:4px 0 0"><small>Per frame = one exact target-A frame. Wait = from a lock to the first frame with that cap (median, and 9 times in 10). Spread = aiming at that frame with your learned press spread. Next (Max mode) = the soonest such frame in what is worked out, and its chance with your spread. Caps whose median wait is over a day are left out of the table.</small></p></details>';
   }
@@ -131,7 +131,7 @@
       const K = +tr.dataset.cap, r = rows.find(x => x.K === K); if (!r) continue;
       const no = K > kill, T = mode === 'max' && MX ? MX.target : null, sel = mode === 'route' ? tgt === K : (pick ? pick === K : !!(T && T.K === K));
       tr.classList.toggle('no', no); tr.classList.toggle('sel', !!sel); tr.removeAttribute('aria-disabled');
-      tr.title = K + '+ bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + ')' + (no ? '. In this fight ' + who + ' dies on bounce ' + kill + ' first (the time shown is when the RNG gives the cap): ' + (KI && KI.tip ? KI.tip : '(Enemy HP left ' + hp + ', first hit ' + dmg0 + ').') : '');
+      tr.title = K + ' or more bounces: ' + fmtOdds(r.p) + ' per frame; wait ' + fmtT(r.med) + ' median, ' + fmtT(r.p90) + ' for 9 in 10 (' + r.src + ')' + (no ? '. In this fight ' + who + ' dies on bounce ' + kill + ' first (the time shown is when the RNG gives the cap): ' + (KI && KI.tip ? KI.tip : '(Enemy HP left ' + hp + ', first hit ' + dmg0 + ').') : '');
       const c = tr.cells, sp = pc(spreadP(r, pd));
       /* v32: always a time - the soonest frame with the cap (time · odds, past the kill too, with a grey "kills" note), else the
        * expected wait from the Per frame odds (~1 in N frames: N frames at the console's rate); never "dies first", never blank */
@@ -147,7 +147,7 @@
   function click(K) {
     const h = H(); if (!h) return;
     if (h.hcMode() === 'route') { if (!K) return; const ts = $('hc-target'); if (!ts) return; const v = String(K);
-      if (![...ts.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v + '+'; ts.appendChild(o); }
+      if (![...ts.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v + ' or more'; ts.appendChild(o); }
       ts.value = v; ts.dispatchEvent(new Event('change')); }
     else { G.hcCapPick = K && G.hcCapPick !== K ? K : null; LS('cappick', G.hcCapPick); if (G.HCMAX) { G.HCMAX.target = null; G.HCMAX.beeped = null; G.HCMAX.skipFrom = null; if (P() && G.__hcBeepSeries && G.__hcBeepSeries.tPress > performance.now() - 50) P().cancelBeeps({ force: true }); } }     // v21: only a series still to come (the n 3 was the last series' played beeps)
     if (P()) P().slog('hcCapPick', { K, mode: h.hcMode(), boss: h.hcBoss() });
