@@ -56,7 +56,7 @@ function ecReset(why, keepRows) {
 function ecFrame(t, present) {
   if (EC.st === 'off') { ecReset('on'); ecLog('ecOn', { fight: ecFight() }); }
   const L = ecLine(); if (!L) return;
-  if (EC.st === 'watch' && (EC.step || 1) === 1) { if (EC.kol && EC.kol.st === 'watch' && EC.jun) ecJunStep(t); ecKolStep(t); }     // v336: his jungle shout while his "Yaaaah!!!" is not yet up
+  if (EC.st === 'watch' && (EC.step || 1) === 1) { if (EC.kol && EC.kol.st === 'watch' && EC.jun) ecJunStep(t); ecKolStep(t); }     // v337: his jungle shout while his "Yaaaah!!!" is not yet up
   if (EC.st === 'watch' || EC.st === 'pressed' || EC.st === 'failed' || EC.st === 'done') return ecWatch(t, L);
   if (EC.st === 'reading') return ecReadStep(t, L);
   if (EC.st === 'planned' || EC.st === 'carried') return ecBattleStep(t);
@@ -222,7 +222,7 @@ function ecKolAnalyse() {
   ecLog('ecKolFrames', { frames: F.length, bits: cons.nAbs, bots: F.map(f => f.r.bots), levels: F.filter(f => !f.r.bits).length });
   if (F.length < 3) return kolFail('a false start (' + F.length + ' frames)', true);
   if (cons.nAbs < EC_FR.KOL_MINBITS) return kolFail('too few bits (' + cons.nAbs + ')');
-  const jw = ecJunWindow(F, cons);     // v336: within JUN.WIN draws of his jungle shout's seed: no search
+  const jw = ecJunWindow(F, cons);     // v337: within JUN.WIN draws of his jungle shout's seed: no search
   if (jw != null) { if (K.early) { try { K.early.J.stop(); } catch (e) {} K.early = null; } if (K.job) { try { K.job.stop(); } catch (e) {} K.job = null; }
     K.seed = jw; K.t = F[F.length - 1].t; K.st = 'read'; K.via = 'jungle'; ecLog('ecKolRead', { seed: ecHex(K.seed), frames: F.length, bits: cons.nAbs, via: 'jungle' });
     kolRow('ok', 'read ✓ (' + ecHex(K.seed) + ') · carries to fight 1\'s banner'); return; }
@@ -255,7 +255,7 @@ function ecKolCarry(sols, C, cons) {
   kolRow(d >= 0 ? 'ok' : 'watch', 'read ✓ (' + ecHex(K.seed) + ') · ' + (d >= 0 ? 'fight 1\'s banner ' + d + ' draws on' + (via === 'window' ? ' (found from his seed)' : ' ✓') : 'fight 1\'s banner not within ' + ECM.KOL.WIN + ' draws: not used'));
   return out;
 }
-/* ---------- v336: Kolorado's jungle shout (the row above his "Yaaaah!!!", the optional pre-lock's pre-lock; ECM.JUN) ----------
+/* ---------- v337: Kolorado's jungle shout (the row above his "Yaaaah!!!", the optional pre-lock's pre-lock; ECM.JUN) ----------
  * The runner (v333's clips): "you would come from the blue pipe, lzs to get oob, then immediately enter the volcano and kolorado would speak
  * again". His shout when the Spear Guys hold him (US MSG 0x1000BC: page 1 "Yaaaaaaargh!!", page 2 "Yeeeeek! / H---E---L---P... HELP!!") is
  * read off each glyph's centroid (ECM.junLook) once a page has K frames: page 2 first from page 1's end (a window of P12WIN draws, on this
@@ -367,7 +367,7 @@ function ecShow(light) {
     if (pl.textContent !== txt) pl.textContent = txt; }
   const rb = document.getElementById('ec-result'); if (rb) rb.hidden = !(EC.plan && ['pressed', 'planned'].includes(EC.st));
 }
-/* v336: his jungle shout's own list (#ec-pre, above the route column: the route's rows keep their numbers) */
+/* v337: his jungle shout's own list (#ec-pre, above the route column: the route's rows keep their numbers) */
 const EC_JUN_HEAD = 'Kolorado: held by the Spear Guys';
 function ecJunShow() {
   const el = typeof document !== 'undefined' && document.getElementById('ec-pre'); if (!el) return; const J = EC.jun || junNew(), r = J.row;
@@ -377,7 +377,7 @@ function ecJunShow() {
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
 }
 function ecClick(i) {
-  if (i === 'j') {     // v336: his jungle shout watched again (its read, and his "Yaaaah!!!" read and carry, cleared; the route back on fight 1)
+  if (i === 'j') {     // v337: his jungle shout watched again (its read, and his "Yaaaah!!!" read and carry, cleared; the route back on fight 1)
     ecLog('ecRoute', { row: 'jungle' }); const J = EC.jun; if (J) for (const P of Object.values(J.pages).concat(J.cur ? [J.cur] : [])) if (P.job) { try { P.job.stop(); } catch (e) {} }
     if (EC.kol && EC.kol.job) { try { EC.kol.job.stop(); } catch (e) {} } EC.jun = junNew(); EC.jun.row = { cls: 'watch', text: 'watching for his "Yaaaaaaargh!!" again (clicked: his reads cleared)' };
     EC.kol = kolNew(); EC.step = 1; ecReset('jungle', true); EC.rows[0] = { cls: 'watch', text: EC_KOL_WATCH }; EC.rows[1] = { cls: 'watch', text: 'watching for the banner…' }; EC._shown = false; ecShow(); return; }
@@ -472,7 +472,7 @@ function ecKolEarly() {
   const K = EC.kol; if ((typeof window !== 'undefined' && window.__ecKolEarly === false) || !K || K.st !== 'reading' || K.early || typeof SHKSEARCH === 'undefined') return;
   const F = ECM.kolFrames(K.P); if (F.length < EC_FAST.KOL_EARLY_F) return;
   const cons = ECM.kolCons(F, ecAC); if (cons.nAbs < EC_FAST.KOL_EARLY_BITS) return;
-  const Jn = EC.jun; if (junOn() && Jn && Jn.seed != null) { let n = 0; for (const b of ECM.scanWin(cons, Jn.seed, ECM.JUN.WIN, 4)) if (ECM.kolCheck(b, F) != null) n++; if (n === 1) { K.early = { win: true }; return; } }     // v336: his jungle seed finds him (the window again on all his frames)
+  const Jn = EC.jun; if (junOn() && Jn && Jn.seed != null) { let n = 0; for (const b of ECM.scanWin(cons, Jn.seed, ECM.JUN.WIN, 4)) if (ECM.kolCheck(b, F) != null) n++; if (n === 1) { K.early = { win: true }; return; } }     // v337: his jungle seed finds him (the window again on all his frames)
   const J = SHKSEARCH.run(SHK_WASM.length > 100 ? SHK_WASM : (window.__shkWasm || ''), cons, { cap: 64 }); if (!J) return;
   K.early = { J, n: F.length, nAbs: cons.nAbs, sig: ecKolSig(F) }; K.job = J; ecLog('ecKolEarly', { frames: F.length, bits: cons.nAbs });
 }

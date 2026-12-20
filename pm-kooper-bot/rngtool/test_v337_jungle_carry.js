@@ -1,5 +1,5 @@
-/* ChargeTime v336: Any% (English, Crooked Cartridge) - Kolorado's jungle shout (US MSG 0x1000BC) read and carried to his "Yaaaah!!!"
- * (charge_live/README.md v336). One attempt, 12-20 09:16-09:18: the runner's two clips (page 1 09:16:00, page 2 09:16:28: fixtures/
+/* ChargeTime v337: Any% (English, Crooked Cartridge) - Kolorado's jungle shout (US MSG 0x1000BC) read and carried to his "Yaaaah!!!"
+ * (charge_live/README.md v337). One attempt, 12-20 09:16-09:18: the runner's two clips (page 1 09:16:00, page 2 09:16:28: fixtures/
  * encc_jun_0916.json.gz, charge_live/tools/encc_fixture_jungle.py) and the 09:18 run (its log 84bf48c3: Kolorado 13a60050 after a 5146 ms
  * search; fixtures/encc_kol_h.json.gz, encc_ban_h.json.gz from v334).
  *  1. pure: each page read off its pictures (ECM.junLook / junFit / junBits), the 2^32 search on its anchor frame (the shake kernel), the
@@ -10,7 +10,7 @@
  *     window (no 2^32 search, ecKolSearch absent) in well under the log's 5146 ms, the row "his "Yaaaah!!!" 2739 draws on ✓"; fight 1's
  *     banner then read from his seed as on v334; the route column's rows and numbers as before (the jungle row in its own list above).
  *  4. page: no jungle read -> his line searched as before (13a60050); __ecJun = false -> nothing of it runs.
- * usage: node test_v336_jungle_carry.js   (the page checks need the build: TOT_OUT or the scratchpad's timeout_timer) */
+ * usage: node test_v337_jungle_carry.js   (the page checks need the build: TOT_OUT or the scratchpad's timeout_timer) */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), H = __dirname;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -46,7 +46,7 @@ const w1 = win(pages[1].end, ECM.JUN.WIN); ok(w1.o.length === 1 && hex(w1.o[0][1
 const wx = win(0x12345678, ECM.JUN.WIN), wy = win(ECM.adv(w2.o.length ? w2.o[0][0] : 0), ECM.JUN.WIN); ok(!wx.o.length && !wy.o.length, '2. a seed from elsewhere (12345678; his own base + 1) finds none in the window');
 /* ---------- 3-4. the page ---------- */
 const page = path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'timeout_timer_standalone.html');
-const tpl = fs.readFileSync(path.join(H, 'page_template.html'), 'utf8'); ok(/const VERSION = 'v33[6-9]'|const VERSION = 'v3[4-9]\d'/.test(tpl), 'page VERSION v336+');
+const tpl = fs.readFileSync(path.join(H, 'page_template.html'), 'utf8'); ok(/const VERSION = 'v33[6-9]'|const VERSION = 'v3[4-9]\d'/.test(tpl), 'page VERSION v337+');
 (async () => {
   if (!fs.existsSync(page)) { console.log('skip page checks (no build at ' + page + ')'); return done(); }
   const { chromium } = require('playwright'), br = await chromium.launch(), errs = [];

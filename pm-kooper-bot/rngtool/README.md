@@ -871,9 +871,9 @@ reads one seed (page 1: 54 frames, page 2: 57, every bit fit). They are not adde
 Mt. Lavalava, the rest of the jungle, Raphael and the zip line later, too many unknown draws to carry the seed. The Shaking text library's
 card says so. charge_live/README.md "v333"; test `test_v333_kolorado_jungle.js`.
 
-## Any% (English, Crooked Cartridge): Kolorado's jungle shout read and carried to his "Yaaaah!!!" (ChargeTime v336)
+## Any% (English, Crooked Cartridge): Kolorado's jungle shout read and carried to his "Yaaaah!!!" (ChargeTime v337)
 
 The route goes from the shout (US MSG 0x1000BC, "Yaaaaaaargh!!" / "Yeeeeek! / H---E---L---P... HELP!!") out of bounds straight into the
 volcano, so its seed carries: on the runner's 09:16-09:18 attempt his "Yaaaah!!!" came 2739 draws after page 2's end (~70 s). The page reads
 the shout (row "Kolorado: held by the Spear Guys" above the route column) and finds his line within 65536 draws of it, so his read is
-instant instead of a 5 s search. charge_live/README.md "v336"; test `test_v336_jungle_carry.js`.
+instant instead of a 5 s search. charge_live/README.md "v337"; test `test_v337_jungle_carry.js`.

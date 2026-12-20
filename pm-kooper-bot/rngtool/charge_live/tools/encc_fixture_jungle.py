@@ -1,4 +1,4 @@
-"""ChargeTime v336 (Any% English, Crooked Cartridge): the fixture of Kolorado's jungle shout (US MSG 0x1000BC) from the runner's two console
+"""ChargeTime v337 (Any% English, Crooked Cartridge): the fixture of Kolorado's jungle shout (US MSG 0x1000BC) from the runner's two console
 clips 12-20 09:16:00 (page 1 "Yaaaaaaargh!!") and 09:16:28 (page 2 "Yeeeeek! / H---E---L---P... HELP!!"): ECM.JUN's region (console px, 1:1,
 4-bit) of every distinct picture (shkChanged's rule), t = the clip's start on the 09:18 log's page clock + the picture's time. The clip names
 are their start times on the same clock as the 09:18 run video (09:17:15, page t - 826.45 s = the video's t): page t = 826450 + (start -

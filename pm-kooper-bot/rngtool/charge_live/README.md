@@ -10795,7 +10795,7 @@ fail; the route column keeps its three rows; the library card's note (no map cod
 Also run before / after: test_v321_encc_runs, test_v320_encc_1829, test_v307_en_cc, the shake tests, test_v299_shklib, test_v294_layout,
 test_setup_check.
 
-## v336: Any% (English, Crooked Cartridge) - Kolorado's jungle shout read and carried to his "Yaaaah!!!" (the runner on v333: "this is incorrect because the route is different than what you described. you would come from the blue pipe, lzs to get oob, then immediately enter the volcano and kolorado would speak again maybe 20-30 seconds later")
+## v337: Any% (English, Crooked Cartridge) - Kolorado's jungle shout read and carried to his "Yaaaah!!!" (the runner on v333: "this is incorrect because the route is different than what you described. you would come from the blue pipe, lzs to get oob, then immediately enter the volcano and kolorado would speak again maybe 20-30 seconds later")
 
 v333 assumed the route walked the rest of Jade Jungle, Raphael and the zip line between the shout and his kzn_02 line. It does not: from
 the shout the runner takes the blue pipe, stores the loading zone to get out of bounds and goes straight into the volcano (kzn_01, then
@@ -10838,7 +10838,7 @@ kernel's own bit, `ECM.scanWin`), so the window is no constraint; a seed of anot
   `ecJunSearch` (via page 1 / search), `ecJunRead`, `ecJunLost`, `ecJunEnd`, `ecJunCarry`, `ecJunFallback`; `ecKolRead` via 'jungle'.
   `window.__ecJun = false`: off. Watched only while fight 1 is next and his "Yaaaah!!!" is not up.
 
-### The replay (test_v336_jungle_carry.js; fixture `fixtures/encc_jun_0916.json.gz` from `tools/encc_fixture_jungle.py`)
+### The replay (test_v337_jungle_carry.js; fixture `fixtures/encc_jun_0916.json.gz` from `tools/encc_fixture_jungle.py`)
 Pure: each page from its pictures, the 2^32 search on frame 0 and the chain: page 1 73 hits -> 3407d42e, page 2 1 -> ff973594 (v333's);
 page 2 from page 1's end 24836 draws on; his line from page 2's end alone in the window, 2739 draws, = the log's 13a60050 (from page 1's end
 too: 31114). The page: page 1 by the search, page 2 by page 1's window (0 ms), **his "Yaaaah!!!" read 0 ms after his line** (the log: a

@@ -303,7 +303,7 @@
   }
   const tableRef = table;
   function tableV334(x, fight, from, N, opt) { return G.__ecTableRef ? tableRef(x, fight, from, N, opt) : tableFast(x, fight, from, N, opt); }
-  /* ---------- v336: Kolorado's jungle shout (US MSG 0x1000BC, held by the Spear Guys), the pre-lock before his "Yaaaah!!!" ----------
+  /* ---------- v337: Kolorado's jungle shout (US MSG 0x1000BC, held by the Spear Guys), the pre-lock before his "Yaaaah!!!" ----------
    * "[Down 8][Size 32,32][PrintRising][Shake]Yaaaaaaargh!![BR]..[Wait][Scroll 4]Yeeeeek![BR][Pause 10]H---E---L---P... HELP!![Wait]": page 1 13
    * shaking glyphs (26 draws a frame), page 2 8 + 22 (60); each frame [step][2 draws a glyph: x, then y, rand_int(10000) % 2]; a glyph not yet
    * printed (or scrolled out of the box) draws nothing. Read off each glyph's dark-px centroid (weights 150 - grey): per glyph two clusters a game
