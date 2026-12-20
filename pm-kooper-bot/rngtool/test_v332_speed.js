@@ -3,7 +3,7 @@
  * 19-33 ms; 152-293 ms tasks). The same locks, states, plans and beeps as v330 (git 5a9e70f), sooner and with less work.
  *  1. node, the search kernel (charge_live/kernel.c) against 5a9e70f's on random maps: every stage-2 / fit / flower export bit for bit (the
  *     evscore cache on and off, after N and the maps change), stage 1's piece-wise scan (setR) = the whole scan; fb1score ms a candidate.
- *  2. node, fb14KeyPre (fb14_live.js) = v331's fb14KeyPre0 on random states; its ms for 12000 states.
+ *  2. node, fb14KeyPre (fb14_live.js) = v331's fb14KeyPre0 on random states.
  *  3. the page (TOT_OUT build; PAGE0 = a 5a9e70f build for the before column), the two session logs' T1 captures (uploads):
  *     3a. replayed into the tracker on a frozen clock: the lock (seed, score), its fits (hash), the 12000 states (hash) and the T1 plans
  *         after Cloud Nine (hash) - the same on the before page, the after page and the after page with every v332 switch off;
@@ -59,8 +59,7 @@ const now = () => Number(process.hrtime.bigint()) / 1e6;
   for (let i = 0; i < 12000; i++) { const resp = new Uint8Array(64); for (let k = 0; k < 6; k++) resp[rnd() % 64] = rnd() % 4; const out = {}; if (i % 3) out[1 + rnd() % 3] = { atk: ['fire', 'slam', 'claw', ''][rnd() % 4] };
     L.push(X.K.fbNew({ s: rnd(), nc: rnd() % 2000 - 30, f: rnd() % 3000, l: rnd() % 5, ph: [rnd() % 130, rnd() % 220], c: Array.from({ length: 20 }, () => rnd() % 3), wv: i % 5 ? -1e9 : rnd() % 900, lv: -1e9, rg: i % 2, wb: i % 7 === 0 ? 1 : undefined, gd2: i % 11 === 0 ? 1 : 0, resp, out })); }
   let bad = 0; for (const S of L) { const a = X.K.fb14KeyPre(S), b = X.K.fb14KeyPre0(S); if (a[0] !== b[0] || a[1] !== b[1]) bad++; }
-  let t = now(); for (const S of L) X.K.fb14KeyPre0(S); const t0 = now() - t; t = now(); for (const S of L) X.K.fb14KeyPre(S); const t1 = now() - t;
-  ok(!bad, '2. fb14KeyPre = v331\'s on 12000 random states (' + bad + ' differ); ' + t0.toFixed(1) + ' -> ' + t1.toFixed(1) + ' ms for the 12000');
+  ok(!bad, '2. fb14KeyPre = v331\'s on 12000 random states (' + bad + ' differ; its time is in 3d, on the page: node\'s vm context runs both slowly)');
 }
 // ---- 3. the page
 (async () => {
@@ -99,7 +98,7 @@ const now = () => Number(process.hrtime.bigint()) / 1e6;
   // 3c. stage 1, 11 workers emulated: the shared thresholds
   { const p = await open(page, '09:06', null, false), { cap } = optsOf('09:06');
     await p.addInitScript(() => {}); await p.evaluate(() => { window.__msgs = []; const pm = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, t) { if (m && (m.type === 'init' || m.type === 'tasks') && window.__msgs.length < 64) { const c = Object.assign({}, m); delete c.ports; if (m.type === 'init') for (const k of ['S', 'C', 'S2', 'C2']) if (m[k]) c[k] = m[k].slice(); window.__msgs.push(c); } return pm.call(this, m, t); }; });
-    const r = await p.evaluate(async cap => { await window.__tot.chgReplay(cap, { maxAlts: 0 }); const W = 11, M = window.__msgs, init = M.find(m => m.type === 'init'), T0 = M.filter(m => m.type === 'tasks'), all = [].concat(...T0.map(t => t.list));
+    const r = await p.evaluate(async cap => { await window.__tot.chgReplay(cap, { maxAlts: 0 }); const W = 11, M = window.__msgs, init = M.find(m => m.type === 'init' && m.KA !== undefined && m.S), T0 = M.filter(m => m.type === 'tasks' && Array.isArray(m.list))     /* (the Charge search's own: other workers have an 'init' too) */, all = [].concat(...T0.map(t => t.list));
       const tasks = Array.from({ length: W }, (_, k) => ({ list: all.filter((x, i) => i % W === k), h2: T0[0].h2, alt: T0[0].alt, altB: T0[0].altB }));     // (the page's deal: the bound order round-robin)
       const mk = async () => { const X = (await WebAssembly.instantiate(init.mod, {})).exports, m = init; new Float32Array(X.memory.buffer, X.ptrS(), m.S.length).set(m.S); new Float32Array(X.memory.buffer, X.ptrC(), m.C.length).set(m.C);
         if (m.S2) { new Float32Array(X.memory.buffer, X.ptrS2(), m.S2.length).set(m.S2); new Float32Array(X.memory.buffer, X.ptrC2(), m.C2.length).set(m.C2); }
@@ -126,12 +125,12 @@ const now = () => Number(process.hrtime.bigint()) / 1e6;
   const skip = async file => { const p = await open(file, '09:10', null, true), { cap, o } = optsOf('09:10');
     const r = JSON.parse(await p.evaluate(([cap, o]) => window.__tot.v111.ev(`(async () => { const mix = (h, x) => Math.imul(h ^ (x | 0), 16777619) >>> 0; const cap = ${JSON.stringify(cap)}, o = ${JSON.stringify(o)}; window.__fb14.reset(); window.__tot.setStep(RT().findIndex(s => s.fb14 === 1));
       const T0 = 100000; window.__clk = T0; o.t0 = T0 - 1850; await window.__tot.chgReplay(cap, o); window.__clk = T0 + 3000; fb14Input('cn', 126, 1, [[-1, 0.25], [0, 0.5], [1, 0.25]]); window.__clk = T0 + 13000;
-      const L0 = FB14.states.slice(), ms = []; let h = 0; for (let k = 0; k < 3; k++) { FB14.states = L0.map(fbClone); const t = window.__rn(); fb14Input('skip', 422, 1, FB14_SKSHIFTS); ms.push(window.__rn() - t); }
+      const L0 = FB14.states.slice(), ms = []; let h = 0; for (let k = 0; k < 7; k++) { FB14.states = L0.map(fbClone); const t = window.__rn(); fb14Input('skip', 422, 1, FB14_SKSHIFTS); ms.push(window.__rn() - t); }
       for (const S of FB14.states) { h = mix(h, S.s); h = mix(h, S.f); h = mix(h, Math.round(S.w * 1e12)); h = mix(h, fb14Key(S) % 1e9); }
-      return JSON.stringify({ ms: Math.round(ms.slice().sort((a, b) => a - b)[1]), n: FB14.states.length, h }); })()`), [cap, o]));
+      return JSON.stringify({ ms: Math.round(ms.slice().sort((a, b) => a - b)[3]), n: FB14.states.length, h }); })()`), [cap, o]));
     await p.close(); return r; };
   { const a = await skip(page), b = page0 ? await skip(page0) : null;
-    ok(a.n > 1000 && (!b || (a.h === b.h && a.ms < b.ms)), '3d. T1\'s skip input (fb14Input, ' + a.n + ' states x 7 shifts): ' + (b ? b.ms + ' -> ' : '') + a.ms + ' ms on this machine, the same states (hash ' + a.h + ')'); }
+    ok(a.n > 1000 && (!b || (a.h === b.h && a.ms < b.ms)), '3d. T1\'s skip input (fb14Input, ' + a.n + ' states x 7 shifts): ' + (b ? b.ms + ' -> ' : '') + a.ms + ' ms on this machine (the median of 7), the same states (hash ' + a.h + ')'); }
   // 3e. the clip as the camera
   const CLIP = process.env.CLIP || '/dev/shm/ct330b.cPkQ/2026-12-20 09-08-11.mkv';
   if (fs.existsSync(CLIP)) {
