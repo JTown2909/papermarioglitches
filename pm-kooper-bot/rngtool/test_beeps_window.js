@@ -2,7 +2,7 @@
  *  A. pickRun on hand-made tables: the first run of the kind that starts at or after `from`, aimed at its middle,
  *     none when the only such run is past `to` or runs off the table.
  *  B. In the page (a shine lock on the Time Out step): for every beep count 1-5, beep offsets -5 / -3.5 / 0 / +2 and
- *     plans made at random moments, the plan schedules exactly that many beeps (oscillators created, none in the past);
+ *     plans made at random moments, the plan schedules exactly that many beeps (scheduled on its times and not stopped, none in the past);
  *     v69 dropped the first one whenever the earliest frame came within ~5 frames of the lead (3 or 4 at random).
  *  C. Window types green / yellow / red with a long max wait: the plan's window has that length (3+ / 2 / 1), starts
  *     no earlier than the earliest frame, is the first such run after it, and the target is its middle frame; with a
@@ -13,9 +13,12 @@ const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4d
 let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL ' + msg); } };
 async function locked(b, settings) {
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => {     // count the beeps really scheduled (beepAt drops one whose time is past)
-    window.__osc = 0; const AC = window.AudioContext; if (!AC) return;
-    const orig = AC.prototype.createOscillator; AC.prototype.createOscillator = function () { window.__osc++; return orig.call(this); };
+  // count the beeps really scheduled (beepAt drops one whose time is past); v331: a replan on the same beeps keeps the oscillators already
+  // scheduled (shared/beeps.js BEEP_REUSE), so a plan's beeps are the scheduled ones (beepQ) on its series' times, not stopped, not the
+  // ones it made (a begun series an earlier plan left playing is not this plan's)
+  await p.addInitScript(() => {
+    window.__osc = []; const AC = window.AudioContext; if (!AC) return;
+    const orig = AC.prototype.createOscillator; AC.prototype.createOscillator = function () { const o = orig.call(this), r = { cut: false }, st = o.stop.bind(o); o.stop = (...a) => { if (!a.length) r.cut = true; return st(...a); }; o.__i = window.__osc.length; window.__osc.push(r); return o; };
   });
   await p.goto('file://' + PAGE); await p.evaluate(s => localStorage.setItem('tot-settings', JSON.stringify(s)), settings); await p.goto('file://' + PAGE);
   await p.evaluate(async () => {
@@ -57,8 +60,9 @@ async function locked(b, settings) {
       const T = window.__tot, out = [];
       for (let k = 0; k < 6; k++) {
         await new Promise(r => setTimeout(r, 37 + 113 * k));
-        const o0 = window.__osc; T.makePlan(); const P = T.st.plan;
-        out.push({ n: window.__osc - o0, firstIn: P ? Math.round(P.tPress - (T.nBeeps() - 1) * 500 - performance.now()) : null, msg: T.st.msg });
+        T.makePlan(); const P = T.st.plan; await Promise.resolve();
+        const t1 = P ? P.tPress - (T.nBeeps() - 1) * 500 : 0;
+        out.push({ n: P ? T.v111.ev(`beepQ.filter(q => q.perfMs >= ${t1 - 1} && q.perfMs <= ${P.tPress + 1} && !window.__osc[q.o.__i].cut).length`) : 0, firstIn: P ? Math.round(P.tPress - (T.nBeeps() - 1) * 500 - performance.now()) : null, msg: T.st.msg });
       }
       return out;
     });

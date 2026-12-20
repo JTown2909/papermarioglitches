@@ -190,9 +190,13 @@ function fb2NbgChain(z, atkDist) {
 const FB2_LEAD_CUE = { f: 494, dur: 0.07, gap: 140, n: 2 }, FB2_LEAD_EST_MS = 3200, FB2_LEAD_SOON_MS = 1500, FB2_LEAD_REPEAT_MS = 6000, FB2_LEAD_SHOW_MS = 15000;
 var FB2LEAD = { t: null, cue: null, step: null };     // outside FB2: the trigger resets FB2 (fb2Reset) just before fb2TrigHook
 const fb2LeadStep = () => { const s = typeof isRoute === 'function' && isRoute() && typeof RT === 'function' && RT()[routeStep]; return s && s.turn === 'fb2_k' && !s.nbg ? s : null; };
+/* v331 (console 12-20 09:06, Ultra Boots, won; the runner: "what's with the annoying and random beeping in between turns? does not belong"):
+ * the run's video has 15 countdown beeps (T2, T3, T4, T6, T7: three each, on their plans) and one other sound, this cue's two 494 Hz tones
+ * on T6's Super Charge trigger, 4.2 s before T6's first beep. The page makes no sound between turns: the cue is silent (its GET READY banner
+ * and NOW headline stay). window.__v331BeepsOff: v330's tones. */
 function fb2LeadCue(why, msToFirst) {
-  const now = performance.now(), C = FB2_LEAD_CUE; if (typeof beepAt === 'function') for (let i = 0; i < C.n; i++) beepAt(now + 15 + i * C.gap, C.f, C.dur, true);     // noTrack: not a countdown series (beepsInFlight / cancelBeeps' guard)
-  FB2LEAD.cue = now; slog('fb2LeadIn', { why, step: typeof routeStep !== 'undefined' ? routeStep : null, msToFirst: msToFirst != null ? Math.round(msToFirst) : undefined });
+  const now = performance.now(), C = FB2_LEAD_CUE, snd = !!window.__v331BeepsOff; if (snd && typeof beepAt === 'function') for (let i = 0; i < C.n; i++) beepAt(now + 15 + i * C.gap, C.f, C.dur, true);     // noTrack: not a countdown series (beepsInFlight / cancelBeeps' guard)
+  FB2LEAD.cue = now; slog('fb2LeadIn', { why, step: typeof routeStep !== 'undefined' ? routeStep : null, msToFirst: msToFirst != null ? Math.round(msToFirst) : undefined, silent: snd ? undefined : true });
 }
 function fb2LeadTrig() {
   const s = fb2LeadStep(); if (!s || window.__fb2NoLead) return false;
