@@ -126,10 +126,10 @@ const MXC = require(path.join(HC, 'hc_max.js')), CAPS = require(path.join(HC, 'h
   ok(/Blooper dies at 15/.test(r.hint), '4. the table hint: ' + r.hint);
   ok(r.hpAfter === 6, '4. the 9-hit bounce from first hit 6 leaves Blooper at 6 HP (v30: 21)');
   ok(Math.abs(r.rel.per - 33.43) < 0.01 && Math.abs(r.rel.bias + 0.75) < 1e-9 && Math.abs(r.rel.shift - 0.75 * 33.427) < 0.05, '4. the release beep moves with the learned offset (' + r.rel.bias + ' rows -> ' + r.rel.shift + ' ms later)');
-  ok(r.farm.from === 'farm' && r.farm.H === 3600 && r.farm.T && r.farm.T.K >= 20 && (/Aiming at the Target cap 21\+/.test(r.farm.line) || /No 21\+ in the next 60:00: aiming at the best there, 20\+/.test(r.farm.line)) && /best: 30 s \d+\+ in 0:\d\d/.test(r.farm.line), '5. farm, no pick: the Target cap 21 over 60 min: ' + JSON.stringify(r.farm.T) + ' · ' + r.farm.line.slice(0, 260));
-  ok(/^Best: 30 s \d+\+ in/.test(r.farm.count), '5. the countdown box lists the waits too: ' + r.farm.count.slice(0, 160));
+  ok(r.farm.from === 'farm' && r.farm.H === 3600 && r.farm.T && r.farm.T.K >= 20 && (/Aiming at the Target cap 21 or more/.test(r.farm.line) || /No 21 or more in the next 60:00: aiming at the best there, 20/.test(r.farm.line)) && /best: 30 s \d+ or more in 0:\d\d/.test(r.farm.line), '5. farm, no pick: the Target cap 21 over 60 min: ' + JSON.stringify(r.farm.T) + ' · ' + r.farm.line.slice(0, 260));
+  ok(/^Best: 30 s \d+ or more in/.test(r.farm.count), '5. the countdown box lists the waits too: ' + r.farm.count.slice(0, 160));
   ok(r.short && r.short.short === 25 && r.short.K < 25 && r.calls2 >= 1 && r.shortLog.some(x => x[0] === 25), '5. pick 25 (under the kill, 27), none in the 1 min window: the best there (' + (r.short && r.short.K) + '+) is beeped');
-  ok(/No 25\+ in the next 1:00: aiming at the best there/.test(r.line2), '5. the line: ' + r.line2);
+  ok(/No 25 or more in the next 1:00: aiming at the best there/.test(r.line2), '5. the line: ' + r.line2);
   ok(r.badge2[0] === 'LOCKED' && /Blooper lock/.test(r.badge2[1]), '5. the badge by the Hit Line: ' + r.badge2.join(' · ') + ' (v30: NOT LOCKED)');
   ok(r.slide[2] >= 1 && r.slide[1] > r.slide[0], '5. the window slides on after half of it passed (base ' + r.slide[0] + ' -> ' + r.slide[1] + ')');
   ok(!errs.length, '4. no page errors ' + errs.join(' | '));

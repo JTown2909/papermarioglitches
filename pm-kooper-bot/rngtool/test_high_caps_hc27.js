@@ -75,7 +75,7 @@ const FX = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc27_console_121
     await p2.goto('file://' + page); await p2.waitForTimeout(2000); await p2.selectOption('#hc-boss', 'blooper'); await p2.waitForTimeout(600);
     const m = await p2.evaluate(() => { const rows = {}; for (const tr of document.querySelectorAll('#hc-caps tbody tr')) { const k = tr.cells[0].textContent.trim(); rows[k] = Math.round(tr.getBoundingClientRect().bottom); }
       const s = document.getElementById('hc-side').getBoundingClientRect(), bl = document.getElementById('hc-blplan-mode').getBoundingClientRect(), bo = document.getElementById('hc-boss').getBoundingClientRect();
-      return { r18: rows['18+'], r23: rows['23+'], top: Math.round(s.top), vh: innerHeight, sx: document.documentElement.scrollWidth, vw: innerWidth, oneRow: Math.abs(bl.top - bo.top) < 4 }; });
+      return { r18: rows['18'] || rows['18+'], r23: rows['23'] || rows['23+'], top: Math.round(s.top), vh: innerHeight, sx: document.documentElement.scrollWidth, vw: innerWidth, oneRow: Math.abs(bl.top - bo.top) < 4 }; });
     lay.push(w + 'x' + h + ' ' + scheme + ': 23+ ends at ' + m.r23 + ' of ' + m.vh + ', side top ' + m.top + (m.oneRow ? ', Boss/Mode/Blooper mode on one row' : ''));
     ok(m.r18 && m.r23 && m.r23 <= m.vh && m.top <= 40 && m.sx <= m.vw && m.oneRow, '6. ' + lay[lay.length - 1]);
     if (w === 1280 && scheme === 'dark') await p2.screenshot({ path: path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'hc27_1280_dark.png') });

@@ -32,6 +32,8 @@ ins('.count[hidden] { display: block; visibility: hidden; }\n', '#hc-panel [hidd
     '#hc-side > div { flex: 0 0 auto; max-width: none; }\n'
     '#hc-side table { width: 100%; }\n'
     '#hc-top { display: none !important; }\n'
+    # v39: the % box keeps one height whatever its caption says (the post-press review's "on the edge · aimed 100%" wrapped it 6 px taller)
+    '.pctb { height: 60px; min-height: 60px; overflow: hidden; } .pctb small { max-height: 2.3em; overflow: hidden; }\n'
     # v26: the Fight card first in the right column (hc_panel.html hc:side, wired by hc_fight.js): the boss, the Boots (ChargeTime's
     # .bootspick look, in a row), the mode, Blooper's mode / Target cap / Hold up to, the first hit; compact, so the Caps table keeps the room
     '#hc-fight { flex: 0 0 auto; display: grid; gap: 8px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }\n'

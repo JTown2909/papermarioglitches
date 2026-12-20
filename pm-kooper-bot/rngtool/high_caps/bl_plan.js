@@ -157,7 +157,7 @@
   function chargeLine() {
     const C = BP.charge; if (!C) return '';
     return '<b>' + C.name + ' used: first hit ' + C.d0 + ' → Blooper dies at bounce ' + C.kill + ', so ' + C.kill + ' is the highest possible cap now.</b>'
-      + (C.plan ? ' The hold plan (' + C.plan.K + '+ at release row ' + C.plan.A + ') assumed no Charge (first hit ' + (C.plan.d0 || '?') + '); a Charge draws the RNG and changes every hit, so that plan is gone.' : '')
+      + (C.plan ? ' The hold plan (' + C.plan.K + ' or more at release row ' + C.plan.A + ') assumed no Charge (first hit ' + (C.plan.d0 || '?') + '); a Charge draws the RNG and changes every hit, so that plan is gone.' : '')
       + ' Re-planned on the Charge read with first hit ' + C.d0 + ': Max beeps the soonest ' + C.kill + ' (the kill). For the highest caps, skip the Charge in this mode.';
   }
   BP.chargeLine = chargeLine;
@@ -191,7 +191,7 @@
       L.push('Expected ~' + sec(a.f) + ' s to the kill from the last hit.'); return L; }
     if (BP.charge && BP.mode === 'farm') { L.push(chargeLine()); return L; }
     const ad = advice(h, BP.pb, hb, BP.pu), tag = 'T' + n + ' · Blooper <b>' + h + ' HP</b>' + (BP.pu ? ' (Goombario went first)' : '');
-    if (n === 1 && h === HP0 && BP.mode === 'farm') { const X = G.BLMSGX; L.push('<b>Farm a high cap: HOLD the message</b> (do not press A) — the page reads its shake and beeps the release' + (X && X.target > 0 ? ' for <b>' + X.target + '+</b>' : ' for the best cap') + ' (Target cap / Hold up to below); then mash the intro text, stay on Mario\'s menu for 2-3 coin shines (do nothing else first: Goombario first or a Charge loses the carried seed), then Power Bounce and press A on the target screen beep. <b>No Charge in this mode</b> (it plans with the Boots\' first hit; a Charge makes Blooper die sooner and lowers the highest cap).'); }
+    if (n === 1 && h === HP0 && BP.mode === 'farm') { const X = G.BLMSGX; L.push('<b>Farm a high cap: HOLD the message</b> (do not press A) — the page reads its shake and beeps the release' + (X && X.target > 0 ? ' for <b>' + X.target + ' or more</b>' : ' for the best cap') + ' (Target cap / Hold up to below); then mash the intro text, stay on Mario\'s menu for 2-3 coin shines (do nothing else first: Goombario first or a Charge loses the carried seed), then Power Bounce and press A on the target screen beep. <b>No Charge in this mode</b> (it plans with the Boots\' first hit; a Charge makes Blooper die sooner and lowers the highest cap).'); }
     else if (n === 1 && h === HP0) L.push('<b>T1: don\'t hold the message</b> — press A at once and mash the intro text, then <b>Power Bounce at once</b> (any frame gives 8+). Holding or waiting for a high cap costs more than it saves (study: ~57.5 s from the message to the kill, vs ~131 s for "hold for 22").');
     else if (BP.pb <= 0) L.push(tag + ': no Power Bounce left (FP): Jump, and Goombario Headbonk.');
     else if (ad.act === 'hbfirst') L.push(tag + ': <b>Goombario first (Z): Headbonk</b> (→ ' + Math.max(0, h - hb) + ' HP)' + (h - hb > 0 ? ', then <b>Power Bounce at once</b>.' : ' — it kills.'));

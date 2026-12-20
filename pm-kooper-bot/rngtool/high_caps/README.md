@@ -1805,3 +1805,59 @@ and Bowser's turn (no beep for them under High Caps' override) before the T7 pla
 yet. Max and the countdown now say which: "No beeps: the Super Charge was not read - …", "Charge locked. No beep until Mario's next target
 screen: …", or a doubtful turn's doubt. Not changed here: the Charge read itself (`charge_live/charge_live.js`, ChargeTime's: the Mario scan's
 range and the refeed after a false trigger) - see the report.
+
+## v39 (12-20 console, HighCaps v38: Lakilester 08:51 / 08:52 with videos, Final Bowser phase 2 Super Charge 08:59 / 09:01 with videos)
+Fixture `fixtures/hc39_console_1220.json` (the four logs' events, no pictures; the facts measured on the videos), tests `test_hc39_laki_clock.js`,
+`test_hc39_review.js`; `test_high_caps_hc38.js` now checks v38's shift with `window.__hcLakiShift38`; the caps / hc25 / hc27 / hc31 / modes
+tests read the new words ("K or more", "N bounces").
+
+**1. Lakilester's press clock: v38 shifted it the wrong way** (`hc_ext.js` `PRESS_SHIFT.laki` 2.1 -> **-1.9**; `window.__hcLakiShift38`: v38).
+The page was on Normal Boots (the coin-hide count is only logged then; the videos' action-command A presses are 26.1 frames apart).
+
+| press | v38 read | the count's frames | v39 read |
+|---|---|---|---|
+| 12-19 d848 (5) | 852 | 844 / 845 / 849 / 851 / 852 | 848 (±1) |
+| 12-19 d1064 (4) | 1066 | 1062 / 1063 / 1066 | 1062 |
+| 12-19 d1436 (6) | 1440 | 1435 / 1440 | 1436 (±1) |
+| 12-19 d944 (6) | 947 | 942 / 943 / 947 / 948 | 943 |
+| 12-20 08:51 d3022 (5) | 3024 | 3019 | 3020 (±1) |
+| 12-20 08:52 d996 (10) | 995 | 992 | 991 (±1) |
+
+Every 12-19 count has a frame group ~2 before the read and one ~2 after; v38 took the later one. The 12-20 counts each have one frame near
+the plan (08:51's lock re-found from its 10 flowers: 5 on 3014 / 3015 / 3019 / 3030; 08:52's 10 on 992 alone), 5 and 3 frames before v38's
+reads. The videos agree: the input display's A against a coin shine of the lock, with one constant (the shine seen 8.5 frames after its
+draw), puts 08:52's A on 992 and 08:51's on 3018.8 -> 3019; the page's own shine-to-vanish time was the video's to 1 ms, so the reads were
+right and the clock's constant was not. Shifts that keep all six reads within a frame of their counts: -2.57 .. -1.17 (+2.1 is far out);
+-1.9 is the middle (2 of 6 exact, the rest one frame either side, mean 0). The beeps for frame d now come 4 frames later than in v38.
+
+**2. The post-press review** (ChargeTime's: `pressShow`, page_template.html). After a Lakilester / Blooper / phase 2 press (`hc_count.js`
+`reviewOf` / `reviewSet`) High Caps hands the page the same object: the strip freezes on the plan's frames with the aimed frame (gold) and
+the frame hit ("you ✓" / "you ✗" / "you ≈ edge" when the read can't tell), each cell's count over it (`hc_strip.js` `reviewOverlay`), the %
+box says the hit frame's chance and the aimed one's, the strip line "your last press is in the boxes". The bounce's count (the coin hide
+or Blooper's hide) moves the hit to the frame it names. It stays until the next series starts (2 min at most). `window.__hcNoReview`: off.
+The % box keeps one height (60 px) and the countdown box one height (v38's 92 px + one 17 px line): neither a lock nor a press moves
+anything (`test_v294_layout.js` and `test_hc39_review.js` check it). The status paragraph under the strip is free text, as before.
+
+**3. No "N+"** (the runner: "the page should specify when each bounce should land. it should not say '47+' for anything"). A plan is its
+exact count on its frame (Max: the top state's count on the aimed frame, `hc_max.js` `exactAt`, with its own chance next to "K or more";
+the strip label, the countdown, the lock badge, the press readout); odds tables and options say "K or more" (the Caps table's first column
+is "At least"). One fixed line in the countdown box (`hc-count-rd`: the press readout after a press, else the plan's landings; ellipsis,
+the whole of both in its tooltip) says when each bounce lands, from the models' own frames (`hc_max.js` `timesText`: hit k on
+d + 44 + per (k - 1) for Lakilester, d + 51 Blooper, d + 45 phase 2; per = the Boots' 26 / 39 / 27; the cap roll before the last bounce
+fails), and after a press, from the frame the press (or the count) put it on. `window.__hcNoTimeline`: off.
+
+**4. One Final Bowser phase 2 entry** (the runner: "why are there two final bowser reads"). "Final Bowser phase 2" runs every read: the coin +
+lightning read while no Super Charge is locked, the Super Charge read and its carry through the partner's Do Nothing and Bowser's turn
+(`hc_fb2sc_page.js`) once one is; both plan from the one 'fb2c' slot, and never hold it together (the Super Charge hides the coin, an
+action, which starts the coin read over; the coin read takes no shines while the carry runs). A saved 'fb2' loads as it; the old entry
+stays hidden in the select (tests, `window.__hcFb2Split` brings it and the Phase 2 read select back).
+**Why 09:01 gave no plan:** the old entry ("Super Charge read (Lakilester out)") is the timer's T6 flow: after the lock (fb2Lock, 53 states)
+it waits for Lakilester's Do Nothing read off a *saved Strategies screen* (the T6 step's target screen, cat S) and then Bowser's turn
+before its T7 plan (`fb2DnOutside` = High Caps asked it not to beep that Do Nothing). The High Caps page never had that screen saved:
+none of its six phase 2 logs (12-17 .. 12-20) has a screen close, so T7 never came (09:01: 36 s on the target screen, then a bounce with no plan). The merged
+entry carries the Do Nothing and Bowser's turn on the coin's shines instead (no saved screen).
+**Why 08:59 did not read:** read 2 found Mario at NCC 0.89 on the full read, but the early stage (the first pictures while the rays play)
+had said "no Mario" and that veto stood; replayed without it the read locks (cdbbea55). On the High Caps page a full read with Mario
+where the Charge has him is now searched (`charge_live.js` chgSolve; ChargeTime's reads unchanged; `window.__chgEarlyNoMarioWins`: v38).
+Read 1's trigger came ~10 frames early (Mario standing up to +200 ms after it): placed again from the stored pictures it does not lock
+(the capture ends before the rays do), so it stays "not seen" - not changed.
