@@ -10639,3 +10639,58 @@ on T7's step (no trigger: ignored), and T7's Super Charge read on T7 - the same 
   needs the route move after them: not done.
 - Nothing is carried past a goal that failed (the Star Rod, the wave, a hit in Danger): T5 / T6 / T9 now say so, but plan nothing.
 - T9's Power Bounce has never been planned from a console T8 carry in a kept log.
+
+## v332: the speed job - Final Bowser T1's lock before its press, less work a picture (console 12-20 09:06 / 09:10 on v330; "t1 did not lock again. go through all of the code and make it more optimized, more efficient, and fast")
+
+The same locks, fits, states, plans and beeps as v330 (git 5a9e70f): every change below gives the same numbers, sooner. Each has a switch back.
+
+### Why T1 was slow
+
+| | 09:10 (T1 on the last attempt's stream) | 09:06 (a phase 2 save: no stream, the full search) |
+|---|---|---|
+| maps (trigger +) | 1.85 s | 1.85 s |
+| lock (trigger +) | 9.2 s | 13.8 s |
+| the T1 press (fb14ConfirmBeforeLock) | +3.9 s: before the lock, no plan | +4.1 s: before the lock, no plan |
+| where the time went | the gap-history window (1107 seeds, every one fully scored: the early stop needs 2.0x, this read 1.71x): 7.4 s | stage 1 7.3 s, stage 2 3.8 s, init 0.5, fits 0.5, then placement / prep 1 s |
+
+1. **Stage 2 of the aura profile (fb1score) cost ~20 ms a candidate**: 15 B-offset variants x 61 extra-draw counts x every respawn of the 20
+   ray parts, each a 9-segment map sum (kernel.c evscore) - ~650k map reads a candidate, the same few hundred thousand asked again for every
+   candidate. That is the whole 7.4 s of 09:10 (1107 x 20 ms / the workers) and 3.8 s of 09:06's stage 2, and the fits (fb1struct), the
+   placement's re-scores and fb2's T6 / T7 stage 2 use the same table.
+2. **Stage 1 did not get faster with more workers**: each worker kept its own top K (16384 a heap) of its bases, so W workers did W top-K's
+   of work (this machine's replay of 09:06: 6.3 s on 1 worker, 6.7 s on 3; 11 workers emulated: 12.4 s of CPU against 1 worker's 4.4 s).
+   With the runner's ~11-15 workers on a machine that is busy with OBS and the page, that extra CPU is the 7.3 s.
+3. After the search the lock made its maps again (the stream's fb14Refine, the placement's kept 0 and the -1 / +1 the search's second
+   placement already had): ~200 ms of the page's thread each.
+
+### What changed
+
+- **kernel.c evscore cache** (`__chgEvcOff`: v331): a respawn's score is a pure function of (effect, frame, speed, scale, angle) on the current
+  maps; kept in a 1.2M-entry table (EVT generation tags), dropped when the maps, N, ND or the map selection change. The same floats, so every
+  score is bit-identical (test 1: 37040 outputs of every export against 5a9e70f's wasm). fb1score 16-21 -> 3-3.6 ms a candidate on one
+  thread; the 09:10 window's stage 2 8.3 -> 1.3 s on this machine's 3 workers (quiet), its lock 10.4 -> 3.5 s after the replay starts.
+- **Stage 1's shared thresholds** (`__chgNoShare`: v331): the workers get MessagePorts to each other; every ~12 ms each sends a few rank
+  scores of its heaps ("r seeds of mine score s or more"); their sum over the workers bounds the union's K-th best from below, and a worker
+  prunes on it too (just under it, so a tie is still scored). Only on the heaps the page ranks with their own K (plain, A's held), not the
+  second placement's (ranked deeper than a worker keeps). A base runs in pieces of its residues (kernel.c setR, the same order) so the
+  reports come in during it. The union's top K is the same seeds (test 3c, 11 workers emulated on 09:06's read: the same top 16384 / 4096 /
+  second placement; 12.4 -> 7.1 s of CPU, the slowest worker 1.5 -> 0.75 s).
+- **The maps kept** (`__chgMapsNoMemo`): the last 3 chgMapsA results by their pictures, centre, frame count and camera table.
+- **The search's workers made one a task** (`__chgWorkersSync`: v331, all in one task - the 171 ms task right after 09:06's chargeMaps); a
+  reset meanwhile stops it (CHG_RESETS).
+- **fb14Input** (`__fb14KeyOld`): fb14KeyPre's mix closure (its a / b in a context) on local variables, the same mixes; the input's loops
+  without destructuring. T1's skip on 12000 states x 7 shifts: 300 -> 160 ms here (the 205 ms task of 09:10 after fb14Input).
+- **The page a picture** (`__readoutsEvery`, `__cssNoCache`): the readouts written only when their text changes, the camera preview every 4th
+  picture (15 a second: it is only for the boxes), the theme's colours read once per theme instead of 7-15 getComputedStyle calls every
+  strip frame. The 09:10 clip as the camera (headless, software video): 20.9 -> 12.5-15.0 ms of the page thread's CPU a picture, gaps
+  51 -> 37-45 ms.
+
+### Not done / unverified
+
+- Not on console. This machine was shared with other test runs the whole time (load 15-25 on 4 cores), so the wall-clock numbers swing 3x;
+  test_v332_speed.js reports them beside the CPU-time ones.
+- The full search (no stream: a phase 2 save) still needs stage 1's ~4.4 s of CPU; with the shared thresholds that is ~0.4-0.8 s on 11 free
+  cores, but the runner's machine was not free. T1 there may still lock after the press. Starting stage 1 on the first 23 frames (as FB2's
+  early stage) would win ~1 s more, but its placement is not always the full read's: not done.
+- The picture reads themselves (the coin box's sample, the target box's) are one video readback each; reading the pixels any other way
+  would change them. Not touched.

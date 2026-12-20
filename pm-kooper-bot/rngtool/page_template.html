@@ -2381,7 +2381,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v330';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v332';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -2705,7 +2705,17 @@ function stripClock(d, pn) {
   V.corrT = pn; V.grid = { src: d.src, near: d.tLast + Math.round((pn - d.tLast) / d.rate) * d.rate };
   return V.corr || 0;
 }
-function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function css0(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+/* v332: the theme's colours read once per theme (the strip read 7-15 of them every animation frame, each a getComputedStyle), again when the
+ * theme attribute or the system's dark mode changes, and every 2 s in any case. window.__cssNoCache: each time (v331) */
+const CSSC = { k: null, t: 0, m: new Map(), mq: null };
+function css(v) {
+  if (window.__cssNoCache) return css0(v);
+  if (CSSC.mq == null) CSSC.mq = (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)')) || false;
+  const now = performance.now(), k = (document.documentElement.getAttribute('data-theme') || '') + (CSSC.mq && CSSC.mq.matches ? 'd' : 'l');
+  if (k !== CSSC.k || now - CSSC.t > 2000 || now < CSSC.t) { CSSC.k = k; CSSC.t = now; CSSC.m.clear(); }
+  let x = CSSC.m.get(v); if (x === undefined) { x = css0(v); CSSC.m.set(v, x); } return x;
+}
 function stripGeom(W, span, nowD) { const cw = W / span, v0 = nowD - span * NOW_AT; return { cw, v0, x: f => (f - v0) * cw }; }
 function drawStrip() {
   if (zw.on) zwTick(performance.now());
@@ -2809,7 +2819,7 @@ function drawStrip() {
   if ($('stripnote').textContent !== note) { $('stripnote').textContent = note; $('stripnote').title = note; }     // v297: two lines (v293's), clamped
   if (st.plan) {
     const left = (st.plan.tPress - performance.now()) / 1000;
-    $('count').innerHTML = (left > 0 ? left.toFixed(1) : '0.0') + '<small> s to press</small>';
+    const ch = (left > 0 ? left.toFixed(1) : '0.0') + '<small> s to press</small>', ce = $('count'); if (window.__readoutsEvery || ce.__h !== ch) { ce.innerHTML = ch; ce.__h = ch; }     // v332: written when it changes
   }
 }
 /* calibration beeps on predicted shines */
@@ -3028,14 +3038,17 @@ function onFrame0(t) {
   // readouts and preview (throttled)
   if (V.frames % 10 === 0 && st.lock && !st.plan && !st.searching) render();   // keep the 'no beeps yet' match % current
   if (V.frames % 2 === 0) {
-    $('r-coin').textContent = present ? 'visible' + (typeof cphLabel === 'function' ? cphLabel(t) : '') : 'hidden';
-    $('r-wbar').style.width = Math.min(100, white / 0.08 * 100) + '%'; $('r-thr').style.left = Math.min(100, thr / 0.08 * 100) + '%';
-    $('r-shines').textContent = V.shines;
+    // v332: each readout written only when its text / width changes (a write every other picture dirtied the page's style and layout);
+    // the camera preview every 4th picture (15 a second; it is only for looking at the boxes). window.__readoutsEvery: v331's
+    const old = !!window.__readoutsEvery, put = (id, v) => { const e = $(id); if (e && (old || e.textContent !== String(v))) e.textContent = v; }, sty = (id, k, v) => { const e = $(id); if (e && (old || e.style[k] !== v)) e.style[k] = v; };
+    put('r-coin', present ? 'visible' + (typeof cphLabel === 'function' ? cphLabel(t) : '') : 'hidden');
+    sty('r-wbar', 'width', Math.min(100, white / 0.08 * 100) + '%'); sty('r-thr', 'left', Math.min(100, thr / 0.08 * 100) + '%');
+    put('r-shines', V.shines);
     const need = Math.round(num('tmatch') * 100);
-    $('r-target').textContent = !V.ref ? 'not saved: press Save target screen' :
-      (V.score * 100).toFixed(0) + '% match' + (V.score >= num('tmatch') ? (st.lock ? ' · on target screen' : ' · on target screen, waiting for a seed lock') : ' (needs ' + need + '%)');
-    $('r-fps').textContent = V.fps.toFixed(0) + ' fps · ' + dims().join('×') + (V.src ? ' · background' : '');
-    if (!document.hidden) drawPreview();
+    put('r-target', !V.ref ? 'not saved: press Save target screen' :
+      (V.score * 100).toFixed(0) + '% match' + (V.score >= num('tmatch') ? (st.lock ? ' · on target screen' : ' · on target screen, waiting for a seed lock') : ' (needs ' + need + '%)'));
+    put('r-fps', V.fps.toFixed(0) + ' fps · ' + dims().join('×') + (V.src ? ' · background' : ''));
+    if (!document.hidden && (old || V.frames % 4 === 0)) drawPreview();
   }
 }
 /* how long a target screen must have been up for its closing to count. v109 (console jr0701 T5 at 10 HP: Bombette's Strategies

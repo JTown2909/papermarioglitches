@@ -796,13 +796,13 @@ function fb14Input(kind, Fc, turn, shifts, tRef, off) {
   const skRel = kind === 'skip' && FB14_SKIP_REL && FB14.box && FB14.box.P != null ? Fc - FB14.box.P : null;
   if (skRel != null) shifts = FB14_SKSHIFTS_REL;
   const SH = shifts || [[0, 1]], MX = fb14K('maxc', FB14_MAXH); let vMin = 0, vs = null, K = MX;
-  if (shifts && FB14.states.length * SH.length > MX) { vs = new Float64Array(FB14.states.length * SH.length); let i = 0; for (const S of FB14.states) { const v = S.w * (S.lw == null ? 1 : S.lw); for (const [, wd] of SH) vs[i++] = v * wd; } vs = fbKth(vs, vs.length - MX); vMin = vs[vs.length - MX]; }
+  if (shifts && FB14.states.length * SH.length > MX) { vs = new Float64Array(FB14.states.length * SH.length); let i = 0; for (const S of FB14.states) { const v = S.w * (S.lw == null ? 1 : S.lw); for (let j = 0; j < SH.length; j++) vs[i++] = v * SH[j][1]; } vs = fbKth(vs, vs.length - MX); vMin = vs[vs.length - MX]; }
   // v203 (console 11-30 18:57: a 500 ms stall after T3's Do Nothing): a round that left the cap short (copies the cap merges) widened the
   // threshold and cloned everything again (up to 3 rounds of 12000-84000 clones); now each round adds only the pairs the last one did not
   // take, and the keys are computed once (fb14CapK merges without touching the states until the last round)
   let vPrev = Infinity; const kc = new Map(), kp = new Map();
   for (;;) { if (!shifts) out.length = 0;
-  for (const S of FB14.states) for (const [d, wd] of SH) {
+  for (const S of FB14.states) for (let j = 0; j < SH.length; j++) { const d = SH[j][0], wd = SH[j][1];     // (v332: index loops)
     const vv = S.w * (S.lw == null ? 1 : S.lw) * wd; if (vMin > 0 && vv < vMin) continue; if (shifts && vv >= vPrev) continue;
     const F = (skRel != null && S.p1 != null ? S.p1 + skRel : Fc - S.l) + d; if (S.f > F + (kind === 'chg' ? 13 : kind === 'jelly' ? FB14_JELLY : kind === 'skip' ? FB14_SKIP.ai : 13)) continue;   // too late for this state (should not happen: the horizon trails the inputs)
     const T = shifts ? fbClone(S) : S; T.w = S.w * wd; if (kind === 'chg') T.mk = Fc + d;
@@ -855,7 +855,19 @@ function fbSkipEv(T, F, turn) {
 function fb14Key(S) { return fb14KeyFin(fb14KeyPre(S), S.ev); }
 // v327: the key in two parts - everything but the events (the same for a state's copies an input makes: fb14Input keeps it a state), then
 // the events - the same mixes in the same order
+/* v332 (fb14Input: 100 ms of its 300 for 12000 states here - the mix closure over a / b put them in a context): the same mixes in the same order
+ * on local variables (fb14KeyPre0: v331's). window.__fb14KeyOld: v331's */
 function fb14KeyPre(S) {
+  if (window.__fb14KeyOld) return fb14KeyPre0(S);
+  let a = 2166136261, b = 0x9747b28c, x;
+  x = (S.s) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.nc) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.f) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.l) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.ph[0]) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.ph[1]) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13;
+  const c = S.c; for (let i = 0; i < 20; i++) { x = (c[i] || 0) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; }
+  x = (S.wv) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.lv) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.rg) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.wb ? 1 : 0) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; x = (S.gd2 ? 7 : 0) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13;
+  for (const k in S.out) { x = (+k + 1000) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; const t = S.out[k].atk || ''; x = (t.length * 131 + (t.charCodeAt(0) || 0)) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; }
+  x = (-7) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; const R = S.resp; for (let i = 0; i < 64; i++) if (R[i]) { x = (i * 256 + R[i]) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; }
+  x = (-9) | 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; return [a, b];
+}
+function fb14KeyPre0(S) {
   let a = 2166136261, b = 0x9747b28c; const mix = x => { x |= 0; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x5bd1e995); b ^= b >>> 13; };
   mix(S.s); mix(S.nc); mix(S.f); mix(S.l); mix(S.ph[0]); mix(S.ph[1]); for (let i = 0; i < 20; i++) mix(S.c[i] || 0);
   mix(S.wv); mix(S.lv); mix(S.rg); mix(S.wb ? 1 : 0); mix(S.gd2 ? 7 : 0); for (const k in S.out) { mix(+k + 1000); const t = S.out[k].atk || ''; mix(t.length * 131 + (t.charCodeAt(0) || 0)); }
