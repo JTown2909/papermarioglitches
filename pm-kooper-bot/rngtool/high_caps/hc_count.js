@@ -77,7 +77,25 @@
     const dmin = Math.min(...frames.map(e => Math.abs(e - off))), near = frames.filter(e => Math.abs(e - off) - dmin < Math.max(PRESS_U, u || 0) - 1e-9);
     return { frames, near, e: near.length === 1 ? near[0] : null, agrees: counts[eRead + R] === c, none: false };
   }
-  const API = { countState, heardState, audioLagFrom, pressOff, pressRead, pressGapUnc, pressBand, pressTruth, pressU, PRESS_U, PRESS_U_BOSS };
+  /* v39 (the runner: "there is no 'post press review' ... that is seen in no ace on this page"): ChargeTime's post-press review is its
+   * pressShow (page_template.html): after a press the strip freezes on the plan's frames with the aimed frame (gold) and the frame hit
+   * ("you ✓" green / "you ✗" red / "you ≈ edge"), the % box says the hit frame's chance and the aimed one's, and the strip's line says
+   * "your last press is in the boxes". High Caps builds the same object from its own read: rows = the frames' counts around the plan
+   * (first .. first + n - 1) for the plan's states with weights w; d / K / n the plan; off the read (frames from d); sure = the read's band
+   * agrees on K; truth (the bounce's count, a single frame) moves the hit there. -> the pressShow object the page draws */
+  function reviewOf(o) {
+    const { rows, w, first, d, K, off, rate } = o; if (!rows || !rows.length || d == null) return null;
+    let top = 0; for (let i = 1; i < w.length; i++) if (w[i] > w[top]) top = i; const tw = w.reduce((a, x) => a + x, 0) || 1, n = rows[top].length;
+    const tab = new Array(n), chance = new Array(n), cap = new Array(n);
+    for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < rows.length; j++) if (rows[j][i] >= K) s += w[j]; chance[i] = +(s / tw).toFixed(3); tab[i] = chance[i] >= 0.5; cap[i] = rows[top][i]; }
+    const i0 = d - first; let a = i0, z = i0; if (tab[i0]) { while (a > 0 && tab[a - 1]) a--; while (z < n - 1 && tab[z + 1]) z++; }
+    const hit = o.truthE != null ? d + o.truthE : d + off, fi = Math.round(hit) - first, works = fi >= 0 && fi < n ? !!tab[fi] : false;
+    let dEdge = 9; for (let g = Math.floor(hit) - 3; g <= Math.ceil(hit) + 3; g++) { const x = g - first; if (x >= 0 && x + 1 < n && tab[x] !== tab[x + 1]) dEdge = Math.min(dEdge, Math.abs(hit - (g + 0.5))); }
+    const edge = o.truthE == null && o.sure === false;
+    return { src: 'press', hc: true, tab, tab4: null, chance, frameP: chance, first, tLast: null, rate: rate || 33.43, w: tab[i0] ? { start: first + a, end: first + z, length: z - a + 1 } : { start: d, end: d, length: 1 },
+      target: d, hit, works, edge, dEdge: +dEdge.toFixed(2), label: 'Power Bounce', p: null, pFrame: fi >= 0 && fi < n ? chance[fi] : null, cap, K, n: o.n != null ? o.n : null, got: fi >= 0 && fi < n ? cap[fi] : null,
+      truth: o.truthC != null ? o.truthC : null, boss: o.boss || null, t: o.t != null ? o.t : 0 }; }
+  const API = { countState, heardState, audioLagFrom, pressOff, pressRead, pressGapUnc, pressBand, pressTruth, pressU, PRESS_U, PRESS_U_BOSS, reviewOf };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCCOUNT = API;
 
@@ -99,13 +117,13 @@
   G.hcxLockBadge = () => { const h = HC(); if (!h) return null; const id = h.hcBoss(), nm = { blooper: 'Blooper', laki: 'Lakilester', fb2: 'Bowser', fb2c: 'Bowser' }[id] || id;
     const X = G.BLMSGX; if (id === 'blooper' && X && X.on && X.st === 'locked') return { state: 'ok', why: 'message seed · holding' };
     if (!locked(id)) return null; const M = G.HCMAX, T = M && M.on ? M.target : null;
-    return { state: 'ok', why: nm + ' lock' + (T ? ' · ' + T.K + '+ in ' + mmss(T.eta) : '') }; };
+    return { state: 'ok', why: nm + ' lock' + (T ? ' · ' + capTxt(T.n != null ? T.n : null, T.K) + ' in ' + mmss(T.eta) : '') }; };
   function locked(id) { const L = G.HCX && G.HCX[id]; return !!(L && L.cands && L.cands.length) || (id === 'fb2' && typeof FB2 !== 'undefined' && FB2.t7); }
   // the plan the beeps are for: Max's target, else Route test's plan (hc_live.js)
   function planNow() {
     { const S = G.__hcBeepSeries; if (S && S.hold) return { d: S.hold.A, K: S.hold.K, src: 'hold' }; }     // v22: the message release (bl_msg_live.js)
-    const M = G.HCMAX; if (M && M.on && M.target && M.beeped === M.target.d) return { d: M.target.d, K: M.target.K, src: 'max' };
-    const pl = G.HCXL && G.HCXL.plan; if (pl && !pl.none && pl.g != null && pl.d != null) return { d: pl.d, K: pl.g, src: 'route' };
+    const M = G.HCMAX; if (M && M.on && M.target && M.beeped === M.target.d) return { d: M.target.d, K: M.target.K, n: M.target.n != null ? M.target.n : null, src: 'max' };
+    const pl = G.HCXL && G.HCXL.plan; if (pl && !pl.none && pl.g != null && pl.d != null) return { d: pl.d, K: pl.g, n: pl.n != null ? pl.n : null, src: 'route' };
     return null;
   }
   // the bounce counts on frames d - R .. d + R for the plan's states (Max: its rows, in its numbering; Route test: the boss's model)
@@ -117,6 +135,35 @@
     const top = S.reduce((a, o) => ((o.w || 1) > (a.w || 1) ? o : a), S[0]);
     for (let e = -R; e <= R; e++) { try { out.push(B.bounces(top, pl.d + e)); } catch (x) { out.push(null); } } return out;
   }
+  /* v39: the post-press review (pure part reviewOf): the plan's rows +-REV_SPAN frames (Max: its rows; Route test: the boss's model),
+   * handed to the page as st.pressShow - the same strip picture, % box and strip line as ChargeTime - and to the strip hook (hc_strip.js
+   * HCXS.review) until the next series starts (2 min at most). window.__hcNoReview: off */
+  const REV_SPAN = 40;
+  function reviewRows(pl) {
+    const id = boss(), M = G.HCMAX, rows = [], w = [];
+    if (pl.src === 'max' && M && M.rows && M.rows.length) { const k0 = pl.d - (M.base - 2), lo = Math.max(0, k0 - REV_SPAN);
+      M.rows.forEach((r, i) => { const hi = Math.min(r.length, k0 + REV_SPAN + 1); rows.push(Array.from(r.subarray ? r.subarray(lo, hi) : r.slice(lo, hi))); w.push(M.w[i] || 1); });
+      return { rows, w, first: (M.base - 2) + lo }; }
+    const h = HC(), B = h && h.HC_BOSSES[id], S = B && B.states ? B.states() : null; if (!S || !S.length) return null;
+    const top = S.slice().sort((a, b) => (b.w || 1) - (a.w || 1)).slice(0, 8);
+    for (const o of top) { const r = []; for (let f = pl.d - REV_SPAN; f <= pl.d + REV_SPAN; f++) { let b; try { b = B.bounces(o, f); } catch (x) { b = 0; } r.push(b); } rows.push(r); w.push(o.w || 1); }
+    return { rows, w, first: pl.d - REV_SPAN };
+  }
+  const tstate = () => { const T = G.__tot; return T ? (T.st || (T.v106 && typeof T.v106.st === 'function' ? T.v106.st() : null)) : null; };
+  function reviewSet(rd) {
+    if (G.__hcNoReview || !rd || !rd.pl || rd.pl.src === 'hold') return;
+    const src = rd.__rows || reviewRows(rd.pl); if (!src) return; rd.__rows = src; if (rd.__revT == null) rd.__revT = performance.now();
+    const T = rd.truth, L = G.HCX && G.HCX[boss()];
+    const rv = reviewOf({ rows: src.rows, w: src.w, first: src.first, d: rd.pl.d, K: rd.pl.K, n: rd.pl.n, off: rd.off, sure: rd.r ? rd.r.sure : null, truthE: T && T.e != null ? T.e : null, truthC: T ? T.c : null, rate: (L && L.rate) || (rd.pr.rate) || 33.43, boss: rd.pr.boss, t: rd.__revT });
+    if (!rv) return; C.review = rv; G.HCXS && (G.HCXS.review = rv);
+    const st = tstate(); if (st) st.pressShow = rv;
+    slog('hcReview', { d: rv.target, K: rv.K, n: rv.n, hit: +rv.hit.toFixed(2), works: rv.works, edge: rv.edge, got: rv.got, truth: rv.truth, first: rv.first, span: rv.tab.length });
+  }
+  // the review lasts until the next beep series starts (as ChargeTime's: until the next plan), 2 min at most
+  function reviewLive(now) { const rv = C.review; if (!rv) return null;
+    if (now - rv.t > 120000 || (C.seriesAt != null && C.seriesAt > rv.t) || G.__hcNoReview) { C.review = null; if (G.HCXS) G.HCXS.review = null; const st = tstate(); if (st && st.pressShow === rv) st.pressShow = null; return null; }
+    return rv; }
+  G.hcReviewNow = () => reviewLive(performance.now());
   G.hcOnPress = function (pr) {
     const pl = C.plan || planNow(); if (!pl) { C.read = { pr, none: true }; return; }
     const off = pressOff(pr.err, pr.bias), counts = countsAround(pl);
@@ -126,6 +173,7 @@
     const band = r ? pressBand(counts, R, pl.K, off, Math.max(pressU(pr), pr.unc ? pr.unc.gapMs / 2 / (pr.rate || 33.43) : 0)) : null;
     if (r) r.sure = !!band.sure && !(gu && gu.unc);
     C.read = { pr, pl, off, r, counts, gu, band, truth: null };
+    try { reviewSet(C.read); } catch (x) {}     // v39: the post-press review (strip, % box), as ChargeTime's
     slog('hcPressRead', { boss: pr.boss, cue: pr.cue || 'hide', u: pressU(pr), d: pl.d, K: pl.K, off: +off.toFixed(2), frame: r ? pl.d + r.e : null, got: r && r.sure ? r.got : null, gotIfExact: r ? r.got : null, band: band ? [pl.d + band.lo, pl.d + band.hi] : null, bandCounts: band ? band.vals : null, sure: r ? r.sure : null, win: r ? [pl.d + r.lo, pl.d + r.hi] : null, inWin: r ? r.inWin : null, outlier: pr.outlier || false, gapMs: pr.unc ? pr.unc.gapMs : null, uncertain: !!(gu && gu.unc) || !!(r && !r.sure) });
   };
   /* v36: the bounce's count (bl_plan.js marioBounce, from the hide) checks the last read: which frame it was on the lock. A single
@@ -140,6 +188,7 @@
     const learnIt = T.e != null && (!T.agrees || rd.pr.learned === false) && Math.abs(T.e - rd.off) <= Math.max(2.5, pressU(rd.pr) + 0.5) && !rd.pr.unc;
     if (learnIt && typeof G.hcPressRelearn === 'function') {
       const errTrue = T.e + (rd.pr.bias || 0); relearn = G.hcPressRelearn(rd.pr.boss, rd.pr.err, errTrue, rd.pr.outlier || rd.pr.learned === false); rd.truth.errTrue = errTrue; rd.truth.relearn = relearn; }
+    try { reviewSet(rd); } catch (x) {}
     slog('hcPressTruth', { boss: rd.pr.boss, cue: rd.pr.cue || 'hide', d: rd.pl.d, K: rd.pl.K, c, read: rd.pl.d + rd.r.e, off: +rd.off.toFixed(2), frames: T.frames.map(e => rd.pl.d + e), frame: T.e != null ? rd.pl.d + T.e : null, agrees: T.agrees, none: T.none, errRead: +(+rd.pr.err).toFixed(2), errTrue: rd.truth.errTrue != null ? +rd.truth.errTrue.toFixed(2) : null, biasNext: relearn });
     return rd.truth;
   };
@@ -155,6 +204,9 @@
       + '#hc-count .beats i.last { width: 28px; height: 28px; } #hc-count .beats i.done { background: var(--gold); }\n'
       + '#hc-count .l1 { font-weight: 700; font-size: 1.05rem; } #hc-count .l2 { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }\n'
       + '#hc-count .rd { grid-column: 1 / -1; font-size: .95rem; font-variant-numeric: tabular-nums; } #hc-count .rd b.bad { color: var(--warn); } #hc-count .rd b.ok { color: var(--good); }\n'
+      /* v39: the press readout and the bounce landings share one fixed line (ellipsis, the whole in its tooltip), and the box keeps one
+       * height (v38's 92 px + this line): neither a lock nor a press moves anything */
+      + '#hc-count { min-height: 101px; } #hc-count #hc-count-rd { height: 17px; line-height: 17px; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n'
       + '@media (max-width: 520px) { #hc-count { grid-template-columns: 1fr; } #hc-count .big { text-align: left; } }\n';
     document.head.appendChild(st);
   }
@@ -180,19 +232,21 @@
     return 'Plan assumes first hit <b>' + d0 + '</b>' + ch + abT + ': ' + seq.join(', ') + ', … · ' + (hp === Infinity ? 'no HP limit' : 'kill at ' + hp + ' HP') + ' · wrong? fix it here:'; }
   const set = (id, h) => { const x = $(id); if (x && x.__h !== h) { x.innerHTML = h; x.__h = h; } };
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  /* v39 (the runner: "it should not say '47+' for anything"): a plan is its exact count on the aimed frame; "K or more" only without one */
+  function capTxt(n, K) { return n != null ? n + (n === 1 ? ' bounce' : ' bounces') : K + ' or more'; }
   function readHtml() {
     const c = C.read; if (!c) return '';
     if (c.none) return 'Last press: ' + Math.abs(c.pr.err).toFixed(1) + ' frames ' + (c.pr.err >= 0 ? 'after' : 'before') + ' the last beep (no plan to compare).';
     const lateTxt = Math.abs(c.off) < 0.5 ? 'on time (' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + ' frames)' : Math.abs(c.off).toFixed(1) + ' frames ' + (c.off > 0 ? 'late' : 'early');
-    let s = 'Last press: <b class="' + (Math.abs(c.off) < 1.5 ? 'ok' : 'bad') + '">' + lateTxt + '</b> for ' + c.pl.K + '+ on frame ' + c.pl.d;
-    if (c.gu && c.gu.unc) return 'Last press: <b>?</b> uncertain: a ' + c.pr.unc.gapMs + ' ms picture gap - read ' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + ' frames, anywhere from frame ' + (c.pl.d + c.gu.lo) + ' to ' + (c.pl.d + c.gu.hi) + ', and the ' + c.pl.K + '+ window ends inside that (not learned).';
+    let s = 'Last press: <b class="' + (Math.abs(c.off) < 1.5 ? 'ok' : 'bad') + '">' + lateTxt + '</b> for ' + capTxt(c.pl.n, c.pl.K) + ' on frame ' + c.pl.d;
+    if (c.gu && c.gu.unc) return 'Last press: <b>?</b> uncertain: a ' + c.pr.unc.gapMs + ' ms picture gap - read ' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + ' frames, anywhere from frame ' + (c.pl.d + c.gu.lo) + ' to ' + (c.pl.d + c.gu.hi) + ', and the window for ' + c.pl.K + ' or more ends inside that (not learned).';
     if (c.r) { const w = c.r.lo === c.r.hi ? 'frame ' + (c.pl.d + c.r.lo) + ' only' : 'frames ' + (c.pl.d + c.r.lo) + '..' + (c.pl.d + c.r.hi);
       if (c.r.sure === false && c.band) {     // v36: the read can't split these frames: no count claimed
         const fr = []; for (let i = 0; i < c.band.vals.length; i++) fr.push((c.pl.d + c.band.lo + i) + ': ' + c.band.vals[i]);
-        s += ' → about frame ' + (c.pl.d + c.r.e) + ' (±' + Math.max(1, Math.round((c.band.hi - c.band.lo) / 2)) + '): <b>?</b> the lock gives ' + fr.join(', ') + ' - the bar hide can\'t tell these frames apart, so the count is not known from the press (' + c.pl.K + '+ window ' + w + ')' + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : '');
-      } else s += ' → frame ' + (c.pl.d + c.r.e) + (c.r.clipped ? ' (or further)' : '') + ': <b class="' + (c.r.got >= c.pl.K ? 'ok' : 'bad') + '">' + c.r.got + '</b> on the lock (the frames either side give the same)' + ' · ' + c.pl.K + '+ window ' + w + ' · ' + (c.r.inWin ? 'inside it' : 'outside the planned window') + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : '');
+        s += ' → about frame ' + (c.pl.d + c.r.e) + ' (±' + Math.max(1, Math.round((c.band.hi - c.band.lo) / 2)) + '): <b>?</b> the lock gives ' + fr.join(', ') + ' - the bar hide can\'t tell these frames apart, so the count is not known from the press (' + c.pl.K + ' or more on ' + w + ')' + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : '');
+      } else s += ' → frame ' + (c.pl.d + c.r.e) + (c.r.clipped ? ' (or further)' : '') + ': <b class="' + (c.r.got >= c.pl.K ? 'ok' : 'bad') + '">' + c.r.got + '</b> on the lock (the frames either side give the same)' + ' · ' + c.pl.K + ' or more on ' + w + ' · ' + (c.r.inWin ? 'inside it' : 'outside the planned window') + (c.pr.unc ? ' (a ' + c.pr.unc.gapMs + ' ms picture gap, not learned)' : '');
       const T = c.truth; if (T) { const f = e => c.pl.d + e;     // (one line in place of the read's: the box keeps its height)
-        s = 'Last press for ' + c.pl.K + '+ on frame ' + c.pl.d + ' (read ' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + '): the bounce did <b class="' + (T.c >= c.pl.K ? 'ok' : 'bad') + '">' + T.c + '</b> - ' + (T.none ? 'no frame within ' + R + ' of ' + c.pl.d + ' gives ' + T.c + ' on the lock - the lock (or the first hit) was wrong, not the press.'
+        s = 'Last press for ' + capTxt(c.pl.n, c.pl.K) + ' on frame ' + c.pl.d + ' (read ' + (c.off >= 0 ? '+' : '') + c.off.toFixed(1) + '): the bounce did <b class="' + (T.c >= c.pl.K ? 'ok' : 'bad') + '">' + T.c + '</b> - ' + (T.none ? 'no frame within ' + R + ' of ' + c.pl.d + ' gives ' + T.c + ' on the lock - the lock (or the first hit) was wrong, not the press.'
           : T.agrees ? 'frame ' + f(c.r.e) + ' gives ' + T.c + ' on the lock, as read.'
           : 'on the lock that is frame ' + T.near.map(f).join(' or ') + ', not ' + f(c.r.e) + (T.e != null ? ' (learned as the press: ' + (T.errTrue >= 0 ? '+' : '') + (+T.errTrue).toFixed(1) + ' frames against the beep)' : ' (one frame either side: the press is not learned from it)') + '.'); } }
     if (c.pr.outlier === true) s += ' <small>(far from your usual timing: not learned)</small>';
@@ -202,19 +256,19 @@
   function tick() {
     const e = el(); if (!e) return;
     const id = boss(), now = performance.now(), S = G.__hcBeepSeries || null;
-    if (S && S !== C.seriesSeen) { C.seriesSeen = S; if (S.lag == null) { S.lagBrowser = Math.round(C.lag || 0); S.off = countOff(); S.lag = S.lagBrowser + S.off; } C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null, lag: S.lag, lagBrowser: S.lagBrowser, countOff: S.off, lags: C.lags.length, dmg0: dmg0Now() }); }
+    if (S && S !== C.seriesSeen) { C.seriesSeen = S; C.seriesAt = now; if (S.lag == null) { S.lagBrowser = Math.round(C.lag || 0); S.off = countOff(); S.lag = S.lagBrowser + S.off; } C.read = null; C.plan = planNow(); slog('hcCount', { tPress: Math.round(S.tPress), n: S.n, g: S.g, d: C.plan ? C.plan.d : null, K: C.plan ? C.plan.K : null, lag: S.lag, lagBrowser: S.lagBrowser, countOff: S.off, lags: C.lags.length, dmg0: dmg0Now() }); }
     const cs = heardState(S, now);
     let cls, big, beats = '', l1, l2;
     if (cs && !cs.over) {
       cls = cs.left <= 0.05 ? 'now' : 'on'; big = cs.left > 0 ? cs.left.toFixed(1) : 'A';
       beats = cs.beats.map((t, i) => '<i class="' + (i === cs.beats.length - 1 ? 'last ' : '') + (i < cs.done ? 'done' : '') + '"></i>').join('');
-      const pl = C.plan; l1 = pl && pl.src === 'hold' ? (cls === 'now' ? 'RELEASE (B)' : 'Release the message (B or A) on the last beep') + ' · for ' + pl.K + '+ (row ' + pl.d + ')'
-        : (cls === 'now' ? 'PRESS A' : 'Press A on the last beep') + (pl ? ' · ' + pl.K + '+ on frame ' + pl.d : '');
+      const pl = C.plan; l1 = pl && pl.src === 'hold' ? (cls === 'now' ? 'RELEASE (B)' : 'Release the message (B or A) on the last beep') + ' · for ' + pl.K + ' or more (row ' + pl.d + ')'
+        : (cls === 'now' ? 'PRESS A' : 'Press A on the last beep') + (pl ? ' · ' + capTxt(pl.n, pl.K) + ' on frame ' + pl.d : '');
       l2 = 'Beat ' + Math.min(cs.done, cs.beats.length) + ' of ' + cs.beats.length + ' · ' + (S.g / 1000).toFixed(2) + ' s apart · drawn as heard (audio +' + (S.lag || 0) + ' ms)';
     } else if (id === 'blooper' && G.BLMSGX && G.BLMSGX.on && (G.BLMSGX.st === 'reading' || G.BLMSGX.st === 'locked')) {     // v22: Blooper's message held
       const Mx = G.BLMSGX, Pl = Mx.plan, last = Mx.lock && Mx.lock.rows[Mx.lock.rows.length - 1]; cls = 'on'; big = 'HOLD';
       if (Mx.st === 'reading') { l1 = 'Keep holding the message: reading its shake'; l2 = Mx.msg || ''; }
-      else if (Pl && !Pl.none && last) { const sec = Math.max(0, (Pl.tPress != null ? Pl.tPress - now : (Pl.A - last.row) * 33.43) / 1000); big = sec.toFixed(1); l1 = 'Hold… release (B or A) in ' + sec.toFixed(1) + ' s for ' + Pl.K + '+'; l2 = 'The beeps start about 4 s before the release · then mash A through the intro text'; }
+      else if (Pl && !Pl.none && last) { const sec = Math.max(0, (Pl.tPress != null ? Pl.tPress - now : (Pl.A - last.row) * 33.43) / 1000); big = sec.toFixed(1); l1 = 'Hold… release (B or A) in ' + sec.toFixed(1) + ' s for ' + Pl.K + ' or more'; l2 = 'The beeps start about 4 s before the release · then mash A through the intro text'; }
       else { const hl = G.__blMsg && G.__blMsg.holdLine ? G.__blMsg.holdLine() : null;     // v25: the rolling scan's best so far
         if (hl && hl.l1) { l1 = hl.l1; l2 = hl.l2 || ''; } else { l1 = 'Seed found: keep holding'; l2 = Mx.scan ? 'Planning the release…' : (Mx.worldMsg ? 'Waiting: ' + Mx.worldMsg : ''); } }
     } else if (!locked(id)) { cls = 'off'; big = 'NOT LOCKED'; l1 = 'No countdown: no seed held for this boss.'; l2 = 'The status below says how to read it.';
@@ -233,13 +287,25 @@
     else if (typeof G.hcLockReady === 'function' && !G.hcLockReady(id).ok) { const R = G.hcLockReady(id); cls = 'off';     // v38: no beeps on a doubtful / unconfirmed lock
       big = R.why === 'doubt' ? 'LOCK LOST' : 'CHECKING'; l1 = R.msg; l2 = R.why === 'doubt' ? 'Stay on the menu: the flowers are read again; a coin shine or a fitting flower brings the lock back.' : 'A fresh lock needs two more flowers or one coin shine to fit (about 1-3 s).'; }
     else { const M = G.HCMAX, T = M && M.on ? M.target : null; cls = 'off'; big = 'LOCKED';
-      l1 = T ? 'Next: ' + T.K + '+ in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : M && M.on && M.msg ? M.msg : 'Waiting for the plan.';
+      l1 = T ? 'Next: ' + capTxt(T.n != null ? T.n : null, T.K) + ' in ' + mmss(T.eta) + ' (frame ' + T.d + ')' : M && M.on && M.msg ? M.msg : 'Waiting for the plan.';
       const ot = M && M.on && typeof M.optsText === 'function' ? M.optsText().replace(/^ · /, '') : '';     // v31: the waits it knows, however long
       l2 = (ot ? ot.charAt(0).toUpperCase() + ot.slice(1) + '. ' : '') + 'The countdown starts with the beeps (about 4 s before the press).'; }
     if (e.className !== cls) e.className = cls;
-    set('hc-count-big', big); set('hc-count-beats', beats); set('hc-count-l1', l1); set('hc-count-l2', l2); set('hc-count-rd', readHtml());
+    set('hc-count-big', big); set('hc-count-beats', beats); set('hc-count-l1', l1); set('hc-count-l2', l2); { const rh = readHtml(), tl = timeline(id, now); set('hc-count-rd', rh || tl || '&nbsp;'); const x = $('hc-count-rd'), tt = [rh.replace(/<[^>]+>/g, ''), tl].filter(Boolean).join(' — '); if (x && x.title !== tt) x.title = tt; }     // v39: the readout, or the bounces' landings, on one fixed line
     { const row = $('hc-count-dmgrow'), show = locked(id) || !!(cs && !cs.over); if (row) row.hidden = !show; if (show) set('hc-count-dmg', dmgHtml()); }
   }
+  /* v39 (the runner: "the page should specify when each bounce should land"): the plan's exact count on its frame and when each bounce
+   * lands (hc_max.js timesText: the models' own hit frames, the Boots' rhythm); after a press, the frame the bounce's count put it on */
+  function timeline(id, now) {
+    if (G.__hcNoTimeline || !G.HCBT) return '';
+    const per = typeof G.hcBootsPer === 'function' ? G.hcBootsPer() : 26, L = G.HCX && G.HCX[id], rate = (L && L.rate) || 33.43;
+    const rv = reviewLive(now); if (rv && rv.boss === id) { const n = rv.truth != null ? rv.truth : rv.got; if (n == null) return '';
+      return 'Last press (frame ' + Math.round(rv.hit) + (rv.truth != null ? ', the bounce did ' + rv.truth : '') + '): ' + G.HCBT.timesText(id, Math.round(rv.hit), n, rate, per); }
+    let pl = C.plan && heardState(G.__hcBeepSeries, now) && !heardState(G.__hcBeepSeries, now).over ? C.plan : null;
+    if (!pl) { const M = G.HCMAX, T = M && M.on ? M.target : null; if (T && T.n != null) pl = { d: T.d, n: T.n, src: 'max' };
+      else { const p = G.HCXL && G.HCXL.plan; if (p && !p.none && p.id === id && p.n != null) pl = { d: p.d, n: p.n, src: 'route' }; } }
+    if (!pl || pl.src === 'hold' || pl.n == null) return '';
+    return 'Plan: ' + G.HCBT.timesText(id, pl.d, pl.n, rate, per); }
   function reset() { C.read = null; C.plan = null; G.__hcBeepSeries = null; }
   // the capture's frame times (every hcxFrame), for the gap before the bar hide; the engine's own target-close note (V.closeUnc) too
   const FT = []; { const o = G.hcxFrame; G.hcxFrame = function (t) { FT.push(t); if (FT.length > 240) FT.shift(); return o ? o.apply(this, arguments) : undefined; }; }

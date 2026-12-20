@@ -63,6 +63,7 @@
     else { const from = Math.ceil(B.frameNow(now + lead)) + 1, W = Math.round(h.hcWin() * 1000 / rate);
       pk = hcxPlanPick(S, hcxPlanRows(B, S, from, W), from, W, p.hcPD(), h.hcTarget(), num('zwedge') || 0.4); }
     if (id === 'laki' && G.LAKIR && G.LAKIR.on && typeof document !== 'undefined') { const gi = document.getElementById('hc-lr-got'); if (gi) { const top = S.reduce((a, o, i) => ((o.w || 1) > (S[a].w || 1) ? i : a), 0); gi.value = B.bounces(S[top], pk.d); } }
+    { const top = S.reduce((a, o, i) => ((o.w || 1) > (S[a].w || 1) ? i : a), 0); try { pk.n = B.bounces(S[top], pk.d); } catch (e) { pk.n = null; } }     // v39: the exact count on the planned frame
     const tPress = B.pressT(pk.d - 0.5 + (num('off') || 0));
     p.cancelBeeps({ force: true });
     const rdy = typeof G.hcLockReady === 'function' ? G.hcLockReady(id) : { ok: true };     // v38: no beeps on a doubtful or unconfirmed lock
@@ -310,7 +311,7 @@
   G.hcxStatus = function () {
     const id = boss(), h = HC(), L = G.HCX[id], pc = x => Math.round(100 * x) + '%';
     const mode = h && h.hcMode ? h.hcMode() : 'route', nd = mode === 'route' && h && h.hcTarget() !== 'auto' && typeof G.hcRouteNeed === 'function' ? G.hcRouteNeed(id) : null;
-    const tg = h && h.hcTarget() === 'auto' ? 'Auto (highest at Best chance)' : nd ? nd.K + '+ (' + ({ set: 'set', kill: 'the kill', route: 'the route plan', default: 'default' })[nd.why] + ')' : '', hp = h && h.hcHp() !== Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit';
+    const tg = h && h.hcTarget() === 'auto' ? 'Auto (highest at Best chance)' : nd ? nd.K + ' or more (' + ({ set: 'set', kill: 'the kill', route: 'the route plan', default: 'default' })[nd.why] + ')' : '', hp = h && h.hcHp() !== Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit';
     let s = '<b>' + (id === 'laki' ? 'Lakilester' : 'Blooper') + '</b> · ' + (mode === 'max' ? 'Max mode' : 'needs ' + tg) + ' · ' + hp + ', first hit ' + (h ? h.hcDmg0() : 1) + '.<br>';
     if (id === 'laki') {
       const n = X.tracker ? X.tracker.done.length : 0;
@@ -323,8 +324,8 @@
     const Pl = X.plan;
     if (Pl && Pl.id === id && !Pl.none && Pl.route && Pl.how === 'spike') s += '<br><b>Spike plan: target A on frame ' + Pl.d + ' in ' + Pl.wait.toFixed(1) + ' s - P(kill by the last turn) from this bounce ' + pc(Pl.p) + '</b> (' + (Pl.spike.later ? Pl.spike.R + ' to go over ' + (Pl.spike.later + 1) + ' bounce turns' : 'this bounce needs ' + Pl.spike.R + (Pl.spike.cap6 ? '; short of it, a 6th turn finishes up to ' + Pl.spike.cap6 + ' more' : '')) + ').' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)');
     else     if (Pl && Pl.id === id && !Pl.none && Pl.route) s += '<br><b>Needs ' + Pl.g + ' bounces this turn — ' + (Pl.how === 'soon' ? 'soonest good frame' : 'no frame reaches Best chance soon; best trade-off') + ' in ' + Pl.wait.toFixed(1) + ' s (' + pc(Pl.p) + ' with your spread, perfect ' + pc(Pl.pp) + ').</b>' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)');
-    else if (Pl && Pl.id === id && !Pl.none) { const ds = Object.keys(Pl.dist).map(Number).filter(k => k >= Pl.g - 1 && k <= Pl.g + 2).map(k => k + '+ ' + pc(Pl.dist[k])).join(' · ');
-      s += '<br>Plan: target A on frame ' + Pl.d + ' for ' + Pl.g + '+ bounces: ' + pc(Pl.p) + ' with your press spread (perfect press ' + pc(Pl.pp) + '). ' + ds + '. Highest in view ' + Pl.hi + '.' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)'); }
+    else if (Pl && Pl.id === id && !Pl.none) { const ds = Object.keys(Pl.dist).map(Number).filter(k => k >= Pl.g - 1 && k <= Pl.g + 2).map(k => k + ' or more ' + pc(Pl.dist[k])).join(' · ');
+      s += '<br>Plan: target A on frame ' + Pl.d + ' for ' + (Pl.n != null ? Pl.n + ' bounces (' + Pl.g + ' or more)' : Pl.g + ' or more bounces') + ': ' + pc(Pl.p) + ' with your press spread (perfect press ' + pc(Pl.pp) + '). ' + ds + '. Highest in view ' + Pl.hi + '.' + (Pl.beeped ? '' : ' (the beeps did not fit: press Plan again)'); }
     else if (Pl && Pl.none) s += '<br>No plan: ' + Pl.none + '.';
     if (Pl && Pl.id === id && Pl.goal === 'mean') s += ' (the most bounces on average, ' + Pl.mean + ' expected.)';
     if (id === 'laki' && typeof G.lakiRouteStatus === 'function') s += G.lakiRouteStatus();

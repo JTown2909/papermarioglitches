@@ -96,7 +96,27 @@
     if (env.S0 && env.S0.doubt >= 0.5) return 'Charge locked, but the coin / lightning fit few of its states (doubt ' + Math.round(100 * env.S0.doubt) + '%): no plan until it settles.';
     return null;
   }
-  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits, pAtLeast, killInfo, chanceWords, winAt, noPlanWhy };
+  /* v39 (the runner: "the page should specify when each bounce should land. it should not say '47+' for anything"): a plan is said as the
+   * exact count on its frame (the top state's count if A is pressed on that frame) with its own odds, and each bounce's landing.
+   * The landings are the models' own frames: hit k lands on d + HIT1 + per (k - 1) (Lakilester laki_model.js d + 44, Blooper blFrom
+   * d + 51, phase 2 hc_fb2.js / fb2model.js d + 45; per = the Boots' 26 / 39 / 27), the action-command A for it on the 4 frames before;
+   * the cap roll that ends a count of n fails on the frame before hit n lands (roll n - 2), so hit n is the last. */
+  const HIT1 = { laki: 44, blooper: 51, fb2c: 45, fb2: 45 };
+  const bounceWord = n => n + (n === 1 ? ' bounce' : ' bounces');
+  function exactAt(rows, w, k, PD) {     // -> { n: the top state's count on frame k, pN: its chance with the spread PD (all states) }
+    if (!rows || !rows.length) return null; let top = 0; for (let i = 1; i < w.length; i++) if (w[i] > w[top]) top = i;
+    const n = rows[top][k]; if (n === undefined) return null; let s = 0, tw = 0;
+    for (let i = 0; i < rows.length; i++) { tw += w[i]; for (const [e, q] of PD) { const v = rows[i][k + e]; if (v === n) s += w[i] * q; } }
+    return { n, pN: tw ? s / tw : 0 }; }
+  function bounceTimes(boss, d, n, rate, per) {     // -> [{ k, f, s }]: hit k lands on frame f, s seconds after the target A on frame d
+    const h1 = HIT1[boss] != null ? HIT1[boss] : 44, P = per || 26, r = rate || 33.43, out = [];
+    for (let k = 1; k <= Math.min(n, 99); k++) { const f = d + h1 + P * (k - 1); out.push({ k, f, s: (f - d) * r / 1000 }); }
+    return out; }
+  function timesText(boss, d, n, rate, per) {     // one line: "Bounce 1 lands +1.47 s · 2 +2.34 s · … · 10 +9.3 s (the cap roll ends it there)"
+    if (!(n >= 1) || d == null) return ''; const T = bounceTimes(boss, d, n, rate, per), f2 = x => x.toFixed(2);
+    return bounceWord(n) + ' from the target A on frame ' + d + ': bounce ' + T.map(t => t.k + ' lands +' + f2(t.s) + ' s').join(' · ') + ' - the cap roll before bounce ' + n + ' fails, so ' + n + ' is the last (each A on the 4 frames before its landing, every ' + (per || 26) + ' frames).'; }
+  const API = { blIdle, blFrom, scanner, capsAt, soonest, killHits, pAtLeast, killInfo, chanceWords, winAt, noPlanWhy, HIT1, bounceWord, exactAt, bounceTimes, timesText };
+  G.HCBT = { HIT1, bounceWord, exactAt, bounceTimes, timesText };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   G.HCMAXCORE = API;
 
@@ -227,7 +247,7 @@
        * no frame with the pick -> the best in what is worked out (once it is all worked out), said plainly, and beeped */
       if (k < 0) { const best = MX.cand[0];
         if (!best || !MX.done) { MX.target = null; MX.short = null; const sc = MX.filled * b.rate / 1000;
-          MX.msg = 'Locked · no ' + pick + '+ in the first ' + mmss(sc) + ' worked out yet' + (best ? '; best so far ' + best.K + '+ in ' + mmss(best.eta) : '') + ' (scanning to ' + mmss(c.min * 60) + ')'; return; }
+          MX.msg = 'Locked · no ' + pick + ' or more in the first ' + mmss(sc) + ' worked out yet' + (best ? '; best so far ' + best.K + ' or more in ' + mmss(best.eta) : '') + ' (scanning to ' + mmss(c.min * 60) + ')'; return; }
         MX.short = { pick, K: best.K, horizon: c.min * 60 };
         const sk = pick + ':' + best.d; if (MX.shortLog !== sk) { MX.shortLog = sk; slog('hcMaxShort', { pick, K: best.K, d: best.d, horizonS: c.min * 60 }); }
         MX.target = Object.assign({ auto: true, short: pick }, best); return; }
@@ -267,7 +287,7 @@
   /* v31: the best within 30 s / 1 min / 5 min and in all that is worked out, with the waits */
   function optsText() { const o = MX.opts || []; if (!o.length) return '';
     const lab = w => (w === 30 ? '30 s' : w === 60 ? '1 min' : w === 300 ? '5 min' : 'all'); let last = 0;
-    return ' · best: ' + o.filter(x => { const k = x.K > last; if (k) last = x.K; return k; }).map(x => lab(x.w) + ' ' + x.K + '+ in ' + mmss(x.eta)).join(', '); }
+    return ' · best: ' + o.filter(x => { const k = x.K > last; if (k) last = x.K; return k; }).map(x => lab(x.w) + ' ' + x.K + ' or more in ' + mmss(x.eta)).join(', '); }
   MX.optsText = optsText;
   function show(b, c) {
     const el = $('hc-max-out'); if (!el) return; el.hidden = false;
@@ -275,7 +295,7 @@
     let l1 = '', l2 = '';
     if (!c.on) {     // Route test: the plan (Plan & beep / Space)
       const pl = G.HCXL && G.HCXL.plan, now = performance.now();
-      if (pl && !pl.none && pl.g != null && pl.tPress > now - 1500) l1 = '<b>Plan: ' + pl.g + '+ in ' + Math.max(0, (pl.tPress - now) / 1000).toFixed(1) + ' s</b> (frame ' + pl.d + ')' + (pl.beeped ? ' · <b>press A on the last beep</b>' : '');
+      if (pl && !pl.none && pl.g != null && pl.tPress > now - 1500) l1 = '<b>Plan: ' + bounceWord(pl.n != null ? pl.n : pl.g) + ' in ' + Math.max(0, (pl.tPress - now) / 1000).toFixed(1) + ' s</b> (frame ' + pl.d + ')' + (pl.beeped ? ' · <b>press A on the last beep</b>' : '');
       else l1 = '<b>Route test</b> · ' + (pl && pl.none ? esc(pl.none) : 'Plan &amp; beep (Space) on the target screen');
       l2 = 'Click a row to set Bounces needed.';
     } else if (!b) { l1 = '<b>Max</b> · ' + esc(MX.why || MX.msg || 'Waiting for a lock: do the boss\'s read first (the status says how).'); l2 = c.min + ' min ahead, ' + (c.mode === 'perfect' ? 'best possible (exact frame)' : 'best with your press spread') + '.'; }
@@ -285,11 +305,12 @@
       const R = typeof G.hcLockReady === 'function' ? G.hcLockReady(b.id) : { ok: true };
       if (T && !R.ok) l1 = '<b>NO BEEPS · ' + esc(R.msg) + '</b>';
       else if (T) { const wn = winAt(MX.rows, MX.w, T.d - (MX.base - 2), T.K), rs = P() && P().hcRealSd ? P().hcRealSd(b.id) : null;
-        l1 = '<b>' + (bp ? 'BEEPING · ' : '') + 'Target ' + T.K + '+ in ' + mmss(T.eta) + '</b> · ' + (c.mode === 'perfect' ? pc(T.pPK) + ' on the exact frame, ' + pc(T.pSK) + ' with your timing' : '<b>' + pc(T.pSK) + ' (' + chanceWords(T.pSK) + ')</b> with your timing' + (rs ? ' (±' + rs.sd.toFixed(1) + ' frames)' : '')) + (wn ? ' · ' + wn + '-frame window' : '') + (!bp && T.auto && !MX.done ? ' · beeps once the scan is done' : ''); }
+        const nT = T.n != null ? T.n : T.K;     // v39: the exact count on the aimed frame, not "K+"
+        l1 = '<b>' + (bp ? 'BEEPING · ' : '') + 'Target ' + bounceWord(nT) + ' in ' + mmss(T.eta) + '</b> (frame ' + T.d + ') · ' + (T.pN != null ? pc(T.pN) + ' for exactly ' + nT + ', ' : '') + (c.mode === 'perfect' ? pc(T.pPK) + ' for ' + T.K + ' or more on the exact frame, ' + pc(T.pSK) + ' with your timing' : '<b>' + pc(T.pSK) + ' (' + chanceWords(T.pSK) + ')</b> for ' + T.K + ' or more with your timing' + (rs ? ' (±' + rs.sd.toFixed(1) + ' frames)' : '')) + (wn ? ' · ' + wn + '-frame window' : '') + (!bp && T.auto && !MX.done ? ' · beeps once the scan is done' : ''); }
       else l1 = '<b>Max</b> · ' + (MX.pickFrom && MX.msg ? esc(MX.msg) : 'no target yet');
       const F = MX.fallback, KI = MX.kill;
       const Sh = T && T.short ? MX.short : null;
-      l2 = (bp ? '<b>Press A on the last beep.</b> ' : '') + (Sh ? '<b>No ' + Sh.pick + '+ in the next ' + mmss(Sh.horizon) + ': aiming at the best there, ' + Sh.K + '+</b>' : F ? '<b>' + esc(F.why) + '; aiming ' + F.kill + ' (the kill)</b>, not ' + F.pick + ': ' + F.pick + '+ can\'t happen in this fight' : G.hcCapPick ? 'Aiming at ' + G.hcCapPick + '+ (click it again or Highest for the highest)' : MX.pickFrom === 'farm' ? 'Aiming at the Target cap ' + G.BLMSGX.target + '+ (or click a row)' : 'Aiming at the highest cap') + optsText() + (KI && KI.kill < 60 && !F ? ' · ' + esc(KI.why) : '') + (G.BLPLAN && G.BLPLAN.farm && G.BLPLAN.farm() && !(KI && KI.charges) ? ' · no Charge in this mode' : '') + ' · worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' · ' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + (kh < 200 && !(KI && KI.kill < 60) ? ' · kill at ' + kh : '');
+      l2 = (bp ? '<b>Press A on the last beep.</b> ' : '') + (Sh ? '<b>No ' + Sh.pick + ' or more in the next ' + mmss(Sh.horizon) + ': aiming at the best there, ' + Sh.K + '</b>' : F ? '<b>' + esc(F.why) + '; aiming ' + F.kill + ' (the kill)</b>, not ' + F.pick + ': ' + F.pick + ' or more can\'t happen in this fight' : G.hcCapPick ? 'Aiming at ' + G.hcCapPick + ' or more (click it again or Highest for the highest)' : MX.pickFrom === 'farm' ? 'Aiming at the Target cap ' + G.BLMSGX.target + ' or more (or click a row)' : 'Aiming at the highest cap') + optsText() + (KI && KI.kill < 60 && !F ? ' · ' + esc(KI.why) : '') + (G.BLPLAN && G.BLPLAN.farm && G.BLPLAN.farm() && !(KI && KI.charges) ? ' · no Charge in this mode' : '') + ' · worked out ' + mmss(sc * c.min * 60) + ' of ' + mmss(c.min * 60) + ' · ' + MX.st.length + ' state' + (MX.st.length > 1 ? 's' : '') + (kh < 200 && !(KI && KI.kill < 60) ? ' · kill at ' + kh : '');
     }
     const h = '<div class="l">' + l1 + '</div><div class="l"><small>' + l2 + '</small></div>';
     if (el.innerHTML !== h) { el.innerHTML = h; el.title = (l1 + ' · ' + l2).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&amp;/g, '&'); }
@@ -308,6 +329,7 @@
       if (MX.key && MX.done && MX.H && !(MX.target && MX.beeped === MX.target.d)) { const i = b.frameNow(performance.now()) - (MX.base - 2);
         if (i > MX.H / 2) { slog('hcMaxSlide', { from: MX.base, i: Math.round(i), H: MX.H }); MX.key = null; } }
       MX.b = b; sync(b, c); fill(18); rank(b, c);
+      { const T = MX.target; if (T && MX.rows.length && (T.nKey !== T.d + ':' + MX.filled)) { const x = exactAt(MX.rows, MX.w, T.d - (MX.base - 2), c.mode === 'perfect' ? [[0, 1]] : PD()); T.nKey = T.d + ':' + MX.filled; if (x) { T.n = x.n; T.pN = x.pN; } } }     // v39: the exact count on the aimed frame
       /* v32 (15:34 / 15:36 console: nothing in the log between the lock and the runner's click - what Max aimed at was not known): each
        * new aim is logged once, with where it came from (a pick, farm's Target cap, or the highest) */
       { const T = MX.target; if (T && MX.planLog !== T.d + ':' + T.K) { MX.planLog = T.d + ':' + T.K; slog('hcMaxPlan', { d: T.d, K: T.K, eta: +T.eta.toFixed(1), from: MX.pickFrom || 'highest', pick: G.hcCapPick || null, farm: !!c.farm, done: !!MX.done, short: T.short || null, fallback: !!T.fallback }); } }

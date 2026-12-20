@@ -953,7 +953,12 @@ async function chgSolve() {
     // v217: the Normal Boots Goombario Phase 1 holding step (fb2_live.js fbnbHold): Mario where Phase 1 has him -> Phase 1's Charge, dropped
     if (!CHG.replay && typeof fbnbHold === 'function' && fbnbHold(sh.ncc) === 'p1') { chgReset('Phase 1 Super Charge'); chgShow(); return; }
     const weak = !E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && sh.ncc >= CHG_NCC_WEAK && (CHG.shapeBad || 0) <= 3;
-    if ((!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) || (CHG.early && CHG.early.noMario)) {     // no Mario where the Charge has him: not the Charge, do not search it
+    /* High Caps v39 (12-20 08:59, read ...gesbqp: "not seen: no Mario" at NCC 0.89 - the early stage, on the first pictures only, had no
+     * Mario and its noMario outlived the full read that found him; replayed without it the read locks cdbbea55): on the High Caps page a
+     * full read with Mario where the Charge has him is searched. window.__chgEarlyNoMarioWins: as before */
+    const earlyNo = CHG.early && CHG.early.noMario && !(typeof window !== 'undefined' && window.__hcPage && !window.__chgEarlyNoMarioWins && sh.ncc >= CHG_NCC_MIN);
+    if (CHG.early && CHG.early.noMario && !earlyNo && !CHG.replay) slog('chargeEarlyNoMarioOverruled', { marioNcc: +(+sh.ncc).toFixed(2) });
+    if ((!E && chgP().trigMin && !(sh.ncc >= CHG_NCC_MIN) && !weak) || earlyNo) {     // no Mario where the Charge has him: not the Charge, do not search it
       if (chgLateTrig()) { CHG.early = null; return chgSolve(); }     // v327.1: Mario stood earlier than the trigger had him: the trigger was late, placed again
       const scan = chgMarioScan();
       CHG.info = { raw: CHG.frames.length, marioNcc: +(+sh.ncc).toFixed(2), mario: +(+sh.dx).toFixed(1), scan };

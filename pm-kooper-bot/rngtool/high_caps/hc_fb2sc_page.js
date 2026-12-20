@@ -16,8 +16,17 @@
   const el = id => document.getElementById(id);
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem('hc-' + k); localStorage.setItem('hc-' + k, v); } catch (e) { return null; } return null; };
   const X = G.HCSCX = { lock: null, T: null, taps: [], hid: [], hidFrom: null, msg: '', tick: 0, set: 0, best: null, fNow: null };
-  const mode = () => { const e = el('hc-p2read'); return e && e.value === 'coin' ? 'coin' : 'sc'; };
-  const on = () => { const h = HC(); return !!h && h.hcBoss() === 'fb2c' && mode() === 'sc'; };
+  /* v39 (the runner: "why are there two final bowser reads. shouldnt it just be one on the page"): one entry, "Final Bowser phase 2", runs
+   * every read at once - the coin + lightning read (hc_fb2.js) while no Super Charge is locked, the Super Charge read (its rays) and its
+   * carry through the partner's Do Nothing and Bowser's turn (this file) once one is - and plans from whichever holds the 'fb2c' slot.
+   * The two never hold it together: a Super Charge hides the coin (an action), which starts the coin read over, and the coin read takes
+   * no shines while the Super Charge's carry runs. The old 'Super Charge read (Lakilester out)' entry (the timer's T6 flow) needed
+   * Lakilester's Do Nothing read off a saved Strategies screen, which the High Caps page never had: none of its six phase 2 logs
+   * (12-17 .. 12-20) has a screen close, so its T7 plan never came (12-20 09:01: locked, 36 s on the target screen, no plan).
+   * window.__hcFb2Split: the two entries and the Phase 2 read select as in v38 */
+  const merged = () => !G.__hcFb2Split;
+  const mode = () => { if (merged()) return 'both'; const e = el('hc-p2read'); return e && e.value === 'coin' ? 'coin' : 'sc'; };
+  const on = () => { const h = HC(); return !!h && h.hcBoss() === 'fb2c' && mode() !== 'coin'; };
   const LAGS = [[0, 0.75], [1, 0.25]], MAXC = 160, RELOCK_MS = 90000;
   const frameOf = t => (t - X.lock.t0) / X.lock.rate;
   const drawOf = t => frameOf(t) - 6 - (num('vlag') || 0) / X.lock.rate;
@@ -85,7 +94,8 @@
     X.wBusy = true; W.postMessage({ id: X.wLock, fNow, fObs, taps: X.taps, hid: X.hid, hidFrom: X.hidFrom, bolts, max: Math.floor(MAXC / LAGS.length) });
   }
   const oShine = G.hcxShine, oFrame = G.hcxFrame, oBack = G.hcxCoinBack, oStatus = G.hcxStatus;
-  G.hcxShine = function (t) { if (!on()) return oShine && oShine.apply(this, arguments); if (X.lock) { X.taps.push(drawOf(t)); if (X.taps.length > 400) X.taps.shift(); } };
+  G.hcxShine = function (t) { if (!on()) return oShine && oShine.apply(this, arguments); if (X.lock) { X.taps.push(drawOf(t)); if (X.taps.length > 400) X.taps.shift(); }
+    else if (mode() === 'both') return oShine && oShine.apply(this, arguments); };     // v39: no Super Charge lock: the coin + lightning read
   G.hcxFrame = function (t, present) {
     if (on() && X.lock) {
       const f = frameOf(t);
@@ -94,9 +104,12 @@
     }
     if (oFrame) return oFrame.apply(this, arguments);     // (hc_fb2.js -> hc_live.js: the plan on the target screen)
   };
-  G.hcxCoinBack = function (ms) { if (on()) return; return oBack && oBack.apply(this, arguments); };
+  G.hcxCoinBack = function (ms) { if (on() && !(mode() === 'both' && !X.lock)) return; return oBack && oBack.apply(this, arguments); };
   G.hcxStatus = function () {
     if (!on()) return oStatus ? oStatus.apply(this, arguments) : '';
+    if (mode() === 'both' && !X.lock) { const cs = oStatus ? oStatus.apply(this, arguments) : '';     // v39: both reads run: the coin + lightning one's progress, then how a Super Charge locks
+      const C = typeof window.__tot !== 'undefined' && window.__tot.v106 ? window.__tot.v106.CHG() : null;
+      return cs.replace('<b>Final Bowser phase 2 (coin + lightning)</b>', '<b>Final Bowser phase 2</b> (every read on: coin + lightning, Super Charge)') + '<br>Or the strat: T1 Peach Beam + the partner\'s Do Nothing, T2 Super Charge with the battle in view (its rays lock the seed; the Do Nothing and Bowser\'s turn are carried on the coin, no beep), T3 Power Bounce.' + (C && C.state && C.state !== 'idle' ? ' Super Charge reader: ' + C.state + '.' : '') + (X.msg ? ' ' + X.msg : ''); }
     const h = HC(), pc = x => Math.round(100 * x) + '%', L = G.HCX && G.HCX.fb2c;
     let s = '<b>Final Bowser phase 2 (Super Charge on T2)</b> · ' + (h && h.hcMode() === 'max' ? 'Max mode' : 'Route test') + ' · ' + (h && h.hcHp() < Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit') + ', first hit ' + (h ? h.hcDmg0() : 2) + '.<br>';
     if (!X.lock) { const C = typeof window.__tot !== 'undefined' && window.__tot.v106 ? window.__tot.v106.CHG() : null;
@@ -104,7 +117,7 @@
     else if (!L) s += X.msg + ' Now the partner\'s Do Nothing whenever you like (no beep) and let Bowser act; keep the coin in view. ' + (X.kids ? 'Following ' + X.kids + ' turn hypotheses.' : 'Waiting for the Do Nothing.');
     else { const B = X.best || {}, atk = Object.entries(B.atk || {}).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, w]) => k + ' ' + pc(w)).join(', ');
       s += 'Turn 3: ' + (B.n || 0) + ' state' + (B.n === 1 ? '' : 's') + ' (the likeliest ' + pc(B.top || 0) + '; Bowser\'s turn 2: ' + atk + '). Go to the Power Bounce target screen; ' + (h && h.hcMode() === 'max' ? 'Max mode lists the frames below.' : 'the plan and its beeps come there (or press Plan & beep).'); }
-    const pl = G.HCXL && G.HCXL.plan; if (L && pl && pl.id === 'fb2c' && !pl.none) s += '<br>Target A on frame ' + pl.d + ': ' + pl.g + '+ bounces ' + pc(pl.p) + ' (perfect ' + pc(pl.pp) + ').';
+    const pl = G.HCXL && G.HCXL.plan; if (L && pl && pl.id === 'fb2c' && !pl.none) s += '<br>Target A on frame ' + pl.d + ': ' + (pl.n != null ? pl.n + ' bounces on that frame, ' : '') + pl.g + ' or more ' + pc(pl.p) + ' (perfect ' + pc(pl.pp) + ').';
     return s;
   };
   setTimeout(function wire() {
@@ -114,7 +127,7 @@
       for (const [v, txt] of [['sc', 'Super Charge on T2 (the strat)'], ['coin', 'Coin + lightning (Mario not charged)']]) { const o = document.createElement('option'); o.value = v; o.textContent = txt; sel.appendChild(o); }
       lab.appendChild(sel); bs.parentNode.parentNode.insertBefore(lab, bs.parentNode.nextSibling); }
     const sv = LS('p2read-v1'); if (sv === 'coin' || sv === 'sc') sel.value = sv;
-    const show = () => { const lab = sel.parentNode; if (lab) lab.hidden = bs.value !== 'fb2c'; };
+    const show = () => { const lab = sel.parentNode; if (lab) lab.hidden = merged() || bs.value !== 'fb2c'; };
     sel.addEventListener('change', () => { LS('p2read-v1', sel.value); reset(''); if (G.HCFB2X && G.HCFB2X.reset) G.HCFB2X.reset(''); if (G.HCXL) G.HCXL.plan = null; if (HC()) HC().hcShow(); });
     bs.addEventListener('change', () => { reset(''); show(); });
     const rs = el('hc-reset'); if (rs) rs.addEventListener('click', () => reset('Reset.'));

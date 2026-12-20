@@ -28,14 +28,16 @@ ok(good.length === 4 && good.every(g => !g.frames.includes(g.read)), '1. four tr
 const fits = s => good.every(g => g.frames.includes(g.d + Math.round(g.off + s)));
 const grid = []; for (let s = -4; s <= 4.0001; s += 0.01) if (fits(s)) grid.push(+s.toFixed(2));
 ok(!fits(0) && grid.length && grid[0] > 1.8 && grid[grid.length - 1] < 2.5 && grid.every((x, i) => !i || x - grid[i - 1] < 0.011), '1. one shift fits all four: +' + grid[0] + '..+' + grid[grid.length - 1] + ' frames (none other in -4..+4; 0 fits none)');
-ok(G.HC_PRESS_SHIFT.laki >= grid[0] && G.HC_PRESS_SHIFT.laki <= grid[grid.length - 1], '1. HC_PRESS_SHIFT.laki ' + G.HC_PRESS_SHIFT.laki + ' is inside it: the reads land on ' + good.map(g => g.d + Math.round(g.off + G.HC_PRESS_SHIFT.laki)).join(', '));
+// v39 (test_hc39_laki_clock.js): each of these counts also fits a frame group ~2 before the read, and the 12-20 presses (videos) take that one;
+// the page's shift is now -1.9 (window.__hcLakiShift38: v38's 2.1, checked here)
+ok(2.1 >= grid[0] && 2.1 <= grid[grid.length - 1] && G.HC_PRESS_SHIFT.laki === -1.9, '1. v38\'s shift 2.1 is inside it: the reads land on ' + good.map(g => g.d + Math.round(g.off + 2.1)).join(', ') + ' (superseded in v39 by -1.9)');
 const bl = [['blooper_1559', 335], ['blooper_1605', 550]].map(([k, d]) => { const E = FX[k].events, r = ev(E, 'hcPressRead').find(x => x.d === d), t = ev(E, 'hcPressTruth').find(x => x.d === d); return { d, off: r.off, frames: t.frames }; });
 ok(bl.every(b => b.frames.some(f => Math.abs(f - (b.d + b.off)) <= 1)), '1. Blooper (same shine clock, same 250 ms): the reads ' + bl.map(b => (b.d + b.off).toFixed(2) + ' -> ' + b.frames.join('/')).join(', ') + ' sit on their counts\' frames (no shift)');
 { // the clock itself: frameNow / pressT move together by the shift, Blooper's do not
-  G.hcxSetLock('laki', { t0: 1000, rate: 33.43, cands: [{ s: 1, nf: 0, nc: 0, f0: 0 }] }); G.hcxSetLock('blooper', { t0: 1000, rate: 33.43, cands: [{ s: 1, nc: 0, f0: 0 }] }); G.__hcNoPressBias = true;
+  G.hcxSetLock('laki', { t0: 1000, rate: 33.43, cands: [{ s: 1, nf: 0, nc: 0, f0: 0 }] }); G.hcxSetLock('blooper', { t0: 1000, rate: 33.43, cands: [{ s: 1, nc: 0, f0: 0 }] }); G.__hcNoPressBias = true; G.__hcLakiShift38 = true;
   const B = G.HCX_BOSSES, t = B.laki.pressT(100);
   ok(Math.abs(t - (1000 + (100 - 2.1) * 33.43)) < 1e-6 && Math.abs(B.laki.frameNow(t) - 100) < 1e-9 && Math.abs(B.blooper.pressT(100) - (1000 + 100 * 33.43)) < 1e-6, '1. Lakilester\'s beeps for frame d come 2.1 frames earlier (frameNow / pressT inverse), Blooper\'s unchanged');
-  G.__hcNoPressBias = false; G.hcxSetLock('laki', null); G.hcxSetLock('blooper', null); }
+  G.__hcNoPressBias = false; delete G.__hcLakiShift38; G.hcxSetLock('laki', null); G.hcxSetLock('blooper', null); }
 if (!process.env.HC38_FAST) { // lock 4 (281373, 10 flowers, 1 state) re-found from its flowers: the page's counts, to a frame
   const S = require(path.join(HC, 'laki_search.js')), T0 = 266729, rate = 33.43;
   const obs = [[84, 27], [117, 185], [140, 117], [180, 119], [219, 172], [241, 9], [265, 93], [300, 52], [338, 189], [375, 60]].map(([f, x]) => ({ f, x, z: null }));
@@ -156,8 +158,8 @@ const hcRealSd = new Function('psSd', grab('hcRealSd') + '\nreturn hcRealSd;')(u
     o.shift = window.HC_PRESS_SHIFT && window.HC_PRESS_SHIFT.laki; o.sd = window.__hcPage.hcRealSd ? window.__hcPage.hcRealSd('laki') : null;
     window.hcxSetLock('laki', null); return o; });
   console.log('   page: ' + JSON.stringify(r).slice(0, 500));
-  ok(r.ver === 'v38', '6. the header says ' + r.ver);
-  ok(r.ready && r.ready.why === 'unconfirmed' && r.count === 'CHECKING' && r.shift === 2.1 && r.sd && r.sd.sd > 1.5, '6. the page: an unconfirmed lock shows CHECKING ("' + r.l1 + '"), the shift and the real spread are in');
+  ok(+String(r.ver).slice(1) >= 38, '6. the header says ' + r.ver + ' (v38+)');
+  ok(r.ready && r.ready.why === 'unconfirmed' && r.count === 'CHECKING' && r.shift === -1.9 && r.sd && r.sd.sd > 1.5, '6. the page: an unconfirmed lock shows CHECKING ("' + r.l1 + '"), the shift and the real spread are in');
   ok(!errs.length, '6. no page errors ' + errs.join(' | '));
   await br.close(); done();
 })();

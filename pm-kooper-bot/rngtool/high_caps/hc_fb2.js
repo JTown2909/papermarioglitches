@@ -106,8 +106,8 @@
   const X = G.HCFB2X = { taps: [], bolts: [], F0t: null, searching: false, workers: [], found: null, msg: '', key: null };
   const BITS_S = -Math.log2(310 / 1010), BITS_N = -Math.log2(700 / 1010), NEED = 43;
   const R = () => (P() ? P().R : null);
-  const pattern = taps => (taps.length && R() ? R().patternFromTaps(taps).pattern : '');
-  const bits = p => { let b = 0; for (const c of p) b += c === 'S' ? BITS_S : BITS_N; return b; };
+  const pattern = taps => (taps.length && R() ? R().patternFromTaps(taps).pattern || '' : '');
+  const bits = p => { let b = 0; for (const c of (p || '')) b += c === 'S' ? BITS_S : BITS_N; return b; };
   function stopWorkers() { X.workers.forEach(w => w.terminate()); X.workers = []; }
   function reset(why) { X.taps = []; X.bolts = []; X.found = null; X.searching = false; stopWorkers(); G.hcxSetLock('fb2c', null); X.msg = why || ''; }
   /* lock from the search's hits: every (seed, phase) that still matches the taps; the clock fitted to the shines */
@@ -157,7 +157,7 @@
     let s = '<b>Final Bowser phase 2 (coin + lightning)</b> · ' + (h && h.hcMode() === 'max' ? 'Max mode' : 'Route test') + ' · ' + (h && h.hcHp() < Infinity ? 'kill at ' + h.hcHp() + ' HP' : 'no HP limit') + ', first hit ' + (h ? h.hcDmg0() : 3) + '.<br>';
     if (!L) s += 'Stand in a phase 2 menu (or on the Power Bounce target screen) without inputs, Mario not charged, coin and the lightning box in view: about 40-45 s. Coin ' + b.toFixed(0) + ' of ~' + NEED + ' bits, ' + X.bolts.length + ' bolt' + (X.bolts.length === 1 ? '' : 's') + ' seen (2+ needed).' + (X.msg ? ' ' + X.msg : '');
     else s += 'Locked: ' + L.cands.length + ' candidate' + (L.cands.length === 1 ? '' : 's') + '. Go to the Power Bounce target screen; ' + (h && h.hcMode() === 'max' ? 'Max mode lists the frames below.' : 'press Plan & beep (Space), or wait on the target screen.');
-    const pl = G.HCXL && G.HCXL.plan; if (L && pl && pl.id === 'fb2c' && !pl.none) s += '<br>Target A on frame ' + pl.d + ': ' + pl.g + '+ bounces ' + Math.round(100 * pl.p) + '% (perfect ' + Math.round(100 * pl.pp) + '%).';
+    const pl = G.HCXL && G.HCXL.plan; if (L && pl && pl.id === 'fb2c' && !pl.none) s += '<br>Target A on frame ' + pl.d + ': ' + (pl.n != null ? pl.n + ' bounces on that frame, ' : '') + pl.g + ' or more ' + Math.round(100 * pl.p) + '% (perfect ' + Math.round(100 * pl.pp) + '%).';
     return s; };
   /* the boss model in the interface (charge_live/high_caps.js -> high_caps/hc_core.js: HC_BOSSES) */
   const H = () => (G.__hc || {});
