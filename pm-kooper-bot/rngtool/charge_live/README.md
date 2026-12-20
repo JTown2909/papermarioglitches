@@ -10795,6 +10795,45 @@ fail; the route column keeps its three rows; the library card's note (no map cod
 Also run before / after: test_v321_encc_runs, test_v320_encc_1829, test_v307_en_cc, the shake tests, test_v299_shklib, test_v294_layout,
 test_setup_check.
 
+## v331 (the page's VERSION v336: main was at v335 when it landed): no sound between turns - the T6 lead-in cue is silent, a replan keeps the countdown already scheduled (console 12-20 09:06; "what's with the annoying and random beeping in between turns? does not belong")
+
+Any% (No ACE), Ultra Boots, v330, won. The session log covers Final Bowser phase 1 T1-T4 and phase 2 T6 / T7; the run's video has the page's
+audio on its Desktop Audio track (the Mic track is the same mix without the page: their difference is the page alone).
+
+### What the runner heard (the video, page time = video + 51.77 s)
+
+| page s | video s | sound | cause |
+|---|---|---|---|
+| 89.08 / 89.58 / 90.08 | 37.33 / 37.83 / 38.33 | 880 / 880 / 1320 Hz | T2's countdown (Do Nothing on 988) |
+| 106.02 / 106.52 / 107.02 | 54.24 / 54.75 / 55.25 | 880 / 880 / 1320 Hz | T3's countdown (1495) |
+| 131.67 / 132.17 / 132.67 | 79.90 / 80.40 / 80.90 | 880 / 880 / 1320 Hz | T4's countdown (2262; four plans, one series) |
+| **161.71 / 161.85** | **109.94 / 110.08** | **494 Hz x2** | **v322's lead-in cue on T6's Super Charge trigger (fb2LeadIn), 4.2 s before T6's first beep: the stray beeping** |
+| 165.90 / 166.40 / 166.90 | 114.12 / 114.62 / 115.12 | 880 / 880 / 1320 Hz | T6's countdown (Do Nothing on 181) |
+| 189.05 / 189.55 / 190.05 | 137.27 / 137.77 / 138.27 | 880 / 880 / 1320 Hz | T7's countdown (Power Bounce on 874; five plans, one series) |
+
+Nothing else: no beep on the NoEdge stretch, the bolt reads, the shines or Bowser's attacks. Every countdown played exactly its 3 beeps (T2's
+28 ms late against the others, the audio clock early in the session). T4's four plans on 2262 and T7's five on 874 each cancelled and
+remade the same three beeps (beepsCancelled before each fb14Plan / fb2PlanT7): not audible, the first beep still seconds away each time,
+but a remade series is lost if the remake does not fit (beepsNoFit, beepsQuiet).
+
+### v331
+
+- fb2LeadCue makes no sound (the GET READY banner and the NOW headline stay; fb2LeadIn is logged with silent: true).
+- shared/beeps.js BEEP_REUSE (set by page_template.html, so ChargeTime and High Caps; the Power Bounce page keeps v330's): cancelBeeps stops
+  the beeps already due (within 25 ms) at once and the ones still ahead at the end of the task (a microtask); a beep made again in that task
+  on the same tone within BEEP_SAME_MS (5 ms) keeps its scheduled oscillator (beepsKeptSame). A cancel with no replan goes quiet before any
+  audio plays; a replan more than 5 ms off moves the series (the old one stops); a begun series is BEEP_GUARD's as before. Plans and press
+  targets are untouched: only the audio scheduling changed.
+- A cancel BEEP_GUARD refuses (a series has begun) kept every beep in v330, the later series a replan was replacing too: a plan made while
+  the last plan's countdown played, then a replan 48 ms off, queued both (test_beeps_window, 5 beeps: 10 scheduled; two countdowns 48 ms
+  apart). v331 keeps the begun series alone; the beeps after it go as a cancel's do (beepsCancelledAfter). Not in the 09:06 run.
+- window.__v331BeepsOff: v330's (the cue's tones, every replan remaking its series, a refused cancel keeping the later series).
+
+test_v331_beeps.js: the log's schedule through the page's beep code on the log's clock with a recording AudioContext (v331: 15 oscillators,
+the 15 countdown beeps the video has, within 30 ms of one offset; v330 / __v331BeepsOff: 38 made, the cue's two tones the video's 494 Hz
+pair); the reuse rules; T6's capture replayed (plan, hyps hash, target and press time as 5a9e70f's). test_beeps_window counts a plan's own
+scheduled beeps (beepQ on its series' times, not stopped) instead of the oscillators it made: a replan on the same beeps makes none now.
+
 ## v337: Any% (English, Crooked Cartridge) - Kolorado's jungle shout read and carried to his "Yaaaah!!!" (the runner on v333: "this is incorrect because the route is different than what you described. you would come from the blue pipe, lzs to get oob, then immediately enter the volcano and kolorado would speak again maybe 20-30 seconds later")
 
 v333 assumed the route walked the rest of Jade Jungle, Raphael and the zip line between the shout and his kzn_02 line. It does not: from

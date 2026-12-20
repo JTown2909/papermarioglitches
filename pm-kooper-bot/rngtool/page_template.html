@@ -649,6 +649,7 @@ function earliestFrameShow(tLast, rate, now, shown) {     // (on earliestFrame, 
  * overlap it (false otherwise: the caller keeps its old plan or none); cancelBeeps (shared/beeps.js, BEEP_GUARD) keeps a
  * series that has begun; only stopBeeps cuts one, with a visible STOP, and only with BEEP_STOP_MS or more left. */
 BEEP_GUARD = true;
+BEEP_REUSE = true;     // v331: a replan's cancel-and-play on the same beeps keeps the countdown that is already scheduled (shared/beeps.js)
 const BEEP_STOP_MS = 400, BEEP_QUIET_MS = 800;
 const ZW_SOON_GAIN = 0.05;     // v120: a too-soon frame this much better than the reachable plan: no beeps (zwPlan)
 // v121 (the runner: "the goal is to avoid any blind presses and raise the chances of winning as high as we can while also being

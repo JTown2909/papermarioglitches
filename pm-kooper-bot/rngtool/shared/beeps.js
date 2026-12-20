@@ -5,7 +5,23 @@ function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webk
 // v106: the scheduled beep times (a series = beeps no more than BEEP_CHAIN ms apart), kept whether or not audio plays, so
 // a page can tell a series that has begun (beepsInFlight) and, with BEEP_GUARD on, never cut one short (cancelBeeps)
 let beepT = []; const BEEP_CHAIN = 1500; var BEEP_GUARD;     // (var: a page sets it true before this file is inlined)
+//@ v331 (ChargeTime, console 12-20 09:06: the runner, "what's with the annoying and random beeping in between turns?"): a replan cancels its
+//@ series and plays it again in the same task (cancelBeeps then playBeeps), up to five times a turn on the same press. With BEEP_REUSE
+//@ on (a page sets it) a cancel stops the beeps that have not started only at the end of the task (a microtask: at once, before any audio
+//@ plays), and a beep made again in that task on the same tone within BEEP_SAME_MS of a cancelled one keeps the cancelled one's
+//@ oscillator: the countdown the runner follows goes on untouched; whatever is not made again stops. The bookkeeping (beepT) takes the
+//@ new time as v330's did, so the checks on it (planKeptBolt, playBeeps' same series) see what they saw. window.__v331BeepsOff: v330's.
+var BEEP_REUSE; const BEEP_SAME_MS = 5; let beepDrop = null, beepSameN = 0;
+const beepReuse = () => !!BEEP_REUSE && !(typeof window !== 'undefined' && window.__v331BeepsOff);
+function beepDropFlush() {
+  const D = beepDrop, n = beepSameN; beepDrop = null; beepSameN = 0; let k = 0;
+  if (D) for (const q of D) { try { q.o.stop(); } catch (e) {} k++; }
+  if (n && typeof slog === 'function') slog('beepsKeptSame', { n, stopped: k });
+}
 function beepAt(perfMs, freq, dur, noTrack) {
+  if (!noTrack && beepDrop) { const k = beepDrop.findIndex(q => q.freq === freq && q.dur === dur && Math.abs(q.perfMs - perfMs) < BEEP_SAME_MS);
+    if (k >= 0) { const q = beepDrop.splice(k, 1)[0], now = performance.now(); beepT = beepT.filter(t => t > now - 4000); beepT.push(perfMs); beepT.sort((x, y) => x - y);
+      beeps.push(q.o); beepQ.push(q); beepSameN++; beepWatch(); return; } }
   if (!noTrack) { const now = performance.now(); if (perfMs >= now - 5) { beepT = beepT.filter(t => t > now - 4000); beepT.push(perfMs); beepT.sort((x, y) => x - y); } }
   const a = audio(); if (!a) return;
   const off = beepOff(a), t = perfMs / 1000 + off; if (t < a.currentTime) return;
@@ -56,7 +72,22 @@ function beepsInFlight(now) {
     return { tEnd: T[j], left: j - i, n: j - s + 1 }; }
   return null;
 }
+//@ v331 (test_beeps_window on v330: 5 beeps, a plan made while the last plan's series played, then a replan 48 ms off: 10 beeps queued): a
+//@ cancel the guard refuses (a series has begun) kept every beep, the later series a replan had replaced too, so two countdowns played.
+//@ With BEEP_REUSE the begun series alone is kept; the beeps after it go as a cancel's do (made again in the task: kept).
+function beepDropAfter(tEnd) {
+  const later = beepQ.filter(q => q.perfMs > tEnd + 1 && beeps.includes(q.o)); if (!later.length) return;
+  const L = new Set(later.map(q => q.o)); beeps = beeps.filter(o => !L.has(o)); beepQ = beepQ.filter(q => !L.has(q.o)); beepT = beepT.filter(t => t <= tEnd + 1);
+  if (typeof slog === 'function') slog('beepsCancelledAfter', { n: later.length });
+  if (!beepDrop) { beepDrop = []; (typeof queueMicrotask === 'function' ? queueMicrotask : f => Promise.resolve().then(f))(beepDropFlush); } beepDrop.push(...later);
+}
 // o.force: cut a series that has begun (a visible STOP only); o.why: logged when a begun series is kept
 function cancelBeeps(o) {
-  if (BEEP_GUARD && !(o && o.force)) { const f = beepsInFlight(); if (f) { if (typeof slog === 'function') slog('beepsKept', { why: (o && o.why) || null, left: f.left, msLeft: Math.round(f.tEnd - performance.now()) }); return false; } }
-  if (beeps.length && typeof slog === 'function') slog('beepsCancelled', { n: beeps.length }); beeps.forEach(o => { try { o.stop(); } catch (e) {} }); beeps = []; beepQ = []; const now = performance.now(); beepT = beepT.filter(t => t <= now); return true; }
+  if (BEEP_GUARD && !(o && o.force)) { const f = beepsInFlight(); if (f) { if (typeof slog === 'function') slog('beepsKept', { why: (o && o.why) || null, left: f.left, msLeft: Math.round(f.tEnd - performance.now()) }); if (beepReuse()) beepDropAfter(f.tEnd); return false; } }
+  if (beeps.length && typeof slog === 'function') slog('beepsCancelled', { n: beeps.length }); const now = performance.now();
+  if (beepReuse()) {     // v331: the beeps still ahead stop at the end of this task unless made again in it (beepAt)
+    const later = beepQ.filter(q => q.perfMs > now + 25 && beeps.includes(q.o)), L = new Set(later.map(q => q.o));
+    beeps.forEach(o => { if (!L.has(o)) try { o.stop(); } catch (e) {} });
+    if (later.length) { if (!beepDrop) { beepDrop = []; (typeof queueMicrotask === 'function' ? queueMicrotask : f => Promise.resolve().then(f))(beepDropFlush); } beepDrop.push(...later); }
+  } else beeps.forEach(o => { try { o.stop(); } catch (e) {} });
+  beeps = []; beepQ = []; beepT = beepT.filter(t => t <= now); return true; }
