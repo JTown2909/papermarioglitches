@@ -56,7 +56,9 @@ function fbsLookup(L, a, b, turn, kind) {
   // v199: an answer of this lock / turn / kind that covers the window's start and FBS_PART of it stands in too (the frames past its end
   // read 0 until the fresh one, asked for soft, is in): a plan from the frames it has instead of none while the worker catches up
   const o2 = FBS.cache.filter(e => e.gen === g && e.turn === turn && e.kind === kind && e.a <= a && e.b >= a + FBS_PART * (b - a) && now - e.t < 2 * FBS_STALE).pop();
-  if (o2) { FBS.part = (FBS.part || 0) + 1; if (FBS.live) fbsWant(key, a, b, kind, L, true); const r = new Float64Array(Math.max(0, b - a + 1)); r.set(o2.sh.slice(a - o2.a, o2.b - o2.a + 1)); return r; }
+  // v339 (console 12-21 17:01 T1: "RangeError: offset is out of bounds" here, the plan's tick thrown out): an answer that covers the start and
+  // runs past b too is copied only up to b (it was copied to its own end, longer than the window). window.__fbsPartOld: v338
+  if (o2) { FBS.part = (FBS.part || 0) + 1; if (FBS.live) fbsWant(key, a, b, kind, L, true); const r = new Float64Array(Math.max(0, b - a + 1)); r.set(o2.sh.slice(a - o2.a, (window.__fbsPartOld ? o2.b : Math.min(o2.b, b)) - o2.a + 1)); return r; }
   if (!FBS.live) return null;
   fbsWant(key, a, b, kind, L, false);
   return new Float64Array(Math.max(0, b - a + 1));

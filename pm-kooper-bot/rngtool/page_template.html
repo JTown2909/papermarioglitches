@@ -2390,7 +2390,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v338';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v339';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -3726,7 +3726,7 @@ $('test-beep').onclick = () => {
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => audio(), { passive: true }));
 const pressMaybeIn = P => !!(P && V.hudGone && V.hudGone > (P.tMade || 0) && V.hudGone > P.tPress - 3000);
 function autoPlan() {
-  if (typeof fb14Step === 'function' && fb14Step() && fb14Step().fb14role === 'lever') { if (st.plan && performance.now() < st.plan.tPress + 600) return; if (st.planTry && performance.now() - st.planTry < 500) return; st.planTry = performance.now(); makePlan(); return; }
+  if (typeof fb14Step === 'function' && fb14Step() && fb14Step().fb14role === 'lever') { if (st.plan && performance.now() < st.plan.tPress + 600) return; if (st.planTry && performance.now() - st.planTry < 500) return; if (typeof fb14PlanRan === 'function' && fb14PlanRan()) return;     /* v339: made in this task already */ st.planTry = performance.now(); makePlan(); return; }
   if (FB2.on && isRoute() && RT()[routeStep] && RT()[routeStep].turn === 'fb2_pb') { if (st.plan && performance.now() < st.plan.tPress + 600) return; makePlan(); return; }
   if (isRoute() && RT()[routeStep] && RT()[routeStep].fbp1pb) { if (st.plan && st.plan.prof === 'fbp1' && performance.now() < st.plan.tPress + 600) return; if (st.planTry && performance.now() - st.planTry < 300) return; st.planTry = performance.now(); makePlan(); return; }     // v132
   if (isRoute() && RT()[routeStep] && RT()[routeStep].turn === 'fb2_k') { if (st.plan && performance.now() < st.plan.tPress + 600) return; if (st.planTry && performance.now() - st.planTry < 500) return; st.planTry = performance.now(); makePlan(); return; }     // v99: T6 on its screen: the plan, a lost plan made again, or the No edge / WAIT text

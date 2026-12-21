@@ -10996,3 +10996,100 @@ Console errors / unhandled rejections over all 330 on v338: none (the one page e
 - **Final Bowser T2's Do Nothing confirm** (fb14Input on 12000 states) 72-91 ms: under 100 ms but close; the fb14 Charge tasks in test_v327's
   one-task comparison columns stay as v327 left them.
 - Normal Boots Goombario T2 / T3's box-A confirm (~180 ms, v330) still runs in one task (the job is off when Goombario's box is up).
+
+## v339: Any% (No ACE) Ultra Boots Final Bowser phase 2 - T2's fresh fits a frame off their own rays, the carried clock vote against the joint fit (console 12-21 17:01 on v338; "good until final bowser completely failed")
+
+### What happened (the log, the video's seed watch, the model)
+
+| turn | log | |
+|---|---|---|
+| T1 | stream lock 10ef0960 (2974 states); Cloud Nine by the bar; the skip planned 420 (69%), pressed 418.75; Bowser missed | a `RangeError` in fbsLookup at 695.0 s (below) |
+| T2 lock (709.70 s) | 4401 of T1's carried states drew the rays; they voted the Charge onto **607** (share 0.912): `fb14ClockFix` 605 -> 607 | the narrowed read: no joint fit yet |
+| T2 re-lock (711.58 s, the read's own fits) | placement -1, the joint fit of T1's and T2's rays dM -1: the rays on **605**; the same 4401 carried states now voted **604** (0.822): `fb14ClockFix` 605 -> 604, `fb14FreshOnFix`, the fresh fits built again on 604 (`fb14PrepMiss`); carried 4401 + fresh 8628 = 13029 -> the 12000 cap | |
+| T2 plan | 970 at 0.80 (doubt 0.21); the shine at 713.87 s took the doubt to 0.92; then "No edge" (coin) and 1080 at 0.53 | pressed 1079.68; the Body Slam missed (Cloud Nine, ~50%) |
+| T3 | re-lock from T2's snapshot: 59 states, doubt 0.999; the bolt reads cut it to one lineage; `fb14AllOut`, `fb14CarryGone`; no plan, the runner pressed 1787 | the Fire Breath hit, the Life Shroom |
+| T4 | the carry gone, so FB14 was off: a first lock (M 0) on the stream seed c132cb73, 12516 fits, 38 on the coin phase's grid -> 76 states; "No edge" at doubt 0.957 0.25 s later | the wave hit |
+
+**The state the game was in** (test 2): one of T2's own fits on 605 - its seed after the rays ef342206, the aura split `11011000012011202003` from
+the window's first frame. On the model with the log's inputs it gives T2's Do Nothing (+2 on the reading) the Body Slam and a miss, the Jelly,
+T3's Do Nothing (+2) the Fire Breath and a hit (97), the Life Shroom's draws, **T4's lock seed c132cb73 on the frame T4's trigger gives**
+(1690 against 1689.4), and **all 6 of the shines after T4's Charge with none extra**. The recording carries fp's gRandSeed watch: the reads at
+676.0 / 690.0 / 717.0 s of the video are 964 / 1781 / 3831 steps on from T2's Charge seed 4cd70e09, and that lineage is on those very seeds on
+those frames (within 0 steps, the frames placed by the last read; video = log - 46.2 s). No other lineage the page ever held is: none of the
+4401 carried states (all ruled out by the coin within 6 s of the plan; the state records' ids), and none of the replay's T1 fits runs to
+ef342206 through T1's inputs (Cloud Nine -3..+3, the skip -2..+2): **T1's lock did not carry the game's lineage** (T1 worked anyway: 69%).
+
+**Where it was lost**: T2's own read had it, and v338 threw it away. The re-lock's carried states (all of them look-alikes: they drew T2's rays
+- the stream is one RNG, the rays fix only the draw count - with the wrong aura splits) moved the clock to 604, and `fb14FreshOnFix` built
+the fresh fits again on 604. A carried lock's fresh fits take their aura patterns from the joint fit (`J.keep`: absolute patterns, scored on
+this Charge's rays as placed on 605) and read them on the lock's frame (`k[mod20(M + 13 + j)]`): on 604 every fresh fit took its pattern one
+frame off the rays it was fit to, so none of the 8628 was a real state - and the game's was one of them. The 12000 cap was not it: all 202
+carried lineages were still in the 12000 (and the game's state was in none of the 13029). The 607 vote of the first lock was wrong too (the
+clock moved +2 for 2 s); the joint, scored on that moved clock, still found 605 at the edge of its -1..+1.
+
+**T4's "No edge"** follows from T2: with the carry gone (T3's all-out) FB14 was off, so T4 locked as a first lock - no aura keep from carried
+states, no joint fit (it needs FB14.on) - on the rays alone. Its fits had the game's seed after the rays (14640 of the replay's 38078) but
+none had the game's aura split or its coin phase: the rays cannot tell apart splits that trade counts between
+residues whose respawns are faded or off screen, and the coin then ruled every one out (doubt 0.957 at 0.25 s). With T2's lineage carried, T4
+is a carried lock and the game's lineage is in it.
+
+### Changes (fb14_live.js, fb14_sharew.js, page_template.html)
+
+- **The joint's frame kept** (`fb14ClockJointKept`): a lock whose read has a joint fit (the earlier Charges' rays and this one's scored together,
+  J.keep non-empty) on the lock's very frame (`res.joint.MJ === M`) keeps that frame when the carried states vote elsewhere (share 0.6+); the
+  clock does not move and the fresh fits are built where the joint scored them. The carried states keep their own frames and the coin weighs
+  them as before. A lock with no joint (the narrowed first lock), or whose clock moved since the joint, is v338's. fb14LockPrep does not predict
+  a fix the lock will not make (fb14PrepFixM). `window.__fb14ClockOverJoint = true`: v338.
+- **The joint's patterns read on the joint's frame** (fb14FreshCore): fb14Joint returns `MJ` (this Charge's frame + its dM, the frame its
+  patterns were scored on) and a carried lock's fresh fits take `k[mod20(MJ + 13 + j)]`, whatever frame the lock builds them on; the prep's
+  key takes MJ. When M = MJ (every lock but a moved clock) nothing changes. `window.__fb14JointMOld = true`: v338.
+- **fbsLookup** (T1's `RangeError: offset is out of bounds`, frameError at 695.0 s, a tick's replan thrown out): a cached answer that covers
+  the window's start (v199's part answer) and runs past its end was copied to its own end, longer than the window; now up to b.
+  `window.__fbsPartOld = true`: v338.
+- **One plan a task** (the 173 ms task at 715.68 s: the tick's refine replanned T2 on 12000 states, "No edge", and the same picture's target
+  screen ran autoPlan, which made the same plan again, a second "No edge"): fb14Plan marks the task (`fb14PlanMark`, cleared by a microtask) and
+  autoPlan's Final Bowser branch makes no second one in it. `window.__fb14AutoPlanTwice = true`: v338.
+
+### The 17:01 replay (test_v339_fb_1701.js 3: T1's and T2's captures through chgReplay as live, the log's shines, bar stretches and coin-phase
+spin starts, the states stepped as the ticks do, the log's presses, attacks and Jelly; this machine, quiet)
+
+| | v338 (`__fb14ClockOverJoint`, `__fb14JointMOld`) | v339 |
+|---|---|---|
+| T2 lock / re-lock | 605 -> 607, 605 -> 607, fresh on 607 | 605 -> 607; re-lock `fb14ClockJointKept` 605 (vote 607) |
+| the game's lineage in T2's 12000 | 0 | 8 |
+| T2's plan | 941 (56%), doubt up to 0.91 in the menu | 972 (74%), doubt 0.23-0.34; the game's lineage misses on 969-975 |
+| T3 | re-lock doubt 1, all out, the carry gone | carried: 1381 (59%, doubt 0.04), the game's lineage 96% of the weight, misses on 1381 (it was hit on 1787, unplanned) |
+| first beep after the plan shows | - | T2 5.2 s, T3 1.4 s |
+
+(The replay's pictures are the captures' lossy webp: the stream locks T1 one picture early, -1, where live read it as placed, so the test moves
+the clock back a frame; the votes come out 607 / 607 where live's were 607 / 604. `__fb14ClockOverJoint` alone, with the patterns read on
+the joint's frame: 8 of the game's states, T2 planned 974 - test 3c.)
+
+### Tests
+
+test_v339_fb_1701.js (new; fixtures/console_1221_1701_fb.json.gz from tools/fixture_1221_1701.py, the runner's file path cut from the
+frameError): 1 the log, 2 the game's lineage (the model, the coin after T4, the video's seed watch), 3a-c the replay, 4 fbsLookup and autoPlan.
+On v339: all ok (about a minute). On the v338 build: 3a ok (the log's failure), 3b / 3c / 4 fail (6).
+
+Regressions, the v338 (56fc498) and v339 builds one after the other, one test at a time at load under 3 (another agent's emulator jobs on
+the machine): test_v322_fb_0855, test_v329_t3_rescue, test_v293_fb14_aura, test_fb14_model (48 / 48), test_v310_fb14_t2, test_v332_speed,
+test_v327_nofreeze2, test_v326_nofreeze, test_v280_fb_t4, test_v245, test_v247, test_fb14_ai, test_fb14_chain, test_fb14_plan,
+test_fb14_v86 / v87 / v92 / v100-v105, test_console_1109_fb, test_v129, test_v131, test_v134, test_v146, test_v149, test_v153, test_v156,
+test_v157, test_v158, test_v192, test_v199, test_v200, test_v205, test_v282_fbp1_phase, test_v330_nbp2, test_v331_beeps, test_v325_lp3cc_lead:
+ok on both, the outputs the same but for timings (test_v293's v292-switch run planned T3 on h 1508 / 1509, the plan's time; test_v329's
+'in' run 1856 / 1701, as its README says the planner's pick moves with when the plan is made). test_v329_t3_rescue's 100 ms line failed once
+on v338 (107 ms) and passed on v339; on the final v339 build all ok. test_v298_fbp1_precompute: its line 2 wants the v295 switch's own task
+over 300 ms; that baseline read 206-382 ms on both builds in five runs (it failed on each build at least once), the v298 path 0 ms throughout.
+Not rerun for v339 (no Final Bowser T2 / T4 lock or fb14 lever step in them, or older replays of the same paths): the rest of run_suite.
+
+### Not done / unverified
+
+- Not on console. The replay plans on the replay's states (no bolt reads: their pictures are not in the log).
+- The narrowed first lock still moves the clock on the carried vote (no joint yet): on 17:01 that was +2 for two seconds; the joint then scored
+  -1..+1 about the moved clock and found 605 at its edge. A vote three frames off would put the true frame outside the joint's reach.
+- T1's lock did not hold the game's lineage; why (its fits, the coin phase keep, the cap) is not worked out here.
+- T4 after a lost carry locks on the rays alone (no aura keep, no joint: FB14 is off); the joint over the earlier Charges could still pick the
+  fight's aura split there. Not done.
+- The game's lineage at T2 had a small share of the weight (1e-5 at the lock, 0.1 at the press: the carried states held half of it); the plan
+  stood on the other fresh fits around it.
+- T1's skip confirm (fb14Input on 12000 states x 7 shifts) was a 151 ms task on 17:01 (700.14 s): not in this fix.

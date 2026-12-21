@@ -340,7 +340,7 @@ function fb14PrepCtx(res, H, first) {
 }
 // what the fresh states depend on besides the context's own objects
 function fb14FreshKey(X) { const R = typeof FBB !== 'undefined' && FBB.reads ? FBB.reads : [];
-  return [X.M, X.menuF, X.turn, X.first, X.t0f, X.rate, JSON.stringify(X.rg), typeof FBFADE !== 'undefined' ? FBFADE.t : null, window.__fb14fadeF, !!window.__fb14NoAvs, !!window.__fbAvSlow, !!window.__fb14ComboSort, window.__fb14SigAlt, R.length].join('|'); }
+  return [X.M, X.J && X.J.MJ, X.menuF, X.turn, X.first, X.t0f, X.rate, JSON.stringify(X.rg), typeof FBFADE !== 'undefined' ? FBFADE.t : null, window.__fb14fadeF, !!window.__fb14NoAvs, !!window.__fbAvSlow, !!window.__fb14ComboSort, window.__fb14SigAlt, R.length].join('|'); }
 function fb14FreshObjs(X) { const R = typeof FBB !== 'undefined' && FBB.reads ? FBB.reads : []; return [X.H, X.J, X.P, window.__fb14cfg, R, R[0], R[R.length - 1]]; }
 function fb14PrepFresh(X) {
   const R = FB14.lockPrep && FB14.lockPrep.fresh; if (!R || R.used || window.__fb14PrepOff) return null;
@@ -376,7 +376,8 @@ async function fb14LockPrep(res) {
       // v329 (the 08:55 replay with T3 re-locked: T4's carried lock after the hit moved the clock 1846 -> 1848, fb14FreshOnFix, and built its
       // fresh fits again in the lock, a 110-130 ms task): the clock fix the held states will vote for, as fb14Lock's (the rays drawn, the end
       // seed among the fits, the coin's weights at M + 61, 60% of the weight on one Charge frame), and the fresh states built on it
-      if (X && R.held && !window.__fb14PrepNoFix) { const Mt = fb14PrepFixM(R.held, H, X.M); if (Mt != null) { const rt = X.rate, tT = res.trigT != null ? res.trigT : CHG.trig && CHG.trig.t; X = Object.assign({}, X, { M: Mt, menuF: Math.min(X.menuF, Mt), t0f: tT - (Mt + 16) * rt, seen: new Set(), logs: [] }); R.fixM = Mt; } }
+      const jKeep = X && X.J && X.J.MJ != null && X.J.MJ === X.M && !window.__fb14ClockOverJoint;     // v339: the lock keeps the joint's frame (fb14ClockJointKept)
+      if (X && R.held && !window.__fb14PrepNoFix && !jKeep) { const Mt = fb14PrepFixM(R.held, H, X.M); if (Mt != null) { const rt = X.rate, tT = res.trigT != null ? res.trigT : CHG.trig && CHG.trig.t; X = Object.assign({}, X, { M: Mt, menuF: Math.min(X.menuF, Mt), t0f: tT - (Mt + 16) * rt, seen: new Set(), logs: [] }); R.fixM = Mt; } }
       if (X) { const g = fb14FreshCore(X); let r;
         for (;;) { const t = performance.now(); do { r = g.next(); } while (!r.done && performance.now() - t < FB14_PREP_MS); ms += performance.now() - t; if (r.done) break; if (!(await slice())) return res; }
         R.fresh = { key: fb14FreshKey(X), objs: fb14FreshObjs(X), fresh: r.value, seen: X.seen, logs: X.logs, combos: X.combos, used: false }; }
@@ -407,8 +408,11 @@ function* fb14FreshCore(X) {
   // prefer must not be crowded out by the joint score's favourite)
   // (v105: four times the fits, cut to the first jLim that have a split whose coins run as the fit says, below)
   const jLim = J ? Math.max(4, Math.ceil(fb14K('combos', FB14_COMBOS) / J.keep.size)) : 0, hyJ = J ? H.hy.slice().sort((x, y) => y.sc - x.sc).slice(0, 4 * jLim) : null;
+  // v339 (console 12-21 17:01 T2): the joint's patterns are read on the frame the joint scored this Charge on (J.MJ), not the lock's: a carried
+  // clock fix moved the lock to 604 after the joint had scored the rays on 605, and every fresh fit took its pattern a frame off its own rays
+  const MJ = J && J.MJ != null && !window.__fb14JointMOld ? J.MJ : M;
   if (J) for (const h of hyJ) { const sig = Math.max(1, FB14_SIG * H.best), wf = Math.exp((h.sc - H.best) / sig);
-    for (const [k, d] of J.keep) { const aura = new Array(20); for (let j = 0; j < 20; j++) aura[j] = +k[mod20(M + 13 + j)]; combos.push([h, { aura, w: wf * Math.exp(d / Math.max(1, FB14_JSIG * J.tot)) }]); } }
+    for (const [k, d] of J.keep) { const aura = new Array(20); for (let j = 0; j < 20; j++) aura[j] = +k[mod20(MJ + 13 + j)]; combos.push([h, { aura, w: wf * Math.exp(d / Math.max(1, FB14_JSIG * J.tot)) }]); } }
   { let n = 0; for (const h of (J ? [] : H.hy)) { for (const AV of fbAuraVariants(h, H.best)) combos.push([h, AV]); if ((++n & 255) === 0) yield; } }
   yield;
   // v105: the seed and the next coin after the rays are each split's own (fbEnd48): the kernel's s48 / nc48 are its best split's,
@@ -587,7 +591,11 @@ function fb14Lock(res) {
     if (match.length) {
       const by = {}; let tot = 0; for (const T of match) { const v = T.w * (T.lw == null ? 1 : T.lw); by[T.mk] = (by[T.mk] || 0) + v; tot += v; }
       const Mt = +Object.keys(by).sort((x, y) => by[y] - by[x])[0], share = tot > 0 ? by[Mt] / tot : 0;
-      if (Mt !== M && Number.isFinite(Mt)) { if (share >= 0.6) { slog('fb14ClockFix', { turn, M, Mt, share: +share.toFixed(3) }); FB14.t0 = trigT - (Mt + 16) * fbRate(); Mfix = Mt; } else slog('fb14ClockKept', { turn, M, Mt, share: +share.toFixed(3) }); }
+      // v339 (console 12-21 17:01 T2: the carried states voted 607, then 604 two seconds later, the read's own frame and the joint fit of T1's and
+      // T2's rays both 605; the states the game was in were T2's own fits on 605, none of the carried ones): a read whose joint fit scored this
+      // Charge's rays against the earlier Charges' on this very frame keeps it; the carried states that vote elsewhere keep their own frames
+      const JM = res.joint && res.joint.keep && res.joint.keep.size && res.joint.MJ != null && res.joint.MJ === M && !window.__fb14ClockOverJoint;
+      if (Mt !== M && Number.isFinite(Mt)) { if (share >= 0.6 && JM) slog('fb14ClockJointKept', { turn, M, Mt, share: +share.toFixed(3) }); else if (share >= 0.6) { slog('fb14ClockFix', { turn, M, Mt, share: +share.toFixed(3) }); FB14.t0 = trigT - (Mt + 16) * fbRate(); Mfix = Mt; } else slog('fb14ClockKept', { turn, M, Mt, share: +share.toFixed(3) }); }
     }
     // v141 (e2e c3000002 T2 after T1's hit: 909 of 1047 carried states drew the rays and passed at M + 61, but the lock landed
     // ~280 frames after the Charge and the coin seen by then, on the clock the carry itself fixed, ruled out all 909 within
@@ -1607,6 +1615,7 @@ function fb14PD(PD, turn, skp) {
 }
 function fb14Plan(cAt) {      // cAt (tests): plan as if the screen showed on clock frame cAt, no beeps
   fb14Sync();     // v327: a pending lock tail first
+  if (cAt == null) fb14PlanMark();     // v339: autoPlan's second plan in the same task (fb14PlanRan)
   // v101: in T1's skip phase the plan is T1's skip whatever step the route shows (Cloud Nine's screen closing moves it to T2's Charge)
   const skp = fb14SkipPhase(), stp0 = fb14Step(), stp = skp ? (RT().find(x => x.fb14 === 1 && x.fb14role === 'lever') || stp0) : stp0, turn = stp && stp.fb14;
   if (!turn || stp.fb14role !== 'lever') return false;
@@ -1956,6 +1965,11 @@ function fb14Anchor(C, from, W, turn, PD, nKept) {
 /* v108 (console fb1548 T4: fb14Refine dropped the plan, the replan returned early on a "WAIT, searching" path and left the old
  * plan's beeps scheduled with no plan: the next replans made targets 231 and 255): a replan that leaves no plan while the old
  * plan's beeps are still scheduled keeps the old plan (its beeps are what the runner hears) */
+/* v339 (console 12-21 17:01 T2: a 173 ms task - the tick's refine replanned on 12000 states, "No edge", and the same picture's target screen
+ * then ran autoPlan, which made the same plan again, "No edge" a second time): a Final Bowser plan already made in this task is not made again
+ * by autoPlan (nothing it reads has changed). window.__fb14AutoPlanTwice: v338 */
+function fb14PlanMark() { if (FB14.planTask) return; FB14.planTask = true; (typeof queueMicrotask === 'function' ? queueMicrotask : f => Promise.resolve().then(f))(() => { FB14.planTask = false; }); }
+const fb14PlanRan = () => !!(FB14.planTask && !window.__fb14AutoPlanTwice);
 function fb14KeepIfOrphan(P, why) {
   if (st.plan || !P || typeof beepT === 'undefined' || !beepT.some(t => Math.abs(t - P.tPress) < 2)) return;
   st.plan = P; slog('fb14PlanKept', { why, target: P.target, msToPress: Math.round(P.tPress - performance.now()) });
@@ -2413,7 +2427,7 @@ async function fb14Joint(res, maps, one, src) {     // src (v329, fb14RescueRun)
   if (keep.size > 64) { const top = [...keep.entries()].sort((x, y) => y[1] - x[1]).slice(0, 64); keep.clear(); for (const [k, v] of top) keep.set(k, v); }
   slog('fb14Joint', { charges: prev.length + 1, cands: keys.length, kept: keep.size, best: Math.round(bestMx), dM: bestD, ms: Math.round(performance.now() - tj), par });
   if (window.__fb14truthAura) { const i = keys.indexOf(window.__fb14truthAura); slog('fb14JointTruth', { inCands: i >= 0, rel: i >= 0 ? Math.round(bestS[i] - bestMx) : null, tot: Math.round(tot), perCharge: i >= 0 ? Math.round(bestS[i] - sp[i]) + ' / ' + Math.round(sp[i]) : null }); }
-  return { cur, keep, tot, dM: bestD };
+  return { cur, keep, tot, dM: bestD, MJ: M + bestD };     // v339: MJ, the frame this Charge's rays were scored on (fb14FreshCore reads the patterns there)
 }
 /* v322 (console 12-19 08:55 on v320, T2: the narrowed carried lock at 670.28 s, the plan 1.1 s later on 808 at 88% (pp 0.91, doubt 0.06), the
  * press on time - the input display puts it where T1 / T4 / T6 / T7's were, within a frame - and Bowser's Body Slam hit: Mario died, the Life
