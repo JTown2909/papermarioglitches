@@ -4,7 +4,7 @@
  * and locks 327097a0. fixtures/console_v195_a.json / _b.json. usage: PAGE=... node test_v195.js */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.env.PAGE || process.argv[2];
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when neither is given (it was file://undefined)
 const run = async (b, fx, o) => { const p = await b.newPage(); await p.goto('file://' + PAGE); const cap = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', fx), 'utf8')).cap;
   const t0 = Date.now(); const r = await p.evaluate(async ([cap, o]) => { const r = await window.__tot.chgReplay(cap, Object.assign({ maxAlts: 0, fb14: true }, o)); return { state: r.state, seed: r.best && r.best.seed, hist: !!(r.info && r.info.stream && r.info.stream.histWin && r.info.stream.histWin.locked), histOnly: !!(r.info && r.info.stream && r.info.stream.histOnly) }; }, [cap, o]);
   r.ms = Date.now() - t0; await p.close(); return r; };

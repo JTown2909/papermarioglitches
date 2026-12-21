@@ -56,7 +56,7 @@ const FB2_GOAL7 = () => fb2Ovr() ? fb2Ovr().goal() : ((typeof $ === 'function' &
 /* the step's words (T6 main / the backup T7) */
 const fb2Txt = () => (fb2Nbg() ? fb2NbgTxt(fb2Nbg()) : fb2BackupOn() ? { turn: 'T7', goal: 'a Body Slam / Claw (no wave, Mario in Danger)', blind: 'a Body Slam / Claw about 8%', b: 0.08 } : { turn: 'T6', goal: 'Close Call', blind: 'Close Call about 30%', b: 0.3 });
 const fb2Leg = () => { const s = typeof isRoute === 'function' && isRoute() && RT()[routeStep]; return s && s.b7 ? 'b7' : s && s.b8 ? 'b8' : 'main'; };
-function fb2Reset() { if (!FB2) return; if (typeof FB2PJ !== 'undefined') { FB2PJ.job = null; FB2PJ.rows = null; FB2AI.m = new Map(); FB2AI.hy = null; FB2AI.fill = null; } Object.assign(FB2, { rate: typeof chgRate === 'function' && typeof consoleRate === 'function' ? chgRate() : null, on: false, hyps: null, plan: null, plans: [], pObs: null, lateC: null, kObs: null, kSeen: null, kHow: null, t7: null, popup: null, why: null, taps: [], vis: [], visFrom: null, pT: null, hpw: null }); fb2Show(); }
+function fb2Reset() { if (!FB2) return; if (typeof FB2SJ !== 'undefined') fb2SetPSync();     /* v338 */ if (typeof FB2PJ !== 'undefined') { FB2PJ.job = null; FB2PJ.rows = null; FB2AI.m = new Map(); FB2AI.hy = null; FB2AI.fill = null; } Object.assign(FB2, { rate: typeof chgRate === 'function' && typeof consoleRate === 'function' ? chgRate() : null, on: false, hyps: null, plan: null, plans: [], pObs: null, lateC: null, kObs: null, kSeen: null, kHow: null, t7: null, popup: null, why: null, taps: [], vis: [], visFrom: null, pT: null, hpw: null }); fb2Show(); }
 /* v327 (the 08:55 replay: a T6 confirm's 18000 T7 states 609 ms in one task, 345 of it here and in R.randInt's [s, v] arrays): the bolt
  * slots as tables (the same counts: a frame that is not an integer, or NaN, has none, as before) and rand_int without its array (fb2Ri: the
  * same draws as pmrng_core.js's randInt, the value in fb2RV). window.__fb2SlowRng is not offered: the old code is git's. */
@@ -229,6 +229,7 @@ var FB2NBG_IN = {};     // v235: route index -> when the route came onto that No
 function fb2NbgHpNow(z) {      // Mario's HP read on this Close Call turn (6+: out of Danger), or null (none read: as planned, in Danger)
   if (!z || z.nbgGoal || !(z.nbg >= 2 && z.nbg <= 4) || typeof FB2HP5 === 'undefined') return null;
   if (window.__nbgHpNow != null) return window.__nbgHpNow;      // (tests)
+  if (typeof FB2SJ !== 'undefined' && FB2SJ.busy && FB2SJ.hpZ === z) return FB2SJ.hpV;     // v338: a sliced confirm's turn reads the HP of its confirm
   const i = RT().indexOf(z), t0 = FB2NBG_IN[i] != null ? FB2NBG_IN[i] : -1e9, H = FB2HP5;     // since the route came onto this turn (a late lock reads it from T5)
   if (H.koT != null && H.koT > t0 && H.v === 10 && H.vT != null && H.vT > H.koT) return 10;
   if (H.v != null && H.v >= 6 && H.v <= 9 && H.vT != null && H.vT > t0) return H.v;
@@ -757,6 +758,7 @@ function fb2T7Cands() {
 }
 /* the lock: hypotheses from the worker's (pattern, q) pairs */
 function fb2Lock(res) {
+  if (typeof FB2SJ !== 'undefined') fb2SetPSync();     // v338: a sliced confirm's states first
   if (FB2PJ.job && !FB2PJ.busy && FB2PJ.now == null) fb2Sync();     // v327: a pending plan job first
   const P = fb2Patterns(5), hy = res.fb2 && res.fb2.hyps; if (!hy || !hy.pairs.length) { FB2.why = 'no hypotheses'; fb2Show(); return; }
   const seen = new Map(), H = [];
@@ -1453,6 +1455,7 @@ function fb2NbgEnter(was, now) {
 }
 const FB2_NBG_SAME_MS = 1500;
 function fb2Confirm(tObs, cRead) {
+  fb2SetPSync();     // v338: the last confirm's states first
   if (FB2PJ.job && !FB2PJ.busy && FB2PJ.now == null && !FB2PJ.job.nbg) fb2Sync();     // v327: a pending plan job first (v330: a Normal Boots one is dropped below, once this is the lever)
   const zc = fb2Nbg(); if (zc && (zc.nbgMove === 'charge' || zc.nbgMove === 'headbonk') && cRead == null) return;      // v208: his Charge is read off the bar (fb2NbgHide)
   // v211 (console 2026-12-01 16:17: T4's Headbonk target A, read off the bar, moved the route to T5, and the same target screen's close,
@@ -1475,8 +1478,12 @@ function fb2Confirm(tObs, cRead) {
   if (!FB2.on && !FB2.t7) { FB2.t7 = { states: [], pLucky: 0, noLock: true }; slog('fb2NoLockWatch', { at: Math.round(tObs) }); if (zc) fb2NbgNoCarrySet(zc, 'T' + zc.nbg + '\'s Super Charge did not lock'); }
   if (zc && !FB2.on && CHG.trig && ['capture', 'maps', 'search'].includes(CHG.state)) { FB2.lateC = { c, step: routeStep, trigT: CHG.trig.t }; slog('fb2ConfirmBeforeLock', { c: +c.toFixed(2), step: routeStep, state: CHG.state }); }     // v234 (fb2LateLock)
   if (zc) FB2.nbgStepT = tObs;     // v211
-  if (zc && FB2.on) fb2SetP(c, zc);     // v208: before the route moves on (the next turn's entry re-arms the reader and clears this one)
+  const fb2Move = () => {
   if (typeof isRoute === 'function' && isRoute() && RT()[routeStep] && RT()[routeStep].turn === 'fb2_k') { const i = RT()[routeStep].nbg ? routeStep + 1 : RT().findIndex((x, j) => j > routeStep && x.turn === 'fb2_pb'); /* v114: the next one (T7 main / T8 backup); v208: Normal Boots Goombario, the next turn */ if (i >= 0) { slog('fb2StepByConfirm', { from: routeStep, to: i }); setStep(i); } }
+  };
+  if (zc && FB2.on && fb2SetPSliced(zc)) { fb2SetPJob(c, zc, fb2Move); return; }     // v338: in slices, the route moved on after the last (fb2SetPJob)
+  if (zc && FB2.on) fb2SetP(c, zc);     // v208: before the route moves on (the next turn's entry re-arms the reader and clears this one)
+  fb2Move();
   if (FB2.on && !zc) fb2SetP(c);
 }
 /* v125 (console 13:37: a T6 lock on 2370 hypotheses - each T6 plan took 2.1 s, its own press time passed before it was out ("beepsNoFit",
@@ -1573,7 +1580,30 @@ function fb2GchStart(c, z, out) {
       slog('fb2Gch', { turn: z.nbg, bar: +(c - (planK != null ? planK : c)).toFixed(2), rays: b.P - (planK != null ? planK : Math.round(c)), planned: planK, ratio: res.ratio, ratioP: res.ratioP, bestPShare: w0 ? [+(wb0 / w0).toFixed(3), +(wb1 / (w1 || 1)).toFixed(3)] : null });
     } });
 }
-function fb2SetP(c, zArg) {
+/* v338 (v330's open item: Normal Boots Goombario T4's Headbonk confirm held the page 140-160 ms in one task, 340-500 ms out of Danger):
+ * fb2SetP is a generator (fb2SetPGen) that yields between hypotheses; fb2SetP runs it to the end (one task, as before), and fb2Confirm runs
+ * a Normal Boots confirm with no box A (T4's Headbonk, T5-T8's Do Nothing) in slices of FB2_SETP_SLICE_MS (fb2SetPJob), the route moved on
+ * only after the last slice. Every input the turn reads is the one at the confirm: the hypotheses, combos and flags are taken in the first
+ * slice and Mario's HP (fb2NbgHpNow, the only live read inside) is held at the confirm's value; anything that would see the states first
+ * (another confirm, a step, a lock, a reset) finishes the job at once (fb2SetPSync), and makePlan waits for it. The same states as one task
+ * (test_v330_nbp2 7). window.__fb2SetPOneTask: one task, as v337. */
+const FB2SJ = { job: null, busy: false, hpZ: null, hpV: null }, FB2_SETP_SLICE_MS = 30;
+function fb2SetP(c, zArg) { const g = fb2SetPGen(c, zArg); while (!g.next().done); }
+const fb2SetPSliced = z => !!(z && !window.__fb2SetPOneTask && !(FB2.box && FB2.box.A != null) && typeof setTimeout === 'function');
+function fb2SetPRun(J, budget) {     // one slice (budget ms; Infinity: the rest); true when the turn's states are done
+  const t0 = performance.now(); FB2SJ.busy = true; FB2SJ.hpZ = J.z; FB2SJ.hpV = J.hp; let done = false;
+  try { do { done = J.g.next().done; } while (!done && performance.now() - t0 < budget); }
+  finally { FB2SJ.busy = false; FB2SJ.hpZ = null; FB2SJ.hpV = null; }
+  J.slices++; J.maxMs = Math.max(J.maxMs, performance.now() - t0); return done;
+}
+function fb2SetPEnd(J, why) { if (FB2SJ.job !== J) return; FB2SJ.job = null; slog('fb2SetPJob', { c: +J.c.toFixed(2), why, slices: J.slices, maxMs: Math.round(J.maxMs), wall: Math.round(performance.now() - J.t0) }); J.then(); }
+function fb2SetPJob(c, z, then) {
+  const J = { g: fb2SetPGen(c, z), z, hp: fb2NbgHpNow(z), c, then, t0: performance.now(), slices: 0, maxMs: 0 }; FB2SJ.job = J;
+  const step = () => { if (FB2SJ.job !== J || FB2SJ.busy) return; let done = false; try { done = fb2SetPRun(J, FB2_SETP_SLICE_MS); } catch (e) { FB2SJ.job = null; throw e; } if (done) fb2SetPEnd(J, 'slices'); else setTimeout(step, 0); };
+  step();
+}
+function fb2SetPSync() { const J = FB2SJ.job; if (!J || FB2SJ.busy) return; let done = false; try { done = fb2SetPRun(J, Infinity); } catch (e) { FB2SJ.job = null; throw e; } if (done) fb2SetPEnd(J, 'sync'); }
+function* fb2SetPGen(c, zArg) {
   if (FB2PJ.job && !FB2PJ.busy && FB2PJ.now == null) fb2Sync();     // v327: a pending plan job first
   const zN = zArg !== undefined ? zArg : fb2Nbg(), b7 = !zN && fb2BackupOn(), F = zN ? fb2NbgFlags(zN) : fb2Flags(), out = [], shifts = typeof FB14_SHIFTS_S !== 'undefined' ? FB14_SHIFTS_S : [[0, 1]], F0 = Math.round(c);
   // every hypothesis (not fb2TopHyps' sample: a seed dropped here is gone for T7), its idle frames run once up to the earliest P and
@@ -1585,7 +1615,8 @@ function fb2SetP(c, zArg) {
   // a box-A turn builds them on FB2_BOX_HMAX seeds drawn by weight and the confirm frames the box plan held
   const outC = !!(zN && !zN.nbgGoal && !fb2NbgDz(zN) && fb2NbgCarryNext(zN)); if (zN && !zN.nbgGoal && !fb2NbgDz(zN)) slog('fb2NbgOutOfDanger', { turn: zN.nbg, hp: fb2NbgHpNow(zN), carry: outC });
   const BXS = zN && FB2.box && FB2.box.A != null, HL = BXS ? fb2TopHypsN(FB2_BOX_HMAX).map(x => Object.assign(Object.create(x.h), { w: x.w, _h: x.h })) : FB2.hyps;
-  for (const h of HL) { const S = { s: h.s, nc: h.nc, coins: [] }; let at = h.f0 || 61;
+  for (const h of HL) { yield;     // v338: a slice may end here (fb2SetPJob)
+    const S = { s: h.s, nc: h.nc, coins: [] }; let at = h.f0 || 61;
     if (zN) { let mP = null, mA = null; const cbs = BXS ? FB2.box.combos.slice().sort((x, y) => x.P - y.P) : h.lag != null ? fb2ReadShifts(c, shifts).map(([d, wd]) => ({ P: F0 + d - h.lag, l: h.lag, w: wd })).sort((x, y) => x.P - y.P) : combos;     // v208: T5's carried states, their own lag
       const BXA = FB2.box && FB2.box.A != null ? FB2.box.A : null;      // v214: his box A (clock), read with -1..+1
       for (const cb of cbs) { fb2Idle(S, at, cb.P, h.ph); at = Math.max(at, cb.P);

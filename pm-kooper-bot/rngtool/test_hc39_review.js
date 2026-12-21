@@ -84,7 +84,7 @@ const F39 = JSON.parse(fs.readFileSync(path.join(H, 'fixtures', 'hc39_console_12
       o.status = (window.hcxStatus() || '').replace(/<[^>]+>/g, '').slice(0, 160);
       return o; });
     console.log('   ' + JSON.stringify({ d: r.d, n: r.n, ps: r.ps, ps2: r.ps2, pct: r.pct, line: r.line, vis: r.vis, coinTaps: r.coinTaps, scTaps: r.scTaps }).slice(0, 700));
-    ok(r.ver === 'v39', '3. the header says ' + r.ver);
+    ok(/^v\d+$/.test(r.ver) && +r.ver.slice(1) >= 39, '3. the header says ' + r.ver + ' (v39+; v40: the v338 build)');
     ok(/^Plan: \d+ bounces from the target A on frame \d+: bounce 1 lands \+1\.47 s · 2 lands \+2\.34 s/.test(r.tl), '3. the countdown\'s bounce line on a plan: "' + r.tl.slice(0, 100) + '…"');
     ok(!r.plus.length, '3. no "N+" in High Caps\' panels (' + (r.plus.join(' ') || 'none') + ')');
     ok(r.ps && r.ps.src === 'press' && r.ps.target === r.d && Math.abs(r.ps.hit - (r.d + 1.2)) < 1e-6 && r.sd && r.sd.src === 'press' && r.view && r.view.review && /last press/.test(r.line || ''), '3. after the press: the page\'s own post-press review (st.pressShow, the strip on it, hit ' + (r.ps && r.ps.hit.toFixed(1)) + ' on the plan ' + r.d + ', got ' + (r.ps && r.ps.got) + '), the strip line "' + r.line + '", the % box "' + r.pct + '"');

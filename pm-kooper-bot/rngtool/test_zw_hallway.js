@@ -56,6 +56,9 @@ const { chromium } = require('playwright');
       setNow(cC + 4); T.preConfirm({ cat: 'M', id: 'hw_charge' }, T0 + (cC + R.PROFILES.jrcc_syrup.vanish + pfix) * FR + vlag);
       setNow(cS + 4); T.checkPress(T0 + (cS + R.PROFILES.timeout.vanish + pfix) * FR + vlag);
       setNow(m2a + 2 + 30); T.coinBack((m2a - cC) * FR);
+      // v338: T2's Time Out step once the bar is back after Bowser's attack: live the target screen moves the route there (stepByTarget, from the
+      // pictures, which this test does not feed; a checkPress by hand does not move it). Before the bar's return the long hide reads as a retry (hwRetry)
+      if (T.RT()[T.step()].prof !== 'timeout') T.setStep(T.RT().findIndex(s => s.prof === 'timeout'));
       for (const c of visible(m2a + 32, m2b - 4)) { setNow(c + 7); tap(c); }
       setNow(m2b); T.st.msg = null; T.makePlan(); const plan = T.st.plan;
       const w = c => R.works(state.s, state.nc, c, state.f, R.PROFILES.timeout) ? 1 : 0, pr = c => 0.25 * w(c - 1) + 0.5 * w(c) + 0.25 * w(c + 1);
@@ -71,5 +74,5 @@ const { chromium } = require('playwright');
   console.log(`ERR=${ERR} LOOK=${LOOK}s | runs ${sum.n} | P(Time Out) ${(sum.real / sum.n).toFixed(3)} | blind ${(sum.blind / sum.n).toFixed(3)} | beeped ${sum.beeps} | shown ${(sum.shown / (sum.beeps || 1)).toFixed(3)} real ${(sum.realB / (sum.beeps || 1)).toFixed(3)} when beeped`);
   console.log('modes', JSON.stringify(sum.modes));
   const ok = ERR !== 'none' || (sum.n && sum.real / sum.n > sum.blind / sum.n + 0.2);
-  console.log(ok ? 'PASS' : 'FAIL', 'errors', errs); await b.close();
+  console.log(ok ? 'PASS' : 'FAIL', 'errors', errs); await b.close(); process.exit(ok && !errs.length ? 0 : 1);     // v338: the exit code says it (it exited 0 on FAIL)
 })();

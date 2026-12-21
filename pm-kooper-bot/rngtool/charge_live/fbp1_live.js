@@ -117,7 +117,7 @@ function fbp1Build(res, trigT) {
   for (const h of H.hy) combos.push([h, { aura: new Uint8Array(20), w: Math.exp((h.sc - H.best) / Math.max(1, FB14_SIG * H.best)) }]);
   combos.sort((x, y) => y[1].w - x[1].w);
   const src = [], paOf = ph => [(((ph[0] - M) % 130) + 130) % 130, (((ph[1] - M) % 220) + 220) % 220], fresh = [], seen = new Set(); let nOk = 0;
-  const core = H.best - FB14_TOL * Math.abs(H.best);     // v282: the fits within phase 2's tolerance; the wider ones (FBP1_FIT_TOL) only wait in FBP1.pre (fbp1Resplit)
+  const core = H.p1Wide ? -Infinity : H.best - FB14_TOL * Math.abs(H.best);     // v282: the fits within phase 2's tolerance; the wider ones (FBP1_FIT_TOL) only wait in FBP1.pre (fbp1Resplit); v338: a thin list widened (fb1Hyps, v192's rule) is all split
   for (const [h, AV] of combos) {
     if (nOk >= FB14_COMBOS) break;
     const c = new Uint8Array(20); for (let j = 0; j < 20; j++) c[mod20(M + 13 + j)] = AV.aura[j];

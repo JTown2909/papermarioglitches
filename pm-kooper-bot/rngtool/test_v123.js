@@ -12,7 +12,7 @@ const REC = { fb14: [1.93, 1, -0.26, 1.83, 1.7, 0.83, 1.72, 1.42], jr: [-1, -0.1
   const srv = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(PAGE).pipe(r); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch(), errs = [], p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(R => { localStorage.clear(); localStorage.setItem('tot-fb14press-v93', JSON.stringify(R.fb14)); localStorage.setItem('tot-lever-jr-v110', JSON.stringify(R.jr)); localStorage.setItem('tot-lever-hw-v110', JSON.stringify(R.hw)); localStorage.setItem('tot-lever-dup-v110', JSON.stringify(R.dup)); }, REC);
+  await p.addInitScript(R => { localStorage.clear(); localStorage.setItem('tot-fb14press-v246', JSON.stringify(R.fb14));     /* v338: the Final Bowser store since v246 (v93's is not read: test_console_v96) */ localStorage.setItem('tot-lever-jr-v110', JSON.stringify(R.jr)); localStorage.setItem('tot-lever-hw-v110', JSON.stringify(R.hw)); localStorage.setItem('tot-lever-dup-v110', JSON.stringify(R.dup)); }, REC);
   await p.goto('http://127.0.0.1:' + srv.address().port + '/');
   const r = await p.evaluate(() => { const T = window.__tot, E = c => T.v111.ev(c);
     const out = { v: E('VERSION'), b: {} }; for (const k of ['fb14', 'jr', 'hw', 'dup']) out.b[k] = +T.leverBias(k).toFixed(2);

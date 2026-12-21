@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 6) { console.log('SKIP: harness driver, run with URLBASE DIR NFRAMES SPEC.json (jr_charge/jc_e2e_page.py serves the emulator renders and runs it)'); process.exit(77); }
 /* Jr. Troopa on the Charge-lock route through the page in headless Chromium, fed frame by frame (the way of
  * test_dup_page.js): emulator renders of the fight (jr_charge/jc_render.py, Glide64) through the capture simulation
  * (fb2_route/t6_capsim.py: S-Video, the route clips' OBS layout, 60 fps capture, a logic frame now and then with no

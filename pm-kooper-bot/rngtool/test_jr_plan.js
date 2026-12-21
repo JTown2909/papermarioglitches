@@ -10,7 +10,7 @@
  *       - the true state must be among the page's states, and its outcome on every frame of the 190-frame window must equal
  *         the model's (Close Call; Power Bounce 6+ / 5 / fewer);
  *       - the plan (lead 1.5 s, 1 s max extra wait, best chance) is scored with the model's outcomes, the press 1 frame early
- *         25%, on time 50%, late 25%, against the page's own claim and the blind odds (Close Call 30%, 5+ 67.5%, 6+ 32.2%).
+ *         25%, on time 50%, late 25% (v338: the page's own spread, psPD, v255), against the page's own claim and the blind odds (Close Call 30%, 5+ 67.5%, 6+ 32.2%).
  *     Modes: carry (the T1 lock carried through every turn, no coin seen), coin (the same with the menus' coin: every shine
  *     where the bar is up), own (each Charge's own lock: T3's for T3 / T4, T5's for T5 / T6), lock (the carry, and the
  *     T3 / T5 locks landing on it: each must agree with the carry, and the page goes on from it).
@@ -113,6 +113,10 @@ function clipFrames() {
     T.CHG.state = 'idle'; T.st.msg = null; T.setStep(T.jrStepFor(5)); T.makePlan(); out.noCharge = T.st.msg;
     return out;
   }, { FIX });
+  // v338: the plan is scored over the press spread the page plans with (press_spread.js psPD, v255: sd 0.96 from the runner's presses,
+  // -4 .. +4; until v254 PRESS_ERR, 25 / 50 / 25 on -1 .. +1, which this test still pressed: the page's claim then read ~15 points low)
+  const PD = await p.evaluate(() => window.__tot.v111.ev('JSON.stringify(psPD())')).then(JSON.parse);
+  console.log('press spread (the page\'s psPD): ' + PD.map(([d, q]) => d + ':' + q.toFixed(3)).join(' '));
   console.log('version ' + r.version + ' | Jr. steps ' + r.route.steps.join(', ') + ' | after T6: ' + r.route.after);
   check(r.version >= 'v156', 'version v100');
   check(r.route.steps.length === 6 && r.route.steps.every(s => /:jr$/.test(s)), 'six Jr. Troopa steps with the jr Charge profile');
@@ -130,7 +134,7 @@ function clipFrames() {
       if (L.trueIdx >= 0) { A.found++; A.trueW += L.trueW; let e = 0; for (let j = 0; j < W.cls.length; j++) if (norm(W.cls[j]) === L.cls[j]) e++; A.frames += W.cls.length; A.exact += e; if (e < W.cls.length && A.bad.length < 3) A.bad.push('case ' + Math.floor(i / 4) + ': ' + e + '/' + W.cls.length); }
       else if (A.bad.length < 3) A.bad.push('case ' + Math.floor(i / 4) + ': true state not among ' + L.states);
       if (L.target == null) { if (A.bad.length < 3) A.bad.push('case ' + Math.floor(i / 4) + ': no plan (' + L.none + ')'); return; }
-      let p = 0, p6 = 0; for (const [d, q] of [[-1, 0.25], [0, 0.5], [1, 0.25]]) { const v = norm(W.cls[L.target + d - L.a]); if (L.pid === 'jrpb5' ? v >= '5' : v === '1') p += q; if (v === '6') p6 += q; }
+      let p = 0, p6 = 0; for (const [d, q] of PD) { const v = norm(W.cls[L.target + d - L.a]); if (L.pid === 'jrpb5' ? v >= '5' : v === '1') p += q; if (v === '6') p6 += q; }
       A.plans++; A.real += p; A.real6 += p6; A.claim += L.p; A.claim6 += L.p6 || 0; A.wait += L.target - (L.a);
     });
   });

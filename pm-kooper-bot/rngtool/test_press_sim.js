@@ -2,7 +2,9 @@
  * frame handler one by one with timestamps on a chosen clock (no camera, no playback jitter). RATE_MS sets the
  * console's frame length (33.367 = 59.94 Hz, 33.430 = 59.83 Hz N64 240p). The readout must give the true confirm frame. */
 const { chromium } = require('playwright'); const fs = require('fs');
-const FOOT = process.env.FOOT || '/dev/shm/pmbot'; const T3 = require(FOOT + '/vid3_truth.json');
+const FOOT = process.env.FOOT || '/dev/shm/pmbot';
+if (!fs.existsSync(FOOT + '/vid3_truth.json')) { console.log('SKIP: the recorded footage (rec_video_confirm.py) is not on this machine: ' + FOOT + '/vid3_truth.json (FOOT= another folder)'); process.exit(77); }     // v338
+const T3 = require(FOOT + '/vid3_truth.json');
 const RATE = parseFloat(process.env.RATE_MS || '33.4300'), LAG = parseFloat(process.env.LAG_MS || '70');
 (async () => {
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] }); const p = await b.newPage({ viewport: { width: 1100, height: 1400 } });

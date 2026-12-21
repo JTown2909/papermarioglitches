@@ -1,3 +1,5 @@
+/* v338: footage from rec_video_menu.py / rec_video_confirm.py in /dev/shm/pmbot is this test's input: without it, it skips (exit 77) */
+{ const miss = ["/dev/shm/pmbot/vid_truth.json", "/dev/shm/pmbot/coin.y4m"].filter(f => !require('fs').existsSync(f)); if (miss.length) { console.log('SKIP: the recorded footage is not on this machine: ' + miss.join(', ')); process.exit(77); } }
 const { chromium } = require('playwright');
 const truth = require('/dev/shm/pmbot/vid_truth.json');
 (async () => {

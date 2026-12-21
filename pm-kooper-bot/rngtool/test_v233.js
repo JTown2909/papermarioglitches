@@ -2,7 +2,7 @@
  * reading (the true T2 press 938 against c 940.58, F 941: -3) with real weight. usage: PAGE=... node test_v233.js */
 const { chromium } = require('playwright');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.env.PAGE || process.argv[2];
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when neither is given (it was file://undefined)
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); await p.goto('file://' + PAGE);
   const r = await p.evaluate(() => { const ev = window.__tot.v111.ev, S = ev('FB14_SHIFTS_S'); const w = d => (S.find(x => x[0] === d) || [0, 0])[1];

@@ -5,7 +5,7 @@
  * usage: PAGE=... node test_v157.js */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.env.PAGE || process.argv[2];
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when neither is given (it was file://undefined)
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_v157.json'), 'utf8'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -14,8 +14,11 @@ const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_
   const r1 = await p.evaluate(async cap => window.__tot.chgReplay(cap, { maxAlts: 0, fb14: true, stream: 'a777a06b', streamHi: 26764, lateStream: true }).then(r => ({ state: r.state, best: r.best })), FX.t1_1016);
   console.log('     ' + JSON.stringify(r1));
   ok(r1.state === 'locked' && r1.best && r1.best.seed === '29b7ee50', '(1) 10:15 T1: the skipped window after the full search locks the true seed');
-  const r1b = await p.evaluate(async cap => window.__tot.chgReplay(cap, { maxAlts: 0, fb14: true }).then(r => ({ state: r.state })), FX.t1_1016);
-  ok(r1b.state === 'nolock', '(1) the full search alone still misses it (as live)');
+  const r1b = await p.evaluate(async cap => window.__tot.chgReplay(cap, { maxAlts: 0, fb14: true }).then(r => ({ state: r.state, best: r.best && { seed: r.best.seed, score: r.best.score, ratio: r.best.ratio } })), FX.t1_1016);
+  console.log('     full search alone: ' + JSON.stringify(r1b));
+  // v338: live (v156) and to v245 the full search alone missed it (runner-up f29d5414, 1.05x); since v246 (e1b4b71: the fb1 runner-up is taken off
+  // the best seed's own stream, 64 steps) that runner-up no longer counts and the full search alone locks it: it must be the true seed
+  ok(r1b.state === 'locked' && r1b.best && r1b.best.seed === '29b7ee50', '(1) the full search alone locks the true seed too since v246 (live, v156, it missed it: runner-up f29d5414 on the best seed\'s stream)');
   const c = JSON.parse(await E(`(() => { const L = fb2T7CandsFrom(0xa777a06b, ${FX.t7_sec_1013}); return JSON.stringify({ n: L.length, has: L.includes(0xc336b976) }); })()`));
   ok(c.has && c.n < 400, '(2) the backup T7 window (' + c.n + ' seeds at ' + FX.t7_sec_1013 + ' s) holds the T7 seed');
   const r2 = await p.evaluate(async ([cap, sec]) => { const T = window.__tot; T.setStep(T.RT().findIndex(s => s.turn === 'fb2_k' && s.b7));

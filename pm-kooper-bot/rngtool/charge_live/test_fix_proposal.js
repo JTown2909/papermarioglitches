@@ -37,7 +37,7 @@ function grabFn(src, name) {
 }
 function grabLine(src, re) { const m = src.match(re); if (!m) throw new Error('no ' + re); return m[0]; }
 /* the two charge_live.js texts: [before the fixes (afeaa5f, the v67 page), on disk] */
-const BASE = 'afeaa5f';
+const BASE = process.env.BASE || '949c352';   /* v338: afeaa5f before the history rewrite (that hash is gone); 949c352 is the same point: the commit before 7387a19 put the fix in charge_live.js */
 function variants() {
   const disk = fs.readFileSync(path.join(RT, 'charge_live/charge_live.js'), 'utf8');
   const old = cp.execFileSync('git', ['show', BASE + ':./charge_live/charge_live.js'], { cwd: RT, maxBuffer: 1 << 26 }).toString();
@@ -135,7 +135,8 @@ check(flickOld.some(Boolean), 'unpatched zwCoinBack should lose states to the fl
 
 /* ---- 3. the Charge trigger ---- */
 function loadChg(src) {
-  const stub = 'const $ = () => null, num = () => 0, FRAME = 1000 / (60000 / 1001 / 2), isRoute = () => true, RT = () => [{ turn: "hw_spiny" }], routeStep = 0, zw = {}, R = {}, st = {}, render = () => {}, dims = () => [1280, 720];\n' +
+  const stub = 'const window = {};\n' +     // v338: the reader reads window.__ switches (window.__chgTrace, v270 on); none set here
+    'const $ = () => null, num = () => 0, FRAME = 1000 / (60000 / 1001 / 2), isRoute = () => true, RT = () => [{ turn: "hw_spiny" }], routeStep = 0, zw = {}, R = {}, st = {}, render = () => {}, dims = () => [1280, 720];\n' +
     'let __m = 0; const sample = () => { const a = new Array(768 * 4); for (let i = 0; i < a.length; i++) a[i] = __m; return a; };\n';
   const tail = '\nchgGrab = () => null; chgSolve = () => { SLOG.push({ ev: "solve" }); };\nreturn { chgFrame, CHG, setM: m => { __m = m; } };';
   // v232: MessageChannel shadowed (undefined): the v229 reader's chgYield falls back to the stubbed setTimeout, which runs at once
@@ -194,8 +195,11 @@ for (const [n, c] of Object.entries(LIVE)) {
   for (let t = 0; t < 20000; t += 1000 / 60) pre.push({ t, p: true, m: menu });
   const pics = pre.concat(cut.map(x => ({ t: x.t - off0 + 20000, p: x.p, m: x.m })));
   const r = trigRun(NEW, pics), trigs = r.ev.filter(e => e === 'chargeTrigger').length, h = r.hides[r.hides.length - 1], d = r.trigT - h;
-  check(r.ev.includes('chargeFalseTrigger') && r.ev.includes('chargeNotSeen') && r.ev.indexOf('chargeNotSeen') < r.ev.lastIndexOf('chargeTrigger'), n + ': the battle intro must be rejected before the Charge (' + r.ev.join(',') + ')');
-  check(d >= 400 && d <= 520 && r.ev.includes('solve') && trigs === 2, n + ': the real Charge must trigger 400-520 ms after its hide (' + JSON.stringify([d, r.ev]) + ')');
+  // v338: since v253 (chgRefeedAfterFalse) a false trigger's held pictures are fed again (chargeRefeed) instead of the reader giving up
+  // (chargeNotSeen): the intro may set it off more than once, each rejected, and the last trigger is the real Charge, the one that solves
+  const lastT = r.ev.lastIndexOf('chargeTrigger'), firstF = r.ev.indexOf('chargeFalseTrigger');
+  check(firstF >= 0 && firstF < lastT && (r.ev.indexOf('chargeNotSeen') >= 0 && r.ev.indexOf('chargeNotSeen') < lastT || r.ev.slice(0, lastT).includes('chargeRefeed')) && !r.ev.slice(lastT).includes('chargeFalseTrigger'), n + ': the battle intro must be rejected before the Charge (' + r.ev.join(',') + ')');
+  check(d >= 400 && d <= 520 && r.ev.slice(lastT).includes('solve') && trigs >= 2, n + ': the real Charge must trigger 400-520 ms after its hide, the last trigger, then the solve (' + JSON.stringify([d, r.ev]) + ')');
   console.log('live pattern ' + n + ': ' + r.ev.join(',') + '; the Charge triggered ' + Math.round(d) + ' ms after its hide');
 }
 console.log(fails ? fails + ' FAILED' : 'all passed');

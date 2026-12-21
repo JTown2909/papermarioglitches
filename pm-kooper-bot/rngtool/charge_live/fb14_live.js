@@ -2550,7 +2550,12 @@ async function fb1Hyps(W, call, best, times, narrow) {
   // v192 (console 11-29 16:27, Phase 1: the fit within FB14_TOL of the best held 7 (other Phase 1 locks 120-200), 14 states, the coin ruled
   // them out (doubt 0.59 live, 1 replayed), no beep; replayed at 0.04 the true one is in: 1242 states, doubt 0.004, a 0.96 plan): a fit list
   // that thin is taken again FB14_TOL_WIDE wide
-  if (hy && !narrow && !window.__noWideFit && (hy.n || 0) < FB14_HY_MIN) { const h2 = await fb1hSplit(W, call, { type: 'fb1h', s0: all[0].seed, tol: FB14_TOL_WIDE, max: 4000 }); if (h2 && (h2.n || 0) > (hy.n || 0)) { slog('fb14FitsWidened', { n: hy.n, to: h2.n, tol: FB14_TOL_WIDE, ms: h2.ms, ms0: hy.ms }); hy = h2; } }
+  // v338 (test_v192 since v282: 11-29 16:27's Phase 1 lock replayed at doubt 0.37 and a 55% plan, v192-v281 doubt 0.004 and 0.96): v282 takes
+  // Phase 1's fits FBP1_FIT_TOL (0.02) wide, so its list was no longer thin by count and v192's wide retake never came, and the fits past
+  // FB14_TOL waited unsplit (FBP1.pre). Phase 1's list is thin when its fits within FB14_TOL are (v192's measure), and a widened list is all
+  // split at the Spiny Flip as v192-v281 did (H.p1Wide: fbp1Build). A Phase 1 list that is not thin is v282's, unchanged. __fbp1ThinOld: v337.
+  const p1w = fbp1FitTol() !== FB14_TOL && !window.__fbp1ThinOld, thin = H => { if (!p1w || !H || !H.hy) return (H.n || 0) < FB14_HY_MIN; const c = H.best - FB14_TOL * Math.abs(H.best); let k = 0; for (const h of H.hy) if (h.sc >= c && ++k >= FB14_HY_MIN) return false; return true; };
+  if (hy && !narrow && !window.__noWideFit && thin(hy)) { const h2 = await fb1hSplit(W, call, { type: 'fb1h', s0: all[0].seed, tol: FB14_TOL_WIDE, max: 4000 }); if (h2 && (h2.n || 0) > (hy.n || 0)) { slog('fb14FitsWidened', { n: hy.n, to: h2.n, tol: FB14_TOL_WIDE, ms: h2.ms, ms0: hy.ms, p1: p1w || undefined }); hy = h2; if (p1w) hy.p1Wide = true; } }
   times.hyps = Math.round(performance.now() - t4);
   return hy;
 }

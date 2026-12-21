@@ -53,6 +53,7 @@ h1 .ct-time { color: #f0e010; text-shadow: -1px -1px 0 #6a4a08, 1px -1px 0 #6a4a
 h1 .ver { font-family: var(--mono); font-size: .8rem; font-weight: 400; color: var(--muted); letter-spacing: .04em; margin-left: 6px; vertical-align: middle; }
 .cat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .cat-row .cat { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+header, .cat-row, .cat-row .cat { min-width: 0; max-width: 100%; } .cat-row select { min-width: 0; }     /* v338: the Category menu's longest name (Any% (English, Crooked Cartridge), v307) made the header 403 px wide on a 390 px phone; it now shrinks to fit (430 px and wider unchanged) */
 /* v210 (the runner: "all of the current fights should only show up when the any% no ace tab is selected, the other categories will
  * have other fights"): another category hides every fight panel and the route, and shows what is there instead */
 body.cat-other main > section:not(.cat-none), body.cat-other #banners > #cap-banner, body.cat-other #banners > #coin-banner, body.cat-other #banners > #strip-banner, body.cat-other #side > :not(.cat-none) { display: none !important; }
@@ -2135,6 +2136,7 @@ function fb2NoLockMsg() { const z = fb2NbgZ(); if (z) return 'No lock on T' + z.
 // v330: T5 / T6 (the items) showed the Ultra Boots T6's wait there (Lakilester's Strategies screen): their own words
 function fb2WaitArm() { const s = isRoute() && RT()[routeStep]; if (!s || s.turn !== 'fb2_k' || (typeof FB2 !== 'undefined' && FB2.plan && FB2.plan.k != null)) return; st.msg = fb2NbgZ() ? fb2WaitNbg(fb2NbgZ()) : s.nbg && s.nbgCarry && !window.__fb2NbgOldWords ? fb2NbgCarryMsg(s) : fb2WaitT(false); slog('fb2WaitShown', { step: routeStep }); render(); }
 function makePlan() {
+  if (typeof FB2SJ !== 'undefined' && FB2SJ.job) return;     // v338: a Final Bowser confirm's states in the making (fb2SetPJob): the route moves on after them, plans then
   if (typeof fb14Plan === 'function' && fb14Plan()) return;     // Final Bowser T1-T4 (fb14_live.js)
   if (typeof fbp1Plan === 'function' && fbp1Plan()) return;     // v132: Final Bowser Phase 1 T2 Power Bounce (fbp1_live.js)
   // v124 (console 11:38: the T6 Charge did not lock - no carried state was left at the Peach Beam, the full search found nothing - and
@@ -2388,7 +2390,7 @@ function setText(h, d) { $('headline').textContent = h; { const dn = typeof chgD
 function chip(id, cls) { $(id).className = 'chip' + (cls ? ' ' + cls : ''); }
 /* session log: what the page saw and decided, with times, so a practice run can be analysed afterwards */
 const SLOG = []; let slogLock = null;
-const VERSION = 'v337';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
+const VERSION = 'v338';   // v76: the one version string (the header and the session log's "page" field read it; v74 / v75 logs still said v73)
 { const e = document.getElementById('ver'); if (e) e.textContent = VERSION; }
 // v206: ChargeTime's category (only Any% (No ACE) has a route so far; the choice is remembered per browser)
 // v210: only Any% (No ACE) shows the fights (every panel, the route, the watching); another category hides them and stops watching
@@ -3172,6 +3174,7 @@ function applyProfile() {
 /* v106.1 (console 14-33-11: the Jr. T4 Syrup and T6 Bounce beeps played on after the confirm, `beepsKept`): the route moving on
  * means the turn's confirm is in, so its series is cut whether or not it has begun (the begun-series guard is for replans) */
 function setStep(i) {
+  if (typeof fb2SetPSync === 'function') fb2SetPSync();     // v338: a sliced Final Bowser confirm's states before the route moves (its own move comes after them)
   slog('step', { to: i }); const was = routeStep; st.hwDone = false;
   { const hi0 = isRoute() ? RT().findIndex(x => x.turn === 'hw_spiny') : -1; if (hi0 >= 0 && i <= hi0 + 1 && i < routeStep) st.hwTO = null; }     // v121: a retry (T1 / T2's Time Out again) clears Time Out's flag
   // v114: the backup ending ends when the route goes back to a Final Bowser turn before it (a new attempt, a click back to T1-T6)

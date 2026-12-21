@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 4) { console.log('SKIP: harness driver, run with URLBASE NAME[,NAME...] (a served folder of Charge clip frames; charge_live/ clip tools)'); process.exit(77); }
 /* The Charge lock on real route clips, through the page in headless Chromium, in real time. Each clip is played by a
  * <video> element and handed to the page as its window capture (captureStream), so the page sees the frames at the
  * clip's own pace, exactly as from OBS. The page starts on the Hallway Bowser T1 step with the coin box on this

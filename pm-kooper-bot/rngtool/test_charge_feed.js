@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 5) { console.log('SKIP: harness driver, run with URLBASE DIR NFRAMES (a served folder of capture frames; charge_live/ capture-feed tools)'); process.exit(77); }
 /* The Hallway Charge lock on real route clips, through the page in headless Chromium, fed frame by frame instead of
  * playing the clip in a <video> (live playback in headless Chromium here dropped many frames, so test_charge_clips.js
  * became unreliable). Each capture frame (JPEG) goes to the page's per-frame entry (onFrame with the frame as V.src,

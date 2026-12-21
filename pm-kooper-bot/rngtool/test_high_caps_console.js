@@ -7,10 +7,10 @@
  *     arm on the Lakilester read.
  *  3. Phase 2, Super Charge read: no Do Nothing beeps on High Caps (window.__fb2Override.noDn).
  * The captures are the runner's uploads (too big for fixtures): a capture not on this machine is skipped. Needs ffmpeg.
- * usage: node test_high_caps_console.js [high_caps_standalone.html] */
+ * usage: node test_high_caps_console.js [high_caps_standalone.html]   (or HC=; v338: run_suite.sh's PAGE, the ChargeTime page, is not used) */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 let fails = 0, skipped = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.argv[2] || process.env.PAGE || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/high_caps_standalone.html';
+const PAGE = process.argv[2] || process.env.HC || (process.env.PAGE && /high_caps/.test(process.env.PAGE) ? process.env.PAGE : null) || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/high_caps_standalone.html';
 const U = process.env.UPLOADS || '/root/.claude/uploads/4de37507-9387-5f1e-bab5-10167305f887';
 const BL = U + '/4ba0349e-2026-12-08_15-29-23.mkv', LK = U + '/56d14388-2026-12-08_15-30-50.mkv', TMP = '/dev/shm/hc_console_test';
 function frames(video, dir, ss, t) {      // 60 fps jpgs f00000.. of [ss, ss + t) s

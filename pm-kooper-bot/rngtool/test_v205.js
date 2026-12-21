@@ -27,7 +27,10 @@ const TRIG = +(process.env.TRIG || 642548);
     for (const at of [653975, 655592, 657192]) { setNow(at + 7); r.shF.push(fOf(at)); T.zwTap(at); }
     zw.vis = VIS[0]; zw.visLocked = true;
     r.taps = zw.taps.slice(); r.partsT2 = ev(`zw.parts.map(p => { let imp = null, g = null; for (const [f, e] of p.ev) { if (e.pre.length === 8 && f > 150 && f < 330) imp = f; if (e.ai) g = e.guard; } return [imp, g, +p.w.toFixed(4), p.S.branch || null]; })`);
-    setNow(656667); T.st.plan = null; T.makePlan(); const P1 = T.st.plan; r.toPlan = P1 ? { target: P1.zwAbs, p: P1.mix.p } : T.st.msg;
+    // v338: live (v204) planned with its reach then; since v325 a new plan's first beep is TL_LEAD_MS (1 s) after it shows: the plan with the
+    // old reach (window.__tlLeadOff, as v325's other replays) must be live's, the page's own a frame whose first beep is 1 s or more on
+    setNow(656667); window.__tlLeadOff = true; T.st.plan = null; T.makePlan(); const P0 = T.st.plan; r.toPlanOff = P0 ? { target: P0.zwAbs, p: P0.mix.p } : T.st.msg; delete window.__tlLeadOff;
+    setNow(656667); T.st.plan = null; T.makePlan(); const P1 = T.st.plan; r.toPlan = P1 ? { target: P1.zwAbs, p: P1.mix.p, lead: P1.tPress - (ev('nBeeps()') - 1) * ev("Math.min(num('gapms') || 500, 500)") - P1.tMade } : T.st.msg;
     setNow(658716); T.zwInput('hw_to', 658675, T.VAN.B()); r.cTo = fOf(658675) - T.VAN.B();
     T.setStep(si); setNow(675701); T.zwInput('hw_spiny2', 675408, T.VAN.B(), Array.from({ length: 136 }, (_, i) => 40 + i)); r.cSp2 = fOf(675408) - T.VAN.B();
     T.setStep(pi); for (const at of [680475]) { setNow(at + 7); r.shF.push(fOf(at)); T.zwTap(at); }
@@ -43,7 +46,8 @@ const TRIG = +(process.env.TRIG || 642548);
   let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
   console.log('Time Out plan', JSON.stringify(out.toPlan), '| Power Bounce plan', JSON.stringify(out.pbPlan));
   console.log('states at 1200 (hits on 1233..1241):', JSON.stringify(out.states.slice(0, 6)));
-  ok(out.toPlan && out.toPlan.target === 485, 'Time Out planned on 485 (as live)');
+  ok(out.toPlanOff && out.toPlanOff.target === 485, 'Time Out planned on 485 with the reach live had (as live; window.__tlLeadOff) ' + JSON.stringify(out.toPlanOff));
+  ok(out.toPlan && out.toPlan.target === 499 && out.toPlan.lead >= 1000, 'v325+: with the 1 s lead Time Out plans 499, its first beep ' + (out.toPlan && out.toPlan.lead != null ? (out.toPlan.lead / 1000).toFixed(2) : '-') + ' s after it shows (485 is under 1 s away)');
   const top = out.states[0], P = out.pbPlan;
   ok(top && top.o[4] === '3', 'the leading state gives 3 hits on 1237, the frame the game capped at 3 (' + (top && top.o) + ')');
   ok(P && P.target && P.target !== 1237 && P.p >= 0.9, 'the Power Bounce plan moved off 1237 (' + JSON.stringify(P) + ')');

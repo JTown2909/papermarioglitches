@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 4) { console.log('SKIP: harness driver, run with URLBASE MANIFEST.json (fb2_route/fb14_e2e.py serves the emulator renders and runs it)'); process.exit(77); }
 /* Final Bowser phase 2 T1-T4 (and the carry into T6) through the page in headless Chromium, fed frame by frame (the way
  * of test_fb2_page.js / test_dup_page.js): emulator renders (fb2_route/fb14_e2e.py: Glide64 screenshots of the route's
  * turns) through the capture simulation (fb2_route/t6_capsim.py: S-Video, the route clips' OBS layout, 60 fps capture, a

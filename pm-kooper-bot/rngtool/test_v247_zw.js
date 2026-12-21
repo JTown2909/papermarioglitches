@@ -50,7 +50,7 @@ const step = (s, k) => (k < 0 ? back(s, -k) : fwd(s, k));
   const J = fs.readFileSync(path.join(D, 'charge_live', 'jr_live.js'), 'utf8');
   ok(/n: box && typeof GCH_NR !== 'undefined' \? GCH_NR : undefined/.test(J) && /zw\.bg = bg0 \* Math\.exp\(GCH_KAPPA \* \(1 \/ rOther - 1\)\)/.test(J), '3. jrGchStart: the short read for a box A; the background reweighed');
   ok(/gchEta\(\)/.test(J) && /earliestPress\(now\) - now\) \/ zw\.rate/.test(J) && /nbCancelPlan\('goombario read'\)/.test(J), '3. nbCancelPlan waits on the read; the read plans the box A again');
-  const PAGE = process.env.PAGE;
+  const PAGE = process.env.PAGE || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when not given
   if (PAGE && fs.existsSync(PAGE)) { const h = fs.readFileSync(PAGE, 'utf8'); ok(h.includes('const GCH_NR = 28') && h.includes("nbCancelPlan('goombario read')"), '3. the built page carries it (' + path.basename(PAGE) + ')'); }
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

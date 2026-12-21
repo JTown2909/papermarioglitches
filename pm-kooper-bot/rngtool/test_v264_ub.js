@@ -123,11 +123,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
       const dist = ev(`(() => { const rows = []; for (const o of FB2.t7.states) { if (!o.a.lucky || o.a.atk !== 'fire') continue; const b = []; for (let d = 981; d <= 987; d++) b.push(fb2PB(o.a.S, o.a.T + 1, d - (o.l || 0), o.h.ph)); if (b[2] >= 6 && b[3] >= 6) rows.push([o.w, b]); }
         const W = rows.reduce((a, x) => a + x[0], 0), out = { n: rows.length }; for (let i = 0; i < 7; i++) out[981 + i] = +(rows.reduce((a, x) => a + (x[1][i] === 4 ? x[0] : 0), 0) / (W || 1)).toFixed(2); return out; })()`);
       // the plan's press time and read with the bar-hide trigger (live): FB2_UB_PB moves the beeps a frame sooner and reads a press on them as the same frame
-      ev('CHG.trig.hideT = CHG.trig.t - 450'); const pl = {}; for (const pb of [1, 0]) { window.__fb2UbPb = pb; pl[pb] = ev('fb2PlanT7(fb2Pic(performance.now()) + 20)'); } window.__fb2UbPb = undefined;
+      ev('CHG.trig.hideT = CHG.trig.t - 450'); const pl = {};
+      // v338: both plans on one held clock (the second call came a plan's time later: since v325's 1 s lead its earlier frames were out of reach, 581 -> 611)
+      { const T0 = performance.now(), pn = performance.now; performance.now = () => T0; try { for (const pb of [1, 0]) { window.__fb2UbPb = pb; pl[pb] = ev('fb2PlanT7(fb2Pic(performance.now()) + 20)'); } } finally { performance.now = pn; } } window.__fb2UbPb = undefined;
       return { dist, rate: ev('fb2Rate()'), p1: pl[1] && { d: pl[1].d, tPress: pl[1].tPress, pbD: pl[1].pbD }, p0: pl[0] && { d: pl[0].d, tPress: pl[0].tPress } }; }, { cap });
     await q.close();
     ok(r.dist.n > 0 && r.dist[985] >= 0.95 && r.dist[986] >= 0.7 && r.dist[983] === 0 && r.dist[984] === 0, '4. T6 replay: of the ' + r.dist.n + ' states with 6+ on 983 and 984, 4 bounces on ' + JSON.stringify(r.dist) + ' (the video\'s press 984.46: 985 / 986 with the frame later)');
-    ok(r.p1 && r.p0 && r.p1.d === r.p0.d && Math.abs((r.p0.tPress - r.p1.tPress) / r.rate - 1) < 1e-6 && r.p1.pbD === 1, '4. the T7 plan on the same frame ' + (r.p1 && r.p1.d) + ': its press ' + (r.p1 && ((r.p0.tPress - r.p1.tPress) / r.rate).toFixed(3)) + ' frame sooner with FB2_UB_PB');
+    ok(r.p1 && r.p0 && r.p1.d === r.p0.d && Math.abs((r.p0.tPress - r.p1.tPress) / r.rate - 1) < 1e-6 && r.p1.pbD === 1, '4. the T7 plan on the same frame ' + (r.p1 && r.p1.d) + ' / ' + (r.p0 && r.p0.d) + ': its press ' + (r.p1 && ((r.p0.tPress - r.p1.tPress) / r.rate).toFixed(3)) + ' frame sooner with FB2_UB_PB');
   }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close();

@@ -22,10 +22,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     const L = T.RT(), i3 = L.findIndex(s => s.nbg === 3), i4 = L.findIndex(s => s.nbg === 4), i5 = L.findIndex(s => s.nbg === 5);
     T.setStep(i3); T.setStep(i4);
     ev(`FB2HP5 = { v: 1, d: null, run: 0, vT: performance.now() - 60000 }; window.__fb2OnesTest = () => 'm'; CHG.trig = null;`);
-    const feed = (d, n) => { ev(`window.__fb2TensVal = ${d >= 10 ? 1 : 0}; fb2OnesDigit = (() => ${d % 10});`); for (let k = 0; k < n; k++) ev('fb2T5Watch(performance.now(), true)'); };
+    const feed = (d, n) => { ev(`window.__fb2TensVal = ${d >= 10 ? 1 : 0}; fb2OnesDigit = (() => ${d % 10});`); for (let k = 0; k < n; k++) ev('fb2T5Watch(window.__t5t = Math.max((window.__t5t || 0) + 0.2, performance.now()), true)'); };     // v338: each picture 0.2 ms or more after the last (the page wants the 10 after the KO, strictly: same-tick reads flaked)
     out.before = ev('fb2NbgHpNow(RT()[routeStep])'); feed(0, 16); out.koT = ev('FB2HP5.koT != null'); feed(10, 16);
     out.t4 = ev('fb2NbgHpNow(RT()[routeStep])'); out.txt = ev('fb2Txt().goal'); out.blind = ev('fb2Txt().blind'); out.vars = ev('JSON.stringify(NBG.vars(4))'); out.dz = ev('fb2NbgDz(RT()[routeStep])');
     out.t5 = ev(`fb2NbgHpNow(RT()[${i5}])`);
+    { const w = Math.max(performance.now(), window.__t5t || 0) + 10; while (performance.now() < w); }     // v338: the step back comes after the reads (the fed clock ran ahead)
     T.setStep(i3); T.setStep(i4); out.t4again = ev('fb2NbgHpNow(RT()[routeStep])');
     window.__fb2OnesTest = false; return out; });
   console.log('     ' + JSON.stringify(r1));

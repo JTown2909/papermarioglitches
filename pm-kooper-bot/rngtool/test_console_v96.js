@@ -50,9 +50,14 @@ const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   await p.goto('file://' + PAGE);
   check(await p.evaluate(() => window.__tot.VERSION) >= 'v156', 'page version v106');
   const k = await p.evaluate(() => { const X = window.__fb14; return { bar: X.readX('M', 'bar'), S: X.readX('S'), unc: X.C9UNC, sh: X.C9SHIFTS.map(x => x[0]), drop: X.TICK_DROP, tol: X.ANCHOR_TOL }; });
-  check(k.bar === 2.5 && k.S === 3.4, '2. FB14_READX: Cloud Nine\'s bar +2.5 (v94 +1.15), Do Nothing +3.4');
+  check(k.bar === 2.5 && k.S === 1.0, '2. FB14_READX: Cloud Nine\'s bar +2.5 (v94 +1.15), Do Nothing +1.0 (v246: the Strategies panel read 2.4 frames earlier; v96 +3.4)');
   check(JSON.stringify(k.unc) === '[[-1,0.2],[0,0.6],[1,0.2]]' && k.sh.join() === '-3,-2,-1,0,1,2,3', '2. the T1 share over -1 .. +1 (0.2 / 0.6 / 0.2; v95 -2 .. +3 even), the Cloud Nine confirm carried on -3 .. +3');
   // ---- 3. the learned correction on the six presses
+  // v338: since v246 the Final Bowser press store is tot-fb14press-v246 (presses measured against the old, late reading are not reused):
+  // the six presses in the v93 store give no correction; the same six learned in the v246 store give v123's shrunk mean
+  const lb0 = await p.evaluate(() => { const T = window.__tot; return { bias: T.leverBias('fb14'), n: T.leverList('fb14').length }; });
+  check(lb0.n === 0 && lb0.bias === 0, '3. (v246) the six presses in the old tot-fb14press-v93 store are not read (' + lb0.n + ' presses, bias ' + lb0.bias + ')');
+  await p.addInitScript(L => { try { localStorage.setItem('tot-fb14press-v246', JSON.stringify(L)); } catch (e) {} }, L); await p.reload();     // (runs after the first init script's clear)
   const lb = await p.evaluate(() => { const T = window.__tot, X = window.__fb14; X.reset(); X.FB14.t0 = 1000; X.FB14.rate = 33.367; return { bias: T.leverBias('fb14'), n: T.leverList('fb14').length, pt: X.pressT(900), v85: 1000 + (900 - 1.7 - 5) * 33.367 - 50 }; });
   check(lb.n === 6 && Math.abs(lb.bias + Math.min(1.5, mean(L) * (() => { const m = mean(L), v = L.reduce((a, x) => a + (x - m) * (x - m), 0) / 5; return Math.max(0.6, Math.min(1, 1 - v / (6 * m * m))); })())) < 0.01 && Math.abs((lb.pt - lb.v85) / 33.367 - lb.bias) < 0.01, '3. LEVER_LEARN on: the six presses give ' + lb.bias.toFixed(2) + ' frame (v123: shrunk by the spread of the mean, at most 1.5): the beeps ' + Math.abs(lb.bias).toFixed(2) + ' frame earlier');
   // ---- 4. the replan anchor

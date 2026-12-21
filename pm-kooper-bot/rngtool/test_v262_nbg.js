@@ -40,7 +40,7 @@ const replay = (E, init, reads) => `(() => { const L = RT(), jh = L.findIndex(s 
   return JSON.stringify({ jh, j2, out, gate, log: SLOG.slice(n0).filter(x => /^fbnb/.test(x.ev)) }); })()`;
 (async () => {
   if (!fs.existsSync(PAGE)) { console.log('(skipped: no page at ' + PAGE + ')'); return; }
-  if (!fs.existsSync(LOG)) { console.log('(skipped: no log at ' + LOG + ')'); return; }
+  if (!fs.existsSync(LOG)) { console.log('(skipped: no log at ' + LOG + ')'); process.exit(77); }     // v338: a skip (exit 77), not a pass: the input is not on this machine
   const Lg = JSON.parse(fs.readFileSync(LOG, 'utf8'));
   const { chromium } = require('playwright'), b = await chromium.launch(), errs = [];
   const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));

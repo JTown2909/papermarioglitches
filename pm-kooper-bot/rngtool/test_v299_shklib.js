@@ -8,10 +8,15 @@
  *    route, shows the library ("Real clips: X of 43 mandatory" and a REAL CLIP / STAND-IN badge per card, as library_data.json says; v300;
  *    v301: Koopa Koot's favours are one card with its lines in a list, the count says so); back to Any% (No ACE), the camera watches
  *    again and the panels, the route column and the route step are as before. High Caps (no bundle) has no such option.
- * usage: node test_v299_shklib.js   (TOT_OUT: the build with the library; NOLIB_OUT: SHK_LIB=0 python3 build_page.py; RUNS, default 4) */
+ * usage: node test_v299_shklib.js   (TOT_OUT: the build with the library; NOLIB_OUT: a SHK_LIB=0 build of the same tree, built by the test itself when not given (v338); RUNS, default 4) */
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const SP = '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad';
-const D = process.env.TOT_OUT || path.join(SP, 'timeout_timer'), DN = process.env.NOLIB_OUT || path.join(SP, 'shk_nolib');
+const D = process.env.TOT_OUT || path.join(SP, 'timeout_timer');
+// v338: the baseline is built here, from this tree (SHK_LIB=0, into a fresh folder) unless NOLIB_OUT names one: v299-v337 compared against
+// whatever build was left in scratchpad/shk_nolib (one from 12-15), so a later page's changes outside the library read as the library's cost
+const DN = process.env.NOLIB_OUT || (() => { const o = fs.mkdtempSync(path.join(require('os').tmpdir(), 'shk_nolib_'));
+  require('child_process').execFileSync('python3', ['build_page.py'], { cwd: __dirname, env: Object.assign({}, process.env, { SHK_LIB: '0', TOT_OUT: o }), stdio: 'ignore' });
+  process.on('exit', () => { try { fs.rmSync(o, { recursive: true, force: true }); } catch (e) {} }); return o; })();
 const PAGE = path.join(D, 'timeout_timer_standalone.html'), NOLIB = path.join(DN, 'timeout_timer_standalone.html'), HC = path.join(D, 'high_caps_standalone.html');
 const RUNS = +(process.env.RUNS || 4);
 // v300: real clips (animated WebP) replace stand-ins; the expected counts come from the data

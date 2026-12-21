@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
     localStorage.setItem('tot-boxes', JSON.stringify({ coin: { x: 1080 / 1280, y: 40 / 720, w: 40 / 1280, h: 52 / 720 }, target: { x: 0.55, y: 0.12, w: 0.2, h: 0.08 } }));
     localStorage.setItem('hc-bl-mode', 'charge');
   });
-  await p.goto(base + '/' + (process.env.PAGE || 'high_caps_standalone.html'));
+  await p.goto(base + '/' + (process.env.PAGE && !require('path').isAbsolute(process.env.PAGE) ? process.env.PAGE : 'high_caps_standalone.html')     /* v338: PAGE is a file name in URLBASE here; run_suite.sh's absolute PAGE (the ChargeTime page) is not this test's */);
   const out = await p.evaluate(async ({ base, dir, nf }) => {
     const T = window.__tot, bs = document.getElementById('hc-boss'); bs.value = 'blooper'; bs.dispatchEvent(new Event('change'));
     document.getElementById('s-crate').value = '33.367';

@@ -10,7 +10,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
 const capOf = f => { const p = path.join(LOGS, f); if (!fs.existsSync(p)) return null; return JSON.parse(fs.readFileSync(p, 'utf8')).chargeCaptures.filter(c => c.prof === 'fb2').pop(); };
 (async () => {
   const C = { a1534: capOf('fcc6af18-pm-rng-log-2026-12-08_15-34-42.json'), a1705: capOf('92fc8c9e-pm-rng-log-2026-12-08_17-05-27.json'), n1535: capOf('0031a50c-pm-rng-log-2026-12-08_15-35-48.json') };
-  if (!C.a1534 || !C.a1705 || !C.n1535 || !fs.existsSync(HC)) { console.log('(skipped: logs or page missing)'); return; }
+  if (!C.a1534 || !C.a1705 || !C.n1535 || !fs.existsSync(HC)) { console.log('(skipped: ' + (!fs.existsSync(HC) ? 'no page at ' + HC : 'the 12-08 15:34 / 17:05 / 15:35 logs are not on this machine') + ')'); process.exit(77); }     // v338: a skip (exit 77), not a pass: the input is not on this machine
   const { chromium } = require('playwright'), b = await chromium.launch(), errs = [];
   const open = async () => { const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
     await p.addInitScript(() => { try { localStorage.clear(); } catch (e) {} }); await p.goto('file://' + HC); await p.waitForTimeout(500); return p; };

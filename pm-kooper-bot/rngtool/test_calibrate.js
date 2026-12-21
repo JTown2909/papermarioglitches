@@ -14,6 +14,9 @@ let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAI
   check(await p.evaluate(() => !document.getElementById('cal-menu').open), 'the calibrate menu should start closed');
   // no press yet: the action is disabled
   await p.evaluate(() => { const T = window.__tot; T.showPresses(); document.getElementById('press-row').hidden = false; });
+  // v338: since v259 the menu is in Settings > Advanced (both collapsed on a fresh page): open them as the runner does
+  check(await p.evaluate(() => { const m = document.getElementById('cal-menu'); return !!m.closest('#settings-d') && !!m.closest('#settings-main'); }), 'the calibrate menu should be in Settings, Advanced (v259)');
+  for (const id of ['settings-main', 'settings-d']) if (!(await p.evaluate(i => document.getElementById(i).open, id))) await p.click('#' + id + ' > summary');
   await p.click('#cal-menu > summary');
   check(await p.evaluate(() => document.getElementById('cal-go').disabled), 'with no press measured the action should be disabled');
   // presses: +2.0, +1.0, +1.5 (late); the last press is +1.5

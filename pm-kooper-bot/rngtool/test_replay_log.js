@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 3) { console.log('SKIP: harness driver, run with LOG.json (a saved session log; run_suite.sh runs it on the user logs that are on this machine)'); process.exit(77); }
 /* Replay a saved session log through the page: shines and coin gaps at their recorded times (fake clock), hidden time
  * per gap estimated from the shine timing (not in v1 logs). Reports when and on what the page locks. */
 const { chromium } = require('playwright'); const log = require(require('path').resolve(process.argv[2]));

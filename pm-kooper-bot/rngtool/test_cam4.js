@@ -1,3 +1,5 @@
+/* v338: footage from rec_video_menu.py / rec_video_confirm.py in /dev/shm/pmbot is this test's input: without it, it skips (exit 77) */
+{ const miss = ["/dev/shm/pmbot/vid3_truth.json", "/dev/shm/pmbot/tgt3.png", "/dev/shm/pmbot/coin3.y4m"].filter(f => !require('fs').existsSync(f)); if (miss.length) { console.log('SKIP: the recorded footage is not on this machine: ' + miss.join(', ')); process.exit(77); } }
 /* Press-timing readout: footage with the confirm on a known frame (rec_video_confirm.py). The page must measure the
  * confirm frame (relative to its plan's last shine) from the moment the name box disappears. */
 const { chromium } = require('playwright'); const fs = require('fs');

@@ -5,7 +5,7 @@
  * 0.75 / 0.25), as the T1 Charge lock leaves them when its fit is unique. For each turn the page plans on the lever's
  * screen, the press lands 1 frame early 25%, on time 50%, late 25%, and the true state plays it: Bowser misses (T4: the
  * wave, missed). The next turn's Mario confirm comes 60 frames after Bowser's turn (popup left alone: the partner menu
- * 154 frames later, the lever screen 66 frames after that). Prints per turn the page's claimed chance (mean), the
+ * 154 frames later, the lever screen 66 frames after that). v338: T4 also pressed with the page's T4 spread (sd 1.5, v246): its claim must match that. Prints per turn the page's claimed chance (mean), the
  * model's result, blind; and all four.
  * usage (from rngtool/, after python3 build_page.py): node test_fb14_plan.js [PAGE] [N=60] */
 'use strict';
@@ -20,7 +20,7 @@ const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fb14_lo
     const T = window.__tot, F = window.__fb14, X = F.FB14;
     let rs = 12345; const rnd = () => (rs = (Math.imul(rs, 1103515245) + 12345) >>> 0) / 4294967296;
     const lever = t => T.RT().findIndex(s => s.fb14 === t && s.fb14role === 'lever');
-    const per = { 1: [0, 0, 0], 2: [0, 0, 0], 3: [0, 0, 0], 4: [0, 0, 0] }; let all4 = 0, cases = 0; const rows = [];
+    const per = { 1: [0, 0, 0], 2: [0, 0, 0], 3: [0, 0, 0], 4: [0, 0, 0] }; let all4 = 0, cases = 0; const rows = [], wide = [0, 0, 0];
     for (let k = 0; k < N; k++) {
       const L = FIX[k % FIX.length], OFF = 1000;
       const ph = [(((L.ph[0] - OFF) % 130) + 130) % 130, (((L.ph[1] - OFF) % 220) + 220) % 220], c = Uint8Array.from(L.aura);
@@ -35,16 +35,21 @@ const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fb14_lo
         T.setStep(lever(t));
         const scr = M + (t === 3 ? 154 : 154) + 66, pl = F.plan(scr);
         if (!pl || pl.target == null) { row.push({ t, none: pl && pl.none }); ok4 = false; per[t][2]++; break; }
-        const u = rnd(), d = u < 0.25 ? -1 : u < 0.75 ? 0 : 1, Fc = pl.target + d;
-        // the truth plays its turn: Mario's action, then the confirm on Fc
-        const G = F.fbClone(S0); G.l = 0;
-        const kind = t === 1 ? 'cn' : 'nothing';
-        if (kind === 'cn') { for (let i = 200; i < 210; i++) G.ev.push({ k: 'puff', f: Fc + i }); G.ev.push({ k: 'ai', f: Fc + 332, turn: t, t4: false }); }
-        else G.ev.push({ k: 'ai', f: Fc + 13, turn: t, t4: t === 4 });
-        G.ev.sort((a, b) => a.f - b.f);
-        while (!(G.out[t] && G.out[t].v != null)) F.fbStep(G);
-        const o = G.out[t], good = !!o.ok, atk = o.atk;
+        // v338: T4 is played twice on the same plan: the press 25 / 50 / 25 on -1 .. +1 (the model's floor, as before) and the press from the
+        // spread the page scores T4 with since v246 (fb14PD: a normal of sd FB14_T4_SD 1.5 over -4 .. +4), which its claim must match
+        const u = rnd(), d = u < 0.25 ? -1 : u < 0.75 ? 0 : 1;
+        const play = Fc => { const G = F.fbClone(S0); G.l = 0;
+          const kind = t === 1 ? 'cn' : 'nothing';
+          if (kind === 'cn') { for (let i = 200; i < 210; i++) G.ev.push({ k: 'puff', f: Fc + i }); G.ev.push({ k: 'ai', f: Fc + 332, turn: t, t4: false }); }
+          else G.ev.push({ k: 'ai', f: Fc + 13, turn: t, t4: t === 4 });
+          G.ev.sort((a, b) => a.f - b.f);
+          while (!(G.out[t] && G.out[t].v != null)) F.fbStep(G);
+          return G; };
+        const G = play(pl.target + d), o = G.out[t], good = !!o.ok, atk = o.atk;
         per[t][0] += pl.p; per[t][1] += good ? 1 : 0; per[t][2]++;
+        if (t === 4) { const u2 = rnd(); let c = 0, z = 0, d2 = 4; const W = []; for (let k = -4; k <= 4; k++) { const w = Math.exp(-k * k / (2 * 1.5 * 1.5)); W.push([k, w]); z += w; }
+          for (const [k, w] of W) { c += w / z; if (u2 < c) { d2 = k; break; } }
+          const o2 = play(pl.target + d2).out[t]; wide[0] += pl.p; wide[1] += o2.ok ? 1 : 0; wide[2]++; }
         row.push({ t, target: pl.target, p: +pl.p.toFixed(3), d, atk, v: o.v, ok: good });
         if (!good) ok4 = false;
         // on to the next turn: Bowser's turn ends, the next menu, 60 frames, the next Mario confirm
@@ -55,14 +60,14 @@ const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'fb14_lo
       cases++; if (ok4) all4++; rows.push(row);
     }
     const out = {}; for (const t in per) out['T' + t] = { claimed: +(per[t][0] / Math.max(1, per[t][2])).toFixed(3), model: +(per[t][1] / Math.max(1, per[t][2])).toFixed(3), n: per[t][2] };
-    return { per: out, all4: +(all4 / cases).toFixed(3), cases, sample: rows.slice(0, 4) };
+    return { per: out, wide: { claimed: +(wide[0] / Math.max(1, wide[2])).toFixed(3), model: +(wide[1] / Math.max(1, wide[2])).toFixed(3), n: wide[2] }, all4: +(all4 / cases).toFixed(3), cases, sample: rows.slice(0, 4) };
   }, { N, FIX });
   console.log(JSON.stringify(res));
   // v95: T1 (Cloud Nine) plans on the share averaged over the unpinned offset (FB14_C9UNC): with the offset exactly as the
   // model has it (this test) a T1 plan lands less often (~0.73) than v94's exact-frame plan; the claim still matches
   // v98: T3's claim keeps FB14_T3_FLOOR of the blind chance (at most ~0.82) until the T3 model is pinned on console: its claim
   // is checked under 0.83 (never 100%), the model as before
-  const bad = errs.length || Object.entries(res.per).some(([k, x]) => x.n && (x.model < (k === 'T1' ? 0.65 : 0.85) || (k === 'T3' ? x.claimed > 0.83 : Math.abs(x.claimed - x.model) > 0.12)));
-  console.log(bad ? 'FAIL' : 'PASS', ': per turn claimed / model', Object.entries(res.per).map(([k, v]) => k + ' ' + v.claimed + ' / ' + v.model + ' (' + v.n + ')').join(', '), '; all four', res.all4, errs.slice(0, 3).join(' '));
+  const bad = errs.length || Object.entries(res.per).some(([k, x]) => x.n && (x.model < (k === 'T1' ? 0.65 : 0.85) || (k === 'T3' ? x.claimed > 0.83 : k === 'T4' ? false : Math.abs(x.claimed - x.model) > 0.12))) || !res.wide.n || Math.abs(res.wide.claimed - res.wide.model) > 0.12;     // v338: T4's claim against its own press spread (v246)
+  console.log(bad ? 'FAIL' : 'PASS', ': per turn claimed / model', Object.entries(res.per).map(([k, v]) => k + ' ' + v.claimed + ' / ' + v.model + ' (' + v.n + ')').join(', '), '; T4 pressed with its sd 1.5 spread (v246): claimed / model', res.wide.claimed + ' / ' + res.wide.model + ' (' + res.wide.n + ')', '; all four', res.all4, errs.slice(0, 3).join(' '));
   await b.close(); process.exit(bad ? 1 : 0);
 })();

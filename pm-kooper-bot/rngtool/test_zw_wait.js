@@ -2,7 +2,7 @@
  * on the console's clock; the coin's shines are read at their real times; the page replans every ~2 s as it does while
  * the runner waits on the target screen, timed so that a shine has been drawn but its flash not yet read at each plan.
  * v69 stepped the tracker to "now" at every plan, passing over such a shine before it was read, and the next plan
- * dropped the true state ("No edge" after ~20 s). Here the state must survive 25 s of plans, every plan must have
+ * dropped the true state ("No edge" after ~20 s). Here the state must survive 25 s of plans (v338: 40 s), every plan must have
  * exactly the set number of beeps, and the strip must keep showing frames.
  * usage: node test_zw_wait.js [PAGE]   (PAGE=v69 build: prints when it dies, for comparison) */
 const { chromium } = require('playwright');
@@ -22,12 +22,13 @@ let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAI
       const t0 = now0 + 300 - vlag;      // clock frame 0 is 0.3 s from now
       Object.assign(zw, { on: true, dead: false, t0, rate, taps: [], vis: [], visFrom: 0, visTo: null, visLocked: false, parts: [{ S: { s: seed >>> 0, nc: 0, inst: [] }, g: 0, ev: new Map(), evMax: -1, pauseAt: 0, pause: 0, w: 1, m: new Set() }], nBase: 1, f0: 0, tapLate: 1.5, imps: null, shifts: null, src: 'charge' });
       const readAt = f => t0 + (f + 6) * rate + vlag, planAt = shines.filter(f => f > 60).map(f => t0 + (f + 3) * rate + vlag);   // 3 frames after a shine's draw, 3 before its flash is read
-      let si = 0, pi = 0, plans = 0, beepsBad = [], noFrames = 0, deadAt = null; const end = now0 + 25000;
+      let si = 0, pi = 0, plans = 0, beepsBad = [], noFrames = 0, deadAt = null; const end = now0 + 40000;     // v338: 40 s (v325's 1 s lead makes each plan longer, and replans come only just after a shine: 25 s held 4)
       while (performance.now() < end) {
         const now = performance.now(); T.V.steadyT = now; T.V.present = true;
         while (si < shines.length && readAt(shines[si]) <= now) { (T.zwTap || T.addShine)(readAt(shines[si]) + (Math.random() - 0.5) * 10, true); si++; }
         if (pi < planAt.length && planAt[pi] <= now) {
-          pi++; if (!T.st.plan || now > T.st.plan.tPress + 600) { const o0 = window.__osc; T.st.plan = null; T.makePlan(); plans++; if (T.st.plan && window.__osc - o0 !== 3) beepsBad.push(window.__osc - o0); }
+          pi++; if (!T.st.plan || now > T.st.plan.tPress + 900) {     // v338: past the series' confirm read window (BEEP_QUIET_MS 800, v108: a replan inside it keeps the played plan, no beeps)
+          const o0 = window.__osc; T.st.plan = null; T.makePlan(); plans++; if (T.st.plan && window.__osc - o0 !== 3) beepsBad.push(window.__osc - o0); }
         }
         if (zw.dead && deadAt == null) deadAt = Math.round((now - now0) / 100) / 10;
         if (T.stripData && !T.stripData().tab.length) noFrames++;
@@ -38,7 +39,7 @@ let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAI
     out.push(Object.assign({ seed: seed.toString(16) }, r));
     console.log('seed ' + seed.toString(16) + ': ' + JSON.stringify(r));
     check(r.deadAt == null && r.parts > 0, `seed ${seed.toString(16)}: the tracker died at ${r.deadAt} s`);
-    check(r.plans >= 5, `seed ${seed.toString(16)}: only ${r.plans} plans in 25 s`);
+    check(r.plans >= 5, `seed ${seed.toString(16)}: only ${r.plans} plans in 40 s`);
     check(!r.beepsBad.length, `seed ${seed.toString(16)}: plans with other than 3 beeps: ${r.beepsBad}`);
     check(r.noFrames < 5, `seed ${seed.toString(16)}: the strip had no frames in ${r.noFrames} animation frames`);
     await p.close();

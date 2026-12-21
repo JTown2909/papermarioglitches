@@ -65,6 +65,9 @@ async function run(br, flags, quietAt) {
   R.plans2 = await J('JSON.stringify((FB14.plans || []).filter(x => x.turn === 2).map(x => x.target))'); R.msg2 = await J('JSON.stringify([FB14.plan, st.msg])');
   // T2's press, the hit (the Life Shroom), the attack read; the Jelly
   await at(1211584); await feed(1211584);
+  /* v338: the states advanced to the confirm in their own task first, as the page's tick / catch-up loop keeps them between pictures (the clock jumped
+     4 s here with no ticks: one task advancing 4 s of states and taking the confirm was 109-151 ms; live the confirm takes fb14Input alone) */
+  await E('(() => { fb14Advance(800); return 1; })()');
   await E(`(() => { FB14.pT[2] = 1211435; fb14Advance(800); fb14Input('nothing', 807, 2, FB14_SHIFTS, 1211435, fbPic(1211435) - 807.39); window.__tot.setStep(RT().findIndex(s => s.fb14 === 3 && s.fb14role === 'lever')); return 1; })()`);
   for (let i = 0; i < 400 && (await E(`SLOG.some(e => e.ev === 'fb14RescueQueued')`)) && !(await E(`SLOG.some(e => /^fb14Rescue(In|None|Dropped|Error)$/.test(e.ev))`)) && (await E('performance.now()')) < 1214300; i++) { await p.waitForTimeout(20); await feed(await E('performance.now()')); }
   await at(1214470); await feed(1214470);

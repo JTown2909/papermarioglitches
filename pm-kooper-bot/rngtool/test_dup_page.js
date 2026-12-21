@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 5) { console.log('SKIP: harness driver, run with URLBASE DIR NFRAMES (dup_charge/dc_e2e_press.py serves the emulator renders and runs it)'); process.exit(77); }
 /* Duplighosts T1 on the Charge-lock route through the page in headless Chromium, fed frame by frame (the way of
  * test_fb2_page.js): emulator renders of the T1 menu, Mario's Super Charge and the rays (jr_charge/jc_probe.py with
  * Glide64 screenshots, battle 0x2402) through the capture simulation (fb2_route/t6_capsim.py: S-Video, the route clips'

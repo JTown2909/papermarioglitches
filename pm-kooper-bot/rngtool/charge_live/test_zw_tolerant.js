@@ -20,7 +20,7 @@
  * usage (from rngtool/): node charge_live/test_zw_tolerant.js [N=150] */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
-const RT = path.resolve(__dirname, '..'), BASE = process.env.BASE || '2d69af1';     // v71
+const RT = path.resolve(__dirname, '..'), BASE = process.env.BASE || '82df0b0';     // v71 (v338: was 2d69af1 before the history rewrite; 82df0b0 has VERSION 'v71')
 const R = require(path.join(RT, 'pmrng_core.js'));
 function grabFn(src, name) {
   const i = src.indexOf('function ' + name + '('); if (i < 0) throw new Error('no function ' + name);

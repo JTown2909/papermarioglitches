@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 3) { console.log('SKIP: harness driver, run with URLBASE (fb2_route/fb14_e2e.py LIVE=1 drives it over stdin)'); process.exit(77); }
 /* v155: the live page for fb14_e2e.py LIVE=1 - one page for the whole fight, fed turn by turn as the test runner plays it (the old
  * test_fb14_page.js replays the fight from T1 for every turn). A JSON command per stdin line, a JSON answer per stdout line:
  *   {cmd:'init', M:{turn, step, lateMs, fbc9, fadeF, noBroad, readxS}}       the page opened on that step (VCLOCK: the page's clock = the fed picture's time)

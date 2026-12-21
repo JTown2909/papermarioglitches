@@ -77,7 +77,7 @@ const step = (s, k) => (k < 0 ? back(s, -k) : fwd(s, k));
   API.gchStart(P, { k: 8, tag: 'one', n: API.GCH_NR, clock: t => t / rate, Ps: Ps(0), cands: () => [truth], done: x => { got5 = x; }, pre: API.gchKept(8) });
   feed(-1e9, 1e9); await settle();
   ok(got5 && got5.best.seed === truth && !SL.some(e => e.ev === 'gchShortWeak'), '4. a short read with one candidate seed stands (ratio ' + (got5 && got5.ratio) + ')');
-  const PAGE = process.env.PAGE;
+  const PAGE = process.env.PAGE || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when not given
   if (PAGE && fs.existsSync(PAGE)) { const h = fs.readFileSync(PAGE, 'utf8'); ok(h.includes('function gchArm(') && h.includes('jrGchMerge(q, p, q.w)'), 'the built page carries it (' + path.basename(PAGE) + ')'); }
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

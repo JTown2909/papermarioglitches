@@ -12,7 +12,7 @@
  * usage: PAGE=.../timeout_timer_standalone.html node test_v293_fb14_aura.js */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib'), vm = require('vm');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.env.PAGE || process.argv[2];
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when neither is given (it was file://undefined)
 const FX = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_1213_1527_fb14.json.gz'))).toString('utf8'));
 const TC = '20001110202100201030', PH = [86, 196];
 // 1. the model (fb14_live.js up to fbRun, as the page has it)

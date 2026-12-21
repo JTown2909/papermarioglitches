@@ -48,7 +48,7 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
     ok(r.title === 'High Caps' && r.on === true && r.panel && /High\s*Caps/.test(r.h1) && r.targets >= 20, '1. the High Caps page: title, panel, targets ' + JSON.stringify({ title: r.title, on: r.on, panel: r.panel, h1: r.h1.slice(0, 20), targets: r.targets }));
     ok(/Final Bowser phase 2/.test(r.fb2) && /coin/.test(r.blooper) && /flowers/.test(r.laki), '1. Blooper / Lakilester say what to do (the coin / the flowers): ' + JSON.stringify({ b: r.blooper.slice(0, 60), l: r.laki.slice(0, 60) }));
     await p.close();
-    if (fs.existsSync(PAGE)) { const q = await open(PAGE); const t = await q.evaluate(() => ({ title: document.title, on: !!window.__hc, panel: !!document.getElementById('hc-panel'), ovr: !!window.__fb2Override, src: /HC_PAGE|hcx|High Caps/.test(document.documentElement.innerHTML) }));
+    if (fs.existsSync(PAGE)) { const q = await open(PAGE); const t = await q.evaluate(() => ({ title: document.title, on: !!window.__hc, panel: !!document.getElementById('hc-panel'), ovr: !!window.__fb2Override, src: /HC_PAGE|hcxPlan|hcxSetLock|HCFB2SC|__hcSc|id="hc-panel"/.test(document.documentElement.innerHTML) }));     // v338: High Caps' own code (v299's Shaking text library data and the shared code's comments name High Caps; base64 clips hold "hcx")
       ok(t.title === 'ChargeTime' && !t.on && !t.panel && !t.ovr && !t.src, '1. ChargeTime has no High Caps at all (no panel, no hooks, no HC code) ' + JSON.stringify(t)); await q.close(); } }
   // ---- 2
   { const p = await open(HC);
@@ -106,5 +106,5 @@ function model(seed, d, dmg0, coin0, p1, p2, HP = Infinity) {
     ok(same && !foreign.length && r['hc-tot-route-step'] != null && r['hc-tot-route-step'] !== '3' && /"target":"9"/.test(r['hc-settings-v1'] || ''), '4. High Caps writes only hc- keys; the timer\'s step, settings and press spread unchanged ' + JSON.stringify({ same, foreign, hcStep: r['hc-tot-route-step'], hcKeys: Object.keys(r).filter(k => k.startsWith('hc-')).length }));
     await ctx.close(); }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
-  await b.close(); console.log(fails ? fails + ' FAILED' : 'all ok');
-})();
+  await b.close(); console.log(fails ? fails + ' FAILED' : 'all ok'); process.exit(fails ? 1 : 0);     // v338: the exit code says it (it exited 0 on a failure)
+})().catch(e => { console.error(e); process.exit(2); });

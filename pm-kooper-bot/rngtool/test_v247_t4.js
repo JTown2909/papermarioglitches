@@ -25,6 +25,7 @@ async function run(b, cap, hit) {
 }
 (async () => {
   const b = await chromium.launch();
+  if (!fs.existsSync(LOG)) { console.log('SKIP: the 12-05 10:21 session log is not on this machine (' + LOG + '; LOG= another copy)'); process.exit(77); }     // v338
   const Lg = JSON.parse(fs.readFileSync(LOG, 'utf8')), cap = Lg.chargeCaptures.find(c => c.stepT === 'Final Bowser T4');
   const A = await run(b, cap, true); console.log('     hit: ' + JSON.stringify(A.o));
   ok(A.state === 'locked' && A.o.how === 'carried' && A.o.M === 1903, 'the T4 capture locks carried at M 1903');

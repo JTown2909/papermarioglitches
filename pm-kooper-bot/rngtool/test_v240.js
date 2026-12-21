@@ -1,6 +1,6 @@
 /* v240 (the runner's T6 Close Calls: plans 70%, 47% came off over 74 Ultra Boots T6 presses): T6's Do Nothing plans spread the press
  * over the runner's own Do Nothing presses (leverList('fb14'), after the learned correction) instead of PRESS_ERR's +-1 frame.
- * 1. a fresh page (no presses) keeps PRESS_ERR; 8 presses with a 1.2-frame spread give a -4..+4 spread of sd ~1.2;
+ * 1. a fresh page (no presses) keeps the prior spread (v338: psPD since v255, was PRESS_ERR); 8 presses with a 1.2-frame spread give a -4..+4 spread of sd ~1.2;
  * 2. the 17:29 T6 capture (log 9cdc1089, capture 3): the plan's odds with that spread are lower than with +-1 (the old 78%) and the
  *    plan logs the spread it used. Skipped without the log.
  * usage: node test_v240.js [PAGE] [LOG] */
@@ -13,15 +13,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
 (async () => {
   const b = await chromium.launch(), errs = [];
   const page = async L => { const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
-    await p.addInitScript(L => { localStorage.clear(); if (L) localStorage.setItem('tot-fb14press-v93', JSON.stringify(L)); }, L || null); await p.goto('file://' + PAGE); return p; };
+    await p.addInitScript(L => { localStorage.clear(); if (L) localStorage.setItem('tot-fb14press-v246', JSON.stringify(L)); }     /* v338: the Final Bowser store since v246 */, L || null); await p.goto('file://' + PAGE); return p; };
   let p = await page();
   ok(await p.evaluate(() => window.__tot.v111.ev('VERSION')) >= 'v240', 'page version v240+');
-  const f0 = await p.evaluate(() => window.__tot.v111.ev('JSON.stringify(fb2PressErr()) === JSON.stringify(PRESS_ERR)'));
-  ok(f0, '1. a fresh page plans T6 on PRESS_ERR');
+  // v338: since v255 (press_spread.js) a fresh page plans on the spread learned from the runner's presses (psPD: sd 0.96), not PRESS_ERR
+  const f0 = await p.evaluate(() => window.__tot.v111.ev('JSON.stringify(fb2PressErr()) === JSON.stringify(psPD()) && JSON.stringify(psPD()) !== JSON.stringify(PRESS_ERR)'));
+  ok(f0, '1. a fresh page plans T6 on the learned prior spread (psPD, v255; v240: PRESS_ERR)');
   await p.close();
   p = await page(WIDE);
   const f1 = await p.evaluate(() => window.__tot.v111.ev('(() => { const PE = fb2PressErr(); return { n: PE.length, sd: fb2PressSd(PE), sum: PE.reduce((a, x) => a + x[1], 0) }; })()'));
-  ok(f1.n === 9 && f1.sd > 0.95 && f1.sd < 1.35 && Math.abs(f1.sum - 1) < 1e-9, '1. 8 presses spread 1.1 frames: -4..+4, sd ' + f1.sd.toFixed(2));
+  ok(f1.n === 9 && f1.sd > 0.95 && f1.sd < 1.35 && Math.abs(f1.sd - 0.96) > 0.03 && Math.abs(f1.sum - 1) < 1e-9,     /* v338: and not the 0.96 prior (the v93 store it read is gone since v246) */ '1. 8 presses spread 1.1 frames: -4..+4, sd ' + f1.sd.toFixed(2));
   await p.close();
   if (!fs.existsSync(LOG)) console.log('skip part 2: the 17:29 log is not on this machine');
   else {

@@ -4,7 +4,7 @@
  * a refusal does not start. usage: PAGE=... node test_v231.js */
 const { chromium } = require('playwright');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.env.PAGE || process.argv[2];
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when neither is given (it was file://undefined)
 const fake = (mode) => { try { localStorage.setItem('tot-camauto', '1'); } catch (e) {}
   const md = navigator.mediaDevices; let granted = false, obsOn = mode !== 'late'; window.__asks = 0; window.__opened = [];
   window.__obsStart = () => { obsOn = true; md.dispatchEvent(new Event('devicechange')); };

@@ -1,3 +1,5 @@
+/* v338: a harness driver: it needs its inputs on the command line; without them it skips (exit 77) and says so */
+if (process.argv.length < 5) { console.log('SKIP: harness driver, run with URLBASE DIR NFRAMES (a served folder of T6-T7 emulator capture frames; fb2_route renders)'); process.exit(77); }
 /* Final Bowser T6 -> T7 through the page in headless Chromium, fed frame by frame (no <video> decoding: live clip
  * playback here dropped many frames). Each capture frame (JPEG, decoded ahead in the page) is handed to the page's own
  * per-frame entry (onFrame, with the frame as V.src, as its background-capture path does) at its real time: frame i at

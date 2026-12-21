@@ -10,7 +10,8 @@
  *  3. the job's plan = the one-task plan on a held clock (the same frame and odds).
  *  6. T4 over lock times 1.6-5.2 s after the trigger: planned at every one, none worse than v329; 6b. T7 / T8 (Goombario up): every plan
  *     v329 makes is the same.
- *  7. the confirm's states with Bowser's turn once per lever frame (fb2AInbgF) = v329's runs (hash), on time, late and out of Danger.
+ *  7. the confirm's states with Bowser's turn once per lever frame (fb2AInbgF) = v329's runs (hash), on time, late and out of Danger;
+ *     v338: made in slices (fb2SetPJob) = one task (__fb2SetPOneTask), the same route step after, every slice under 100 ms.
  *  4. the lever's words when no frame has an edge (T4: Headbonk, not Do Nothing); T9 with nothing carried says why (no log needed).
  *  5. a late hide with none of his before it is his confirm; past FB2_NBG_CLATE, or with __fbnbLateOld, it ends the turn (no log needed).
  * usage: node test_v330_nbp2.js   (TOT_OUT=... the build; parts 1-4 and 6-7 need the 17:16 session log in the uploads, skipped without it) */
@@ -34,7 +35,8 @@ async function run(br, Lg, flags) {
     window.__lt = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lt.push([e.startTime + off, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {} }, [Lg.settings, flags]);
   await p.goto('file://' + page); await p.waitForTimeout(1200);
   const E = s => p.evaluate(x => window.__tot.v111.ev(x), s), J = s => E(s).then(x => JSON.parse(x)), at = t => E(`window.__jump(${t})`);
-  const idle = async () => { for (let i = 0; i < 400 && await E('!!(FB2PJ.job) || !!CHG.replay || !!(FB2.box && FB2.box.prep)'); i++) await p.waitForTimeout(15); };
+  // v338: settled = no plan job, no replay, no box prep and no confirm's states in slices (fb2SetPJob: the route moves on after its last slice)
+  const idle = async () => { for (let i = 0; i < 400 && await E('!!(FB2PJ.job) || !!CHG.replay || !!(FB2.box && FB2.box.prep) || (typeof FB2SJ !== "undefined" && !!FB2SJ.job)'); i++) await p.waitForTimeout(15); };
   await E(`(() => { window.gchStart = function () {}; fb2GchStart = function () {}; const L = RT(), jh = L.findIndex(s => s.fbnbP1); setStep(jh); fbnbReset(); setStep(L.findIndex(s => s.nbg === 2)); Object.assign(FBNB, { ph: 2, turn: 2, last: 739622 }); CHG.trig = null; CHG.state = 'idle'; return 1; })()`);
   const R = { route: [], reads: [], plans: {}, box: {}, msgs: {}, errs };
   const ev0 = Lg.events.filter(e => typeof e.t === 'number' && e.t > 740000 && e.t < 861000 && /^(barHide|chargeTrigger|chargeFalseTrigger|fb2BoxA|fb2ConfirmNoTrig|fb2T5Hp|fb2T5Ko)$/.test(e.ev));
@@ -46,7 +48,7 @@ async function run(br, Lg, flags) {
     const T = e.at != null ? e.at : e.t; await idle(); await at(T);
     if (e.ev === 'fb2T5Hp' || e.ev === 'fb2T5Ko') { const h = HP.find(x => x[0] === e.t); if (h) await E(`(() => { Object.assign(FB2HP5, ${JSON.stringify(h[1])}, { vT: ${h[1].vT != null ? h[1].vT : 'FB2HP5.vT'} }); return 1; })()`); continue; }
     if (e.ev === 'barHide') { await E(`(() => { const t = ${e.at}, u = ${e.upMs}; V.hudUp = 0; fbnbBar(t, u); fbp1BarHide(t, u); fb2NbgHide(t, u); return 1; })()`);
-      if (TRUTH.some(x => x[0] === e.at)) { await p.waitForTimeout(30); R.route.push([e.at, await stepNbg()]); } R.msgs[e.at] = await E('st.msg'); continue; }
+      if (TRUTH.some(x => x[0] === e.at)) { await p.waitForTimeout(30); await idle(); R.route.push([e.at, await stepNbg()]); } R.msgs[e.at] = await E('st.msg'); continue; }
     if (e.ev === 'chargeTrigger') { const g = await E(`fbnbTrigOk(${e.t})`); if (!g) continue;
       const id = CAPS[e.t]; R.reads.push([e.t, await stepNbg(), id || null]);
       await E(`fbnbSC(${e.t}, 0.89)`); if (!id) continue;
@@ -131,10 +133,15 @@ async function t4(br, Lg, flags, fn, nbg, set) {
     // 7: the Headbonk confirm's states (fb2SetP) with the turn run once per lever frame and for every flag (fb2AInbgF) = one run per combo and flag
     //    (__fb2SetPOld), on time (175) and late (778), out of Danger too (Mario on 10: the hit carried to T5); and its time
     const HASH7 = "(() => { let x = 0; const mix = v => { x = Math.imul(x ^ (v | 0), 16777619) >>> 0; }; const T = FB2.t7; mix(T.states.length); mix(Math.round(T.pLucky * 1e9)); for (const k of Object.keys(T.atk).sort()) { mix(k.length); mix(Math.round(T.atk[k] * 1e9)); } for (const o of T.states) { mix(window.__H.indexOf(o.h)); mix(o.l); mix(o.P); mix(o.a.T); mix(o.a.S.s); mix(o.a.S.nc); mix((o.a.S.coins || []).length); mix(o.a.cc == null ? -1 : o.a.cc); mix(Math.round(o.w * 1e12)); mix(o.a.hp == null ? -1 : o.a.hp); mix(o.a.atk ? o.a.atk.length : 0); } return x + ':' + T.states.length + ':' + JSON.stringify(FB2.nbgLast); })()";
-    const CONF = c => `ev("FB2.nbgStepT = null; FB2.pObs = null; window.__H = FB2.hyps"); const t0 = performance.now(); ev('fb2Confirm(performance.now(), ${c})'); const ms = Math.round(performance.now() - t0); return { ms, h: ev(${JSON.stringify(HASH7)}) };`;
+    // v338: the confirm runs in slices (fb2SetPJob): its states are hashed once the job is done; ms = the confirm's own task, mx = its longest
+    // slice, step = the route step after it (the route moves on after the last slice, as one task moves it right after)
+    const CONF = c => `ev("FB2.nbgStepT = null; FB2.pObs = null; window.__H = FB2.hyps"); const t0 = performance.now(); ev('fb2Confirm(performance.now(), ${c})'); const ms = Math.round(performance.now() - t0);
+      for (let i = 0; i < 500 && ev('typeof FB2SJ !== "undefined" && !!FB2SJ.job'); i++) await new Promise(r => setTimeout(r, 5));
+      const J = JSON.parse(ev('JSON.stringify(SLOG.filter(e => e.ev === "fb2SetPJob").pop() || null)')); return { ms, mx: J ? J.maxMs : ms, J, step: ev('routeStep'), h: ev(${JSON.stringify(HASH7)}) };`;
     for (const [c, hp] of [[175, null], [778, null], [175, 10]]) { const set = hp ? `ev('FB2HP5 = { v: 10, d: 10, run: 15, t5ko: true, koT: performance.now(), vT: performance.now() + 1 }; FB2NBG_IN[routeStep] = performance.now() - 5000');` : '';
-      const o = await t4(br, Lg, { __fb2SetPOld: true }, set + CONF(c)), n = await t4(br, Lg, {}, set + CONF(c));
-      ok(o.h === n.h && !n.errs.length, '7. the confirm on ' + c + (hp ? ' (out of Danger)' : '') + ': the same carried states (' + n.h.split(':').slice(0, 2).join(' / ') + '), ' + n.ms + ' ms (v329\'s runs: ' + o.ms + ' ms)'); }
+      const o = await t4(br, Lg, { __fb2SetPOld: true, __fb2SetPOneTask: true }, set + CONF(c)), q = await t4(br, Lg, { __fb2SetPOneTask: true }, set + CONF(c)), n = await t4(br, Lg, {}, set + CONF(c));
+      ok(o.h === n.h && q.h === n.h && q.step === n.step && !n.errs.length, '7. the confirm on ' + c + (hp ? ' (out of Danger)' : '') + ': the same carried states (' + n.h.split(':').slice(0, 2).join(' / ') + ') and step (' + n.step + '), in slices (v338) as in one task (' + q.ms + ' ms) and v329\'s runs (' + o.ms + ' ms)');
+      ok(n.J && n.J.slices > 1 && n.mx < 100 && n.ms < 100, '7. v338: in ' + (n.J ? n.J.slices : '-') + ' slices, the longest ' + n.mx + ' ms, the confirm\'s own task ' + n.ms + ' ms (' + JSON.stringify(n.J) + ')'); }
     // 4: the lever's words with no frame (the long shot off) on T4
     const w = await t4(br, Lg, { __fb2NbgNoLongShot: true }, `const pn = performance.now, T0 = ev('CHG.trig.t') + 3200; performance.now = () => T0; try { ev('cancelBeeps({ force: true }); st.plan = null; FB2.plan = null'); const nl = JSON.parse(ev('JSON.stringify(fb2PlanP())')); return { none: nl && nl.none, msg: ev('st.msg') }; } finally { performance.now = pn; }`);
     ok(/no Headbonk frame gives/.test(w.none || '') && /Goombario: Headbonk whenever you like/.test(w.msg || '') && !/Do Nothing/.test(w.msg || ''), '4. T4 with no frame: "' + w.msg + '"');

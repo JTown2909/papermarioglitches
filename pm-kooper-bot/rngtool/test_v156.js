@@ -24,7 +24,7 @@ const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4d
     delete window.__fb2OnesTest; delete window.__fb2TensVal; return JSON.stringify(out); })()`));
   console.log('     ' + JSON.stringify(r));
   ok(r.hp3.v === 3 && r.hp3.f === '[[false,true,0.5],[true,false,0.5]]', '(1) HP 3 after T5 (v179: Body Slam or Claw guarded): half / half');
-  ok(r.hp2.v === 2 && r.hp2.f === '[[false,true,1]]', '(1) HP 2 (v179: Body Slam unguarded): T6 cannot be a Body Slam');
+  ok(r.hp2.v === 2 && r.hp2.f === '[[true,true,0.3333333333333333],[false,true,0.3333333333333333],[true,false,0.3333333333333333]]', '(1) HP 2: a misread since v241 (the runner always guards T5: 3 or 1), so the three cases (v179-v240: Body Slam unguarded, T6 cannot be a Body Slam)');
   ok(r.hp1.v === 1 && r.hp1.f === '[[true,true,1]]', '(1) HP 1 (v179: Fire Breath guarded; an unguarded Claw poisons, a lost fight): no restriction');
   ok(r.hp10.v === 10 && r.hp10.f === '[[true,true,0.3333333333333333],[false,true,0.3333333333333333],[true,false,0.3333333333333333]]', '(1) HP 10: not trusted (v162): the three cases');
   ok(r.ko.t5ko && r.ko.v === 10 && r.ko.cands === null, '(3) a steady 0 after T5 then 10 (the Life Shroom): a T5 KO, and T6 searches in full (no carried candidates)');

@@ -1,7 +1,8 @@
 #!/bin/bash
 # The Time Out Timer test suite (build first: python3 build_page.py; and python3 powerbounce/build_hpbm.py for test_hpbm),
 # one test at a time so the CPU stays free (the seed search and the stall checks are timing-sensitive under load).
-# Every test_*.js here and in charge_live/ runs except the HARNESS drivers below. Prints one line per test (PASS / FAIL /
+# Every test_*.js here, in charge_live/ and in high_caps/ (v338) runs except the HARNESS drivers below (each skips, exit 77, when run
+# without its inputs since v338). Prints one line per test (PASS / FAIL /
 # SKIP and the last output line); full output in $OUT/<test>.txt. Exit code 77 = SKIP: an input that is not on this
 # machine (a user log or video upload), named in the output. Ends with the counts; exits 1 if any test failed.
 #
@@ -16,7 +17,7 @@
 export PAGE=${PAGE:-/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html}  # the tests that take PAGE= (no default of their own)
 OUT=${OUT:-/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/suite}; mkdir -p "$OUT"; cd "$(dirname "$0")"
 HARNESS=" test_fb14_page test_fb14_live test_fb2_page test_jr_page test_dup_page test_charge_clips test_charge_feed test_replay_log test_cam test_cam2 test_cam3 test_cam4 test_press_sim "
-T=$(ls test_*.js charge_live/test_*.js | sed 's/\.js$//' | while read t; do case "$HARNESS" in *" $(basename $t) "*) ;; *) echo $t;; esac; done)
+T=$(ls test_*.js charge_live/test_*.js high_caps/test_*.js | sed 's/\.js$//' | while read t; do case "$HARNESS" in *" $(basename $t) "*) ;; *) echo $t;; esac; done)
 pass=0; fail=0; skip=0; failed=""
 for t in ${ONLY:-$T}; do
   mkdir -p "$(dirname "$OUT/$t.txt")"; timeout ${TMAX:-2400} node $t.js > "$OUT/$t.txt" 2>&1; rc=$?

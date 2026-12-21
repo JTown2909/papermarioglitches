@@ -4,7 +4,7 @@
  * live timing. usage: PAGE=... node test_v228.js */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const PAGE = process.env.PAGE || process.argv[2];
+const PAGE = process.env.PAGE || process.argv[2] || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer/timeout_timer_standalone.html';     // v338: the default build when neither is given (it was file://undefined)
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'console_1622_nbp2t2.json'), 'utf8'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));

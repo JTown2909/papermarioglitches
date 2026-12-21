@@ -59,6 +59,8 @@ if (T.spookA != null) {
   const { chromium } = require('playwright'), br = await chromium.launch(), errs = [];
   const pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e)));
   await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('chargetime-category', 'glitchless'); } catch (e) {} }); await pg.goto('file://' + page); await pg.waitForTimeout(1500);
+  // v338: since v326.1 Glitchless shows only the current fight's panel from the moment it loads (the route starts on Blooper): on Putrid's fight
+  await pg.evaluate(() => window.__tot.v111.ev("GBR.cur = 'put'; gbShow(); 1"));
   const h0 = await pg.evaluate(() => document.getElementById('gl-panel').offsetHeight);
   const r = await pg.evaluate(async ([FX, D, EAc]) => {
     const T = window.__tot, S = window.__shk, G = window.__gl, FR = T.v111.ev('consoleRate()'), T0 = performance.now() + 50, LS = T.v111.ev('GL_FR.LOAD - GL_FR.FADE'), LC = T.v111.ev('GL_FR.LOAD');

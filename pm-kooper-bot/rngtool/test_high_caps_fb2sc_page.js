@@ -7,6 +7,10 @@
  * usage: CAP=dir TRUTH=.../truth.json ONTARGET=i [SLOWK=k] node test_high_caps_fb2sc_page.js URLBASE   (URLBASE/high_caps_standalone.html) */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 (async () => {
+  { // v338: a harness driver; without its render (sc_render.py's frames in CAPROOT/CAP, TRUTH, ONTARGET) and URLBASE it skips, saying what is missing
+    const miss = [!process.argv[2] && 'URLBASE (argument)', !process.env.CAP && 'CAP', !process.env.TRUTH && 'TRUTH', process.env.ONTARGET == null && 'ONTARGET',
+      process.env.TRUTH && !fs.existsSync(process.env.TRUTH) && process.env.TRUTH, process.env.CAP && !fs.existsSync(path.join(process.env.CAPROOT || '/dev/shm/hcsc', process.env.CAP)) && path.join(process.env.CAPROOT || '/dev/shm/hcsc', process.env.CAP)].filter(Boolean);
+    if (miss.length) { console.log('SKIP: a render of high_caps/fb2sc/sc_render.py is needed (not on this machine): missing ' + miss.join(', ')); process.exit(77); } }
   const base = process.argv[2], dir = process.env.CAP, truth = JSON.parse(fs.readFileSync(process.env.TRUTH, 'utf8'));
   const nf = fs.readdirSync(path.join(process.env.CAPROOT || '/dev/shm/hcsc', dir)).filter(f => f.endsWith('.jpg')).length, onT = +process.env.ONTARGET;
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -18,7 +22,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
   if (+process.env.SLOWK > 1) await p.addInitScript(K => { const rn = performance.now.bind(performance), b0 = rn(); window.__realNow = rn;
     performance.now = () => b0 + (rn() - b0) / K; const st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
     window.setTimeout = (f, d, ...a) => st(f, (+d || 0) * K, ...a); window.setInterval = (f, d, ...a) => si(f, (+d || 0) * K, ...a); }, +process.env.SLOWK);
-  await p.goto(base + '/' + (process.env.PAGE || 'high_caps_standalone.html'));
+  await p.goto(base + '/' + (process.env.PAGE && !require('path').isAbsolute(process.env.PAGE) ? process.env.PAGE : 'high_caps_standalone.html')     /* v338: PAGE is a file name in URLBASE here; run_suite.sh's absolute PAGE (the ChargeTime page) is not this test's */);
   await p.waitForTimeout(800);
   const out = await p.evaluate(async ({ base, dir, nf, onT, K }) => {
     const T = window.__tot, bs = document.getElementById('hc-boss'); if (bs.value !== 'fb2c') { bs.value = 'fb2c'; bs.dispatchEvent(new Event('change')); }

@@ -10887,3 +10887,112 @@ too: 31114). The page: page 1 by the search, page 2 by page 1's window (0 ms), *
 ### Not checked on console yet
 The live read has only these two clips (taken as pictures); a run whose page 1 rises in view (the clip starts at rest) leaves its first
 frames out by the clusters. The Shaking text library's card for 0x1000BC now says it is read (v333's note said it could not carry).
+
+## v338: the cleanup - every test triaged, the phone layout, Normal Boots Goombario T4's Headbonk confirm in slices, Phase 1's thin fits (High Caps v40) (the runner: "iron out all kinks in the code and then post the newest version")
+
+Every test_*.js (here, charge_live/ and high_caps/: 330) run one at a time on v337 (git dc02bc0) and on v338, the machine otherwise quiet
+(load under 3 for the timing checks; a timing failure rerun alone), each test's pages watched for console errors, unhandled rejections and
+main-thread tasks over 100 ms (a preload on playwright). The same locks, fits, states, plans and beeps as v337 on every replay test except the
+one fix that is meant to change them (Phase 1's thin fit list, below), compared test by test (outputs with the timings masked).
+
+### The page
+
+- **Phone width** (test_nb_route, test_status_btns: "no horizontal scroll at 390 px", 403 / 390). Not the Normal Boots route: the Category
+  menu's longest name, "Any% (English, Crooked Cartridge)" (v307), held the header at 323 px of menu + its label, 403 px on every route.
+  The header, its category row and label may now shrink (min-width 0) and the menu with them: 286 px at 390, 216 at 320; at 430 px and up
+  nothing moves (checked at 320 / 360 / 390 / 430 / 800 / 1280 / 1700). CSS only.
+- **Normal Boots Goombario Final Bowser: the confirm's states in slices** (v330's open item: T4's Headbonk confirm 140-160 ms in one task,
+  out of Danger 340 ms; on this machine 153-192 / 153-233 / 318-521 ms on time / late / out of Danger). fb2SetP is a generator (fb2SetPGen) that yields
+  between hypotheses; fb2SetP runs it to the end as before, and fb2Confirm runs a Normal Boots confirm with no box A (T4's Headbonk, T5-T8's
+  Do Nothing) in slices of 30 ms (fb2SetPJob), the route moved on after the last slice. The turn reads what one task would have read at the
+  confirm: the hypotheses, combos and flags are taken in the first slice, Mario's HP (fb2NbgHpNow, the one live read inside) is held at the
+  confirm's value; another confirm, a step (setStep), a lock (fb2Lock) or a reset (fb2Reset) finishes the job at once first (fb2SetPSync),
+  and makePlan waits for it. test_v330_nbp2 7: the same states (hash) and route step as one task (and v329's runs) on 175, 778 and out of
+  Danger, in 5-12 slices, the longest 31-48 ms, the confirm's own task 31-32 ms (two runs). `window.__fb2SetPOneTask = true`: one task (v337).
+- **Final Bowser phase 1: a thin fit list is taken wide again** (test_v192, failing since v282). v192: when the fits within FB14_TOL of the
+  best are fewer than FB14_HY_MIN (60), the list is taken FB14_TOL_WIDE (0.04) wide (11-29 16:27: 7 fits; at 0.04 the true one is in,
+  doubt 0.004, a 0.96 plan). v282 took Phase 1's fits FBP1_FIT_TOL (0.02) wide from the start, so the list was no longer thin by count and
+  the wide retake never came, and the fits past FB14_TOL waited unsplit (FBP1.pre, fbp1Resplit) - 16:27 replayed at doubt 1 (0.37 with the
+  resplit), a 55% plan on the wrong attack. Now Phase 1's list is thin when its fits within FB14_TOL are (v192's measure), and a list widened
+  that way is all split at the Spiny Flip as v192-v281 split it (H.p1Wide). 16:27: 351 states, the guarded Body Slam / Claw 88% (v280: the
+  same 351 states and shares), the plan on 793 as v280, 4+ 78% (perfect 90%; v280 83% / 96%: v282's accounting of the unsplit parents).
+  A Phase 1 list that is not thin is v282's, unchanged (test_v282_fbp1_phase, v287, v292, v298, v279 B as v337). `window.__fbp1ThinOld = true`: v337.
+- No other change to what the page plans or shows. High Caps v40: the same page code (the header's CSS; it has no route, so no confirm is
+  sliced there), the version only.
+
+### The tests
+a = a page bug, fixed; b = a stale test (the page changed on purpose since), updated to what the page means to do now; c = a harness problem
+(missing argument, input, old commit, exit code); d = timing under load (rerun alone). "v337 -> v338" is the test's result on each build.
+
+| test | v337 -> v338 | cat. | what changed / what was done |
+|---|---|---|---|
+| test_nb_route, test_status_btns | fail -> ok | a | the 390 px header (above) |
+| test_v192 | fail -> ok | a | Phase 1's thin fit list (above); the check is v192's, unchanged |
+| test_v330_nbp2 | ok -> ok | a | the Headbonk confirm in slices: check 7 now hashes the states after the job and wants every slice under 100 ms; the replay's "settled" waits for the job |
+| test_v329_t3_rescue | fail -> ok | a/b | the 100 ms check failed quiet (112-151 ms): the test jumped the clock 4 s with no ticks and advanced the states and took T2's confirm in one task; live the tick / catch-up loop keeps them advanced in slices. The states are advanced in their own task first; the confirm's own task (fb14Input) 72-91 ms (below, still open) |
+| test_fb14_plan (since v291) | fail -> ok | b | v246 scores T4 over a press spread of sd 1.5 (FB14_T4_SD); the test pressed 25 / 50 / 25. T4 is played both ways: the narrow press keeps the 0.85 floor, the sd 1.5 press must match the claim within 0.12 (0.784 / 0.764 over 233) |
+| test_jr_plan | fail -> ok | b | v255's learned press spread (psPD): the plan is scored over the page's own spread (was 25 / 50 / 25: the claim read ~15 points low) |
+| test_console_1112 | fail -> ok | b | v246: a Do Nothing confirm on 9 frames (-4 .. +4), was 8 |
+| test_console_v94 | fail -> ok | b | v254: T3's close reads FB14_T3_READ (1) frame later |
+| test_console_v96 | fail -> ok | b | v246: READX.S 1.0 (was 3.4) and the press store tot-fb14press-v246: the old store is checked not read, the six presses learned from the new one |
+| test_v123 | fail -> ok | b | v246's store name |
+| test_v240 | fail -> ok | b | v255: a fresh page plans T6 on psPD (not PRESS_ERR); v246's store; and the 8-press spread must not be the 0.96 prior (it passed on it) |
+| test_v156 | fail -> ok | b | v241: an HP read of 2 after T5 is a misread (no restriction) |
+| test_v157 | fail -> ok | b | v246 (e1b4b71, bisected): the fb1 runner-up off the best seed's stream, so the full search alone now locks the true seed 29b7ee50: checked that it does (and the skipped-window search still does) |
+| test_v114 | fail -> ok | b | the expected 0.611 was never this page's: every build v233-v337 (bisected, f68feb5 with its own test too) gives 0.595 |
+| test_v205 | fail -> ok | b | v325 (47e2902, bisected): a new plan's first beep 1 s after it shows. With the old reach (__tlLeadOff) Time Out plans live's 485; with the lead 499, its first beep 1.2 s on |
+| test_v279_jr_fbp1 | fail -> ok | b | v325 too: T4 / T5 170 / 192 with __tlLeadOff (live's); with the lead 182 / 192, first beeps 1.30 / 1.88 s on |
+| test_v264_ub | fail -> ok | b | v325: the two T7 plans it compares were made a plan's time apart, and the second lost 581 to the lead (611): both on one held clock now (581 / 581, 1 frame apart) |
+| test_v109 | fail -> ok | b | v258 / v260 gave the T6 / T7 strip tables a lead-in (pre / eD): the source check is now "every plan carries a frame table" |
+| test_v206 | fail -> ok | b | v299 / v302 / v307: the library and Glitchless panels, Glitchless's own fights, two more categories |
+| test_v309_glitchless_hold | fail -> ok | b | v326.1: Glitchless shows the current fight's panel only: the route put on Putrid's fight first |
+| test_v315_gg_bomb | fail -> ok | b | v326.2: the route column in the runner's words (the General Guy note gone): checked it is the runner's line, with no note |
+| test_calibrate | fail -> ok | b | v259: Calibrate moved into Settings > Advanced: opened as the runner does |
+| test_hc39_review | ok -> ok | b | the header check takes v39+ (High Caps v40) |
+| test_v134 | ok -> ok | b | its source check reads fb2SetPGen (v338) |
+| test_high_caps_fb2sc ("stochastic") | fail -> ok | b/c | not random: the same 3 of 4 every run. Its 80% check is the README's "12 / 13 reach 80%", but the default ran 4 turns holding the one known miss. All 13 by default (QUICK=1: the 4), each turn's draws seeded by its own index (they ran on from the turn before, so ONLY= changed results): 12 / 13. Its built-page checks read HC= (PAGE is the ChargeTime page in run_suite.sh) |
+| test_high_caps_fb2 (1 check) | fail (exit 0) -> ok | b/c | its "no High Caps code" regex hit v299's library data, base64 clips ("hcx") and shared comments: now High Caps' own symbols. And it exited 0 on a failure |
+| test_high_caps_console | crash -> ok | c | it took run_suite's PAGE (ChargeTime) as the High Caps page: HC= / argument. test_high_caps_blcharge / lkcharge / fb2sc_page: PAGE only as a file name |
+| test_v299_shklib | fail -> ok | c | compared against a SHK_LIB=0 build left in the scratchpad (12-15): builds its own from the same tree (NOLIB_OUT still overrides). domInteractive +65 ms (was +155 against the old build) |
+| test_zw_wait | fail -> ok | b | v108: a replan within 800 ms of a series' last beep keeps it (no beeps): the test replanned at +600 (0 beeps from v255 on, when the frames moved). It replans past the window; v325's lead makes plans longer, so 40 s (was 25) for its 5 replans |
+| test_v235 | fail -> ok | d/c | a same-tick race in the test (the KO and the 10 on one clock tick; the page wants the 10 after): the fed pictures 0.2 ms apart, the step back after them |
+| charge_live/test_fix_proposal, test_zw_tolerant, test_session_plans, test_hw_v77 | crash -> ok (session_plans: skip) | c | old commit hashes from before the history was rewritten (afeaa5f, 2d69af1, 0e9e28f): mapped to 949c352 / 82df0b0 / 701002e (same content: VERSION v71 / v77, the pre-fix charge_live.js), BASE= / V77_COMMIT= override; test_fix_proposal's sandbox gets a window; test_session_plans' log is gone |
+| charge_live/test_fix_proposal 4 | -> ok | b | v253: a false trigger's pictures are fed again (chargeRefeed) instead of giving up (chargeNotSeen): the intro rejected, the last trigger the real Charge, 400-520 ms after its hide |
+| test_hw_v77 | -> ok | b | v292's poison split (bisected: v291 = v77, v292 adds parts), v256's 6 s look-ahead and v325's lead (later plans, doubt within 0.009): a plan wherever v77 planned, on a working frame, doubt within 0.02 |
+| test_zw_hallway | fail (exit 0) -> fail | c + open | it exited 0 on FAIL; the Spiny Flip fed by hand no longer moves the route (the target screen does): the route put on T2 after the bar's return. It plans again (17 / 20 beeped), but still fails, below |
+| test_v261_nbg, test_v262_nbg, test_high_caps_aura | "pass" -> skip | c | their logs are gone: they printed "skipped" and exited 0; now exit 77 |
+| test_v247_t4 | crash -> skip | c | its 12-05 10:21 log is gone: skips, saying so |
+| test_v293_fb14_aura (+33 more) | crash bare -> ok | c | no default page (file://undefined without PAGE): the scratchpad's build by default |
+| test_cam, test_cam2-4, test_press_sim | crash -> skip | c | /dev/shm/pmbot footage (rec_video_*.py; no ROM here): skip, naming the files |
+| test_fb14_page, test_fb14_live, test_fb2_page, test_jr_page, test_dup_page, test_charge_clips, test_charge_feed, test_replay_log, test_high_caps_fb2sc_page | crash -> skip | c | harness drivers (their e2e scripts serve emulator renders): without their arguments they skip, saying which script runs them |
+| test_strip_geometry, test_high_caps_live | -> ok | d / hook | strip_geometry failed once at load 4.9 (ok alone); high_caps_live ran node out of heap under this triage's console hook (ok without it) |
+| test_v298_fbp1_precompute, test_v327_nofreeze2, test_v294_layout, test_fb14_live / page, test_fb2_page, test_v156, test_v205 (the suspects) | | | v298 / v327 / v294 ok on both, quiet; the rest above |
+
+run_suite.sh also runs high_caps/test_*.js now.
+
+### Counts
+| | v337 (dc02bc0) | v338 |
+|---|---|---|
+| tests | 330 | 330 |
+| pass | 282 (4 of them were exit-0 "skipped" or FAIL) | 308 |
+| fail | 45 | 1 (test_zw_hallway) |
+| skip (exit 77: the input is not on this machine, named) | 3 | 21 |
+
+Plans identical: every replay test's hashes, states and planned frames compared v337 / v338 (test_v330_nbp2's three state hashes and box-A plans,
+test_v327_nofreeze2, test_v326_nofreeze, test_v332_speed, test_v322_fb_0855, test_v298, test_v293_fb14_aura, test_fb14_model 48 / 48, test_t7_cases,
+test_v282 / v287 / v292 Phase 1, test_v334 tables byte for byte, ...): the same. The tests whose printed plans differ (test_beeps_window,
+test_nb_route's shine-lock plans, test_route_endgame, test_v216, High Caps' hc16 / hc32 / max / boots, test_v313, test_v329's T3 frame) differ as
+much between two runs of v337 (rerun: real-clock and random inputs). The one meant to change: test_v192 (Phase 1's thin list).
+Console errors / unhandled rejections over all 330 on v338: none (the one page error is test_v109's own thrown one).
+
+### Still open
+- **test_zw_hallway** (the zero-wait walk lock carried through the hallway to Hallway T2's Time Out, the confirms fed by hand): 17 / 20
+  beeped, but P(Time Out) 0.275 against blind 0.188 (wants +0.2) and the beeped plans claim 0.65 where the simulated game gives 0.29-0.34 (with
+  the Spiny Flip thrown with A, as the page models, too). Either the test's v79-era confirms (preConfirm / checkPress with the old readings) no
+  longer match how the page reads them, or the walk-lock carry is off. Live, the Hallway T1 Charge lock replaces the walk lock (test_hw_carry:
+  Time Out works 6 / 6 in the game); the walk lock alone is used only when T1's Charge read does not lock. Not resolved.
+- **Hallway T2's Time Out plan is one task of 107-196 ms** (zwPlan, test_hw_v77's 24 plans on this machine): over 100 ms on the target screen
+  and on each replan. Slicing it (as v330's fb2NbgPlanJob) is a change to the Hallway planner; not done here.
+- **Final Bowser T2's Do Nothing confirm** (fb14Input on 12000 states) 72-91 ms: under 100 ms but close; the fb14 Charge tasks in test_v327's
+  one-task comparison columns stay as v327 left them.
+- Normal Boots Goombario T2 / T3's box-A confirm (~180 ms, v330) still runs in one task (the job is off when Goombario's box is up).

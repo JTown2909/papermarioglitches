@@ -7,7 +7,7 @@
  *     on the true lock state plus 30 decoys (other seeds, the wrong lightning phase) find the true turn-3 state: its share of the
  *     states on the target A's frame, and the planned frame's count on the truth;
  *  3. the built page (high_caps_standalone.html): the Phase 2 read select (Super Charge default), the lock hook's clock and states.
- * usage: [ALL=1 | ONLY=i,j] node test_high_caps_fb2sc.js */
+ * usage: [QUICK=1 | ONLY=i,j] node test_high_caps_fb2sc.js   (v338: all 13 turns by default, ~2.5 min) */
 const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const SC = require('./high_caps/hc_fb2sc.js'), NBG = require('./charge_live/nbg_model.js'), R = require('./pmrng_core.js');
@@ -23,8 +23,11 @@ for (const r of FX) {
 // 2. the tracker
 let rnd = 12345; const rand = () => { rnd = (Math.imul(rnd, 1103515245) + 12345) >>> 0; return rnd / 4294967296; };
 let shareSum = 0, nOk = 0, nRun = 0;
-const PICK = process.env.ONLY ? process.env.ONLY.split(',') : process.env.ALL ? null : ['0', '2', '9', '10'];     // (the tracker takes ~5 s a turn: 4 by default, ALL=1 all)
-for (const r of FX.filter((x, i) => !PICK || PICK.includes(String(i)))) {
+// v338: all 13 turns by default (the check below is the README's "12 / 13 reach 80%"; v39's default 4 held the one known miss, h_2468ace0,
+// so 3 / 4 failed it every run), and each turn's draws seeded from its own index (they ran on from the previous turn's: ONLY= gave other results)
+const PICK = process.env.ONLY ? process.env.ONLY.split(',') : process.env.QUICK ? ['0', '2', '9', '10'] : null;     // (~11 s a turn; QUICK=1: v39's 4)
+for (const [ri, r] of FX.map((x, i) => [i, x]).filter(([i]) => !PICK || PICK.includes(String(i)))) {
+  rnd = (12345 + 7919 * ri) >>> 0;
   const hyps = [{ s: r.s61, nc: r.nc, ph: r.ph, w: 1 }];
   for (let i = 0; i < 20; i++) hyps.push({ s: (rand() * 4294967296) >>> 0, nc: r.nc + (i % 2) * 24, ph: r.ph, w: 1 });
   // the lightning phases the lock leaves open (as the page's: the 130 phase on the 220's 5-frame grid, the 220 phase from its bolts)
@@ -51,7 +54,8 @@ for (const r of FX.filter((x, i) => !PICK || PICK.includes(String(i)))) {
 }
 ok(nOk >= 0.8 * nRun, 'mean true share on the target A frame ' + (shareSum / Math.max(1, nRun)).toFixed(2) + ', ' + nOk + ' of ' + nRun + ' runs reached 80% (at least 80% of the runs must)');
 // 3. the built page
-const built = process.env.PAGE || path.join(process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'high_caps_standalone.html');
+const built = process.env.HC || path.join(     // v338: HC= (PAGE is the ChargeTime page in run_suite.sh)
+  process.env.TOT_OUT || '/tmp/claude-0/-home-user/4de37507-9387-5f1e-bab5-10167305f887/scratchpad/timeout_timer', 'high_caps_standalone.html');
 if (fs.existsSync(built)) {
   const h = fs.readFileSync(built, 'utf8');
   ok(h.includes('hc_fb2sc') || h.includes('__hcSc'), 'built page has the Super Charge strat read');

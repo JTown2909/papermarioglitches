@@ -16,9 +16,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const { chromium } = require('playwright'), b = await chromium.launch(), errs = [];
   // A. the Jr. replay at the log's clock; each later lock's clock is set so the next Close Call press reads where live read it (its
   // jrRelockReplan frame + the press error): the live trigger time is not in the log
-  const jr = async plans => {
+  const jr = async (plans, leadOff) => {     // v338: leadOff = window.__tlLeadOff (the reach before v325's 1 s lead, which live had)
     const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));
-    await p.addInitScript(s => { try { localStorage.clear(); localStorage.setItem('tot-jrpl', '1'); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} window.__now = 1000; performance.now = () => window.__now; }, JR.settings);
+    await p.addInitScript(s => { try { localStorage.clear(); localStorage.setItem('tot-jrpl', '1'); localStorage.setItem('tot-settings', JSON.stringify(s)); } catch (e) {} window.__now = 1000; performance.now = () => window.__now; if (s.__lo) window.__tlLeadOff = true; }, Object.assign({}, JR.settings, leadOff ? { __lo: 1 } : {}));
     await p.goto('file://' + PAGE);
     const r = await p.evaluate(([L, plans]) => {
       const T = window.__tot, E = c => T.v111.ev(c), ev = L.events.slice(), res = { errs: [], plans: {}, pb: null };
@@ -34,7 +34,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
             E(`{ const tr = { t: ${sc.at} - (${rr.to + pr.err} + R.PROFILES.jrcc_nothing.vanish + num('pfix') + jrFix() - 4.2) * chgRate() }; Object.assign(CHG, { prof: CHG_PROF.jr, trig: tr, taps: [], pres: [], state: 'locked', qs: ${JSON.stringify(e.qs)} }); JRT.trigSeen = tr; JRT.chargeK = ${k}; jrLock(${parseInt(e.best.seed, 16)}, ${JSON.stringify(e.qs)}); }`);
           }
           else if (!started) continue;
-          else if (e.ev === '_plan') { E('st.plan = null; st.planTry = 0; makePlan();'); res.plans[e.t] = E('st.plan && { target: st.plan.zwAbs, p: st.plan.mix.p, later: !!st.plan.mix.later }'); }
+          else if (e.ev === '_plan') { E('st.plan = null; st.planTry = 0; makePlan();'); res.plans[e.t] = E("st.plan && { target: st.plan.zwAbs, p: st.plan.mix.p, later: !!st.plan.mix.later, lead: st.plan.tPress - (nBeeps() - 1) * Math.min(num('gapms') || 500, 500) - st.plan.tMade }"); }
           else if (e.ev === '_pb') { E('zwUpdate(726)'); res.pb = E(`zw.parts.map(q => ({ w: q.w, cls: window.__tot.jrClasses(q.S.s, q.S.nc, q.g, 736, 741, 'jrpb5p') }))`); }
           else if (e.ev === 'shine') E(`addShine(${e.at}, true)`);
           else if (e.ev === 'coinBack') E(`coinBack(${e.hiddenMs})`);
@@ -58,7 +58,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const p2 = r.plans[271406], k2 = kl.find(x => x.from != null && x.to >= 268 && x.to <= 273);
   ok(p2 && p2.target === 271 && p2.p > 0.9, 'A. T2\'s re-lock plan beeps 271, the middle of 270-272 (live: 270, the first 90% frame): ' + JSON.stringify(p2));
   ok(k2 && k2.p1 > 0.94, 'A. keyLater logs the run\'s likeliest frame (' + JSON.stringify(k2) + ')');
-  ok(r.plans[307497] && r.plans[307497].target === 170 && r.plans[318167] && r.plans[318167].target === 192, 'A. T4 / T5 keep their live frames (170, 192)');
+  // v338: live planned T4 / T5 with the reach it had (window.__tlLeadOff); since v325 a new plan's first beep is 1 s or more after it shows:
+  // T4's 170 is under that, the page takes 182 (its first beep 1 s+ on); T5's 192 is the same either way
+  const r0 = await jr([271406, 307497, 318167], true);
+  ok(r0.plans[307497] && r0.plans[307497].target === 170 && r0.plans[318167] && r0.plans[318167].target === 192, 'A. T4 / T5 keep their live frames (170, 192) with live\'s reach (__tlLeadOff) ' + JSON.stringify([r0.plans[307497], r0.plans[318167]]));
+  ok(r.plans[307497] && r.plans[307497].target === 182 && r.plans[307497].lead >= 1000 && r.plans[318167] && r.plans[318167].target === 192 && r.plans[318167].lead >= 1000, 'A. v325+: T4 on 182 with the 1 s lead, T5 on 192; first beeps ' + [r.plans[307497], r.plans[318167]].map(x => x && x.lead != null ? (x.lead / 1000).toFixed(2) + ' s' : '-').join(' / ') + ' after they show');
   let w = 0, w737 = 0, w738 = 0; for (const q of r.pb || []) { w += q.w; if (q.cls[1] === 4) w737 += q.w; if (q.cls[2] === 6) w738 += q.w; }
   ok(w > 0 && w737 / w > 0.99 && w738 / w > 0.5, 'A. T7: every state gives 4 on 737 and 6 for ' + (w ? (w738 / w).toFixed(2) : '?') + ' on 738 (read 738.1 across a 67 ms gap; the clip: 4 bounces)');
   // B. Final Bowser phase 1

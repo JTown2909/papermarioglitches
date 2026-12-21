@@ -55,7 +55,8 @@ const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
     X.reset(); FB.t0 = 1000; FB.rate = 33.367; out.pt = X.pressT(900); out.v85 = 1000 + (900 - 1.7 - 5) * 33.367 - 50;
     return out; }, FIX.doNothing);
   check(r3.readS === 1.0 && r3.readBar === 2.5 && r3.readM === 0 && Math.abs(r3.vanS - (2 - 1.0)) < 1e-9, '3. FB14_READX: Do Nothing +1.0 (v246; v94 +3.4), Cloud Nine by the bar +2.5 (v96, pinned: test_console_v96; v94 +1.15), a Mario target screen 0 (vanish S ' + r3.vanS.toFixed(2) + ')');
-  FIX.doNothing.forEach((r, k) => check(r3.c[k] != null && Math.abs(r3.c[k] - (r.c + r3.readS)) < 0.02, '3. ' + r.log + ' T' + r.turn + ': the close that v92 read ' + r.c + ' reads ' + (r3.c[k] == null ? '-' : r3.c[k].toFixed(2))));
+  // v338: since v254 T3's close (the same panel after the Jammin' Jelly) reads FB14_T3_READ (1.0) frame later (emulator: it goes a frame sooner)
+  FIX.doNothing.forEach((r, k) => { const x = r3.readS + (r.turn === 3 ? 1.0 : 0); check(r3.c[k] != null && Math.abs(r3.c[k] - (r.c + x)) < 0.02, '3. ' + r.log + ' T' + r.turn + ': the close that v92 read ' + r.c + ' reads ' + (r3.c[k] == null ? '-' : r3.c[k].toFixed(2)) + ' (+' + x.toFixed(1) + (r.turn === 3 ? ': T3 a frame later, v254' : '') + ')'); });
   check(r3.cnScreen != null && Math.abs(r3.cnScreen - 344.55) < 0.02, '3. Cloud Nine\'s own screen close (cat M, not the bar) is read as before: ' + r3.cnScreen);
   check(r3.shifts.join() === '-4,-3,-2,-1,0,1,2,3,4', '3. (v246) the Do Nothing shifts -4 .. +4 around the reading (v233: -4 .. +3) (v94: -3 .. +3; v93: -2 .. +5 around v92\'s)');
   check(Math.abs(r3.pt - r3.v85) < 0.01, '3. the beeps are not moved (pressT on v85\'s frame): the runner on the beep landed on the frame');

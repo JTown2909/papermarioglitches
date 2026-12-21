@@ -32,7 +32,7 @@ const replay = (E, from) => `(() => { const L = RT(), jh = L.findIndex(s => s.fb
 const evOf = L => L.events.filter(e => (e.ev === 'barHide' || e.ev === 'fbnbPhase1Charge' || e.ev === 'chargeTrigger') && typeof e.t === 'number');
 (async () => {
   if (!fs.existsSync(PAGE)) { console.log('(skipped: no page at ' + PAGE + ')'); return; }
-  if (!fs.existsSync(LOG)) { console.log('(skipped: no log at ' + LOG + ')'); return; }
+  if (!fs.existsSync(LOG)) { console.log('(skipped: no log at ' + LOG + ')'); process.exit(77); }     // v338: a skip (exit 77), not a pass: the input is not on this machine
   const Lg = JSON.parse(fs.readFileSync(LOG, 'utf8'));
   const { chromium } = require('playwright'), b = await chromium.launch(), errs = [];
   const p = await b.newPage(); p.on('pageerror', e => errs.push(String(e)));

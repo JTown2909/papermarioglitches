@@ -39,7 +39,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
       out.msg = T.st ? T.st.msg : null; window.__fb2HpTest = null; return out; }, FX);
     console.log('1.', JSON.stringify(r).slice(0, 700));
     ok(r.mainShown && r.backupHidden, '1. before a failure the route shows the main T6 / T7 and hides the backup lines');
-    ok(Math.abs(r.pL - 0.611) < 0.002, '1. the T6 lock\'s states at the read confirm (c ' + FX.c6 + ') give the Close Call share ' + r.pL + ' (v233: 0.611 with the wider early press spread; v184: 0.566, the read placed with its fraction and the plan; v179: 0.557 with the real Claw timing, FB2_DNDELTA; the console page said ' + FX.pLucky6 + ' on v113\'s)');
+    // v338: 0.595 on every build v233-v337 (v233 40d573d, f68feb5 with its own test, v236, v239, v245, v246, v250, v287, v337); the 0.611 written at v233 was never this page's
+    ok(Math.abs(r.pL - 0.595) < 0.002, '1. the T6 lock\'s states at the read confirm (c ' + FX.c6 + ') give the Close Call share ' + r.pL + ' (v233-v337: 0.595 with the wider early press spread (the test said 0.611); v184: 0.566, the read placed with its fraction and the plan; v179: 0.557 with the real Claw timing, FB2_DNDELTA; the console page said ' + FX.pLucky6 + ' on v113\'s)');
     ok(r.hit && !r.evs.includes('fb2Dodged') && r.hit.afterMs > 2200 && r.hit.afterMs < 3300, '1. fb1810: the hit read ' + (r.hit && r.hit.afterMs) + ' ms after the confirm (the units digit 1 -> 0), no dodge (v113: fb2Dodged at 16000 ms on the revive\'s 10)');
     ok(r.backup && r.step && r.step.b7 && r.evs.includes('fb2Backup'), '1. the route switches to the backup T7 step (' + (r.step && r.step.label) + ')');
     ok(r.rl.b6 && r.rl.b7 && r.rl.b8 && !r.rl.main7 && !r.rl.main6, '1. the route panel shows the backup lines in place of T6 / T7 ' + JSON.stringify(r.rl));
